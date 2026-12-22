@@ -247,4 +247,55 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(choppa.locator('strong')).toHaveText('27');
     await expect(page).toHaveURL(roster.rosterBaseUrl);
   });
+
+  test('edits casualties directly from the unit sheet without losing its deep link', async ({
+    page
+  }) => {
+    const { rosterBaseUrl } = await addBoyz(page);
+    const card = page.getByTestId('roster-unit-card-beast-snagga-boyz');
+    await card.getByRole('button', { name: /Unit sheet for/ }).click();
+    const sheet = page.getByTestId('unit-sheet');
+    await expect(sheet).toBeVisible();
+    const directLink = page.url();
+
+    const boy4 = sheet.getByTestId('unit-sheet-model').filter({ hasText: 'Beast Snagga Boy 4' });
+    await expect(boy4).toHaveCount(1);
+    await boy4.click();
+    await expect(boy4).toHaveAttribute('aria-pressed', 'true');
+    await expect(sheet).toContainText('9/10 alive');
+    await expect(sheet.getByTestId('attack-summary')).not.toContainText('Thump Gun');
+    await expect(page).toHaveURL(directLink);
+
+    await expect(sheet.getByRole('button', { name: 'All dead', exact: true })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'All alive', exact: true })).toBeVisible();
+    await sheet.getByRole('button', { name: 'All dead', exact: true }).click();
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toContainText('0/10 alive');
+    await expect(page).toHaveURL(directLink);
+    await sheet.getByRole('button', { name: 'All alive', exact: true }).click();
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toContainText('10/10 alive');
+    await expect(sheet.getByTestId('attack-summary')).toContainText('Thump Gun');
+    await expect(page).toHaveURL(directLink);
+
+    await boy4.click();
+    await expect(sheet).toContainText('9/10 alive');
+    await sheet.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page).toHaveURL(rosterBaseUrl);
+    await expect(
+      page.getByTestId('roster-unit-card-beast-snagga-boyz').getByTestId('casualties')
+    ).toContainText('9/10 alive');
+
+    await page
+      .getByTestId('roster-unit-card-beast-snagga-boyz')
+      .getByRole('button', { name: /Unit sheet for/ })
+      .click();
+    const restoredSheet = page.getByTestId('unit-sheet');
+    await restoredSheet.getByRole('button', { name: 'All alive', exact: true }).click();
+    await expect(restoredSheet).toContainText('10/10 alive');
+    await restoredSheet.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(
+      page.getByTestId('roster-unit-card-beast-snagga-boyz').getByTestId('casualties')
+    ).toContainText('10/10 alive');
+  });
 });

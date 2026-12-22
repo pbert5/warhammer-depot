@@ -43,16 +43,18 @@
                {loadout}
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
-@@ -4,6 +4,8 @@
+@@ -4,6 +4,10 @@
  import { BATTLEFIELD_ROLES, BATTLEFIELD_ROLE_LABELS } from '@depot/core/utils/datasheets';
  import { unitPoints } from '@depot/core/utils/model-costs';
  import { RosterEmptyState, RosterSection } from '@/components/shared';
++import { useLocation } from 'react-router-dom';
++import UnitSheet from '@/battle/unit-sheet';
 +import { useProfileContext } from '@/contexts/profile/context';
 +import { useBattle, type BattleUnit } from '@/battle/battle';
  import ViewRosterUnitCard from './view-roster-unit-card';
  
  interface UnitsTabProps {
-@@ -11,19 +13,28 @@
+@@ -11,19 +15,31 @@
  }
  
  const UnitsTab: React.FC<UnitsTabProps> = ({ roster }) => {
@@ -63,7 +65,10 @@
 +
 +const BattleRoster = ({ roster, storageKey }: UnitsTabProps & { storageKey: string }) => {
    const { units } = roster;
-+  const { current, destroyed, controls, edit } = useBattle(storageKey, units);
++  const { current, destroyed, controls, edit, update } = useBattle(storageKey, units);
++  const { search } = useLocation();
++  const unitId = new URLSearchParams(search).get('unit');
++  const selected = current.find(({ unit }) => unit.id === unitId);
  
    const sections = useMemo(() => {
 -    const byRole = new Map<string, depot.RosterUnit[]>();
@@ -87,28 +92,37 @@
  
    // Legality issues carry an optional unitId — surface those on the unit itself
    // rather than only in the roster-level summary.
-@@ -45,17 +56,34 @@
+@@ -45,17 +61,43 @@
      return <RosterEmptyState title="No units in this roster" dataTestId="empty-roster-message" />;
    }
  
-+  const renderUnit = (squad: BattleUnit) => {
-+    const { unit } = squad;
-+    return (
-+      <ViewRosterUnitCard
-+        key={unit.id}
-+        squad={squad}
-+        edit={() => edit(unit.id)}
-+        isWarlord={roster.warlordUnitId === unit.id}
-+        enhancement={enhancementsByUnit.get(unit.id)}
-+        attachedToUnitName={units.find((target) => target.id === unit.attachedToUnitId)?.datasheet.name}
-+        issues={issuesByUnit.get(unit.id)}
-+      />
-+    );
-+  };
++  const metadata = (unit: depot.RosterUnit) => ({
++    isWarlord: roster.warlordUnitId === unit.id,
++    enhancement: enhancementsByUnit.get(unit.id),
++    attachedToUnitName: units.find((target) => target.id === unit.attachedToUnitId)?.datasheet.name,
++    issues: issuesByUnit.get(unit.id)
++  });
++  const renderUnit = (squad: BattleUnit) => (
++    <ViewRosterUnitCard
++      key={squad.unit.id}
++      squad={squad}
++      edit={() => edit(squad.unit.id)}
++      {...metadata(squad.unit)}
++    />
++  );
 +
    return (
      <div className="flex flex-col gap-4" data-testid="units-tab">
 +      {controls}
++      {/* Keep the open sheet mounted when its card moves into or out of Destroyed. */}
++      {selected && (
++        <UnitSheet
++          key={selected.unit.id}
++          squad={selected}
++          update={(dead) => update(selected, dead)}
++          {...metadata(selected.unit)}
++        />
++      )}
        {sections.map(({ role, units: grouped, points }) => (
          <RosterSection key={role} title={BATTLEFIELD_ROLE_LABELS[role]} count={`${grouped.length} · ${points} PTS`}>
 -          <div className="flex flex-col gap-4">
@@ -129,7 +143,7 @@
  };
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
-@@ -1,54 +1,93 @@
+@@ -1,54 +1,70 @@
 -import React, { useState } from 'react';
 -import { Maximize2, Minimize2 } from 'lucide-react';
 +import { useEffect, useRef } from 'react';
@@ -139,8 +153,7 @@
 -import { RosterUnitCardCompact, RosterUnitProfilePanel } from '@/components/shared/roster';
 +import { RosterUnitCardCompact } from '@/components/shared/roster';
 +import { CasualtyButton, type BattleUnit } from '@/battle/battle';
-+import { AttackSummary, WeaponKey } from '@/battle/attack-summary';
-+import UnitSheet from '@/battle/unit-sheet';
++import { AttackSummary } from '@/battle/attack-summary';
  
  interface ViewRosterUnitCardProps {
 -  unit: depot.RosterUnit;
@@ -168,7 +181,7 @@
 -  );
 +const ViewRosterUnitCard = ({ squad, edit, ...metadata }: ViewRosterUnitCardProps) => {
 +  const { unit, dead, models, weapons } = squad;
-+  const { search, hash, state } = useLocation();
++  const { search, hash } = useLocation();
 +  const navigate = useNavigate();
 +  const params = new URLSearchParams(search);
 +  const open = params.get('unit') === unit.id;
@@ -183,14 +196,6 @@
 +  function showSheet() {
 +    params.set('unit', unit.id);
 +    navigate({ search: params.toString(), hash }, { state: { fromRoster: true } });
-+  }
-+
-+  function dismiss() {
-+    if (state?.fromRoster) navigate(-1);
-+    else {
-+      params.delete('unit');
-+      navigate({ search: params.toString(), hash }, { replace: true });
-+    }
 +  }
  
    return (
@@ -215,49 +220,35 @@
 -        </div>
 -      ) : null}
 -    </RosterUnitCardCompact>
-+    <>
-+      <RosterUnitCardCompact
-+        id={`unit-${unit.id}`}
-+        unit={unit}
-+        {...metadata}
-+        dataTestId={`roster-unit-card-${unit.datasheet.slug}`}
-+        className="battle-card"
-+        headerControl={
-+          <div className="battle-actions">
-+            {models.length > 0 && <CasualtyButton squad={squad} edit={edit} />}
-+            <button
-+              ref={trigger}
-+              type="button"
-+              className="battle-open focus-ring-primary"
-+              aria-haspopup="dialog"
-+              aria-label={`Unit sheet for ${unit.datasheet.name}`}
-+              onClick={(event) => {
-+                event.stopPropagation();
-+                showSheet();
-+              }}
-+            >
-+              <Maximize2 size={15} aria-hidden /> Unit sheet
-+            </button>
-+          </div>
-+        }
-+        onClick={showSheet}
-+        showWargearSummary={!dead.size && !weapons.some((weapon) => weapon.profiles?.length)}
-+      >
-+        <AttackSummary squad={squad} />
-+      </RosterUnitCardCompact>
-+      {open && (
-+        <UnitSheet squad={squad} onDismiss={dismiss} {...metadata}>
-+          {models.length && dead.size === models.length ? (
-+            <p>Destroyed · no surviving attacks</p>
-+          ) : (
-+            <>
-+              <WeaponKey />
-+              <AttackSummary squad={squad} />
-+            </>
-+          )}
-+        </UnitSheet>
-+      )}
-+    </>
++    <RosterUnitCardCompact
++      id={`unit-${unit.id}`}
++      unit={unit}
++      {...metadata}
++      dataTestId={`roster-unit-card-${unit.datasheet.slug}`}
++      className="battle-card"
++      headerControl={
++        <div className="battle-actions">
++          {models.length > 0 && <CasualtyButton squad={squad} edit={edit} />}
++          <button
++            ref={trigger}
++            type="button"
++            className="battle-open focus-ring-primary"
++            aria-haspopup="dialog"
++            aria-label={`Unit sheet for ${unit.datasheet.name}`}
++            onClick={(event) => {
++              event.stopPropagation();
++              showSheet();
++            }}
++          >
++            <Maximize2 size={15} aria-hidden /> Unit sheet
++          </button>
++        </div>
++      }
++      onClick={showSheet}
++      showWargearSummary={!dead.size && !weapons.some((weapon) => weapon.profiles?.length)}
++    >
++      <AttackSummary squad={squad} />
++    </RosterUnitCardCompact>
    );
  };
 

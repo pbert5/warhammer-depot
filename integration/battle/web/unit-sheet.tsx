@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Crown, ExternalLink, Shield, Skull, X } from 'lucide-react';
 import type { depot } from '@depot/core';
 import { Link } from '@/lib/navigation';
@@ -9,12 +10,13 @@ import { DatasheetAbilities } from '@/components/shared/datasheet';
 import { categorizeAbilities } from '@depot/core/utils/abilities';
 import WargearTable from '@/components/shared/wargear-table';
 import { type BattleUnit, modelRole } from './attacks';
+import { AttackSummary, WeaponKey } from './attack-summary';
+import { CasualtyActions, toggleCasualty } from './battle';
 import './unit-sheet.css';
 
 export interface UnitSheetProps {
   squad: BattleUnit;
-  onDismiss: () => void;
-  children?: ReactNode;
+  update: (dead: Set<string>) => void;
   isWarlord?: boolean;
   enhancement?: depot.Enhancement;
   attachedToUnitName?: string;
@@ -47,14 +49,23 @@ function groupModels(squad: BattleUnit) {
 
 export default function UnitSheet({
   squad,
-  onDismiss,
-  children,
+  update,
   isWarlord = false,
   enhancement,
   attachedToUnitName,
   issues = []
 }: UnitSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const { search, hash, state } = useLocation();
+  const navigate = useNavigate();
+  function onDismiss() {
+    if (state?.fromRoster) navigate(-1);
+    else {
+      const params = new URLSearchParams(search);
+      params.delete('unit');
+      navigate({ search: params.toString(), hash }, { replace: true });
+    }
+  }
   const { unit, models, dead } = squad;
   const enhancementName = enhancement?.name;
   const groups = useMemo(() => groupModels(squad), [squad]);
@@ -106,7 +117,7 @@ export default function UnitSheet({
                 {unit.datasheet.name}
               </h2>
             </div>
-            <p className="unit-sheet-subtitle">
+            <p className="unit-sheet-subtitle" role="status">
               {models.length > 0 && `${models.length - dead.size}/${models.length} alive · `}
               {unit.modelCost.cost} pts
             </p>
@@ -159,10 +170,13 @@ export default function UnitSheet({
                 <div>
                   <h3 id="unit-sheet-models">Models and equipment</h3>
                 </div>
-                <span className="unit-sheet-count">
-                  <Shield size={15} aria-hidden /> {models.length - dead.size}/{models.length}
-                </span>
+                <div className="flex flex-wrap gap-2">
+                  <CasualtyActions squad={squad} update={update} />
+                </div>
               </div>
+              <p className="mb-3 text-sm text-muted">
+                Tap a model to mark it dead or bring it back.
+              </p>
               <div className="unit-sheet-model-groups">
                 {groups.map((group) => (
                   <div className="unit-sheet-model-group" key={group.keys[0]}>
@@ -179,14 +193,22 @@ export default function UnitSheet({
                     </div>
                     <div className="unit-sheet-model-keys">
                       {group.keys.map((key) => (
-                        <span
+                        <button
+                          type="button"
                           key={key}
-                          className={
-                            dead.has(key) ? 'unit-sheet-model-key is-dead' : 'unit-sheet-model-key'
-                          }
+                          className="unit-sheet-model-key focus-ring-primary"
+                          data-testid="unit-sheet-model"
+                          aria-pressed={dead.has(key)}
+                          aria-label={`${key}, ${dead.has(key) ? 'dead' : 'alive'}`}
+                          onClick={() => update(toggleCasualty(dead, key))}
                         >
+                          {dead.has(key) ? (
+                            <Skull size={16} aria-hidden />
+                          ) : (
+                            <Shield size={16} aria-hidden />
+                          )}
                           {key}
-                        </span>
+                        </button>
                       ))}
                     </div>
                     {group.equipment.length ? (
@@ -197,16 +219,21 @@ export default function UnitSheet({
               </div>
             </section>
           )}
-          {children ? (
-            <section className="unit-sheet-section" aria-labelledby="unit-sheet-attacks">
-              <div className="unit-sheet-section-heading">
-                <div>
-                  <h3 id="unit-sheet-attacks">Weapons and attacks</h3>
-                </div>
+          <section className="unit-sheet-section" aria-labelledby="unit-sheet-attacks">
+            <div className="unit-sheet-section-heading">
+              <div>
+                <h3 id="unit-sheet-attacks">Weapons and attacks</h3>
               </div>
-              {children}
-            </section>
-          ) : null}
+            </div>
+            {models.length > 0 && dead.size === models.length ? (
+              <p>Destroyed · no surviving attacks</p>
+            ) : (
+              <>
+                <WeaponKey />
+                <AttackSummary squad={squad} />
+              </>
+            )}
+          </section>
           <section className="unit-sheet-section" aria-labelledby="unit-sheet-abilities">
             <h3 id="unit-sheet-abilities">Unit rules</h3>
             <div className="unit-sheet-stats">

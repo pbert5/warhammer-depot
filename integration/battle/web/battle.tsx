@@ -54,6 +54,14 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
     }
   }
 
+  function update(squad: BattleUnit, dead: Set<string>) {
+    const next = Object.fromEntries(
+      current.filter((s) => s.dead.size && s !== squad).map((s) => [s.unit.id, [...s.dead]])
+    );
+    if (dead.size) next[squad.unit.id] = [...dead];
+    save(next);
+  }
+
   const selected = current.find(({ unit }) => unit.id === editing);
   const destroyed = useMemo(
     () => current.filter(({ models, dead }) => dead.size && dead.size === models.length),
@@ -91,20 +99,18 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
               ?.querySelector<HTMLButtonElement>('[data-testid="casualties"]')
               ?.focus({ preventScroll: true });
           }}
-          update={(dead) => {
-            const next = Object.fromEntries(
-              current
-                .filter((s) => s.dead.size && s !== selected)
-                .map((s) => [s.unit.id, [...s.dead]])
-            );
-            if (dead.size) next[selected.unit.id] = [...dead];
-            save(next);
-          }}
+          update={(dead) => update(selected, dead)}
         />
       )}
     </div>
   );
-  return { current, destroyed, controls, edit: setEditing };
+  return { current, destroyed, controls, edit: setEditing, update };
+}
+
+export function toggleCasualty(dead: Set<string>, key: string) {
+  const next = new Set(dead);
+  if (!next.delete(key)) next.add(key);
+  return next;
 }
 
 export function CasualtyButton({ squad, edit }: { squad: BattleUnit; edit: () => void }) {
@@ -181,12 +187,7 @@ function CasualtyDialog({
               className="battle-model focus-ring-primary"
               aria-pressed={removed}
               aria-label={`${key}, ${removed ? 'dead' : 'alive'}. ${equipment.join(', ')}`}
-              onClick={() => {
-                const next = new Set(dead);
-                if (removed) next.delete(key);
-                else next.add(key);
-                update(next);
-              }}
+              onClick={() => update(toggleCasualty(dead, key))}
             >
               <span className="battle-photo">
                 <UserRound size={32} aria-hidden />
@@ -217,24 +218,39 @@ function CasualtyDialog({
         })}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 p-3">
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={!dead.size}
-          onClick={() => update(new Set())}
-        >
-          All alive
-        </Button>
-        <Button
-          type="button"
-          variant="error"
-          disabled={dead.size === models.length}
-          onClick={() => update(new Set(models.map((m) => m.key)))}
-        >
-          <Skull size={17} aria-hidden />
-          All dead
-        </Button>
+        <CasualtyActions squad={squad} update={update} />
       </div>
     </dialog>
+  );
+}
+
+export function CasualtyActions({
+  squad,
+  update
+}: {
+  squad: BattleUnit;
+  update: (dead: Set<string>) => void;
+}) {
+  const { models, dead } = squad;
+  return (
+    <>
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={!dead.size}
+        onClick={() => update(new Set())}
+      >
+        All alive
+      </Button>
+      <Button
+        type="button"
+        variant="error"
+        disabled={dead.size === models.length}
+        onClick={() => update(new Set(models.map((m) => m.key)))}
+      >
+        <Skull size={17} aria-hidden />
+        All dead
+      </Button>
+    </>
   );
 }
