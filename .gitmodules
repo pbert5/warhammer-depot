@@ -7,3 +7,6 @@
 [submodule "vendor/mundamanager"]
 	path = vendor/mundamanager
 	url = https://github.com/pbert5/mundamanager.git
+[submodule "data/unit-art"]
+	path = data/unit-art
+	url = https://github.com/pbert5/warhammer-unit-art.git

@@ -6,7 +6,7 @@ Use the List and Grid buttons to switch card layouts. List keeps photos and cont
 
 The Rules directory uses one representative miniature per faction. In Grid, a roster uses its first unit as its cover and a collection uses its first physical inventory entry or first configured unit. Cards without a matching photo keep their text and controls.
 
-Most photos come from the [Adeptus Ars miniature catalogue](https://www.adeptusars.com/miniatures) and [Warhammer Community](https://www.warhammer-community.com/). A few come from specialist retailers and hobby sites. Some show a kit or group, including the shared Runtherd and Gretchin set. Photos illustrate models and do not specify legal loadouts. See [photos.txt](../integration/unit-art/photos.txt) for exact sources and SHA-256 digests. The image files stay out of Git. Check permissions before redistributing the cache or a built image.
+Most photos come from the [Adeptus Ars miniature catalogue](https://www.adeptusars.com/miniatures) and [Warhammer Community](https://www.warhammer-community.com/). A few come from specialist retailers and hobby sites. Some show a kit or group, including the shared Runtherd and Gretchin set. Photos illustrate models and do not specify legal loadouts. See [photos.txt](../integration/unit-art/photos.txt) for exact sources and SHA-256 digests. The images are stored in the private `data/unit-art` submodule. Check permissions before redistributing the photos or a built image.
 
 The browser loads the [larger photo index](../integration/unit-art/previews.txt) on the first enlargement and requests only the selected image. The thumbnail stays visible while loading and serves as the offline fallback. Three entries use their original full-sized file at both sizes.
 
@@ -16,7 +16,9 @@ Depot serves the original photographs in both themes. Dark mode blends each imag
 
 ## Build
 
-Run `./scripts/cache-unit-photos.sh` from the parent root before building. The script verifies existing files, reuses shared photos by digest, and downloads missing ones. A changed or unreachable photo produces a nonzero exit after the remaining downloads finish. A build without the cache still works with text cards. The browser only requests bundled assets from Depot.
+With access to the art repository, run `git submodule update --init data/unit-art` from the parent root before building. The checkout includes thumbnails, large previews and the packaged model gallery.
+
+Run `./scripts/cache-unit-photos.sh` to verify cached files, reuse shared photos by digest, and download missing ones. The script writes to the initialized submodule or to the local cache under `integration/unit-art` when the submodule is unavailable. A changed or unreachable photo produces a nonzero exit after the remaining downloads finish. A build without the cache still works with text cards. The browser only requests bundled assets from Depot.
 
 For the parent stack, use the normal Depot web build. For an existing standalone installation with its original `depot:local` image available, run the following from the parent root. The override reuses that image’s data and nginx settings. Keep the override on subsequent standalone web recreations.
 
@@ -33,11 +35,11 @@ To revert the standalone frontend, omit the override and run `up -d --no-build -
 
 ## Extend coverage
 
-Use the exact faction and datasheet slugs from Depot. Place a reviewed JPEG or WebP under `integration/unit-art/<faction>/<datasheet>.jpg` or `.webp` and rebuild. For repeatable downloads, add a line to the manifest containing the relative path, SHA-256 digest and HTTPS source separated by spaces. For a larger preview, use the same filename under `large/` and add its digest and source to `previews.txt`. Prefer small, square thumbnails. Review the actual miniature before assigning it, especially for multi-build kits.
+Use the exact faction and datasheet slugs from Depot. Place a reviewed JPEG or WebP under `data/unit-art/<faction>/<datasheet>.jpg` or `.webp` and rebuild. For repeatable downloads, add a line to the manifest containing the relative path, SHA-256 digest and HTTPS source separated by spaces. For a larger preview, use the same filename under `large/` and add its digest and source to `previews.txt`. Prefer small, square thumbnails. Review the actual miniature before assigning it, especially for multi-build kits.
 
 ## Individual model photo library
 
-The faction manifests in [integration/unit-art/models](../integration/unit-art/models) record reviewed individual miniature crops for other multi-model datasheets. Each entry points to a source photo and a rectangle in its original pixel coordinates. The manifests include roles and wargear where the photos support those labels. The [source manifest](../integration/unit-art/models/sources.txt) records additional original URLs and SHA-256 hashes. Original and rendered image files are kept in local caches.
+The faction manifests in [integration/unit-art/models](../integration/unit-art/models) record reviewed individual miniature crops for other multi-model datasheets. Each entry points to a source photo and a rectangle in its original pixel coordinates. The manifests include roles and wargear where the photos support those labels. The [source manifest](../integration/unit-art/models/sources.txt) records additional original URLs and SHA-256 hashes. The private submodule contains the source photos and packaged crops. The renderer writes its working output to `runtime/model-photos`.
 
 The renderer exports lossless WebP crops at their original resolution to `runtime/model-photos/<faction>/<datasheet>/` and copies at up to 256 pixels into each unit's `thumbnails` folder. It preserves the native size of smaller crops. The `index.json` records each crop's source, dimensions and both output paths. The `coverage.tsv` lists each multi-model datasheet, including Legends and Forge World, and the largest crop edge in pixels. `individuals` means at least one reviewed crop is available. `source-to-review` means the unit has a squad photo that needs a closer look. `missing` means no source is available in the cache. Boyz already has its own gallery and is outside this export.
 

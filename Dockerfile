@@ -51,6 +51,7 @@ RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 CMD ["pnpm", "test"]
 
 FROM depot-source AS source
+COPY data/unit-art/ packages/web/src/unit-art/
 COPY integration/unit-art/ packages/web/src/unit-art/
 RUN node packages/web/src/unit-art/install.mjs
 

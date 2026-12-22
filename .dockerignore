@@ -5,6 +5,8 @@
 README.md
 AGENTS.md
 data/lists/.git
+data/unit-art/.git
+data/unit-art/model-sources
 vendor/depot/.git
 vendor/depot/node_modules
 vendor/depot/packages/*/node_modules

@@ -2,6 +2,10 @@
 # Reuse verified shared kits and keep going if one remote photo has changed.
 set -euo pipefail
 cd "$(dirname "$0")/../integration/unit-art"
+photo_root=.
+if [[ -f ../../data/unit-art/.git ]]; then
+  photo_root=../../data/unit-art
+fi
 manifests=(photos.txt previews.txt)
 if [[ ${1:-} == --models && $# == 1 ]]; then
   manifests+=(models/sources.txt)
@@ -20,6 +24,7 @@ while read -r path digest url; do
     failed=1
     continue
   fi
+  path="$photo_root/$path"
   if [[ -f $path ]] && echo "$digest  $path" | sha256sum --check --status; then
     verified[$digest]=$path
     continue

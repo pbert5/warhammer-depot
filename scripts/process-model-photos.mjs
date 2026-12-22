@@ -13,6 +13,11 @@ if (!catalogue || !output || process.argv.length !== 4) {
 }
 
 const art = fileURLToPath(new URL('../integration/unit-art/', import.meta.url));
+const assets = fileURLToPath(new URL('../data/unit-art/', import.meta.url));
+const photoPath = (photo) => {
+  const local = resolve(art, photo);
+  return existsSync(local) ? local : resolve(assets, photo);
+};
 const manifests = ['photos.txt', 'previews.txt', 'models/sources.txt'];
 const sources = new Map();
 for (const manifest of manifests) {
@@ -64,7 +69,7 @@ const imageSizes = new Map();
 function checkedImage(photo) {
   const source = sources.get(photo);
   assert.ok(source, `Unknown source photo ${photo}`);
-  const sourcePath = resolve(art, photo);
+  const sourcePath = photoPath(photo);
   if (!imageSizes.has(photo)) {
     const hash = createHash('sha256').update(readFileSync(sourcePath)).digest('hex');
     assert.equal(hash, source.sha256, `Cached bytes changed for ${photo}`);
@@ -103,7 +108,7 @@ for (const faction of catalogueIndex.toSorted((a, b) => a.slug.localeCompare(b.s
     const profiles = sheet.models.map(({ name }) => name);
     const roles = new Set([...profiles, ...compositionRoles(sheet)]);
     const fallback = [`large/${key}.webp`, `large/${key}.jpg`, `${key}.webp`, `${key}.jpg`]
-      .find((photo) => sources.has(photo) && existsSync(resolve(art, photo)));
+      .find((photo) => sources.has(photo) && existsSync(photoPath(photo)));
     const records = crops[ref.slug] ?? [];
     assert.ok(Array.isArray(records), key);
     const seen = new Set();

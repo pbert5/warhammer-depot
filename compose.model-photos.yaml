@@ -6,6 +6,7 @@ services:
     volumes:
       - ./scripts/process-model-photos.mjs:/workspace/scripts/process-model-photos.mjs:ro
       - ./integration/unit-art:/workspace/integration/unit-art:ro
+      - ./data/unit-art:/workspace/data/unit-art:ro
       - ./runtime/model-photos/catalogue:/catalogue:ro
       - ./runtime/model-photos:/output
     command: ["node", "/workspace/scripts/process-model-photos.mjs", "/catalogue", "/output"]
