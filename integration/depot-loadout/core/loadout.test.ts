@@ -104,3 +104,49 @@ describe('datasheet loadouts', () => {
     expect(recoverUpgrades(loadoutPlan(snaggas, cost(10)), snaggas.wargear)).toBeNull();
   });
 });
+
+it('restores a multi-weapon replacement that keeps part of the starting kit', () => {
+  const unit = sheet(
+    ['1 Dreadnought model'],
+    'This model is equipped with: storm bolter; combat weapon.',
+    ['storm bolter', 'combat weapon', 'heavy flamer'],
+    [
+      'This model’s storm bolter and combat weapon can be replaced with 1 heavy flamer and 1 combat weapon.'
+    ]
+  );
+  const plan = loadoutPlan(unit, cost(1));
+  const picks = [pick('Dreadnought 1')];
+  expect(recoverUpgrades(plan, equippedWeapons(unit.wargear, plan, picks))).toEqual(picks);
+});
+
+it('resolves ability choices and compound weapon names without splitting them', () => {
+  const unit = sheet(
+    ['1 Beastboss model'],
+    'This model is equipped with: 1 Shoota; 1 Beast Snagga Klaw and Beastchoppa.',
+    ['Shoota', 'Beast Snagga Klaw and Beastchoppa', 'Blasta'],
+    [
+      'This model can be equipped with one of the following:<ul><li>1 Blasta</li><li>1 Force Field</li></ul>'
+    ]
+  );
+  const ability = { id: 'ability:force-field', name: 'Force Field' };
+  expect(loadoutPlan(unit, cost(1)).unparsed).toHaveLength(1);
+  const plan = loadoutPlan(unit, cost(1), [ability]);
+  const picks = [pick('Beastboss 1', 0, 1)];
+  const saved = equippedWeapons([...unit.wargear, ability], plan, picks);
+  expect(saved).toHaveLength(3);
+  expect(recoverUpgrades(plan, saved)).toEqual(picks);
+  expect(eligibleBearers(plan, picks, 0)).toEqual([]);
+});
+
+it('keeps a swap requiring an earlier upgrade in the manual rules', () => {
+  const unit = sheet(
+    ['1 Model'],
+    'This model is equipped with: pistol.',
+    ['pistol', 'bolter', 'flamer'],
+    ["This model's bolter can be replaced with 1 flamer."]
+  );
+  const plan = loadoutPlan(unit, cost(1));
+  expect(plan.models).toHaveLength(1);
+  expect(plan.options).toEqual([]);
+  expect(plan.unparsed).toHaveLength(1);
+});

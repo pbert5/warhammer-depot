@@ -9,16 +9,40 @@ import {
   type Upgrade
 } from '@depot/core/utils/wargear';
 
+import {
+  formatAbilityName,
+  getWargearAbilities,
+  normalizeSelectedWargearAbilities
+} from '@depot/core/utils/abilities';
+import { slugify } from '@depot/core/utils/slug';
+import { wargearPrice } from '@depot/core/utils/model-costs';
+
+// The catalogue keeps weapon profiles and non-weapon equipment in separate
+// arrays. Both can be choices in the same option (e.g. a force field or gun).
+function abilityEntry(ability: depot.Ability) {
+  const name = formatAbilityName(ability);
+  const id = ability.id || slugify(name);
+  return { id: 'ability:' + id, name, bearers: ability.bearers, ability: { ...ability, id } };
+}
+type Equipment = depot.Wargear | ReturnType<typeof abilityEntry>;
+
 type Draft = { cost: depot.ModelCost } & (
-  { picks: Upgrade[]; manual?: never } | { picks?: never; manual: depot.Wargear[] }
+  { picks: Upgrade[]; manual?: never } | { picks?: never; manual: Equipment[] }
 );
 
 export function useLoadout(unit: depot.RosterUnit) {
   const sheet = unit.datasheet;
+  const equipment = useMemo(() => getWargearAbilities(sheet.abilities).map(abilityEntry), [sheet]);
+  const catalogue: Equipment[] = [...sheet.wargear, ...equipment];
   const [draft, setDraft] = useState<Draft>(() => {
     const cost = unit.modelCost;
-    const plan = loadoutPlan(sheet, cost);
-    const saved = unit.selectedWargear ?? [];
+    const plan = loadoutPlan(sheet, cost, equipment);
+    const saved = [
+      ...(unit.selectedWargear ?? []),
+      ...normalizeSelectedWargearAbilities(unit.selectedWargearAbilities, sheet.abilities).map(
+        abilityEntry
+      )
+    ];
     const picks = recoverUpgrades(plan, saved);
     if (picks) return { cost, picks };
     // An untouched pre-counter unit contains only the ids found in the first
@@ -34,8 +58,11 @@ export function useLoadout(unit: depot.RosterUnit) {
     return { cost, manual: saved };
   });
   const [undo, setUndo] = useState<{ draft: Draft; message: string }>();
-  const plan = useMemo(() => loadoutPlan(sheet, draft.cost), [sheet, draft.cost]);
-  const selected = draft.manual ?? equippedWeapons(sheet.wargear, plan, draft.picks);
+  const plan = useMemo(
+    () => loadoutPlan(sheet, draft.cost, equipment),
+    [sheet, draft.cost, equipment]
+  );
+  const selected = draft.manual ?? equippedWeapons(catalogue, plan, draft.picks);
   const change = (next: Draft, message?: string) => {
     setUndo(message ? { draft, message } : undefined);
     setDraft(next);
@@ -48,7 +75,7 @@ export function useLoadout(unit: depot.RosterUnit) {
       );
       return;
     }
-    const next = loadoutPlan(sheet, cost);
+    const next = loadoutPlan(sheet, cost, equipment);
     if (!next.models.length) {
       change({ cost, manual: selected }, 'Check the equipment for this size manually.');
       return;
@@ -74,7 +101,7 @@ export function useLoadout(unit: depot.RosterUnit) {
       'Starting weapons restored.'
     );
   };
-  const setManual = (weapon: depot.Wargear, count: number) => {
+  const setManual = (weapon: Equipment, count: number) => {
     const others = selected.filter((w) => w.id !== weapon.id);
     const bearers = Array.from({ length: count }, () => 'Unit');
     change({ cost: draft.cost, manual: count ? [...others, { ...weapon, bearers }] : others });
@@ -82,11 +109,17 @@ export function useLoadout(unit: depot.RosterUnit) {
   return {
     plan,
     selected,
+    weapons: selected.flatMap((item) => ('ability' in item ? [] : [item])),
+    abilities: selected.flatMap((item) =>
+      'ability' in item ? [{ ...item.ability, bearers: item.bearers }] : []
+    ),
+    price: (name: string) => wargearPrice(sheet.modelCosts, name),
+    equipment,
     draft,
     resize,
     reset,
     setManual,
-    catalogue: sheet.wargear,
+    catalogue,
     setPicks: (picks: Upgrade[]) => change({ cost: draft.cost, picks }),
     manualMode: () =>
       change({ cost: draft.cost, manual: selected }, 'Manual counts are unchecked.'),

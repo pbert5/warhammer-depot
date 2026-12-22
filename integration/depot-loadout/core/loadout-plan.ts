@@ -1,4 +1,4 @@
-import type { Datasheet, ModelCost } from '../types/depot.js';
+import type { Datasheet, ModelCost, WargearRef } from '../types/depot.js';
 
 export interface LoadoutOption {
   role: string;
@@ -21,7 +21,7 @@ const plain = (html: string) =>
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
-    .replace(/&rsquo;|&#8217;|&apos;|&#39;|[‘’]/gi, "'")
+    .replace(/&rsquo;|&#x27;|&#8217;|&apos;|&#39;|[‘’]/gi, "'")
     .replace(/[‑–]/g, '-')
     .replace(/\s+/g, ' ')
     .trim();
@@ -52,9 +52,9 @@ function composition(sheet: Datasheet, size: number) {
 
 type Bundle = (text: string) => string[] | null;
 
-function weaponResolver(sheet: Datasheet): Bundle {
+function weaponResolver(available: WargearRef[]): Bundle {
   const ids = new Map<string, string | null>();
-  for (const weapon of sheet.wargear) {
+  for (const weapon of available) {
     const name = norm(weapon.name);
     ids.set(name, ids.has(name) ? null : weapon.id);
   }
@@ -63,12 +63,22 @@ function weaponResolver(sheet: Datasheet): Bundle {
     if (!name || (count && (+count < 1 || +count > 100))) return null;
     const id = ids.has(name) ? ids.get(name) : ids.get(name.replace(/s$/, ''));
     if (id) return Array<string>(Number(count ?? 1)).fill(id);
-    const parts = text.split(/;| and /i);
+    const parts = text.includes(';') ? text.split(';') : text.split(/ and /i);
     if (parts.length < 2) return null;
     const weapons = parts.map(resolve);
     return weapons.every((w) => w !== null) ? weapons.flat() : null;
   }
   return resolve;
+}
+
+export function subtract(weapons: string[], remove: string[]) {
+  const rest = [...weapons];
+  for (const id of remove) {
+    const i = rest.indexOf(id);
+    if (i === -1) return null;
+    rest.splice(i, 1);
+  }
+  return rest;
 }
 
 function parseOption(
@@ -108,20 +118,28 @@ function parseOption(
   }
   const from = swap ? resolve(swap[2]) : [];
   if (!from) return null;
+  // A swap that needs equipment acquired from another option has a
+  // dependency we cannot express with independent counters.
+  const possible = models.filter((m) => (!role || role === m.role) && subtract(m.weapons, from));
+  if (!possible.length) return null;
   let result = swap ? swap[3] : add![2];
   const repeat = result.match(/^up to (\d+) /i);
   if (repeat) {
     if (!add || eligible !== 1 || per || !+repeat[1]) return null;
     result = result.slice(repeat[0].length);
     limit = +repeat[1];
-  } else limit = Math.min(eligible, limit);
+  } else limit = Math.min(possible.length, limit);
   if (list && (!/^one of the following\s*:?$/i.test(result) || !items.length)) return null;
   const choices = (list ? items : [result]).map(resolve);
   if (!choices.every((choice) => choice !== null)) return null;
   return { role, limit, from, choices, description, repeat: !!repeat };
 }
 
-export function loadoutPlan(sheet: Datasheet, cost: ModelCost): LoadoutPlan {
+export function loadoutPlan(
+  sheet: Datasheet,
+  cost: ModelCost,
+  abilities: WargearRef[] = []
+): LoadoutPlan {
   const options = (sheet.options ?? [])
     .map((o) => o.description)
     .filter((d) => !/^none\.?$/i.test(plain(d)));
@@ -134,7 +152,7 @@ export function loadoutPlan(sheet: Datasheet, cost: ModelCost): LoadoutPlan {
   if (!size || size > 500 || !sheet.loadout || !sheet.wargear?.length) return unsupported;
   const roles = composition(sheet, size);
   if (!roles.length) return unsupported;
-  const resolve = weaponResolver(sheet);
+  const resolve = weaponResolver(sheet.wargear);
   const defaults = new Map<string, string[]>();
   for (const clause of plain(sheet.loadout).split(/\.\s*/).filter(Boolean)) {
     const match = clause.match(
@@ -144,7 +162,9 @@ export function loadoutPlan(sheet: Datasheet, cost: ModelCost): LoadoutPlan {
     const weapons = resolve(match[2]);
     if (!weapons) return unsupported;
     const target = norm(match[1]).replace(/ model$/, '');
-    const matches = roles.filter((r) => target === 'model' || norm(r.role) === target);
+    const matches = roles.filter(
+      (r) => target === 'model' || norm(r.role) === target || norm(r.role) === target + 's'
+    );
     if (!matches.length) return unsupported;
     for (const { role } of matches) {
       if (defaults.has(role)) return unsupported;
@@ -160,8 +180,9 @@ export function loadoutPlan(sheet: Datasheet, cost: ModelCost): LoadoutPlan {
     }))
   );
   const plan: LoadoutPlan = { models, options: [], unparsed: [] };
+  const optionResolver = weaponResolver([...sheet.wargear, ...abilities]);
   for (const description of new Set(options)) {
-    const rule = parseOption(description, models, resolve);
+    const rule = parseOption(description, models, optionResolver);
     if (rule) plan.options.push(rule);
     else plan.unparsed.push(description);
   }

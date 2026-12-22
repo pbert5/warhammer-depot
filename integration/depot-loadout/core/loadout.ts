@@ -1,20 +1,10 @@
-import type { Wargear } from '../types/depot.js';
-import type { LoadoutPlan } from './loadout-plan.js';
+import type { WargearRef } from '../types/depot.js';
+import { subtract, type LoadoutPlan } from './loadout-plan.js';
 
 export interface Upgrade {
   option: number;
   choice: number;
   bearer: string;
-}
-
-function subtract(weapons: string[], remove: string[]) {
-  const rest = [...weapons];
-  for (const id of remove) {
-    const i = rest.indexOf(id);
-    if (i === -1) return null;
-    rest.splice(i, 1);
-  }
-  return rest;
 }
 
 // A replacement spends only the original equipment of this particular model.
@@ -52,7 +42,11 @@ export function equippedModels(plan: LoadoutPlan, picks: Upgrade[]) {
   }));
 }
 
-export function equippedWeapons(catalogue: Wargear[], plan: LoadoutPlan, picks: Upgrade[]) {
+export function equippedWeapons<T extends WargearRef>(
+  catalogue: T[],
+  plan: LoadoutPlan,
+  picks: Upgrade[]
+) {
   const byWeapon = new Map<string, string[]>();
   for (const model of equippedModels(plan, picks)) {
     for (const id of model.weapons) {
@@ -69,7 +63,7 @@ export function equippedWeapons(catalogue: Wargear[], plan: LoadoutPlan, picks: 
 
 // Recover options only on an exact match. Custom counts, unknown bearers and
 // old selections that cannot be explained stay intact in the manual editor.
-export function recoverUpgrades(plan: LoadoutPlan, saved: Wargear[]): Upgrade[] | null {
+export function recoverUpgrades(plan: LoadoutPlan, saved: WargearRef[]): Upgrade[] | null {
   if (!plan.models.length || !saved.length || saved.some((w) => !w.bearers?.length)) return null;
   const targets = new Map(plan.models.map((m) => [m.key, [] as string[]]));
   for (const weapon of saved) {
@@ -80,6 +74,22 @@ export function recoverUpgrades(plan: LoadoutPlan, saved: Wargear[]): Upgrade[] 
     }
   }
   const picks: Upgrade[] = [];
+  // Ignore items common to both sides when matching a saved swap. The
+  // original bundle is still required when checking bearer eligibility.
+  const candidates = plan.options
+    .flatMap((rule, option) =>
+      rule.choices.map((ids, choice) => {
+        const from = [...rule.from];
+        const bundle = ids.filter((id) => {
+          const i = from.indexOf(id);
+          if (i < 0) return true;
+          from.splice(i, 1);
+          return false;
+        });
+        return { from, option, choice, bundle };
+      })
+    )
+    .sort((a, b) => b.bundle.length - a.bundle.length || b.from.length - a.from.length);
   for (const model of plan.models) {
     let extra = targets.get(model.key)!;
     const missing = model.weapons.filter((id) => {
@@ -88,23 +98,17 @@ export function recoverUpgrades(plan: LoadoutPlan, saved: Wargear[]): Upgrade[] 
       extra = rest;
       return false;
     });
-    // Resolve larger bundles first so a lone item cannot steal half a pair.
-    const candidates = plan.options
-      .flatMap((rule, option) =>
-        rule.choices.map((bundle, choice) => ({ rule, option, choice, bundle }))
-      )
-      .sort((a, b) => b.bundle.length - a.bundle.length || b.rule.from.length - a.rule.from.length);
     while (extra.length) {
       const match = candidates.find(
-        ({ rule, option, bundle }) =>
+        ({ from, option, bundle }) =>
           bundle.length &&
           subtract(extra, bundle) &&
-          subtract(missing, rule.from) &&
+          subtract(missing, from) &&
           eligibleBearers(plan, picks, option).includes(model.key)
       );
       if (!match) return null;
       extra = subtract(extra, match.bundle)!;
-      for (const id of match.rule.from) missing.splice(missing.indexOf(id), 1);
+      for (const id of match.from) missing.splice(missing.indexOf(id), 1);
       picks.push({ option: match.option, choice: match.choice, bearer: model.key });
     }
     if (missing.length) return null;

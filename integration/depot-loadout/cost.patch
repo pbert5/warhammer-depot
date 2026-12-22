@@ -5,70 +5,60 @@ index c93dad8..3b51381 100644
 @@ -9,2 +9,3 @@ import { getDefaultWargearSelection } from './wargear.js';
  import { createId } from './id.js';
 +import { unitPoints } from './model-costs.js';
- 
+
 @@ -36,3 +37,3 @@ export const calculateCollectionPoints = (collection: Collection): number => {
    return collection.items.reduce(
 -    (total, item) => total + (parseInt(item.modelCost.cost, 10) || 0),
 +    (total, item) => total + unitPoints(item),
      0
-diff --git a/packages/core/src/utils/model-costs.ts b/packages/core/src/utils/model-costs.ts
-index d97c393..04f10e4 100644
 --- a/packages/core/src/utils/model-costs.ts
 +++ b/packages/core/src/utils/model-costs.ts
-@@ -1,2 +1,2 @@
+@@ -1,3 +1,4 @@
 -import type { ModelCost } from '../types/depot.js';
++import { getWargearQuantity } from './wargear.js';
 +import type { ModelCost, RosterUnit } from '../types/depot.js';
  import type { DatasheetModelCost } from '../types/wahapedia.js';
-@@ -6,2 +6,49 @@ const NUMERIC_COST = /^\d+$/;
- 
-+const normalizedWargearName = (value: string): string =>
-+  value
-+    .replace(/<[^>]*>/g, ' ')
-+    .replace(/^\s*per\s+/i, '')
-+    .replace(/\s[-–—]\s.*$/, '')
-+    .replace(/[^a-z0-9]+/gi, ' ')
-+    .trim()
-+    .toLocaleLowerCase();
+ import { groupBy } from './common.js';
+@@ -8,9 +9,28 @@
+   Boolean(cost && NUMERIC_COST.test(cost.trim()));
+
++const isWargearCost = (row: { section?: string; description?: string }) =>
++  /^wargear options$/i.test(row.section?.trim() ?? '') || /^per\s+/i.test(row.description?.trim() ?? '');
 +
-+const numericPoints = (cost: string | undefined | null): number =>
-+  cost && hasNumericCost(cost) ? Number(cost.trim()) : 0;
++const nameKey = (value: string) => value.trim().replace(/&#x27;|[’‘]/gi, "'").toLowerCase();
 +
-+/** Return a unit's base cost plus selected WARGEAR OPTIONS costs. */
-+export const unitPoints = (
-+  unit: Pick<RosterUnit, 'datasheet' | 'modelCost' | 'selectedWargear'>
-+): number => {
-+  const base = numericPoints(unit.modelCost.cost);
-+  const options = (unit.datasheet.modelCosts ?? [])
-+    .filter(
-+      (row) =>
-+        row.section?.trim().toLocaleLowerCase() === 'wargear options' &&
-+        hasNumericCost(row.cost)
-+    )
-+    .filter((row, index, rows) => {
-+      const key = `${row.description.trim().toLocaleLowerCase()}\0${row.cost.trim()}`;
-+      return rows.findIndex(
-+        (candidate) =>
-+          `${candidate.description.trim().toLocaleLowerCase()}\0${candidate.cost.trim()}` === key
-+      ) === index;
-+    });
++export function wargearPrice(costs: ModelCost[] = [], name: string) {
++  const key = nameKey(name);
++  const row = costs.find(c => isWargearCost(c) && hasNumericCost(c.cost) &&
++    nameKey(c.description).replace(/^per\s+/, '') === key);
++  return row ? Number(row.cost) : 0;
++}
 +
-+  return (
-+    base +
-+    unit.selectedWargear.reduce((total, weapon) => {
-+      const name = normalizedWargearName(weapon.name);
-+      if (!name) return total;
-+      const matching = options
-+        .filter((row) => normalizedWargearName(row.description) === name)
-+        .map((row) => numericPoints(row.cost));
-+      const points = matching.length > 0 ? Math.min(...matching) : 0;
-+      const bearers = (weapon as { bearers?: unknown }).bearers;
-+      const quantity = Array.isArray(bearers) && bearers.length > 0 ? bearers.length : 1;
-+      return total + points * quantity;
-+    }, 0)
-+  );
-+};
++export function unitPoints(unit: Pick<RosterUnit, 'datasheet' | 'modelCost' | 'selectedWargear' | 'selectedWargearAbilities'>) {
++  const base = parseInt(unit.modelCost.cost, 10) || 0;
++  const items = [...(unit.selectedWargear ?? []), ...(unit.selectedWargearAbilities ?? [])];
++  return items.reduce((total, item) =>
++    total + wargearPrice(unit.datasheet?.modelCosts, item.name) * getWargearQuantity(item), base);
++}
 +
- export const hasNumericCost = (cost: string | undefined | null): boolean =>
+ /** The smallest real points value in a set of model costs, or `null` if none are numeric. */
+ export const getMinimumNumericPoints = (
+-  costs: ReadonlyArray<Pick<ModelCost, 'cost'>>
++  costs: ReadonlyArray<Pick<ModelCost, 'cost'> & Partial<ModelCost>>
+ ): number | null => {
+-  const values = costs
++  const values = costs.filter(row => !isWargearCost(row))
+     .map((cost) => cost.cost.trim())
+     .filter((cost) => hasNumericCost(cost))
+@@ -20,6 +40,6 @@
+ };
+
+-export const selectableModelCosts = <T extends { cost: string }>(costs: T[]): T[] =>
+-  costs.filter((cost) => hasNumericCost(cost.cost));
++export const selectableModelCosts = <T extends { cost: string; description?: string; section?: string }>(costs: T[]): T[] =>
++  costs.filter((cost) => !isWargearCost(cost) && hasNumericCost(cost.cost));
+
+ const stripTags = (value: string): string =>
 diff --git a/packages/core/src/utils/roster.ts b/packages/core/src/utils/roster.ts
 index 3f34f40..f1ae79c 100644
 --- a/packages/core/src/utils/roster.ts
@@ -76,7 +66,7 @@ index 3f34f40..f1ae79c 100644
 @@ -3,2 +3,3 @@ import { toTitleCase } from './datasheets.js';
  import { createId } from './id.js';
 +import { unitPoints } from './model-costs.js';
- 
+
 @@ -21,3 +22,3 @@ const points = (cost: string) => parseInt(cost, 10) || 0;
  export const calculateTotalPoints = (roster: Roster): number =>
 -  roster.units.reduce((total, unit) => total + points(unit.modelCost.cost), 0) +
@@ -94,12 +84,12 @@ index 3bcb195..a0d8276 100644
 @@ -8,2 +8,3 @@ import { getWargearBaseName } from '@depot/core/utils/wargear';
  import { formatAbilityName } from '@depot/core/utils/abilities';
 +import { unitPoints } from '@depot/core/utils/model-costs';
- 
+
 @@ -51,3 +52,3 @@ const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
  }) => {
 -  const unitPoints = parseInt(unit.modelCost.cost, 10) || 0;
 +  const points = unitPoints(unit);
- 
+
 @@ -172,3 +173,3 @@ const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
          >
 -          {unitPoints}
@@ -139,7 +129,7 @@ index 04a0f6f..8289cec 100644
  import { getRosterBattlefieldRole } from '@depot/core/utils/roster-legality';
 +import { unitPoints } from '@depot/core/utils/model-costs';
  import RosterIssues from '@/routes/rosters/_components/roster-issues';
- 
+
 -const unitPoints = (unit: depot.RosterUnit) => parseInt(unit.modelCost.cost, 10) || 0;
 -
  const RosterEdit: FC = () => {
@@ -156,3 +146,14 @@ index 59ca868..392daaf 100644
 -    (acc, unit) => acc + (parseInt(unit.modelCost.cost, 10) || 0),
 +    (acc, unit) => acc + unitPoints(unit),
      0
+--- a/packages/web/src/routes/collections/[collectionId]/new-roster/index.tsx
++++ b/packages/web/src/routes/collections/[collectionId]/new-roster/index.tsx
+@@ -15,2 +15,3 @@
+ import type { SelectionGroup } from '@/components/shared/selection-summary';
++import { unitPoints } from '@depot/core/utils/model-costs';
+ import { calculateCollectionPoints } from '@depot/core/utils/collection';
+@@ -94,3 +95,3 @@
+       selectedUnits.reduce(
+-        (total: number, unit) => total + (parseInt(unit.modelCost.cost, 10) || 0),
++        (total: number, unit) => total + unitPoints(unit),
+         0

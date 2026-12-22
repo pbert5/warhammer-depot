@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { eligibleBearers, equippedModels, separateWargearByType } from '@depot/core/utils/wargear';
 import { Button } from '@/components/ui';
 import QuantityStepper from '@/components/ui/quantity-stepper';
+import { slugify } from '@depot/core/utils/slug';
 import { cx } from '@/utils/cx';
 import type { useLoadout } from './use-loadout';
 
@@ -10,14 +11,21 @@ const label = 'font-mono text-[11px] font-medium uppercase tracking-wide text-su
 const row = 'flex items-center justify-between gap-2 py-1 text-sm';
 const panel = 'min-w-0 rounded-sm border border-border-subtle bg-surface-card px-3 py-2';
 
-function ManualCounts({ catalogue, selected, setManual }: Editor) {
-  const { rangedWargear, meleeWargear, mixedWargear } = separateWargearByType(catalogue);
+function ManualCounts({ catalogue, equipment, selected, setManual, price }: Editor) {
+  const { rangedWargear, meleeWargear, mixedWargear } = separateWargearByType(
+    catalogue.flatMap((item) => ('ability' in item ? [] : [item]))
+  );
   return (
     <>
       <p className="text-sm text-body">
         Manual counts · Check limits and replacements against the datasheet.
       </p>
-      {Object.entries({ Ranged: rangedWargear, Mixed: mixedWargear, Melee: meleeWargear }).map(
+      {Object.entries({
+        Ranged: rangedWargear,
+        Mixed: mixedWargear,
+        Melee: meleeWargear,
+        Abilities: equipment
+      }).map(
         ([title, weapons]) =>
           weapons.length > 0 && (
             <div className={panel} key={title}>
@@ -31,7 +39,11 @@ function ManualCounts({ catalogue, selected, setManual }: Editor) {
                       <button
                         type="button"
                         aria-pressed={!!count}
-                        data-testid={`wargear-pill-${weapon.id}`}
+                        data-testid={
+                          'ability' in weapon
+                            ? `wargear-ability-pill-${slugify(weapon.name)}`
+                            : `wargear-pill-${weapon.id}`
+                        }
                         className={cx(
                           'min-h-11 min-w-0 cursor-pointer text-left font-bold break-words focus-ring-primary',
                           count ? 'text-accent' : 'text-foreground'
@@ -39,6 +51,11 @@ function ManualCounts({ catalogue, selected, setManual }: Editor) {
                         onClick={() => setManual(weapon, count ? 0 : 1)}
                       >
                         {weapon.name}
+                        {price(weapon.name) > 0 && (
+                          <span className="ml-1 text-xs text-subtle">
+                            +{price(weapon.name)} pts
+                          </span>
+                        )}
                       </button>
                       <QuantityStepper
                         value={count}
@@ -58,7 +75,7 @@ function ManualCounts({ catalogue, selected, setManual }: Editor) {
   );
 }
 
-function Guided({ plan, catalogue, draft, setPicks }: Editor) {
+function Guided({ plan, catalogue, draft, setPicks, price }: Editor) {
   const [target, setTarget] = useState('');
   const picks = draft.picks!;
   const models = equippedModels(plan, picks);
@@ -156,6 +173,9 @@ function Guided({ plan, catalogue, draft, setPicks }: Editor) {
             <div className="divide-y divide-border-subtle">
               {rule.choices.map((ids, choice) => {
                 const name = bundle(ids);
+                const fee =
+                  ids.reduce((sum, id) => sum + price(names.get(id)!), 0) -
+                  rule.from.reduce((sum, id) => sum + price(names.get(id)!), 0);
                 const matching = assigned.filter(
                   (p) => p.choice === choice && (!focus || p.bearer === focus.key)
                 );
@@ -165,22 +185,61 @@ function Guided({ plan, catalogue, draft, setPicks }: Editor) {
                     <div className="min-w-0 break-words">
                       <div className={cx('font-bold', last ? 'text-accent' : 'text-foreground')}>
                         {name}
+                        {fee !== 0 && (
+                          <span className="ml-2 font-mono text-xs text-body">
+                            {fee > 0 ? '+' : ''}
+                            {fee} pts
+                          </span>
+                        )}
                       </div>
                       {!focus && matching.length > 0 && models.length > 1 && (
                         <span className="text-xs text-body">
-                          {matching.map((p) => p.bearer).join(', ')}
+                          {matching.length > 3
+                            ? matching.length + ' models equipped'
+                            : matching.map((p) => p.bearer).join(', ')}
                         </span>
                       )}
                     </div>
-                    <QuantityStepper
-                      value={matching.length}
-                      max={bearer ? undefined : matching.length}
-                      increaseDisabledReason={bearer ? undefined : reason}
-                      decreaseLabel={`Decrease ${name}`}
-                      increaseLabel={`Increase ${name}`}
-                      onDecrease={() => setPicks(picks.filter((p) => p !== last))}
-                      onIncrease={() => bearer && setPicks([...picks, { option, choice, bearer }])}
-                    />
+                    <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center">
+                      {!focus &&
+                        !rule.repeat &&
+                        rule.limit >= 3 &&
+                        (allowed.length > 1 || matching.length > 1) && (
+                          <Button
+                            variant="ghost"
+                            aria-label={
+                              allowed.length > 1
+                                ? 'Fill remaining with ' + name
+                                : 'Clear all ' + name
+                            }
+                            onClick={() =>
+                              setPicks(
+                                allowed.length > 1
+                                  ? [
+                                      ...picks,
+                                      ...allowed
+                                        .slice(0, rule.limit - assigned.length)
+                                        .map((bearer) => ({ option, choice, bearer }))
+                                    ]
+                                  : picks.filter((p) => !matching.includes(p))
+                              )
+                            }
+                          >
+                            {allowed.length > 1 ? 'Fill' : 'Clear'}
+                          </Button>
+                        )}
+                      <QuantityStepper
+                        value={matching.length}
+                        max={bearer ? undefined : matching.length}
+                        increaseDisabledReason={bearer ? undefined : reason}
+                        decreaseLabel={`Decrease ${name}`}
+                        increaseLabel={`Increase ${name}`}
+                        onDecrease={() => setPicks(picks.filter((p) => p !== last))}
+                        onIncrease={() =>
+                          bearer && setPicks([...picks, { option, choice, bearer }])
+                        }
+                      />
+                    </div>
                   </div>
                 );
               })}

@@ -1,0 +1,31 @@
+# Equipping a Depot unit
+
+Open a unit in a roster or collection. Pick the unit size first. **Equipped** groups models with the same role and equipment so you can see who carries what. Each option shows how many picks you have used and the current limit.
+
+- Use **+** to equip the first eligible model, or pick a specific model under **Assign to**. Use **−** to remove its upgrade and restore any weapons it replaced.
+- For large groups, **Fill** equips the remaining eligible models up to the limit. **Clear** removes the matching bulk selection. To change a choice at the limit, remove one before adding its replacement.
+- Check the points change at the bottom. A matched per-item price applies to each copy. Changing size can reassign upgrades or remove excess choices. Use **Undo** if the result is wrong.
+- Expand **Starting gear & datasheet rules** to read the source wording. **Manual counts** lets you set quantities directly. A manual change records the new quantity for the whole unit, without model assignments for that item. **Reset weapons** restores the starting loadout.
+- **Apply** saves the draft. If a roster write fails, the editor stays open so you can retry. **Cancel** discards edits made before applying.
+
+## Example and rule coverage
+
+The [core rules on equipment and options](https://assets.warhammer-community.com/eng_01-06_warhammer40k_new40k_core_rules-was6fbu1ix-hfewhmxyiy.pdf#page=11) distinguish starting equipment from modifications. On the [Beast Snagga Boyz datasheet](https://www.wahapedia.ru/wh40k11ed/factions/orks/Beast-Snagga-Boyz), one Boy per ten models can add a Thump Gun and keep the Choppa and Slugga. A 10-model unit allows one gun. A 20-model unit allows two, on different Boyz. Neither gun goes on a Nob.
+
+Depot reads the locally installed catalogue. Guided controls cover unambiguous role counts, additions, replacements, paired equipment, alternatives and common quantity limits. They cannot certify a legal army. Conditional rules, dependencies between upgrades, ambiguous compositions and unmatched prices need a manual check. For a partially understood unit, Depot shows the original rules alongside the available controls.
+
+The grouped summary and counters follow patterns in [New Recruit](https://www.newrecruit.eu/changelog). Keeping the rules in the editor follows the integrated reference approach in [Battle Forge](https://www.warhammer-community.com/en-gb/articles/hcTX6nh9/download-the-all-new-warhammer-40000-app-for-free/).
+
+## Compatibility and verification
+
+The parent Dockerfile applies the code in `integration/depot-loadout` to its copy of Depot. A saved weapon or wargear ability can carry a `bearers` array with one entry per copy. Old selections without this field remain readable. An exact match for the old default opens with counted defaults. Unrecognized custom sets and empty selections stay manual. Older clients may discard the extra field when rewriting a document.
+
+No database migration or roster rewrite is needed. Run the Compose checks in [agent workflows](agent-workflows.md). The Playwright cases in `loadout.spec.ts` exercise the API write, reload, model assignment, size changes, retry and narrow screens. The collection test covers a paid Meganobz swap.
+
+To check the installed catalogue, run this with the parent Compose web service running and the test image built from the same checkout. It verifies the first eligible model for every supported choice at each distinct unit size and checks that restoring the equipment reproduces the saved selection. It only reads public catalogue files.
+
+```sh
+docker compose --profile test run --rm --no-deps -T \
+  -v "$PWD/integration/tests/depot-loadouts.mjs:/src/vendor/depot/check-loadouts.mjs:ro" \
+  depot-test node check-loadouts.mjs
+```

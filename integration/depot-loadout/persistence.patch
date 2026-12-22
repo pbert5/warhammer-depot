@@ -6,7 +6,7 @@
    profiles: WargearProfile[];
 +  bearers?: string[];
  }
- 
+
  export type UnitComposition = wahapedia.DatasheetUnitComposition;
 @@ -334,7 +335,7 @@
   * full datasheet satisfy these shapes structurally, so they keep loading.
@@ -73,16 +73,16 @@
 @@ -45,6 +45,9 @@
  /** `Plasma pistol – supercharge` → `Plasma pistol`; names without a suffix pass through. */
  export const getWargearBaseName = (name: string): string => splitWargearName(name)[0];
- 
+
 +export const getWargearQuantity = (weapon: Pick<Wargear, 'bearers'>): number =>
 +  Array.isArray(weapon.bearers) && weapon.bearers.length > 0 ? weapon.bearers.length : 1;
 +
  const getLineValue = (value: string | undefined, fallback: number) =>
    value?.trim() ? value : `${fallback}`;
- 
+
 @@ -257,7 +260,18 @@
    }
- 
+
    const availableMap = new Map(availableWargear.map((weapon) => [weapon.id, weapon]));
 -  return selection
 -    .map((weapon) => availableMap.get(weapon.id) ?? weapon)
@@ -109,10 +109,10 @@
  import { toTitleCase } from './datasheets.js';
 +import { getWargearQuantity } from './wargear.js';
  import { createId } from './id.js';
- 
+
  /** Selected detachments, falling back to the legacy single `detachment` field. */
 @@ -128,7 +129,8 @@
- 
+
      if (includeWargear && unit.selectedWargear.length > 0) {
        unit.selectedWargear.forEach((wargear) => {
 -        lines.push(`  - ${wargear.name}`);
@@ -120,16 +120,16 @@
 +        lines.push(`  - ${wargear.name}${quantity > 1 ? ` ×${quantity}` : ''}`);
        });
      }
- 
+
 --- a/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
 +++ b/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
 @@ -7,4 +7,4 @@
 -import { getWargearBaseName } from '@depot/core/utils/wargear';
 +import { getWargearBaseName, getWargearQuantity } from '@depot/core/utils/wargear';
  import { formatAbilityName } from '@depot/core/utils/abilities';
- 
+
  interface RosterUnitCardCompactProps {
-@@ -61,11 +61,12 @@
+@@ -61,11 +61,15 @@
    // control. Base names only: listing every profile turns one weapon into
    // "plasma pistol – standard · plasma pistol – supercharge" and buries the rest.
    const loadout = [
@@ -142,8 +142,62 @@
 +      const quantity = getWargearQuantity(w);
 +      return `${getWargearBaseName(w.name).toLowerCase()}${quantity > 1 ? ` ×${quantity}` : ''}`;
 +    }),
-+    ...(unit.selectedWargearAbilities ?? []).map((a) => formatAbilityName(a).toLowerCase())
++    ...(unit.selectedWargearAbilities ?? []).map((a) => {
++      const quantity = getWargearQuantity(a);
++      return `${formatAbilityName(a).toLowerCase()}${quantity > 1 ? ` ×${quantity}` : ''}`;
++    })
 +  ].filter((label, index, labels) => labels.indexOf(label) === index).join(' · ');
- 
+
    return (
      <Card
+--- a/packages/core/src/types/depot.ts
++++ b/packages/core/src/types/depot.ts
+@@ -3,2 +3,3 @@
+ export interface Ability {
++  bearers?: string[];
+   id: string;
+@@ -337,3 +338,3 @@
+ export type WargearRef = Pick<Wargear, 'id' | 'name' | 'bearers'>;
+-export type AbilityRef = Pick<Ability, 'id' | 'name' | 'type' | 'parameter'>;
++export type AbilityRef = Pick<Ability, 'id' | 'name' | 'type' | 'parameter' | 'bearers'>;
+ export type DetachmentRef = Pick<Detachment, 'id' | 'slug' | 'name'>;
+--- a/packages/core/src/utils/saved.ts
++++ b/packages/core/src/utils/saved.ts
+@@ -37 +37,3 @@
+-    ({ id, name, type, parameter }) => ({ id, name, type, parameter })
++    ({ id, name, type, parameter, bearers }) => ({
++      id, name, type, parameter, ...(Array.isArray(bearers) ? { bearers: [...bearers] } : {})
++    })
+--- a/packages/core/src/utils/abilities.ts
++++ b/packages/core/src/utils/abilities.ts
+@@ -73,5 +73,7 @@
+     const key = match.id || slugOf(match);
+     if (key && !normalized.has(key)) {
+-      normalized.set(key, match.id ? match : { ...match, id: key });
++      const bearers = Array.isArray(ability.bearers)
++        ? ability.bearers.filter(b => typeof b === 'string' && b.trim()) : [];
++      normalized.set(key, { ...match, id: key, ...(bearers.length ? { bearers } : {}) });
+     }
+   });
+--- a/packages/core/src/utils/roster.ts
++++ b/packages/core/src/utils/roster.ts
+@@ -138,3 +138,4 @@
+       unit.selectedWargearAbilities.forEach((ability) => {
+-        lines.push(`  - [Wargear Ability] ${ability.name}`);
++        const quantity = getWargearQuantity(ability);
++        lines.push(`  - [Wargear Ability] ${ability.name}${quantity > 1 ? ` ×${quantity}` : ''}`);
+       });
+--- a/packages/web/src/data/offline-storage.ts
++++ b/packages/web/src/data/offline-storage.ts
+@@ -478,4 +478,5 @@
+     try {
+-      const store = await this.scopedStore(STORES.SCOPED_ROSTERS);
+       for (let attempt = 0; attempt < 10; attempt += 1) {
++        // A transaction from a prior attempt expires while the retry timer runs.
++        const store = await this.scopedStore(STORES.SCOPED_ROSTERS);
+         const stored = (await req(store.get(scopedKey(this.profileId, rosterId)))) as depot.StoredRoster | undefined;
+@@ -495,3 +496,3 @@
+       console.error(`Failed to get roster ${rosterId} from IndexedDB:`, error);
+-      return null;
++      return remote;
+     }
