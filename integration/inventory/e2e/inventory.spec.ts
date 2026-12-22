@@ -81,6 +81,15 @@ test('sort loose models into kits, assemble two units, and retain the original i
   await expect(units.filter({ hasText: /power klaw/i })).toHaveCount(1);
   await page.goto(url);
   await expect(stock).toContainText('23 models');
+
+  const unsorted = stock.getByTestId('inventory-lot').filter({ hasText: 'Unsorted loadout' });
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    const text = await unsorted.getByText('Unsorted loadout', { exact: false }).boundingBox();
+    const button = await unsorted.getByRole('button', { name: 'Sort models' }).boundingBox();
+    expect(button!.y).toBeGreaterThanOrEqual(text!.y + text!.height);
+    await fits(page);
+  }
 });
 
 test('keeps arbitrary counts, custom loadouts and hobby state through an export and import', async ({

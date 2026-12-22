@@ -96,7 +96,7 @@
     min-width: 0;
   }
   .unit-compact > .mt-auto, .unit-picker-details > :first-child,
-  [data-testid="inventory-lot"], [data-library-grid] .surface-card > .flex {
+  [data-library-grid] .surface-card > .flex {
     flex-wrap: wrap;
   }
   .unit-compact-head > div { width: 100%; }

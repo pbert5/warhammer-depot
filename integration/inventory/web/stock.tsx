@@ -357,14 +357,18 @@ export default function Stock({ filter, ...props }: InventoryProps & { filter: S
                   <div
                     key={lot.id}
                     data-testid="inventory-lot"
-                    className="flex items-center gap-2 border-b border-border-subtle py-2 last:border-0"
+                    className="flex flex-col items-start gap-2 border-b border-border-subtle py-2 last:border-0"
                   >
-                    {group.length > 1 && (
-                      <span className="font-mono font-bold tabular-nums">{lot.quantity}×</span>
-                    )}
-                    <div className="min-w-0 flex-1 break-words text-sm font-medium">
-                      {lot.loadout || 'Unsorted loadout'}
-                      <p className="text-xs text-muted">{COLLECTION_STATE_META[lot.state].label}</p>
+                    <div className="flex w-full items-start gap-2">
+                      {group.length > 1 && (
+                        <span className="shrink-0 font-mono font-bold tabular-nums">
+                          {lot.quantity}×
+                        </span>
+                      )}
+                      <div className="min-w-0 break-words text-sm font-medium">
+                        {lot.loadout || 'Unsorted loadout'}
+                        <p className="text-xs text-muted">{COLLECTION_STATE_META[lot.state].label}</p>
+                      </div>
                     </div>
                     <Button variant="secondary" onClick={() => setSource(lot)}>
                       Sort models
