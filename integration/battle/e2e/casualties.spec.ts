@@ -215,7 +215,16 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(page).toHaveURL(/\?unit=[a-z0-9-]+$/i);
     const directLink = page.url();
     await expect(sheet.getByTestId('roster-unit-profile')).toBeVisible();
-    await expect(sheet.getByTestId('roster-unit-selected-wargear')).toBeVisible();
+    const selectedWargear = sheet.getByTestId('roster-unit-selected-wargear');
+    const table = selectedWargear.getByRole('table');
+    await expect(table).toBeVisible();
+    const viewport = page.viewportSize()!;
+    expect((await table.boundingBox())!.width).toBeLessThan(600);
+    await page.setViewportSize({ width: 360, height: 844 });
+    expect(
+      await selectedWargear.evaluate((section) => section.scrollWidth <= section.clientWidth)
+    ).toBe(true);
+    await page.setViewportSize(viewport);
     await expect(sheet).toContainText('Beast Snagga Boy 4');
     await expect(
       sheet
