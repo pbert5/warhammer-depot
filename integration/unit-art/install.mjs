@@ -1,5 +1,5 @@
 // Apply to the disposable build tree only. Fail loudly on upstream markup changes.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 function integrate(file, replacements, imports = "import UnitArt from '@/unit-art/unit-art';") {
   const path = new URL('../components/shared/' + file, import.meta.url);
@@ -10,6 +10,23 @@ function integrate(file, replacements, imports = "import UnitArt from '@/unit-ar
   }
   writeFileSync(path, imports + "\n" + source);
 }
+
+const publishedPhotos = new URL('./model-photo-public/', import.meta.url);
+const publishedCatalogue = new URL('published-model-photos.json', publishedPhotos);
+if (existsSync(publishedCatalogue)) {
+  copyFileSync(publishedCatalogue, new URL('./published-model-photos.json', import.meta.url));
+  const catalogue = JSON.parse(readFileSync(publishedCatalogue, 'utf8'));
+  if (Object.keys(catalogue).length) {
+    cpSync(new URL('assets/', publishedPhotos), new URL('../../public/model-photos/', import.meta.url), {
+      recursive: true
+    });
+  }
+}
+
+integrate('datasheet/datasheet-profile.tsx', [
+  ['          <DatasheetWargear datasheet={datasheet} />',
+    '          <ModelPhotoGallery sheet={datasheet} />\n          <DatasheetWargear datasheet={datasheet} />']
+], "import { ModelPhotoGallery } from '@/unit-art/model-photo-gallery';");
 
 // The photo and the link are siblings so each remains a separate focus target.
 integrate('datasheet/datasheet-list-item-card.tsx', [

@@ -53,6 +53,18 @@ docker compose --env-file vendor/depot/.env -f vendor/depot/compose.yaml -f comp
 MODEL_PHOTO_USER="$(id -u):$(id -g)" docker compose -f compose.model-photos.yaml run --rm -T model-photos
 ```
 
+For web publication, package the rendered library into an empty `integration/unit-art/model-photo-public` directory before building the web image.
+
+```sh
+mkdir -p integration/unit-art/model-photo-public
+MODEL_PHOTO_USER="$(id -u):$(id -g)" docker compose -f compose.model-photos.yaml run --rm -T \
+  -v "$PWD/scripts/prepare-model-photo-gallery.mjs:/workspace/scripts/prepare-model-photo-gallery.mjs:ro" \
+  -v "$PWD/integration/unit-art/model-photo-public:/publish" \
+  model-photos node /workspace/scripts/prepare-model-photo-gallery.mjs /output /publish
+```
+
+Open **Model portraits** on a datasheet to load its thumbnails. Click a thumbnail to open the full-resolution portrait. Builds with an empty photo cache can still serve datasheets.
+
 ## Coverage on the September 23, 2026 catalogue
 
 The deployed catalogue has 1,077 photos across 1,096 default entries. Enabling Legends and Forge World brings coverage to 1,152 of 1,659. These entries share 845 distinct photos. All four Adeptus Titanicus units require the Forge World toggle.
