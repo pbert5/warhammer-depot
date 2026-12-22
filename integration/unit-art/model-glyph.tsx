@@ -139,17 +139,20 @@ export function ModelPortrait({
   sheet,
   modelKey,
   role,
-  roles
+  roles,
+  hideFallback = false
 }: {
   sheet: { factionSlug: string; slug: string };
   modelKey: string;
   role: string;
   roles?: string[];
+  hideFallback?: boolean;
 }) {
   const [failed, setFailed] = useState<string>();
   const src = sheet.factionSlug === 'orks' && photos['./large/orks/' + sheet.slug + '.jpg'];
   const choices = frames[sheet.slug + '/' + role];
   if (!src || failed === src || !choices) {
+    if (hideFallback) return null;
     return <ModelGlyph faction={sheet.factionSlug} role={role} roles={roles} size="80%" />;
   }
   const number = Number(modelKey.match(/ (\d+)$/)?.[1]) || 1;
@@ -168,6 +171,70 @@ export function ModelPortrait({
         }}
         onError={() => setFailed(src)}
       />
+    </span>
+  );
+}
+
+// Catalogue summaries omit model profiles. Only show separate roles when
+// the portrait index identifies them for this exact datasheet.
+type ArtSheet = { factionSlug: string; slug: string; name: string };
+
+export function CatalogueModels({ sheet }: { sheet: ArtSheet }) {
+  const prefix = sheet.slug + '/';
+  const roles =
+    sheet.factionSlug === 'orks'
+      ? Object.keys(frames)
+          .filter((key) => key.startsWith(prefix))
+          .map((key) => key.slice(prefix.length))
+      : [];
+  if (!roles.length) return <ModelGlyph faction={sheet.factionSlug} role={sheet.name} size={18} />;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2 align-middle">
+      {roles.map((role) => (
+        <span key={role} title={role} className="rules-portraits inline-flex items-center gap-1">
+          <ModelGlyph faction={sheet.factionSlug} role={role} roles={roles} size={18} />
+          <ModelPortrait sheet={sheet} role={role} modelKey={role} hideFallback />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function RulesModelTitle({
+  sheet,
+  model
+}: {
+  sheet: ArtSheet & { models: { name: string }[] };
+  model: { name: string; baseSize?: string };
+}) {
+  const role = model.name;
+  const portraits = sheet.factionSlug === 'orks' && frames[sheet.slug + '/' + role];
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-2" data-testid="rules-model">
+      <span className="flex min-w-0 items-center gap-2 [overflow-wrap:anywhere]">
+        <ModelGlyph
+          faction={sheet.factionSlug}
+          role={role}
+          roles={sheet.models.map((m) => m.name)}
+        />
+        {role}
+        {model.baseSize && (
+          <span className="text-xs text-subtle capitalize">[{model.baseSize}]</span>
+        )}
+      </span>
+      {portraits && (
+        <span className="rules-portraits flex flex-wrap gap-1 empty:hidden">
+          {portraits.map((_, index) => (
+            <ModelPortrait
+              key={index}
+              sheet={sheet}
+              role={role}
+              modelKey={role + ' ' + (index + 1)}
+              hideFallback
+            />
+          ))}
+        </span>
+      )}
     </span>
   );
 }

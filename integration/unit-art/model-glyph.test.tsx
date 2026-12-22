@@ -1,7 +1,7 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { factionGlyphs } from './faction-glyphs';
-import { ModelGlyph, ModelPortrait } from './model-glyph';
+import { CatalogueModels, ModelGlyph, ModelPortrait, RulesModelTitle } from './model-glyph';
 
 describe('model art', () => {
   it.each([
@@ -34,6 +34,26 @@ describe('model art', () => {
     const icons = Array.from(container.querySelectorAll('svg'));
     expect(new Set(icons.map((icon) => icon.innerHTML)).size).toBe(3);
     expect(icons[1].querySelector('path')).toHaveAttribute('d', factionGlyphs['space-marines']);
+  });
+
+  it('keeps a single labelled glyph for each Rules profile when photos are unavailable', () => {
+    const sheet = {
+      factionSlug: 'orks',
+      slug: 'boyz',
+      name: 'Boyz',
+      models: [{ name: 'Boy' }, { name: 'Nob' }]
+    };
+    const { container } = render(
+      <>
+        <CatalogueModels sheet={sheet} />
+        <RulesModelTitle sheet={sheet} model={{ name: 'Boy', baseSize: '32mm' }} />
+      </>
+    );
+    container.querySelectorAll('img').forEach((img) => fireEvent.error(img));
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelectorAll('[data-glyph="ork-boy"]')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-glyph="ork-nob"]')).toHaveLength(1);
+    expect(container).toHaveTextContent('Boy[32mm]');
   });
 
   it('never substitutes a squad photo or borrows another faction’s portrait', () => {

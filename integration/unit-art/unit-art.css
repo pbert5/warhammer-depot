@@ -113,3 +113,21 @@
     flex: none;
   }
 }
+
+.rules-portraits .unit-photo-frame {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 0.375rem;
+}
+
+.unit-catalogue-card .rules-portraits .unit-photo-frame {
+  width: 2rem;
+  height: 2rem;
+}
+
+@media (max-width: 40rem) {
+  .rules-portraits .unit-photo-frame {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}

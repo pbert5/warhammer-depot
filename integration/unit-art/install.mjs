@@ -158,3 +158,27 @@ layout('routes/factions/_components/faction-card', [
 layout('routes/factions/[factionSlug]/_components/faction-detachments', [
   ['      <Grid>', '      <UnitViewSwitch />\n      <Grid className="detachment-tiles">']
 ]);
+
+// Rules cards use the lightweight catalogue. Full profiles pair each stat
+// line with its own model name, glyph and available individual portraits.
+integrate('datasheet/datasheet-list-item-card.tsx', [
+  ['          {datasheet.name}', '          <CatalogueModels sheet={datasheet} /> {datasheet.name}']
+], "import { CatalogueModels } from '@/unit-art/model-glyph';");
+
+integrate('../../routes/factions/_components/faction-card.tsx', [
+  ['{faction.name}</h3>', '<ModelGlyph faction={faction.slug} role={faction.name} size={18} /> {faction.name}</h3>']
+], "import { ModelGlyph } from '@/unit-art/model-glyph';");
+
+integrate('../ui/stats-row/index.tsx', [['  title: string;', '  title: ReactNode;']], '');
+integrate('model-stats-row.tsx', [
+  ['  model: depot.Model;', '  model: depot.Model;\n  heading?: React.ReactNode;'],
+  ['({ model }) => {', '({ model, heading }) => {'],
+  ['title={model.name} subtitle={model.baseSize}', 'title={heading ?? model.name} subtitle={heading ? undefined : model.baseSize}']
+], '');
+integrate('datasheet/datasheet-profile.tsx', [
+  ['<ModelStatsRow key={model.line} model={model} />', `<ModelStatsRow
+          key={model.line}
+          model={model}
+          heading={<RulesModelTitle sheet={datasheet} model={model} />}
+        />`]
+], "import { RulesModelTitle } from '@/unit-art/model-glyph';");
