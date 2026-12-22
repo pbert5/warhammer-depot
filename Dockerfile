@@ -53,6 +53,9 @@ RUN for part in editor roster picker; do \
 COPY integration/depot-roster-navigation.patch /tmp/depot-roster-navigation.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-roster-navigation.patch
 
+COPY integration/depot-context-popup/ui.patch /tmp/depot-context-popup.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-context-popup.patch
+
 FROM depot-source AS test
 COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
 RUN pnpm --filter @depot/core build

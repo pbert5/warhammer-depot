@@ -1,0 +1,381 @@
+diff --git a/packages/core/src/types/depot.ts b/packages/core/src/types/depot.ts
+index 4cfc546..681e6e6 100644
+--- a/packages/core/src/types/depot.ts
++++ b/packages/core/src/types/depot.ts
+@@ -201,6 +201,8 @@ export interface Index {
+ 
+ export type Theme = 'system' | 'light' | 'dark';
+ 
++export type ContextPopupPlacement = 'near-click' | 'center' | 'top' | 'bottom' | 'left' | 'right';
++
+ export interface Settings {
+   showForgeWorld?: boolean;
+   showLegends?: boolean;
+@@ -209,6 +211,7 @@ export interface Settings {
+   includeWargearOnExport?: boolean;
+   useNativeShare?: boolean;
+   weaponRange?: 'bars' | 'inches';
++  contextPopupPlacement?: ContextPopupPlacement;
+   theme?: Theme;
+ }
+ 
+diff --git a/packages/web/src/components/shared/ability-sheet.tsx b/packages/web/src/components/shared/ability-sheet.tsx
+index 08042f3..b3fe08b 100644
+--- a/packages/web/src/components/shared/ability-sheet.tsx
++++ b/packages/web/src/components/shared/ability-sheet.tsx
+@@ -1,17 +1,19 @@
+ import type { depot } from '@depot/core';
+ 
+ import { Sheet, Tag } from '@/components/ui';
++import type { PopupAnchor } from '@/components/ui/drawer/popup-anchor';
+ import { formatAbilityName } from '@depot/core/utils/abilities';
+ import { getAbilityTypeMeta } from '@/utils/abilities';
+ 
+ interface AbilitySheetProps {
+   ability: depot.Ability | null;
++  anchor?: PopupAnchor;
+   open: boolean;
+   onClose: () => void;
+ }
+ 
+-/** Bottom sheet showing an ability's full rules text. */
+-const AbilitySheet: React.FC<AbilitySheetProps> = ({ ability, open, onClose }) => {
++/** Context popup showing an ability's full rules text. */
++const AbilitySheet: React.FC<AbilitySheetProps> = ({ ability, anchor, open, onClose }) => {
+   if (!ability) return null;
+   const meta = getAbilityTypeMeta(ability.type);
+ 
+@@ -19,6 +21,7 @@ const AbilitySheet: React.FC<AbilitySheetProps> = ({ ability, open, onClose }) =
+     <Sheet
+       open={open}
+       onClose={onClose}
++      anchor={anchor}
+       title={formatAbilityName(ability)}
+       subtitle={
+         <Tag variant={meta.variant} size="sm" className="self-start cursor-default">
+diff --git a/packages/web/src/components/shared/datasheet/datasheet-abilities.tsx b/packages/web/src/components/shared/datasheet/datasheet-abilities.tsx
+index cd320f7..971b07b 100644
+--- a/packages/web/src/components/shared/datasheet/datasheet-abilities.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-abilities.tsx
+@@ -4,6 +4,7 @@ import type { depot } from '@depot/core';
+ import { cx } from '@/utils/cx';
+ 
+ import { Tag, TagSection } from '@/components/ui';
++import { getPopupAnchor, type PopupAnchor } from '@/components/ui/drawer/popup-anchor';
+ import AbilitySheet from '@/components/shared/ability-sheet';
+ import { formatAbilityName, sortAbilitiesByType } from '@depot/core/utils/abilities';
+ import { getAbilityTypeMeta } from '@/utils/abilities';
+@@ -21,7 +22,10 @@ export const DatasheetAbilities: React.FC<DatasheetAbilitiesProps> = ({
+   dataTestId,
+   className
+ }) => {
+-  const [selectedAbility, setSelectedAbility] = useState<depot.Ability | null>(null);
++  const [selection, setSelection] = useState<{
++    ability: depot.Ability;
++    anchor: PopupAnchor;
++  } | null>(null);
+   const [isModalOpen, setIsModalOpen] = useState(false);
+ 
+   const sortedAbilities = useMemo(() => sortAbilitiesByType(abilities), [abilities]);
+@@ -31,7 +35,7 @@ export const DatasheetAbilities: React.FC<DatasheetAbilitiesProps> = ({
+ 
+   const handleOpen = useCallback((event: MouseEvent<HTMLButtonElement>, ability: depot.Ability) => {
+     event.stopPropagation();
+-    setSelectedAbility(ability);
++    setSelection({ ability, anchor: getPopupAnchor(event) });
+     setIsModalOpen(true);
+   }, []);
+ 
+@@ -73,7 +77,12 @@ export const DatasheetAbilities: React.FC<DatasheetAbilitiesProps> = ({
+         })}
+       </TagSection>
+ 
+-      <AbilitySheet ability={selectedAbility} open={isModalOpen} onClose={handleClose} />
++      <AbilitySheet
++        ability={selection?.ability ?? null}
++        anchor={selection?.anchor}
++        open={isModalOpen}
++        onClose={handleClose}
++      />
+     </>
+   );
+ };
+diff --git a/packages/web/src/components/ui/drawer/index.tsx b/packages/web/src/components/ui/drawer/index.tsx
+index 576c3d0..3b0f96b 100644
+--- a/packages/web/src/components/ui/drawer/index.tsx
++++ b/packages/web/src/components/ui/drawer/index.tsx
+@@ -1,18 +1,30 @@
+ import type { FC, ReactNode } from 'react';
+-import { useEffect, useRef, useState } from 'react';
++import { useLayoutEffect, useRef, useState } from 'react';
++import type { depot } from '@depot/core';
+ import { cx } from '@/utils/cx';
++import { positionNearAnchor, type PopupAnchor } from './popup-anchor';
+ 
+ interface DrawerProps {
+   isOpen: boolean;
+   onClose?: () => void;
+   children: ReactNode;
+   className?: string;
+-  /** `bottom` renders a sheet sliding up from the bottom edge. */
+-  position?: 'right' | 'bottom';
++  position?: depot.ContextPopupPlacement;
++  anchor?: PopupAnchor;
+   'data-testid'?: string;
+   'aria-label'?: string;
++  'aria-labelledby'?: string;
+ }
+ 
++const positionClasses: Record<depot.ContextPopupPlacement, string> = {
++  bottom: 'inset-x-0 bottom-0 top-auto mx-auto w-full max-w-2xl max-h-[85vh] translate-y-full open:translate-y-0 starting:open:translate-y-full',
++  top: 'inset-x-0 top-0 bottom-auto mx-auto w-full max-w-2xl max-h-[85vh] -translate-y-full open:translate-y-0 starting:open:-translate-y-full',
++  right: 'inset-y-0 right-0 left-auto h-full max-h-none w-full max-w-md translate-x-full open:translate-x-0 starting:open:translate-x-full',
++  left: 'inset-y-0 left-0 right-auto h-full max-h-none w-full max-w-md -translate-x-full open:translate-x-0 starting:open:-translate-x-full',
++  center: 'left-1/2 top-1/2 right-auto bottom-auto -translate-x-1/2 -translate-y-1/2',
++  'near-click': 'left-[var(--popup-left)] top-[var(--popup-top)] right-auto bottom-auto'
++};
++
+ /**
+  * Native modal `<dialog>`: Escape, focus trap and backdrop come for free.
+  * The dialog stays mounted so `close()` can play the exit transition;
+@@ -25,8 +37,10 @@ const Drawer: FC<DrawerProps> = ({
+   children,
+   className,
+   position = 'right',
++  anchor,
+   'data-testid': testId,
+-  'aria-label': ariaLabel
++  'aria-label': ariaLabel,
++  'aria-labelledby': ariaLabelledBy
+ }) => {
+   const ref = useRef<HTMLDialogElement>(null);
+   // Bumped on each open so children (forms) remount and reset, as they did when
+@@ -39,39 +53,60 @@ const Drawer: FC<DrawerProps> = ({
+     if (isOpen) setOpenCount((count) => count + 1);
+   }
+ 
+-  useEffect(() => {
++  useLayoutEffect(() => {
+     const dialog = ref.current;
+     if (!dialog) return;
+     if (isOpen && !dialog.open) dialog.showModal();
+     if (!isOpen && dialog.open) dialog.close();
+   }, [isOpen]);
+ 
++  useLayoutEffect(() => {
++    const dialog = ref.current;
++    if (!dialog || !isOpen || position !== 'near-click' || !anchor) return;
++
++    const reposition = () => positionNearAnchor(dialog, anchor);
++    reposition();
++    const observer = new ResizeObserver(reposition);
++    observer.observe(dialog);
++    window.addEventListener('resize', reposition);
++    return () => {
++      observer.disconnect();
++      window.removeEventListener('resize', reposition);
++    };
++  }, [anchor, isOpen, position]);
++
+   const isBottom = position === 'bottom';
++  const isHorizontalEdge = isBottom || position === 'top';
++  const isFloating = position === 'near-click' || position === 'center';
+ 
+   return (
+     <dialog
+       ref={ref}
+       data-testid={testId}
+       aria-label={ariaLabel}
++      aria-labelledby={ariaLabelledBy}
+       onClose={() => onClose?.()}
+       onClick={(event) => {
+         if (event.target === event.currentTarget) onClose?.();
+       }}
+       className={cx(
+-        'fixed m-0 border-0 bg-transparent p-0 text-inherit transition-[all,overlay] transition-discrete duration-200 ease-out',
++        'fixed m-0 border-0 bg-transparent p-0 text-inherit transition-discrete duration-200 ease-out',
+         'backdrop:bg-surface-overlay backdrop:opacity-0 open:backdrop:opacity-100 backdrop:transition-[all,overlay] backdrop:transition-discrete backdrop:duration-200 starting:open:backdrop:opacity-0',
+-        isBottom
+-          ? 'inset-x-0 bottom-0 top-auto mx-auto w-full max-w-2xl max-h-[85vh] translate-y-full open:translate-y-0 starting:open:translate-y-full'
+-          : 'inset-y-0 right-0 left-auto h-full max-h-none w-full max-w-md translate-x-full open:translate-x-0 starting:open:translate-x-full'
++        isFloating
++          ? 'w-[calc(100vw-2rem)] max-w-lg max-h-[min(85dvh,calc(100dvh-2rem))] rounded-lg shadow-e3 opacity-0 open:opacity-100 starting:open:opacity-0 transition-[opacity,display,overlay]'
++          : 'transition-[all,overlay]',
++        positionClasses[position]
+       )}
+     >
+       {openCount > 0 ? (
+         <div
+           key={openCount}
+           className={cx(
+-            isBottom
+-              ? 'flex w-full max-h-[85vh] flex-col rounded-t-lg bg-surface-elevated shadow-e3'
+-              : 'h-full max-h-full',
++            isHorizontalEdge && 'flex w-full max-h-[85vh] flex-col bg-surface-elevated shadow-e3',
++            isBottom && 'rounded-t-lg',
++            position === 'top' && 'rounded-b-lg',
++            isFloating && 'flex max-h-[min(85dvh,calc(100dvh-2rem))] flex-col bg-surface-elevated',
++            !isHorizontalEdge && !isFloating && 'h-full max-h-full',
+             className
+           )}
+         >
+diff --git a/packages/web/src/components/ui/drawer/popup-anchor.ts b/packages/web/src/components/ui/drawer/popup-anchor.ts
+new file mode 100644
+index 0000000..86511ee
+--- /dev/null
++++ b/packages/web/src/components/ui/drawer/popup-anchor.ts
+@@ -0,0 +1,33 @@
++import type { MouseEvent } from 'react';
++
++export interface PopupAnchor {
++  x: number;
++  y: number;
++}
++
++export function getPopupAnchor(event: MouseEvent<HTMLButtonElement>): PopupAnchor {
++  if (event.detail > 0) return { x: event.clientX, y: event.clientY };
++
++  // Keyboard and assistive technology clicks have no usable pointer coordinates.
++  const trigger = event.currentTarget.getBoundingClientRect();
++  return { x: trigger.left + trigger.width / 2, y: trigger.top + trigger.height / 2 };
++}
++
++export function positionNearAnchor(dialog: HTMLDialogElement, anchor: PopupAnchor): void {
++  const gap = 10;
++  const margin = 16;
++  const viewport = document.documentElement;
++  const width = dialog.offsetWidth;
++  const height = dialog.offsetHeight;
++  const maxLeft = viewport.clientWidth - width - margin;
++  const maxTop = viewport.clientHeight - height - margin;
++
++  const left = anchor.x + gap <= maxLeft ? anchor.x + gap : anchor.x - gap - width;
++  const below = viewport.clientHeight - anchor.y;
++  const top = anchor.y + gap <= maxTop || below >= anchor.y
++    ? anchor.y + gap
++    : anchor.y - gap - height;
++
++  dialog.style.setProperty('--popup-left', `${Math.max(margin, Math.min(left, maxLeft))}px`);
++  dialog.style.setProperty('--popup-top', `${Math.max(margin, Math.min(top, maxTop))}px`);
++}
+diff --git a/packages/web/src/components/ui/sheet/index.tsx b/packages/web/src/components/ui/sheet/index.tsx
+index df732cc..a39cadf 100644
+--- a/packages/web/src/components/ui/sheet/index.tsx
++++ b/packages/web/src/components/ui/sheet/index.tsx
+@@ -1,7 +1,12 @@
+ import type { FC, ReactNode } from 'react';
++import { useContext, useId } from 'react';
+ import { X } from 'lucide-react';
+ 
++import { DEFAULT_SETTINGS } from '@/constants/settings';
++import SettingsContext from '@/contexts/settings/context';
++import useMediaQuery from '@/hooks/use-media-query';
+ import Drawer from '../drawer';
++import type { PopupAnchor } from '../drawer/popup-anchor';
+ import IconButton from '../icon-button';
+ 
+ interface SheetProps {
+@@ -10,28 +15,41 @@ interface SheetProps {
+   title: string;
+   /** Rendered under the title (e.g. a Tag). */
+   subtitle?: ReactNode;
++  /** Supply a trigger point for settings-controlled desktop context popups. */
++  anchor?: PopupAnchor;
+   children: ReactNode;
+   'data-testid'?: string;
+ }
+ 
+-/** Bottom sheet with a titled header, close button and scrollable body. */
++/** Titled sheet with a close button and scrollable body. */
+ const Sheet: FC<SheetProps> = ({
+   open,
+   onClose,
+   title,
+   subtitle,
++  anchor,
+   children,
+   'data-testid': testId
+ }) => {
+-  const titleId = `${testId ?? 'sheet'}-title`;
++  const titleId = useId();
++  const settings = useContext(SettingsContext)?.settings;
++  const isDesktop = useMediaQuery('(min-width: 1024px)');
++  const position = isDesktop && anchor
++    ? settings?.contextPopupPlacement ?? DEFAULT_SETTINGS.contextPopupPlacement
++    : 'bottom';
++  const isSide = position === 'right' || position === 'left';
++
+   return (
+-    <Drawer isOpen={open} onClose={onClose} position="bottom" data-testid={testId}>
+-      <div
+-        className="flex min-h-0 flex-col"
+-        role="dialog"
+-        aria-modal="true"
+-        aria-labelledby={titleId}
+-      >
++    <Drawer
++      isOpen={open}
++      onClose={onClose}
++      position={position}
++      anchor={anchor}
++      className={isSide ? 'flex flex-col bg-surface-elevated' : undefined}
++      data-testid={testId}
++      aria-labelledby={titleId}
++    >
++      <div className="flex min-h-0 flex-col">
+         <div className="flex items-start justify-between gap-4 border-b border-border-subtle p-4">
+           <div className="flex flex-col gap-2">
+             <h2 id={titleId} className="text-lg font-semibold text-foreground">
+diff --git a/packages/web/src/constants/settings.ts b/packages/web/src/constants/settings.ts
+index 7bc2291..82a5b93 100644
+--- a/packages/web/src/constants/settings.ts
++++ b/packages/web/src/constants/settings.ts
+@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS: Required<depot.Settings> = {
+   includeWargearOnExport: true,
+   useNativeShare: true,
+   weaponRange: 'bars',
++  contextPopupPlacement: 'near-click',
+   theme: 'system'
+ };
+ 
+diff --git a/packages/web/src/routes/settings/index.tsx b/packages/web/src/routes/settings/index.tsx
+index 0f270b2..bfc0125 100644
+--- a/packages/web/src/routes/settings/index.tsx
++++ b/packages/web/src/routes/settings/index.tsx
+@@ -2,7 +2,8 @@ import type { depot } from '@depot/core';
+ 
+ // UI Components
+ import AppLayout from '@/components/layout';
+-import { Button, Loader, SectionHeader } from '@/components/ui';
++import { Button, Loader, SectionHeader, SelectField } from '@/components/ui';
++import { DEFAULT_SETTINGS } from '@/constants/settings';
+ 
+ // Components
+ import AppVersion from '@/components/shared/app-version';
+@@ -75,6 +76,26 @@ const Settings = () => {
+             onChange={(theme) => handleSettingsChange('theme', theme)}
+           />
+           <WeaponRangePicker />
++          <div className="surface-card p-3">
++            <SelectField
++              label="Desktop context popup placement"
++              value={settings.contextPopupPlacement ?? DEFAULT_SETTINGS.contextPopupPlacement}
++              onChange={(event) =>
++                handleSettingsChange(
++                  'contextPopupPlacement',
++                  event.currentTarget.value as depot.ContextPopupPlacement
++                )
++              }
++              options={[
++                { value: 'near-click', label: 'Near click' },
++                { value: 'center', label: 'Center' },
++                { value: 'top', label: 'Top edge' },
++                { value: 'bottom', label: 'Bottom edge (original)' },
++                { value: 'left', label: 'Left edge' },
++                { value: 'right', label: 'Right edge' }
++              ]}
++            />
++          </div>
+         </section>
+ 
+         {installable && (

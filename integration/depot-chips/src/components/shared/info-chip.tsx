@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 
 import { Sheet, Tag } from '@/components/ui';
+import { getPopupAnchor, type PopupAnchor } from '@/components/ui/drawer/popup-anchor';
 import { cx } from '@/utils/cx';
 
 interface InfoChipProps {
@@ -31,6 +32,7 @@ const InfoChip: React.FC<InfoChipProps> = ({
 }) => {
   // Keep the sheet mounted after its first opening for the close animation and focus restoration.
   const [open, setOpen] = useState<boolean | null>(null);
+  const [anchor, setAnchor] = useState<PopupAnchor>();
   const id = useId();
   const label = children ?? title;
 
@@ -58,7 +60,10 @@ const InfoChip: React.FC<InfoChipProps> = ({
           className
         )}
         data-testid={testId}
-        onClick={() => setOpen(true)}
+        onClick={(event) => {
+          setAnchor(getPopupAnchor(event));
+          setOpen(true);
+        }}
       >
         <Tag variant={variant} size={size} className={cx('pointer-events-none', tagClassName)}>
           {label}
@@ -68,6 +73,7 @@ const InfoChip: React.FC<InfoChipProps> = ({
         <Sheet
           open={open}
           onClose={() => setOpen(false)}
+          anchor={anchor}
           title={title}
           subtitle={subtitle}
           data-testid={testId ? `${testId}-sheet-${id}` : `info-chip-sheet-${id}`}
