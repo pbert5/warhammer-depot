@@ -40,6 +40,14 @@ async function preview(page, scope, close = 'Escape') {
   assert.equal(page.url(), url);
 }
 
+async function layout(page, name, scope = page) {
+  const button = scope.getByRole('button', { name: name + ' view', exact: true });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-unit-view]')).toHaveAttribute('data-unit-view', name.toLowerCase());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+}
+
 async function checkArmyViews(page) {
   // Keep all writes in this browser test, including when run against a live web container.
   const documents = { collections: new Map(), rosters: new Map() };
@@ -57,6 +65,7 @@ async function checkArmyViews(page) {
   await expect(bookmark).toHaveAttribute('aria-label', 'Remove bookmark');
   await page.goto('http://web/');
   const saved = page.getByTestId('bookmark-card').filter({ hasText: 'Battlewagon' });
+  await expect(page.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'true');
   await expect(saved.locator('img')).toBeVisible();
   await saved.locator('img').click();
   await page.waitForURL('**/faction/orks/datasheet/battlewagon');
@@ -67,11 +76,14 @@ async function checkArmyViews(page) {
   await page.getByTestId('create-collection-submit').click();
   await page.getByTestId('add-collection-units-button').click();
   await preview(page, page.getByTestId('inventory-card-battlewagon'));
+  await layout(page, 'List');
   await page.getByRole('button', { name: 'Add configured units' }).click();
   const boyz = page.getByTestId('datasheet-card-boyz');
   const size = boyz.getByRole('combobox');
   const addBoyz = boyz.getByRole('button', { name: 'Add', exact: true });
   await size.selectOption({ index: 1 });
+  await layout(page, 'Grid');
+  await layout(page, 'List');
   await expect(boyz.locator('.unit-size-picker > span')).toHaveText('20 models');
   await expect(boyz.getByText('180 pts', { exact: true })).toBeVisible();
   const [image, selector, button] = await Promise.all(
@@ -80,6 +92,7 @@ async function checkArmyViews(page) {
   assert.ok(image.x + image.width <= selector.x && selector.x + selector.width <= button.x);
   assert.ok(Math.abs(selector.y - button.y) < 2 && button.y + button.height <= image.y + image.height);
   await addBoyz.click();
+  await layout(page, 'Grid');
   await expect(page.getByRole('button', { name: /Review Selection/i })).toContainText('180 pts');
   await page.getByRole('button', { name: /Review Selection/i }).click();
   await page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Clear' }).click();
@@ -93,6 +106,8 @@ async function checkArmyViews(page) {
   const review = page.getByRole('button', { name: /Review Selection/i });
   await review.click();
   const summary = page.getByTestId('unit-selection-summary');
+  await layout(page, 'List', summary);
+  await layout(page, 'Grid', summary);
   await preview(page, summary);
   await summary.getByRole('button', { name: 'Confirm' }).click();
   const card = page.getByTestId('collection-unit-card');
@@ -100,6 +115,12 @@ async function checkArmyViews(page) {
   assert.ok((await card.locator('img').boundingBox()).width >= 100);
   await expect(page.getByTestId('roster-unit-profile')).toHaveCount(0);
   const collectionUrl = page.url();
+  await card.getByTestId('collection-unit-toggle-details').click();
+  await expect(card.getByTestId('roster-unit-profile')).toBeVisible();
+  await layout(page, 'List');
+  await layout(page, 'Grid');
+  await expect(card.getByTestId('roster-unit-profile')).toBeVisible();
+  await card.getByTestId('collection-unit-toggle-details').click();
   await card.getByText('Battlewagon', { exact: true }).click();
   await page.waitForURL('**/units/*/edit');
   await preview(page, page);
@@ -115,20 +136,52 @@ async function checkArmyViews(page) {
   await preview(page, page);
   await expect(add).toHaveAttribute('aria-pressed', 'false');
   await add.click();
+  await layout(page, 'List');
+  await expect(page.getByRole('button', { name: 'Remove Battlewagon from roster' })).toHaveAttribute('aria-pressed', 'true');
+  await layout(page, 'Grid');
   await review.click();
   await summary.getByRole('button', { name: 'Confirm' }).click();
   await page.getByTestId('detachment-field').getByRole('switch').first().check();
   await page.getByTestId('submit-button').click();
   await page.waitForURL('**/rosters/*/edit');
   const edit = page.getByTestId('roster-unit-card-battlewagon');
+  await layout(page, 'List');
+  await layout(page, 'Grid');
   await preview(page, edit);
   const rosterUrl = page.url().replace(/\/edit$/, '');
   await edit.getByText('Battlewagon', { exact: true }).click();
   await page.waitForURL('**/units/*/edit');
   await preview(page, page);
   await page.goto(rosterUrl);
+  await layout(page, 'List');
+  await layout(page, 'Grid');
   await preview(page, page, 'backdrop');
   await expect(page.getByTestId('roster-unit-profile')).toHaveCount(0);
+  for (const path of ['/rosters', '/collections', '/armies', '/', '/factions']) {
+    await page.goto('http://web' + path);
+    await layout(page, 'List');
+    await layout(page, 'Grid');
+    await expect(page.locator('main .unit-photo-frame img').first()).toBeVisible();
+  }
+  if (page.viewportSize().width === 360) {
+    await page.goto('http://web/faction/orks/detachments');
+    await layout(page, 'List');
+    await layout(page, 'Grid');
+    await expect(page.getByTestId('detachment-card').first()).toBeVisible();
+    await page.goto(rosterUrl + '/add-units');
+    await layout(page, 'List');
+    await layout(page, 'Grid');
+    await expect(page.getByTestId('datasheet-results')).toBeVisible();
+    await page.goto(collectionUrl);
+    await page.getByTestId('add-collection-units-button').click();
+    await page.getByTestId('inventory-card-battlewagon').getByRole('button', { name: 'Add Battlewagon' }).click();
+    await page.getByTestId('inventory-quantity').fill('2');
+    await page.getByTestId('inventory-save').click();
+    await page.waitForURL(collectionUrl);
+    await layout(page, 'List');
+    await layout(page, 'Grid');
+    await expect(page.getByTestId('inventory-battlewagon')).toContainText('2 models');
+  }
 }
 
 const browser = await chromium.launch();
@@ -165,11 +218,17 @@ try {
     })).toBe(true);
     await page.getByTestId('datasheet-role-battleline').click();
     await page.getByText('Boyz', { exact: true }).waitFor();
+    await layout(page, 'Grid');
+    const [first, second] = await photos.evaluateAll(items => items.map(img => img.getBoundingClientRect()));
+    assert.ok(first.top === second.top && first.right < second.left && first.width >= 125);
+    await layout(page, 'List');
     assert.equal(await photos.count(), 2);
     await page.getByTestId('datasheet-role-all').click();
     await page.getByTestId('datasheet-search').fill('battlewagon');
     await cards.nth(1).waitFor({ state: 'detached' });
     assert.equal(await cards.count(), 1);
+    await layout(page, 'Grid');
+    await expect(page.getByTestId('datasheet-search')).toHaveValue('battlewagon');
     const src = await photos.getAttribute('src');
     await cards.getByTestId('datasheet-points-info').click();
     const points = page.locator('dialog[data-testid^="datasheet-points-info-sheet-"]');

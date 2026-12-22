@@ -2,7 +2,9 @@
 
 Depot shows real miniature photos in faction lists, datasheets (including when lore is hidden), datasheet bookmarks, unit pickers, selection summaries, collection and roster cards, and unit editors. Click a photo to enlarge it. Escape, the close button or a click outside the photo dialog returns focus to the thumbnail. Bookmark photos follow the link to the datasheet. During bulk selection, clicking the image selects the unit. Units without a photo still show their usual details.
 
-Catalogue cards give the full miniature or squad up to half the card width, with the name and interactive chips alongside it. The grid fits two columns on a typical desktop and one on phones. Selecting a photograph still opens the larger version.
+Use the List and Grid buttons to switch card layouts. List keeps photos and controls side by side. Grid places the full miniature or squad above the name, with two tiles across on a typical phone and four on desktop. Long names and controls can increase the height. The choice is shared across Depot and remembered in this browser. If local storage is unavailable the choice lasts for the current visit. Switching layouts preserves filters, entered quantities, pending units and expanded details.
+
+The Rules directory uses one representative miniature per faction. In Grid, a roster uses its first unit as its cover and a collection uses its first physical inventory entry or first configured unit. Cards without a matching photo keep their text and controls.
 
 Most photos come from the [Adeptus Ars miniature catalogue](https://www.adeptusars.com/miniatures) and [Warhammer Community](https://www.warhammer-community.com/). A few come from specialist retailers and hobby sites. Some show a kit or group, including the shared Runtherd and Gretchin set. Photos illustrate models and do not specify legal loadouts. See [photos.txt](../integration/unit-art/photos.txt) for exact sources and SHA-256 digests. The image files stay out of Git. Check permissions before redistributing the cache or a built image.
 

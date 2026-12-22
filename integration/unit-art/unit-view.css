@@ -1,0 +1,151 @@
+.unit-view-switch {
+  display: flex;
+  width: fit-content;
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.45rem;
+  background: var(--surface-card);
+}
+
+.unit-view-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding-inline: 0.65rem;
+  border-radius: 0.375rem;
+  color: var(--fg-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.unit-view-switch button:hover { background: var(--surface-soft); }
+.unit-view-switch button[aria-pressed="true"] {
+  background: var(--surface-accent);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 2px var(--color-accent-500);
+}
+
+[data-library-grid] > .unit-view-switch { grid-column: 1 / -1; }
+
+/* Keep role headings, empty states and expanded profiles out of narrow tiles. */
+[data-unit-view="grid"] {
+  --tiles: repeat(auto-fill, minmax(min(100%, clamp(9rem, 23%, 13rem)), 1fr));
+
+  #datasheet-results:not(:has(> section)),
+  #datasheet-results > section,
+  .unit-group, .unit-summary, .unit-draft, [data-library-grid],
+  [data-testid="collection-inventory"], [data-testid="collection-unit-cards"],
+  [data-testid="bookmark-previews"], [data-testid="roster-previews"],
+  [data-testid="collection-previews"], [data-testid^="armies-recent-"] > .grid,
+  .detachment-tiles, .faction-tiles {
+    display: grid;
+    grid-template-columns: var(--tiles);
+    gap: 0.75rem;
+    align-content: start;
+  }
+
+  :is(#datasheet-results > section, [data-testid="collection-unit-cards"]) > h2,
+  [data-testid="collection-inventory"] > p,
+  .unit-compact:has([data-testid="roster-unit-profile"]) {
+    grid-column: 1 / -1;
+  }
+
+  /* Use the full width for the photograph without covering the link or tags. */
+  .unit-catalogue-card {
+    --photo-size: calc(100cqw - 1rem);
+  }
+  .unit-catalogue-card > .catalogue-photo {
+    top: 0.5rem;
+    translate: none;
+  }
+  .unit-catalogue-card:has(> .catalogue-photo) .surface-card {
+    padding: calc(var(--photo-size) + 1.125rem) 0.625rem 0.625rem;
+    justify-content: flex-start;
+  }
+  .unit-catalogue-card h2 span { font-size: 1rem; }
+  .unit-catalogue-card .surface-card > div:last-child { margin-top: auto; gap: 0.25rem; }
+
+  :is(.unit-picker-row, .unit-compact-head, .unit-draft > div, .unit-summary > div,
+      [data-testid^="inventory-card-"], [data-testid="collection-inventory"] article > div:first-child,
+      [data-testid$="-preview-card"]) {
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+    gap: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+  :is(.unit-picker-row, .unit-compact-head, .unit-summary > div, .unit-draft > div,
+      [data-testid^="inventory-card-"], [data-testid="collection-inventory"] article > div:first-child,
+      [data-testid="bookmark-card"]) > .unit-thumbnail {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    margin: 0;
+    float: none;
+  }
+  :is(.unit-compact, .surface-card:has(> .unit-picker-row), [data-testid^="inventory-card-"],
+      [data-testid="collection-inventory"] article, [data-library-grid] > .surface-card) {
+    padding: 0.5rem;
+    min-width: 0;
+  }
+  .unit-compact > .mt-auto, .unit-picker-details > :first-child,
+  [data-testid="inventory-lot"], [data-library-grid] .surface-card > .flex {
+    flex-wrap: wrap;
+  }
+  .unit-compact-head > div { width: 100%; }
+  .unit-compact-head > [data-testid="unit-points"]::after { content: " pts"; }
+  .unit-picker-details > :last-child { margin-top: auto; gap: 0.25rem; }
+  .unit-picker-details > :last-child > .ml-auto:only-child,
+  .unit-picker-details > :last-child button { width: 100%; }
+  .unit-picker-details > :last-child button { padding-inline: 0.625rem; }
+  .unit-size-picker > span { padding-right: 1.5rem; }
+  .unit-size-picker svg { right: 0.25rem; }
+
+  .unit-summary > div, .unit-draft > div {
+    margin: 0;
+    padding: 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--surface-muted);
+  }
+  .unit-summary { padding-right: 0; }
+  [data-testid="bookmark-previews"] { margin: 0; padding: 0; }
+  [data-testid="bookmark-card"] { width: auto; min-width: 0; }
+  [data-testid="bookmark-card"] > span { margin-bottom: 0.5rem; }
+  [data-testid$="-preview-card"] .truncate, [data-library-grid] .truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  [data-testid$="-preview-card"] > .text-right { text-align: left; }
+  .faction-tiles a { display: flex; flex-direction: column; gap: 0.375rem; }
+  .faction-tiles h3 { font-size: 1rem; }
+}
+
+[data-unit-view="grid"] .unit-library-heading {
+  flex-direction: column;
+  gap: 0.375rem;
+}
+[data-unit-view="grid"] .unit-library-heading .text-right {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+[data-unit-view="grid"] .unit-compact:has([data-testid="roster-unit-profile"]) .unit-thumbnail {
+  max-width: 13rem;
+  align-self: center;
+}
+[data-unit-view="grid"] .detachment-tiles h2 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+[data-unit-view="grid"] .detachment-tiles .surface-card {
+  padding: 0.75rem;
+  min-height: 9rem;
+  overflow-wrap: anywhere;
+}

@@ -11,7 +11,7 @@ const portraits = import.meta.glob<string>('./*/*.{jpg,webp}', {
 
 type Props = {
   sheet: { factionSlug: string; slug: string; name: string };
-  variant?: 'catalogue' | 'detail' | 'compact' | 'editor' | 'summary' | 'bookmark';
+  variant?: 'catalogue' | 'detail' | 'compact' | 'editor' | 'summary' | 'bookmark' | 'cover';
   interactive?: boolean;
 };
 
@@ -21,7 +21,8 @@ const sizes = {
   compact: 'size-[104px] sm:size-28',
   editor: 'size-24 sm:size-32',
   summary: 'size-16',
-  bookmark: 'float-left mr-2 size-12'
+  bookmark: 'float-left mr-2 size-12',
+  cover: 'block aspect-square w-full'
 };
 
 function PhotoDialog({ name, path, thumbnail, dismiss }: {
@@ -100,7 +101,7 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
       />
     </span>
   );
-  if (!interactive) return <span className={`shrink-0 ${sizes[variant]}`}>{photo}</span>;
+  if (!interactive) return <span className={`unit-thumbnail shrink-0 ${sizes[variant]}`}>{photo}</span>;
 
   return (
     <>
@@ -110,7 +111,7 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
         data-testid="unit-photo"
         aria-label={`Enlarge photo of ${sheet.name}`}
         aria-haspopup="dialog"
-        className={`group/photo shrink-0 cursor-zoom-in rounded-md focus-ring-primary ${sizes[variant]}`}
+        className={`unit-thumbnail group/photo shrink-0 cursor-zoom-in rounded-md focus-ring-primary ${sizes[variant]}`}
         onClick={(event) => {
           event.stopPropagation();
           setOpen(true);

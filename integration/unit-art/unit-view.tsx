@@ -1,0 +1,101 @@
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import { LayoutGrid, List } from 'lucide-react';
+import UnitArt from './unit-art';
+import './unit-view.css';
+
+const preference = 'depot:unit-view';
+type View = 'list' | 'grid';
+const ViewContext = createContext<{ view: View; choose: (view: View) => void }>({
+  view: 'list', choose: () => {}
+});
+
+export function UnitViewProvider({ children }: { children: ReactNode }) {
+  const [view, setView] = useState<View>(() => {
+    try {
+      return localStorage.getItem(preference) === 'grid' ? 'grid' : 'list';
+    } catch {
+      return 'list';
+    }
+  });
+  function choose(next: View) {
+    setView(next);
+    try {
+      localStorage.setItem(preference, next);
+    } catch {
+      // In private browsing the choice can still last for this visit.
+    }
+  }
+  return (
+    <ViewContext.Provider value={{ view, choose }}>
+      <div className="contents" data-unit-view={view}>{children}</div>
+    </ViewContext.Provider>
+  );
+}
+
+export function UnitViewSwitch() {
+  const { view, choose } = useContext(ViewContext);
+  return (
+    <div className="unit-view-switch" role="group" aria-label="Card layout">
+      {(['list', 'grid'] as const).map(mode => {
+        const Icon = mode === 'grid' ? LayoutGrid : List;
+        const label = mode === 'grid' ? 'Grid' : 'List';
+        return (
+          <button
+            type="button"
+            className="focus-ring-primary"
+            key={mode}
+            title={label + ' view'}
+            aria-label={label + ' view'}
+            aria-pressed={mode === view}
+            onClick={() => choose(mode)}
+          >
+            <Icon size={20} aria-hidden />
+            <span className="hidden sm:inline">{label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Library covers are decorative; links and card actions retain their behaviour.
+export function UnitCover({ sheet }: {
+  sheet?: { factionSlug: string; slug: string; name: string }
+}) {
+  const { view } = useContext(ViewContext);
+  if (view !== 'grid' || !sheet) return null;
+  return <UnitArt sheet={sheet} variant="cover" interactive={false} />;
+}
+
+// Representative miniature for each faction in the Rules directory.
+const representatives: Record<string, string> = {
+  'adepta-sororitas': 'morvenn-vahl',
+  'adeptus-custodes': 'trajann-valoris',
+  'adeptus-mechanicus': 'belisarius-cawl',
+  'adeptus-titanicus': 'reaver-titan',
+  aeldari: 'asurmen',
+  'astra-militarum': 'lord-solar-leontus',
+  'chaos-daemons': 'be-lakor',
+  'chaos-knights': 'knight-abominant',
+  'chaos-space-marines': 'abaddon-the-despoiler',
+  'death-guard': 'mortarion',
+  drukhari: 'archon',
+  'emperor-s-children': 'fulgrim',
+  'genestealer-cults': 'abominant',
+  'grey-knights': 'brother-captain',
+  'imperial-agents': 'callidus-assassin',
+  'imperial-knights': 'knight-paladin',
+  'leagues-of-votann': 'uthar-the-destined',
+  necrons: 'overlord',
+  orks: 'ghazghkull-thraka',
+  'space-marines': 'roboute-guilliman',
+  't-au-empire': 'commander-shadowsun',
+  'thousand-sons': 'ahriman',
+  tyranids: 'hive-tyrant',
+  'world-eaters': 'angron'
+};
+
+export function FactionCover({ faction }: { faction: { slug: string; name: string } }) {
+  const slug = representatives[faction.slug];
+  return slug ? <UnitCover sheet={{ factionSlug: faction.slug, slug, name: faction.name }} /> : null;
+}

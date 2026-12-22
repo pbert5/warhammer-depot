@@ -1,14 +1,14 @@
 // Apply to the disposable build tree only. Fail loudly on upstream markup changes.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-function integrate(file, replacements) {
+function integrate(file, replacements, imports = "import UnitArt from '@/unit-art/unit-art';") {
   const path = new URL('../components/shared/' + file, import.meta.url);
   let source = readFileSync(path, 'utf8');
   for (const [marker, replacement] of replacements) {
     if (source.split(marker).length !== 2) throw Error(`Review unit art integration in ${file}: ${marker}`);
     source = source.replace(marker, replacement);
   }
-  writeFileSync(path, "import UnitArt from '@/unit-art/unit-art';\n" + source);
+  writeFileSync(path, imports + "\n" + source);
 }
 
 // The photo and the link are siblings so each remains a separate focus target.
@@ -52,7 +52,8 @@ integrate('datasheet/datasheet-selection-card.tsx', [
 ]);
 
 integrate('roster/roster-unit-card-compact.tsx', [
-  ['<div className="flex items-start gap-2.5">', `<div className="flex items-start gap-2.5">
+  ['relative flex h-full min-w-0 flex-col gap-1.5', 'unit-compact relative flex h-full min-w-0 flex-col gap-1.5'],
+  ['<div className="flex items-start gap-2.5">', `<div className="unit-compact-head flex items-start gap-2.5">
         <UnitArt sheet={unit.datasheet} interactive={role !== 'checkbox'} />`],
   ['text-[13.5px] leading-tight', 'text-base leading-tight [overflow-wrap:anywhere]'],
   ['text-[12.5px] leading-none', 'text-sm leading-none']
@@ -83,4 +84,81 @@ integrate('../../routes/home/_components/bookmark-card.tsx', [
       />
     )}
     <div className="line-clamp-2`]
+]);
+
+// Keep the same React children mounted across layout changes. In particular,
+// the picker owns its current size, and expanded units own their open state.
+function layout(file, replacements, symbols = 'UnitViewSwitch') {
+  integrate('../../' + file + '.tsx', replacements,
+    `import { ${symbols} } from '@/unit-art/unit-view';`);
+}
+
+layout('index', [['<Routes />', '<UnitViewProvider><Routes /></UnitViewProvider>']], 'UnitViewProvider');
+
+layout('components/shared/datasheet/datasheet-browser', [
+  ['        <Search\n', '        <div className="flex items-center gap-2">\n          <Search\n'],
+  ['          clearTestId="datasheet-search-clear"\n        />',
+   '          clearTestId="datasheet-search-clear"\n          />\n          <UnitViewSwitch />\n        </div>']
+]);
+
+layout('routes/collections/[collectionId]/index', [
+  ['          {hasModels && !selectionMode && (', '          {hasContents && <UnitViewSwitch />}\n          {hasModels && !selectionMode && (']
+]);
+layout('routes/rosters/[rosterId]/edit/index', [
+  ['        {sections.length > 0 ? (', '        {sections.length > 0 && <UnitViewSwitch />}\n        {sections.length > 0 ? ('],
+  ['className="grid gap-1 lg:grid-cols-2"', 'className="unit-group grid gap-1 lg:grid-cols-2"']
+]);
+layout('routes/rosters/[rosterId]/_components/units-tab', [
+  ['data-testid="units-tab">', 'data-testid="units-tab">\n      <UnitViewSwitch />'],
+  ['<div className="flex flex-col gap-4">', '<div className="unit-group flex flex-col gap-4">']
+]);
+
+layout('components/shared/selection-summary', [
+  ['          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-2">',
+   '          <UnitViewSwitch />\n          <div className="unit-summary min-h-0 flex-1 space-y-3 overflow-y-auto pr-2">']
+]);
+layout('inventory/assembly-builder', [
+  ['          {units.map((unit, index) => (', '          {units.length > 0 && <UnitViewSwitch />}\n          <div className="unit-draft flex flex-col gap-3">\n          {units.map((unit, index) => ('],
+  ['          <Button data-testid="inventory-assembly-create"', '          </div>\n          <Button data-testid="inventory-assembly-create"']
+]);
+
+layout('routes/home/index', [
+  ['        <InstallBanner />', '        <InstallBanner />\n        {(bookmarks.length + rosters.length + collections.length > 0) && <UnitViewSwitch />}']
+]);
+layout('routes/armies/index', [
+  ['        {loading ? (', '        {(collections.length + rosters.length > 0) && <UnitViewSwitch />}\n        {loading ? (']
+]);
+
+for (const noun of ['collection', 'roster']) {
+  const source = noun === 'collection'
+    ? 'collection.inventory?.[0]?.datasheet ?? collection.items[0]?.datasheet'
+    : 'roster.units[0]?.datasheet';
+  const panel = noun === 'collection' ? 'collections-panel' : 'lists-panel';
+  layout(`routes/${noun}s/_components/${panel}`, [
+    [`data-testid="${noun}s-grid"`, `data-testid="${noun}s-grid" data-library-grid`],
+    [`{${noun}s.map((${noun}) => {`, `<UnitViewSwitch />\n          {${noun}s.map((${noun}) => {`],
+    [`key={${noun}.id}\n`, `key={${noun}.id}\n                cover={<UnitCover sheet={${source}} />}\n`]
+  ], 'UnitCover, UnitViewSwitch');
+  layout(`routes/home/_components/${noun}-row`, [
+    ['      <div className="min-w-0 flex-1">', `      <UnitCover sheet={${source}} />\n      <div className="min-w-0 flex-1">`]
+  ], 'UnitCover');
+}
+
+integrate('library-card.tsx', [
+  ['  name: string;', '  name: string;\n  cover?: ReactNode;'],
+  ['  name,\n', '  name,\n  cover,\n'],
+  ['      <div className="flex items-start gap-2.5">', '      {cover}\n      <div className="unit-library-heading flex items-start gap-2.5">']
+], '');
+
+layout('routes/factions/index', [
+  ['        <Filters', '        <UnitViewSwitch />\n        <Filters']
+]);
+integrate('../../routes/factions/_components/alliance-section.tsx', [
+  ['grid grid-cols-2 gap-1 lg:grid-cols-4', 'faction-tiles grid grid-cols-2 gap-1 lg:grid-cols-4']
+], '');
+layout('routes/factions/_components/faction-card', [
+  ['    <h3 ', '    <FactionCover faction={faction} />\n    <h3 ']
+], 'FactionCover');
+layout('routes/factions/[factionSlug]/_components/faction-detachments', [
+  ['      <Grid>', '      <UnitViewSwitch />\n      <Grid className="detachment-tiles">']
 ]);
