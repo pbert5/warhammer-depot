@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const datasheet = '/faction/orks/datasheet/boyz';
 const placementLabel = 'Desktop context popup placement';
+const infantryChip = 'keyword-chip-Infantry';
 
 async function setPlacement(page: Page, value: string) {
   await page.goto('/settings');
@@ -20,18 +21,22 @@ test('opens context popups beside the click and restores focus on Escape', async
   await page.goto('/settings');
   await expect(page.getByLabel(placementLabel)).toHaveValue('near-click');
   await page.goto(datasheet);
-  const chip = page.getByTestId('keyword-chip-INFANTRY');
+  const chip = page.getByTestId(infantryChip);
   await chip.scrollIntoViewIfNeeded();
   const trigger = await bounds(chip);
   await chip.click({ position: { x: 4, y: 4 } });
 
-  const dialog = page.getByRole('dialog', { name: 'INFANTRY' });
+  const dialog = page.getByRole('dialog', { name: 'Infantry' });
   await expect(dialog).toBeVisible();
   const popup = await bounds(dialog);
   const clickX = trigger.x + 4;
   const clickY = trigger.y + 4;
-  expect(Math.min(Math.abs(popup.x - clickX), Math.abs(popup.x + popup.width - clickX))).toBeLessThan(40);
-  expect(Math.min(Math.abs(popup.y - clickY), Math.abs(popup.y + popup.height - clickY))).toBeLessThan(40);
+  expect(
+    Math.min(Math.abs(popup.x - clickX), Math.abs(popup.x + popup.width - clickX))
+  ).toBeLessThan(40);
+  expect(
+    Math.min(Math.abs(popup.y - clickY), Math.abs(popup.y + popup.height - clickY))
+  ).toBeLessThan(40);
   expect(popup.x).toBeGreaterThanOrEqual(0);
   expect(popup.y).toBeGreaterThanOrEqual(0);
   expect(popup.x + popup.width).toBeLessThanOrEqual(page.viewportSize()!.width);
@@ -49,7 +54,7 @@ test('saves center placement and centers a datasheet ability', async ({ page }) 
   await page.reload();
   await expect(page.getByLabel(placementLabel)).toHaveValue('center');
   await page.goto(datasheet);
-  await page.locator('button[data-testid*="-tag-"]').first().click();
+  await page.getByTestId(/^datasheet-abilities-tag-/).first().click();
   const dialog = page.getByTestId('ability-sheet');
   await expect(dialog).toBeVisible();
   const { width, height } = page.viewportSize()!;
@@ -58,7 +63,7 @@ test('saves center placement and centers a datasheet ability', async ({ page }) 
   expect(Math.abs(popup.y + popup.height / 2 - height / 2)).toBeLessThan(2);
 });
 
-for (const edge of ['top', 'bottom', 'left', 'right']) {
+for (const edge of ['top', 'bottom', 'left', 'right'] as const) {
   test(`places the weapon stat key at the ${edge} edge`, async ({ page }) => {
     await setPlacement(page, edge);
     await page.goto(datasheet);
@@ -73,7 +78,7 @@ for (const edge of ['top', 'bottom', 'left', 'right']) {
         bottom: height - popup.y - popup.height,
         left: popup.x,
         right: width - popup.x - popup.width
-      }[edge]!);
+      }[edge]);
     }).toBeLessThan(2);
   });
 }
@@ -84,8 +89,8 @@ for (const width of [390, 360]) {
     const height = 844;
     await page.setViewportSize({ width, height });
     await page.goto(datasheet);
-    await page.getByTestId('keyword-chip-INFANTRY').click();
-    const dialog = page.getByRole('dialog', { name: 'INFANTRY' });
+    await page.getByTestId(infantryChip).click();
+    const dialog = page.getByRole('dialog', { name: 'Infantry' });
     await expect(dialog).toBeVisible();
     await expect.poll(async () => {
       const popup = await bounds(dialog);
