@@ -1,5 +1,5 @@
 # Parent-owned production image for the pinned Depot submodule.
-FROM node:24-bookworm-slim AS source
+FROM node:24-bookworm-slim AS depot-source
 
 WORKDIR /src
 
@@ -14,6 +14,32 @@ WORKDIR /src/vendor/depot
 
 RUN pnpm install --frozen-lockfile
 RUN node /tmp/depot-data-cache.mjs --validate /src/vendor/depot/packages/cli/dist/source_data
+COPY --from=node:24-bookworm /usr/bin/patch /usr/bin/patch
+COPY integration/depot-detachments.patch /tmp/depot-detachments.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-detachments.patch
+
+COPY integration/depot-wargear/*.ts integration/depot-wargear/*.tsx packages/web/src/components/shared/wargear-table/
+COPY integration/depot-wargear/table.patch /tmp/depot-wargear.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-wargear.patch
+
+COPY integration/depot-chips/src/ packages/web/src/
+COPY integration/depot-chips/ui.patch /tmp/depot-chips.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-chips.patch
+
+COPY integration/depot-loadout/core/ packages/core/src/utils/
+COPY integration/depot-loadout/web/ packages/web/src/components/shared/unit-edit/
+COPY integration/depot-loadout/e2e/ packages/web/e2e/
+COPY integration/depot-loadout/*.patch /tmp/loadout/
+RUN for part in persistence editor e2e cost; do \
+      patch --batch --forward --fuzz=0 -p1 -i "/tmp/loadout/$part.patch" || exit 1; \
+    done
+
+FROM depot-source AS test
+RUN pnpm --filter @depot/core build
+RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
+CMD ["pnpm", "test"]
+
+FROM depot-source AS source
 COPY integration/unit-art/ packages/web/src/unit-art/
 RUN node packages/web/src/unit-art/install.mjs
 

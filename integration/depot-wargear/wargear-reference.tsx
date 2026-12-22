@@ -1,0 +1,171 @@
+import { useId } from 'react';
+import { Info } from 'lucide-react';
+import type { depot } from '@depot/core';
+
+import { Sheet, Tag } from '@/components/ui';
+import { cx } from '@/utils/cx';
+import { getProfileRule } from './get-profile-rule';
+import { getWeaponRule } from './weapon-rules';
+
+export type WargearReference =
+  | { type: 'stats' }
+  | { type: 'profile'; keyword: string; weapon: string; ability: depot.Ability }
+  | {
+      type: 'keyword';
+      keyword: string;
+      weapon: string;
+      description: string;
+      restriction?: string;
+      halfRange?: number;
+    };
+
+type OpenReference = (details: WargearReference) => void;
+
+const CHIP =
+  'tag-keyword max-w-full wrap-anywhere border-border-accent bg-surface-accent text-accent';
+
+const WEAPON_STATS = [
+  ['Range', 'Maximum shooting distance. Melee profiles show a dash.'],
+  ['A · Attacks', 'How many attack dice to roll before applying modifiers.'],
+  ['BS · Ballistic Skill', 'The hit roll needed for a ranged attack.'],
+  ['WS · Weapon Skill', 'The hit roll needed for a melee attack.'],
+  ['S · Strength', 'Compare with the target’s Toughness to find the wound roll needed.'],
+  ['AP · Armour Penetration', 'The modifier to the target’s armour saving throw.'],
+  ['D · Damage', 'How many wounds an unsaved attack removes.']
+];
+
+const CORE_RULES = 'https://www.wahapedia.ru/wh40k11ed/the-rules/core-rules/#Core-Abilities';
+
+interface WeaponKeywordProps {
+  keyword: string;
+  weapon: string;
+  range: string;
+  abilities: readonly depot.Ability[];
+  openReference: OpenReference;
+}
+
+export function WeaponKeyword({
+  keyword,
+  weapon,
+  range,
+  abilities,
+  openReference
+}: WeaponKeywordProps) {
+  const rule = getWeaponRule(keyword);
+  const numericRange = range.match(/^(\d+(?:\.\d+)?)"$/);
+  const details: WargearReference | undefined = rule
+    ? {
+        type: 'keyword',
+        keyword,
+        weapon,
+        description: rule.description,
+        restriction: rule.restriction,
+        halfRange: rule.usesHalfRange && numericRange ? Number(numericRange[1]) / 2 : undefined
+      }
+    : undefined;
+  const ability = details ? undefined : getProfileRule(keyword, abilities);
+  const reference = details ?? (ability ? { type: 'profile' as const, keyword, weapon, ability } : undefined);
+  if (!reference) return <span className={CHIP}>{keyword}</span>;
+
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      className={cx(CHIP, 'cursor-pointer text-left hover:border-accent focus-ring-primary')}
+      onClick={(event) => {
+        event.stopPropagation();
+        openReference(reference);
+      }}
+    >
+      {keyword}
+    </button>
+  );
+}
+
+export function StatReferenceButton({
+  title,
+  openReference
+}: {
+  title: string;
+  openReference: OpenReference;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`${title} stat key`}
+      aria-haspopup="dialog"
+      className="inline-flex max-w-full items-center gap-1 rounded-xs text-left uppercase cursor-pointer hover:underline focus-ring-primary"
+      onClick={(event) => {
+        event.stopPropagation();
+        openReference({ type: 'stats' });
+      }}
+    >
+      {title}
+      <Info size={12} className="shrink-0" aria-hidden="true" />
+    </button>
+  );
+}
+
+export function WargearReferenceSheet({
+  reference,
+  open,
+  onClose
+}: {
+  reference: WargearReference;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const id = useId();
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={reference.type === 'stats' ? 'Weapon stat key' : reference.keyword}
+      subtitle={
+        reference.type !== 'stats' ? (
+          <Tag variant="secondary" size="sm" className="self-start">
+            {reference.weapon}
+          </Tag>
+        ) : undefined
+      }
+      data-testid={`wargear-reference-${id}`}
+    >
+      {reference.type === 'profile' ? (
+        <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
+          {reference.ability.legend ? <p className="italic">{reference.ability.legend}</p> : null}
+          <div
+            className="ability-rich-text"
+            dangerouslySetInnerHTML={{ __html: reference.ability.description }}
+          />
+        </div>
+      ) : reference.type === 'keyword' ? (
+        <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
+          <p>{reference.description}</p>
+          {reference.restriction ? <p>{reference.restriction}</p> : null}
+          {reference.halfRange !== undefined ? (
+            <p>
+              {reference.weapon} reaches half range at {reference.halfRange}&Prime;.
+            </p>
+          ) : null}
+          <a
+            className="self-start text-accent underline"
+            href={CORE_RULES}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            11th edition core abilities (opens in a new tab)
+          </a>
+        </div>
+      ) : (
+        <dl className="grid gap-2 text-sm leading-relaxed text-body">
+          {WEAPON_STATS.map(([label, description]) => (
+            <div key={label}>
+              <dt className="font-semibold text-foreground">{label}</dt>
+              <dd>{description}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </Sheet>
+  );
+}

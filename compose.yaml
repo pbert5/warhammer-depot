@@ -144,13 +144,13 @@ services:
 
   depot-test:
     build:
-      context: ./vendor/depot
-      dockerfile: Dockerfile.test
+      context: .
+      dockerfile: Dockerfile
+      target: test
     profiles: ["test"]
     init: true
-    working_dir: /app
     volumes:
-      - ./data/depot-source:/app/packages/cli/dist/source_data:ro
+      - ./data/depot-source:/src/vendor/depot/packages/cli/dist/source_data:ro
 
   depot-data-refresh:
     image: node:24-bookworm-slim
@@ -172,11 +172,11 @@ services:
 
   depot-e2e:
     build:
-      context: ./vendor/depot
-      dockerfile: Dockerfile.test
+      context: .
+      dockerfile: Dockerfile
+      target: test
     profiles: ["e2e"]
     init: true
-    working_dir: /app
     environment:
       WEB_BASE_URL: "http://depot-web"
     depends_on:

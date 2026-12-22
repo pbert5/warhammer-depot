@@ -1,0 +1,994 @@
+diff --git a/packages/web/src/components/shared/datasheet/datasheet-hero.tsx b/packages/web/src/components/shared/datasheet/datasheet-hero.tsx
+index 68b051d..312db48 100644
+--- a/packages/web/src/components/shared/datasheet/datasheet-hero.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-hero.tsx
+@@ -3,12 +3,15 @@ import type { FC } from 'react';
+ import type { depot } from '@depot/core';
+ 
+ // components
+-import { Tag, TagSection, TagGroup } from '@/components/ui';
++import { TagSection, TagGroup } from '@/components/ui';
+ import { DatasheetComposition } from '@/components/shared';
++import InfoChip from '@/components/shared/info-chip';
++import { SupportChip } from '@/components/shared/metadata-chips';
+ import PointsCosts from '@/components/shared/points-costs';
+ 
+ // utils
+ import { groupKeywords } from '@depot/core/utils/common';
++import { getKeywordInfo } from './datasheet-keyword-info';
+ 
+ interface DatasheetHeroProps {
+   datasheet: depot.Datasheet;
+@@ -19,7 +22,10 @@ const DatasheetHero: FC<DatasheetHeroProps> = ({ datasheet, showPoints = true })
+   const { keywords, unitComposition, loadout, transport } = datasheet;
+   const keywordTags = useMemo(() => {
+     const grouped = groupKeywords(keywords);
+-    return [...grouped.datasheet, ...grouped.faction];
++    return [
++      ...grouped.datasheet.map((keyword) => ({ keyword, faction: false })),
++      ...grouped.faction.map((keyword) => ({ keyword, faction: true }))
++    ];
+   }, [keywords]);
+ 
+   return (
+@@ -33,9 +39,11 @@ const DatasheetHero: FC<DatasheetHeroProps> = ({ datasheet, showPoints = true })
+ 
+       {datasheet.isSupport ? (
+         <TagGroup spacing="sm" data-testid="datasheet-support">
+-          <Tag variant="secondary" size="sm">
+-            Support
+-          </Tag>
++          <SupportChip
++            name={datasheet.name}
++            variant="secondary"
++            data-testid="datasheet-support-chip"
++          />
+         </TagGroup>
+       ) : null}
+ 
+@@ -50,11 +58,18 @@ const DatasheetHero: FC<DatasheetHeroProps> = ({ datasheet, showPoints = true })
+       {/* Keywords */}
+       {keywordTags.length > 0 ? (
+         <TagSection title="Keywords" spacing="sm">
+-          {keywordTags.map((keyword, i) => (
+-            <Tag key={`keyword-${i}`} variant="default" size="sm">
+-              {keyword}
+-            </Tag>
+-          ))}
++          {keywordTags.map(({ keyword, faction }) => {
++            const info = getKeywordInfo(keyword, faction);
++            return (
++              <InfoChip
++                key={`${faction ? 'faction' : 'datasheet'}-keyword-${keyword}`}
++                title={keyword}
++                details={info.description}
++                subtitle={faction ? 'Faction keyword' : 'Datasheet keyword'}
++                data-testid={`keyword-chip-${keyword}`}
++              />
++            );
++          })}
+         </TagSection>
+       ) : null}
+     </div>
+diff --git a/packages/web/src/components/shared/datasheet/datasheet-list-item-card.tsx b/packages/web/src/components/shared/datasheet/datasheet-list-item-card.tsx
+index 13257c3..765005e 100644
+--- a/packages/web/src/components/shared/datasheet/datasheet-list-item-card.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-list-item-card.tsx
+@@ -1,8 +1,9 @@
+ import type { FC } from 'react';
+-import { LinkCard, Tag } from '@/components/ui';
++import { LinkCard } from '@/components/ui';
++import InfoChip from '@/components/shared/info-chip';
++import { ForgeWorldChip, LegendsChip, SupportChip } from '@/components/shared/metadata-chips';
+ import type { DatasheetListItem } from '@depot/core/utils/datasheets';
+ import {
+-  CODEX_SLUG,
+   buildSupplementLabel,
+   getListItemPoints,
+   getSupplementKey,
+@@ -22,49 +23,76 @@ const DatasheetListItemCard: FC<DatasheetListItemCardProps> = ({
+   const showSupplement = supplementMetadataHasSupplements && isSupplementEntry(datasheet);
+   const supplementKey = getSupplementKey(datasheet);
+   const points = getListItemPoints(datasheet);
++  const supplementLabel =
++    datasheet.supplementLabel || buildSupplementLabel(supplementKey, datasheet.supplementName);
++
++  const metadata = (
++    <>
++      {points ? (
++        <InfoChip
++          size="sm"
++          variant="primary"
++          title="Points cost"
++          subtitle={datasheet.name}
++          details="Open the datasheet for costs by unit size or roster bracket."
++          data-testid="datasheet-points-info"
++        >
++          {points} pts
++        </InfoChip>
++      ) : null}
++      {datasheet.isSupport ? (
++        <SupportChip
++          name={datasheet.name}
++          size="sm"
++          variant="secondary"
++          data-testid="datasheet-support-info"
++        />
++      ) : null}
++      {datasheet.isLegends ? (
++        <LegendsChip
++          name={datasheet.name}
++          label="Legends"
++          size="sm"
++          variant="warning"
++          data-testid="datasheet-legends-info"
++        />
++      ) : null}
++      {datasheet.isForgeWorld ? (
++        <ForgeWorldChip
++          name={datasheet.name}
++          size="sm"
++          variant="secondary"
++          data-testid="datasheet-forge-world-info"
++        />
++      ) : null}
++      {showSupplement ? (
++        <InfoChip
++          size="sm"
++          variant="default"
++          title={supplementLabel}
++          subtitle={datasheet.name}
++          details="This datasheet belongs to the supplement shown on the chip."
++          tagClassName={getSupplementStyles(supplementKey).tagClass}
++          data-testid="datasheet-supplement-info"
++        />
++      ) : null}
++    </>
++  );
+ 
+   return (
+-    <LinkCard to={`/faction/${datasheet.factionSlug}/datasheet/${datasheet.slug}`} showArrow>
++    <LinkCard
++      to={`/faction/${datasheet.factionSlug}/datasheet/${datasheet.slug}`}
++      showArrow
++      standaloneMetadata={
++        points || datasheet.isSupport || datasheet.isLegends || datasheet.isForgeWorld || showSupplement
++          ? metadata
++          : undefined
++      }
++    >
+       <div className="flex flex-col gap-2">
+         <span className="font-medium text-foreground group-hover/link:text-accent">
+           {datasheet.name}
+         </span>
+-        <div className="flex flex-wrap items-center gap-2">
+-          {points ? (
+-            <Tag size="sm" variant="primary">
+-              {points} pts
+-            </Tag>
+-          ) : null}
+-          {datasheet.isSupport ? (
+-            <Tag size="sm" variant="secondary">
+-              Support
+-            </Tag>
+-          ) : null}
+-          {datasheet.isLegends ? (
+-            <Tag size="sm" variant="warning">
+-              Legends
+-            </Tag>
+-          ) : null}
+-          {datasheet.isForgeWorld ? (
+-            <Tag size="sm" variant="secondary">
+-              Forge World
+-            </Tag>
+-          ) : null}
+-          {showSupplement ? (
+-            <Tag
+-              size="sm"
+-              variant="default"
+-              className={getSupplementStyles(supplementKey).tagClass}
+-              data-supplement-key={supplementKey}
+-            >
+-              {datasheet.supplementLabel ||
+-                buildSupplementLabel(
+-                  datasheet.supplementSlug ?? CODEX_SLUG,
+-                  datasheet.supplementName
+-                )}
+-            </Tag>
+-          ) : null}
+-        </div>
+       </div>
+     </LinkCard>
+   );
+diff --git a/packages/web/src/components/shared/datasheet/datasheet-selection-card.tsx b/packages/web/src/components/shared/datasheet/datasheet-selection-card.tsx
+index fa30e63..0c09923 100644
+--- a/packages/web/src/components/shared/datasheet/datasheet-selection-card.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-selection-card.tsx
+@@ -2,7 +2,9 @@ import type { FC } from 'react';
+ import { useState } from 'react';
+ import type { depot } from '@depot/core';
+ 
+-import { Card, Tag, SelectField, Button } from '@/components/ui';
++import { Card, SelectField, Button } from '@/components/ui';
++import { ForgeWorldChip, LegendsChip, SupportChip } from '@/components/shared/metadata-chips';
++import InfoChip from '@/components/shared/info-chip';
+ import { groupKeywords } from '@depot/core/utils/common';
+ import { formatModelCostOptions, modelCostsForOrdinal } from '@depot/core/utils/model-costs';
+ import { getSupplementStyles } from '@/utils/supplement-styles';
+@@ -68,9 +70,16 @@ export const DatasheetSelectionCard: FC<DatasheetSelectionCardProps> = ({
+           </div>
+           {selectedModelCost ? (
+             <div className="flex items-start gap-3">
+-              <Tag variant="primary" size="sm" className="rounded-sm py-1">
++              <InfoChip
++                title="Selected points cost"
++                subtitle={datasheet.name}
++                details={modelCostOptions.find(({ value }) => value === selectedModelCost.line)?.label}
++                variant="primary"
++                size="sm"
++                tagClassName="rounded-sm py-1"
++              >
+                 {selectedModelCost.cost} pts
+-              </Tag>
++              </InfoChip>
+             </div>
+           ) : null}
+         </Card.Header>
+@@ -80,19 +89,31 @@ export const DatasheetSelectionCard: FC<DatasheetSelectionCardProps> = ({
+             {(datasheet.isLegends || datasheet.isForgeWorld || datasheet.isSupport) && (
+               <div className="flex w-fit flex-wrap gap-2 self-start">
+                 {datasheet.isSupport ? (
+-                  <Tag size="sm" variant="secondary">
+-                    Support
+-                  </Tag>
++                  <SupportChip
++                    name={datasheet.name}
++                    size="sm"
++                    variant="secondary"
++                    data-testid="datasheet-support-info"
++                    label="Support"
++                  />
+                 ) : null}
+                 {datasheet.isLegends ? (
+-                  <Tag size="sm" variant="warning">
+-                    Warhammer Legends
+-                  </Tag>
++                  <LegendsChip
++                    name={datasheet.name}
++                    size="sm"
++                    variant="warning"
++                    data-testid="datasheet-legends-info"
++                    label="Warhammer Legends"
++                  />
+                 ) : null}
+                 {datasheet.isForgeWorld ? (
+-                  <Tag size="sm" variant="secondary">
+-                    Forge World
+-                  </Tag>
++                  <ForgeWorldChip
++                    name={datasheet.name}
++                    size="sm"
++                    variant="secondary"
++                    data-testid="datasheet-forge-world-info"
++                    label="Forge World"
++                  />
+                 ) : null}
+               </div>
+             )}
+@@ -100,14 +121,21 @@ export const DatasheetSelectionCard: FC<DatasheetSelectionCardProps> = ({
+             {factionKeywords.length > 1 ? (
+               <div className="flex flex-wrap gap-2" data-testid="faction-keywords">
+                 {factionKeywords.map((keyword) => (
+-                  <Tag
++                  <InfoChip
+                     key={keyword}
+                     size="sm"
+                     variant="default"
+-                    className={isSupplementKeyword(keyword) ? supplementStyles.tagClass : undefined}
++                    title={keyword}
++                    subtitle={datasheet.name}
++                    details={
++                      isSupplementKeyword(keyword)
++                        ? `This keyword identifies the ${keyword} supplement content associated with this datasheet.`
++                        : `This is a faction keyword used by ${datasheet.name}.`
++                    }
++                    tagClassName={isSupplementKeyword(keyword) ? supplementStyles.tagClass : undefined}
+                   >
+                     {keyword}
+-                  </Tag>
++                  </InfoChip>
+                 ))}
+               </div>
+             ) : null}
+diff --git a/packages/web/src/components/shared/enhancement-card.tsx b/packages/web/src/components/shared/enhancement-card.tsx
+index 4b372ce..60515a5 100644
+--- a/packages/web/src/components/shared/enhancement-card.tsx
++++ b/packages/web/src/components/shared/enhancement-card.tsx
+@@ -1,7 +1,7 @@
+ import React from 'react';
+ import type { depot } from '@depot/core';
+ import Card from '@/components/ui/card';
+-import Tag from '@/components/ui/tag';
++import InfoChip from '@/components/shared/info-chip';
+ 
+ interface EnhancementCardProps {
+   enhancement: depot.Enhancement;
+@@ -14,9 +14,14 @@ const EnhancementCard: React.FC<EnhancementCardProps> = ({ enhancement }) => {
+         <div className="flex min-w-0 flex-wrap items-center gap-2">
+           <h3 className="font-bold text-foreground text-base leading-tight">{enhancement.name}</h3>
+           {enhancement.upgrade ? (
+-            <Tag variant="primary" size="sm" className="type-label uppercase">
+-              Upgrade
+-            </Tag>
++            <InfoChip
++              title="Upgrade"
++              subtitle={enhancement.name}
++              details="Upgrades are enhancements that can also be given to non-CHARACTER units. Your roster can include up to three copies of the same Upgrade, paying the points for each copy."
++              variant="primary"
++              size="sm"
++              tagClassName="type-label uppercase"
++            />
+           ) : null}
+         </div>
+         {enhancement.cost ? (
+diff --git a/packages/web/src/components/shared/points-costs.tsx b/packages/web/src/components/shared/points-costs.tsx
+index 29f0b86..c231e54 100644
+--- a/packages/web/src/components/shared/points-costs.tsx
++++ b/packages/web/src/components/shared/points-costs.tsx
+@@ -1,7 +1,8 @@
+ import type { FC } from 'react';
+ import type { depot } from '@depot/core';
+ 
+-import { Tag, TagGroup } from '@/components/ui';
++import { TagGroup } from '@/components/ui';
++import InfoChip from '@/components/shared/info-chip';
+ import { groupModelCostsBySection } from '@depot/core/utils/model-costs';
+ 
+ interface PointsCostsProps {
+@@ -34,9 +35,14 @@ export const PointsCosts: FC<PointsCostsProps> = ({
+           ) : null}
+           <TagGroup spacing="sm" className="flex-wrap">
+             {group.costs.map((cost) => (
+-              <Tag key={`${cost.datasheetId}-${cost.line}`} variant="primary" size="sm">
+-                {cost.description || fallbackName || 'Unit'} · {cost.cost} pts
+-              </Tag>
++              <InfoChip
++                key={`${cost.datasheetId}-${cost.line}`}
++                title={`${cost.description || fallbackName || 'Unit'} · ${cost.cost} pts`}
++                subtitle={group.section || fallbackName}
++                variant="primary"
++                details={`Add ${cost.cost} points to the roster for this unit at the listed size.`}
++                data-testid={`points-chip-${cost.line}`}
++              />
+             ))}
+           </TagGroup>
+         </div>
+diff --git a/packages/web/src/components/shared/roster/roster-unit-card-compact.test.tsx b/packages/web/src/components/shared/roster/roster-unit-card-compact.test.tsx
+index dd30e44..70785f3 100644
+--- a/packages/web/src/components/shared/roster/roster-unit-card-compact.test.tsx
++++ b/packages/web/src/components/shared/roster/roster-unit-card-compact.test.tsx
+@@ -1,5 +1,5 @@
+-import { render, screen } from '@testing-library/react';
+-import { describe, expect, it } from 'vitest';
++import { fireEvent, render, screen, within } from '@testing-library/react';
++import { describe, expect, it, vi } from 'vitest';
+ import type { depot } from '@depot/core';
+ import RosterUnitCardCompact from './roster-unit-card-compact';
+ import { mockDatasheet } from '@/test/mock-data';
+@@ -29,4 +29,23 @@ describe('RosterUnitCardCompact', () => {
+ 
+     expect(screen.getByTestId('unit-attachment')).toHaveTextContent('Attached to Bodyguard · Unit 1');
+   });
++
++  it('opens roster issues without activating the unit card', () => {
++    const onClick = vi.fn();
++    render(<RosterUnitCardCompact unit={unit} issues={['Choose a bodyguard.']} onClick={onClick} />);
++
++    expect(screen.queryByText('Choose a bodyguard.')).not.toBeInTheDocument();
++    fireEvent.click(screen.getByTestId('unit-invalid-tag'));
++    const dialog = screen.getByRole('dialog', { name: 'Roster issues' });
++    expect(dialog).toHaveTextContent('Choose a bodyguard.');
++    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
++    expect(onClick).not.toHaveBeenCalled();
++  });
++
++  it('preserves the single checkbox target on selection cards', () => {
++    render(<RosterUnitCardCompact unit={unit} role="checkbox" state="built" />);
++
++    expect(screen.getByRole('checkbox')).toHaveTextContent('Assembled');
++    expect(screen.queryByRole('button')).not.toBeInTheDocument();
++  });
+ });
+diff --git a/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx b/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
+index 3bcb195..914ac68 100644
+--- a/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
++++ b/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
+@@ -2,8 +2,10 @@ import type { FC, ReactNode, KeyboardEvent } from 'react';
+ import { Crown } from 'lucide-react';
+ import { cx } from '@/utils/cx';
+ import type { depot } from '@depot/core';
+-import { Card, Tag } from '@/components/ui';
+-import { COLLECTION_STATE_META } from '@/utils/collection';
++import { Card } from '@/components/ui';
++import InfoChip from '@/components/shared/info-chip';
++import CollectionStateChip from '@/components/shared/collection-state-chip';
++import { ForgeWorldChip, LegendsChip } from '@/components/shared/metadata-chips';
+ import { getWargearBaseName } from '@depot/core/utils/wargear';
+ import { formatAbilityName } from '@depot/core/utils/abilities';
+ 
+@@ -23,7 +25,7 @@ interface RosterUnitCardCompactProps {
+   showWargearSummary?: boolean;
+   className?: string;
+   isWarlord?: boolean;
+-  enhancementName?: string;
++  enhancement?: depot.Enhancement;
+   attachedToUnitName?: string;
+   /** Legality problems attributed to this unit; renders the invalid treatment. */
+   issues?: string[];
+@@ -45,7 +47,7 @@ const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
+   showWargearSummary = true,
+   className,
+   isWarlord = false,
+-  enhancementName,
++  enhancement,
+   attachedToUnitName,
+   issues = []
+ }) => {
+@@ -55,7 +57,7 @@ const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
+   // count or an odd description like "per Dark lance" — still earns its place.
+   const modelCount = unit.modelCost.description?.trim();
+   const showModelCount = Boolean(modelCount) && !/^1 model$/i.test(modelCount!);
+-  const stateMeta = state ? COLLECTION_STATE_META[state] : null;
++  const chipsInteractive = role !== 'checkbox';
+ 
+   // One truncated line beats a wrap of chips — the loadout is a reminder, not a
+   // control. Base names only: listing every profile turns one weapon into
+@@ -99,25 +101,37 @@ const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
+                 <span role="img" aria-label="Warlord" title="Warlord" className="text-accent">
+                   <Crown size={14} aria-hidden />
+                 </span>
+-                <Tag variant="primary" size="sm">
++                <InfoChip
++                  title="Warlord"
++                  details={`${unit.datasheet.name} is this roster’s Warlord unit. A CHARACTER model in the unit gains the WARLORD keyword.`}
++                  variant="primary"
++                  size="sm"
++                  interactive={chipsInteractive}
++                >
+                   Warlord
+-                </Tag>
++                </InfoChip>
+               </span>
+             ) : null}
+             {unit.datasheet.isForgeWorld ? (
+-              <Tag
++              <ForgeWorldChip
++                name={unit.datasheet.name}
+                 variant="secondary"
+                 size="sm"
+                 className="mr-1"
++                interactive={chipsInteractive}
+                 data-testid="unit-forge-world-tag"
+-              >
+-                Forge World
+-              </Tag>
++              />
+             ) : null}
+             {unit.datasheet.isLegends ? (
+-              <Tag variant="warning" size="sm" className="mr-1" data-testid="unit-legends-tag">
+-                Legends
+-              </Tag>
++              <LegendsChip
++                name={unit.datasheet.name}
++                label="Legends"
++                variant="warning"
++                size="sm"
++                className="mr-1"
++                interactive={chipsInteractive}
++                data-testid="unit-legends-tag"
++              />
+             ) : null}
+             <h3 className="text-[13.5px] leading-tight font-bold text-foreground">
+               {unit.datasheet.name}
+@@ -128,9 +142,23 @@ const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
+               </span>
+             ) : null}
+             {issues.length > 0 ? (
+-              <Tag variant="danger" size="sm" data-testid="unit-invalid-tag">
++              <InfoChip
++                title="Roster issues"
++                subtitle={unit.datasheet.name}
++                details={
++                  <ul className="list-disc space-y-1 pl-4" data-testid="unit-issues">
++                    {issues.map((issue, index) => (
++                      <li key={index}>{issue}</li>
++                    ))}
++                  </ul>
++                }
++                variant="danger"
++                size="sm"
++                interactive={chipsInteractive}
++                data-testid="unit-invalid-tag"
++              >
+                 Invalid
+-              </Tag>
++              </InfoChip>
+             ) : null}
+           </div>
+ 
+@@ -140,11 +168,26 @@ const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
+             </p>
+           ) : null}
+ 
+-          {enhancementName ? (
++          {enhancement ? (
+             <div className="mt-0.5">
+-              <Tag variant="primary" size="sm" data-testid="unit-enhancement-tag">
+-                {enhancementName}
+-              </Tag>
++              <InfoChip
++                title={enhancement.name}
++                subtitle={[enhancement.detachment, enhancement.cost && `${enhancement.cost} pts`]
++                  .filter(Boolean)
++                  .join(' · ')}
++                details={
++                  <div
++                    className="ability-rich-text"
++                    dangerouslySetInnerHTML={{ __html: enhancement.description }}
++                  />
++                }
++                variant="primary"
++                size="sm"
++                interactive={chipsInteractive}
++                data-testid="unit-enhancement-tag"
++              >
++                {enhancement.name}
++              </InfoChip>
+             </div>
+           ) : null}
+ 
+@@ -154,16 +197,6 @@ const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
+             </p>
+           ) : null}
+ 
+-          {issues.length > 0 ? (
+-            <ul
+-              className="flex flex-col gap-0.5 text-[11px] text-danger-fg"
+-              data-testid="unit-issues"
+-            >
+-              {issues.map((issue, index) => (
+-                <li key={`unit-issue-${index}`}>{issue}</li>
+-              ))}
+-            </ul>
+-          ) : null}
+         </div>
+ 
+         <span
+@@ -176,12 +209,14 @@ const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
+ 
+       {children ? <Card.Content>{children}</Card.Content> : null}
+ 
+-      {stateMeta || actions ? (
++      {state || actions ? (
+         <div className="mt-auto flex items-center justify-between gap-2">
+-          {stateMeta ? (
+-            <Tag variant={stateMeta.variant} size="sm" className="whitespace-nowrap">
+-              {stateMeta.label}
+-            </Tag>
++          {state ? (
++            <CollectionStateChip
++              state={state}
++              className="whitespace-nowrap"
++              interactive={chipsInteractive}
++            />
+           ) : (
+             <span />
+           )}
+diff --git a/packages/web/src/components/shared/roster/roster-unit-card-edit.tsx b/packages/web/src/components/shared/roster/roster-unit-card-edit.tsx
+index a54e495..c435f61 100644
+--- a/packages/web/src/components/shared/roster/roster-unit-card-edit.tsx
++++ b/packages/web/src/components/shared/roster/roster-unit-card-edit.tsx
+@@ -12,7 +12,7 @@ interface RosterUnitCardEditProps {
+   onDuplicate: (unit: depot.RosterUnit) => void;
+   dataTestId?: string;
+   isWarlord?: boolean;
+-  enhancementName?: string;
++  enhancement?: depot.Enhancement;
+   issues?: string[];
+ }
+ 
+@@ -23,7 +23,7 @@ const RosterUnitCardEdit: FC<RosterUnitCardEditProps> = ({
+   onDuplicate,
+   dataTestId,
+   isWarlord,
+-  enhancementName,
++  enhancement,
+   issues
+ }) => {
+   const navigate = useNavigate();
+@@ -68,7 +68,7 @@ const RosterUnitCardEdit: FC<RosterUnitCardEditProps> = ({
+       onClick={handleCardClick}
+       dataTestId={dataTestId}
+       isWarlord={isWarlord}
+-      enhancementName={enhancementName}
++      enhancement={enhancement}
+       issues={issues}
+     />
+   );
+diff --git a/packages/web/src/components/ui/link-card/index.tsx b/packages/web/src/components/ui/link-card/index.tsx
+index f058a00..f347d7d 100644
+--- a/packages/web/src/components/ui/link-card/index.tsx
++++ b/packages/web/src/components/ui/link-card/index.tsx
+@@ -12,9 +12,58 @@ interface LinkCardProps extends Omit<
+   children: ReactNode;
+   className?: string;
+   showArrow?: boolean;
++  /** Controls rendered inside the card and outside its link. */
++  standaloneMetadata?: ReactNode;
+ }
+ 
+-const LinkCard: FC<LinkCardProps> = ({ to, children, className, showArrow = false, ...rest }) => {
++const LinkCard: FC<LinkCardProps> = ({
++  to,
++  children,
++  className,
++  showArrow = false,
++  standaloneMetadata,
++  ...rest
++}) => {
++  const content = (
++    <div className="flex items-start justify-between gap-3">
++      <div className="flex min-w-0 flex-1 flex-col gap-1">
++        <Card.Title
++          as="h2"
++          className="truncate text-base text-foreground transition-colors duration-200 group-hover/link:text-accent"
++        >
++          {children}
++        </Card.Title>
++      </div>
++
++      {showArrow ? (
++        <span className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-surface-soft text-muted transition-colors duration-200 group-hover/link:bg-surface-accent group-hover/link:text-accent">
++          <ArrowUpRight size={16} />
++        </span>
++      ) : null}
++    </div>
++  );
++
++  if (standaloneMetadata) {
++    return (
++      <Card interactive className="group/link relative isolate flex h-full flex-col gap-2">
++        <Link
++          to={to}
++          className={cx(
++            'block rounded-sm text-decoration-none after:absolute after:inset-0 focus-ring-primary',
++            className
++          )}
++          data-testid="link-card"
++          {...rest}
++        >
++          {content}
++        </Link>
++        <div className="pointer-events-none relative z-10 flex flex-wrap items-center gap-2 [&_button]:pointer-events-auto [&_dialog]:pointer-events-auto">
++          {standaloneMetadata}
++        </div>
++      </Card>
++    );
++  }
++
+   return (
+     <Link
+       to={to}
+@@ -22,24 +71,7 @@ const LinkCard: FC<LinkCardProps> = ({ to, children, className, showArrow = fals
+       data-testid="link-card"
+       {...rest}
+     >
+-      <Card interactive className="flex h-full flex-col gap-2">
+-        <div className="flex items-start justify-between gap-3">
+-          <div className="flex min-w-0 flex-1 flex-col gap-1">
+-            <Card.Title
+-              as="h2"
+-              className="truncate text-base text-foreground transition-colors duration-200 group-hover/link:text-accent"
+-            >
+-              {children}
+-            </Card.Title>
+-          </div>
+-
+-          {showArrow ? (
+-            <span className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-surface-soft text-muted transition-colors duration-200 group-hover/link:bg-surface-accent group-hover/link:text-accent">
+-              <ArrowUpRight size={16} />
+-            </span>
+-          ) : null}
+-        </div>
+-      </Card>
++      <Card interactive className="flex h-full flex-col gap-2">{content}</Card>
+     </Link>
+   );
+ };
+diff --git a/packages/web/src/routes/collections/[collectionId]/units/[unitId]/edit/index.tsx b/packages/web/src/routes/collections/[collectionId]/units/[unitId]/edit/index.tsx
+index d587ae9..14ac5f8 100644
+--- a/packages/web/src/routes/collections/[collectionId]/units/[unitId]/edit/index.tsx
++++ b/packages/web/src/routes/collections/[collectionId]/units/[unitId]/edit/index.tsx
+@@ -10,9 +10,9 @@ import {
+   ErrorState,
+   PageHeaderSkeleton,
+   SkeletonCard,
+-  SelectField,
+-  Tag
++  SelectField
+ } from '@/components/ui';
++import CollectionStateChip from '@/components/shared/collection-state-chip';
+ import UnitEditShell from '@/components/shared/unit-edit/unit-edit-shell';
+ import type { UnitEditSelection } from '@/components/shared/unit-edit/unit-edit-shell';
+ import { COLLECTION_UNIT_STATES } from '@depot/core/utils/collection';
+@@ -32,7 +32,6 @@ const CollectionUnitEditForm: React.FC<{
+ }> = ({ collection, unit, save }) => {
+   const navigate = useNavigate();
+   const [state, setState] = useState<depot.CollectionUnitState>(unit.state ?? 'sprue');
+-  const stateMeta = COLLECTION_STATE_META[state] ?? COLLECTION_STATE_META.sprue;
+   const unitHash = `#collection-unit-${unit.id}`;
+ 
+   const handleSave = async ({
+@@ -80,13 +79,12 @@ const CollectionUnitEditForm: React.FC<{
+               value={state}
+               onChange={(e) => setState(e.target.value as depot.CollectionUnitState)}
+             />
+-            <Tag
+-              variant={stateMeta.variant}
++            <CollectionStateChip
++              state={state}
++              size="md"
+               className="mt-3 self-start"
+               data-testid="collection-unit-state-tag"
+-            >
+-              {stateMeta.label}
+-            </Tag>
++            />
+           </div>
+         </Card>
+       }
+diff --git a/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.test.tsx b/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.test.tsx
+index 90d648e..7cc766b 100644
+--- a/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.test.tsx
++++ b/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.test.tsx
+@@ -39,11 +39,17 @@ describe('FactionDetachments', () => {
+       'href',
+       '/faction/space-marines/detachment/gladius-task-force'
+     );
+-    expect(cards[0]).toHaveTextContent('2 DP');
+-    expect(cards[0]).toHaveTextContent('Take and Hold');
++    expect(cards[0].parentElement).toHaveTextContent('2 DP');
++    expect(cards[0].parentElement).toHaveTextContent('Take and Hold');
+     expect(screen.getByTestId('detachment-chapter-dp')).toHaveTextContent('Black Templars 3 DP');
+-    expect(cards[1]).toHaveTextContent('Boarding Actions');
+-    expect(cards[1]).not.toHaveTextContent('DP');
++    expect(cards[1].parentElement).toHaveTextContent('Boarding Actions');
++    expect(cards[1].parentElement).not.toHaveTextContent('DP');
++    expect(cards[0].querySelector('button')).toBeNull();
++
++    fireEvent.click(screen.getByRole('button', { name: '2 DP' }));
++    expect(screen.getByRole('dialog', { name: 'Detachment Points' })).toHaveTextContent(
++      'Unlocking this detachment normally costs 2 DP'
++    );
+   });
+ 
+   it('filters by name and force disposition', () => {
+diff --git a/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.tsx b/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.tsx
+index 52be885..b1bb3e3 100644
+--- a/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.tsx
++++ b/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.tsx
+@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
+ import type { depot } from '@depot/core';
+ 
+ // UI Components
+-import { Filters, Grid, LinkCard, Search, SelectField, Tag } from '@/components/ui';
++import { Filters, Grid, LinkCard, Search, SelectField } from '@/components/ui';
++import InfoChip from '@/components/shared/info-chip';
+ 
+ // Hooks
+ import useDebounce from '@/hooks/use-debounce';
+@@ -87,12 +88,12 @@ const FactionDetachments: React.FC<FactionDetachmentsProps> = ({ factionSlug, de
+             to={`/faction/${factionSlug}/detachment/${detachment.slug}`}
+             showArrow
+             data-testid="detachment-card"
++            standaloneMetadata={<DetachmentMeta detachment={detachment} />}
+           >
+             <div className="flex flex-col gap-2">
+               <span className="font-medium text-foreground transition-colors duration-200 group-hover/link:text-accent">
+                 {detachment.name}
+               </span>
+-              <DetachmentMeta detachment={detachment} />
+             </div>
+           </LinkCard>
+         ))}
+@@ -108,31 +109,48 @@ const FactionDetachments: React.FC<FactionDetachmentsProps> = ({ factionSlug, de
+ };
+ 
+ export const DetachmentMeta: React.FC<{ detachment: depot.Detachment }> = ({ detachment }) => {
++  const { name, dp, forceDisposition, type } = detachment;
+   const chapterDpLine = formatChapterDpLine(detachment.chapterDp);
+-  const hasTags = detachment.dp || detachment.forceDisposition || detachment.type;
+-  if (!hasTags && !chapterDpLine) return null;
++  if (!dp && !forceDisposition && !type && !chapterDpLine) return null;
+ 
+   return (
+-    <div className="flex flex-col gap-1">
+-      {hasTags ? (
+-        <div className="flex flex-wrap items-center gap-2" data-testid="detachment-meta">
+-          {detachment.dp ? (
+-            <Tag size="sm" variant="primary">
+-              {detachment.dp} DP
+-            </Tag>
+-          ) : null}
+-          {detachment.forceDisposition ? (
+-            <Tag size="sm" variant="default">
+-              {detachment.forceDisposition}
+-            </Tag>
+-          ) : null}
+-          {detachment.type ? (
+-            <Tag size="sm" variant="secondary">
+-              {detachment.type}
+-            </Tag>
+-          ) : null}
+-        </div>
+-      ) : null}
++    <div className="flex flex-col gap-1" data-testid="detachment-meta">
++      <div className="flex flex-wrap items-center gap-2">
++        {dp ? (
++          <InfoChip
++            title="Detachment Points"
++            subtitle={name}
++            details={
++              <div className="flex flex-col gap-2">
++                <p>Unlocking this detachment normally costs {dp} DP from your battle-size allowance.</p>
++                {chapterDpLine ? <p>{chapterDpLine}</p> : null}
++              </div>
++            }
++            variant="primary"
++          >
++            {dp} DP
++          </InfoChip>
++        ) : null}
++        {forceDisposition ? (
++          <InfoChip
++            title={forceDisposition}
++            subtitle={name}
++            details="A force disposition groups detachments by how they fight. You can use it to filter your faction’s detachment list."
++          />
++        ) : null}
++        {type ? (
++          <InfoChip
++            title={type}
++            subtitle={name}
++            details={
++              type === 'Boarding Actions'
++                ? 'This detachment is listed for Boarding Actions. Consult its rules for permitted units.'
++                : 'This label identifies the rules format for this detachment.'
++            }
++            variant="secondary"
++          />
++        ) : null}
++      </div>
+       {chapterDpLine ? (
+         <p className="text-xs text-subtle" data-testid="detachment-chapter-dp">
+           {chapterDpLine}
+diff --git a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
+index cc1cb5a..4f8b234 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
+@@ -36,7 +36,7 @@ const UnitsTab: React.FC<UnitsTabProps> = ({ roster }) => {
+   }, [roster]);
+ 
+   const enhancementsByUnit = useMemo(
+-    () => new Map(roster.enhancements.map((entry) => [entry.unitId, entry.enhancement.name])),
++    () => new Map(roster.enhancements.map((entry) => [entry.unitId, entry.enhancement])),
+     [roster.enhancements]
+   );
+ 
+@@ -50,7 +50,7 @@ const UnitsTab: React.FC<UnitsTabProps> = ({ roster }) => {
+         <RosterSection key={role} title={BATTLEFIELD_ROLE_LABELS[role]} count={`${grouped.length} · ${points} PTS`}>
+           <div className="flex flex-col gap-4">
+             {grouped.map((unit) => (
+-              <ViewRosterUnitCard key={unit.id} unit={unit} isWarlord={roster.warlordUnitId === unit.id} enhancementName={enhancementsByUnit.get(unit.id)} attachedToUnitName={roster.units.find((target) => target.id === unit.attachedToUnitId)?.datasheet.name} issues={issuesByUnit.get(unit.id)} />
++              <ViewRosterUnitCard key={unit.id} unit={unit} isWarlord={roster.warlordUnitId === unit.id} enhancement={enhancementsByUnit.get(unit.id)} attachedToUnitName={roster.units.find((target) => target.id === unit.attachedToUnitId)?.datasheet.name} issues={issuesByUnit.get(unit.id)} />
+             ))}
+           </div>
+         </RosterSection>
+diff --git a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
+index d007ad9..0c8cbd7 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
+@@ -6,7 +6,7 @@ import { RosterUnitCardCompact, RosterUnitProfilePanel } from '@/components/shar
+ interface ViewRosterUnitCardProps {
+   unit: depot.RosterUnit;
+   isWarlord?: boolean;
+-  enhancementName?: string;
++  enhancement?: depot.Enhancement;
+   attachedToUnitName?: string;
+   issues?: string[];
+ }
+@@ -14,7 +14,7 @@ interface ViewRosterUnitCardProps {
+ const ViewRosterUnitCard: React.FC<ViewRosterUnitCardProps> = ({
+   unit,
+   isWarlord,
+-  enhancementName,
++  enhancement,
+   attachedToUnitName,
+   issues
+ }) => {
+@@ -31,7 +31,7 @@ const ViewRosterUnitCard: React.FC<ViewRosterUnitCardProps> = ({
+       id={`unit-${unit.id}`}
+       unit={unit}
+       isWarlord={isWarlord}
+-      enhancementName={enhancementName}
++      enhancement={enhancement}
+       attachedToUnitName={attachedToUnitName}
+       issues={issues}
+       actions={actions}
+diff --git a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx b/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
+index 04a0f6f..2e0e5bc 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
+@@ -59,7 +59,7 @@ const RosterEdit: FC = () => {
+   }, [roster]);
+ 
+   const enhancementsByUnit = useMemo(
+-    () => new Map(roster.enhancements.map((entry) => [entry.unitId, entry.enhancement.name])),
++    () => new Map(roster.enhancements.map((entry) => [entry.unitId, entry.enhancement])),
+     [roster.enhancements]
+   );
+ 
+@@ -127,7 +127,7 @@ const RosterEdit: FC = () => {
+                     onDuplicate={duplicateUnit}
+                     dataTestId={`roster-unit-card-${unit.datasheet.slug}`}
+                     isWarlord={roster.warlordUnitId === unit.id}
+-                    enhancementName={enhancementsByUnit.get(unit.id)}
++                    enhancement={enhancementsByUnit.get(unit.id)}
+                     issues={issuesByUnit.get(unit.id)}
+                   />
+                 ))}
+diff --git a/packages/web/src/routes/rosters/_components/detachment-picker.tsx b/packages/web/src/routes/rosters/_components/detachment-picker.tsx
+index 0273353..c5f938d 100644
+--- a/packages/web/src/routes/rosters/_components/detachment-picker.tsx
++++ b/packages/web/src/routes/rosters/_components/detachment-picker.tsx
+@@ -8,7 +8,8 @@ import {
+   getRosterDpSpent
+ } from '@depot/core/utils/roster-legality';
+ 
+-import { Field, Tag, ToggleSwitch } from '@/components/ui';
++import { Field, ToggleSwitch } from '@/components/ui';
++import InfoChip from '@/components/shared/info-chip';
+ 
+ interface DetachmentPickerProps {
+   detachments: depot.Detachment[];
+@@ -59,6 +60,7 @@ const DetachmentPicker: FC<DetachmentPickerProps> = ({
+       <div className="flex flex-col gap-1">
+         {sorted.map((detachment) => {
+           const enabled = selectedSlugs.includes(detachment.slug);
++          const dp = getDetachmentDp(detachment, units);
+           return (
+             <div
+               key={detachment.slug}
+@@ -76,9 +78,19 @@ const DetachmentPicker: FC<DetachmentPickerProps> = ({
+                 ) : null}
+               </div>
+               <div className="flex shrink-0 items-center gap-2">
+-                <Tag size="sm" variant="secondary">
+-                  {detachment.type || `${getDetachmentDp(detachment, units)} DP`}
+-                </Tag>
++                <InfoChip
++                  title={detachment.type || 'Detachment Points'}
++                  subtitle={detachment.name}
++                  details={
++                    detachment.type
++                      ? `This detachment is listed under ${detachment.type}.`
++                      : `For your current units, this detachment costs ${dp} of the ${dpCap} Detachment Points available at this battle size.`
++                  }
++                  size="sm"
++                  variant="secondary"
++                >
++                  {detachment.type || `${dp} DP`}
++                </InfoChip>
+                 <ToggleSwitch
+                   label=""
+                   ariaLabel={`Select ${detachment.name}`}

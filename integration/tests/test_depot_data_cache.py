@@ -12,7 +12,7 @@ def test_cache_contract_is_parent_owned_and_seeded_before_build():
     assert "--validate /src/vendor/depot/packages/cli/dist/source_data" in DOCKERFILE
     assert "vendor/depot/packages/cli/dist/source_data" in DOCKERFILE
     assert "vendor/depot" not in SCRIPT
-    assert "./data/depot-source:/app/packages/cli/dist/source_data:ro" in COMPOSE
+    assert "./data/depot-source:/src/vendor/depot/packages/cli/dist/source_data:ro" in COMPOSE
 
 
 def test_cache_validator_requires_complete_hashed_provenance():

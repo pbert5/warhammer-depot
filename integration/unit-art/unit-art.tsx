@@ -1,3 +1,7 @@
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Maximize2, X } from 'lucide-react';
+
 const portraits = import.meta.glob<string>('./*/*.{jpg,webp}', {
   eager: true,
   query: '?url',
@@ -5,28 +9,110 @@ const portraits = import.meta.glob<string>('./*/*.{jpg,webp}', {
 });
 
 type Props = {
-  sheet: { factionSlug: string; slug: string };
-  detail?: boolean;
+  sheet: { factionSlug: string; slug: string; name: string };
+  variant?: 'catalogue' | 'detail' | 'compact' | 'editor' | 'summary';
+  interactive?: boolean;
 };
 
-export default function UnitArt({ sheet, detail }: Props) {
-  const path = `./${sheet.factionSlug}/${sheet.slug}`;
-  const src = portraits[`${path}.webp`] ?? portraits[`${path}.jpg`];
-  if (!src) return null;
+const sizes = {
+  catalogue: 'absolute left-4 top-4 z-10 size-[76px]',
+  detail: 'float-left mr-4 mb-2 size-28 sm:size-36',
+  compact: 'size-12 sm:size-14',
+  editor: 'size-20 sm:size-28',
+  summary: 'size-11'
+};
 
-  return (
+function PhotoDialog({ name, path, thumbnail, dismiss }: {
+  name: string;
+  path: string;
+  thumbnail: string;
+  dismiss: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [src, setSrc] = useState(thumbnail);
+
+  useEffect(() => {
+    dialog.current?.showModal();
+    // Keep the thumbnail usable if the larger asset is unavailable offline.
+    import('./previews').then(({ previewFor }) => {
+      setSrc(previewFor(path) ?? thumbnail);
+    }).catch(() => {});
+  }, [path, thumbnail]);
+
+  return createPortal(
+    <dialog
+      ref={dialog}
+      data-testid="unit-photo-dialog"
+      aria-label={name}
+      className="fixed inset-0 m-auto w-[min(92vw,80dvh,48rem)] max-w-none overflow-hidden rounded-lg border border-border-subtle bg-surface-elevated p-0 text-foreground shadow-xl backdrop:bg-black/75"
+      onClose={dismiss}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+    >
+      <div className="flex items-center justify-between gap-3 py-1 pl-4 pr-1">
+        <h2 className="min-w-0 text-base font-semibold leading-tight">{name}</h2>
+        <button
+          type="button"
+          aria-label="Close photo"
+          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-surface-muted focus-ring-primary"
+          onClick={() => dialog.current?.close()}
+        >
+          <X size={22} aria-hidden />
+        </button>
+      </div>
+      <img
+        src={src}
+        alt={name}
+        className="aspect-square max-h-[70dvh] w-full bg-white object-contain"
+        onError={() => setSrc(thumbnail)}
+      />
+    </dialog>,
+    document.body
+  );
+}
+
+export default function UnitArt({ sheet, variant = 'compact', interactive = true }: Props) {
+  const path = `${sheet.factionSlug}/${sheet.slug}`;
+  const src = portraits[`./${path}.webp`] ?? portraits[`./${path}.jpg`];
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState<string>();
+  if (!src || failed === src) return null;
+
+  const photo = (
     <img
-      key={src}
       src={src}
       alt=""
-      width={detail ? 144 : 76}
-      height={detail ? 144 : 76}
-      loading={detail ? 'eager' : 'lazy'}
+      loading={variant === 'detail' ? 'eager' : 'lazy'}
       decoding="async"
-      className={detail
-        ? 'float-left mr-4 mb-2 size-28 rounded-md bg-white object-contain sm:size-36'
-        : 'size-[76px] shrink-0 rounded-md bg-white object-contain'}
-      onError={(event) => { event.currentTarget.hidden = true; }}
+      className="size-full rounded-md bg-white object-contain"
+      onError={() => setFailed(src)}
     />
+  );
+  if (!interactive) return <span className={`shrink-0 ${sizes[variant]}`}>{photo}</span>;
+
+  return (
+    <>
+      <button
+        type="button"
+        data-testid="unit-photo"
+        aria-label={`Enlarge photo of ${sheet.name}`}
+        aria-haspopup="dialog"
+        className={`group/photo shrink-0 cursor-zoom-in rounded-md focus-ring-primary ${sizes[variant]}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen(true);
+        }}
+      >
+        <span className="relative block size-full">
+          {photo}
+          <span className="absolute bottom-0 right-0 rounded-sm bg-black/60 p-1 text-white group-hover/photo:bg-black/85">
+            <Maximize2 size={12} aria-hidden />
+          </span>
+        </span>
+      </button>
+      {open && <PhotoDialog name={sheet.name} path={path} thumbnail={src} dismiss={() => setOpen(false)} />}
+    </>
   );
 }

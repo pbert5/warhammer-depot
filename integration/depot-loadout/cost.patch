@@ -1,0 +1,158 @@
+diff --git a/packages/core/src/utils/collection.ts b/packages/core/src/utils/collection.ts
+index c93dad8..3b51381 100644
+--- a/packages/core/src/utils/collection.ts
++++ b/packages/core/src/utils/collection.ts
+@@ -9,2 +9,3 @@ import { getDefaultWargearSelection } from './wargear.js';
+ import { createId } from './id.js';
++import { unitPoints } from './model-costs.js';
+ 
+@@ -36,3 +37,3 @@ export const calculateCollectionPoints = (collection: Collection): number => {
+   return collection.items.reduce(
+-    (total, item) => total + (parseInt(item.modelCost.cost, 10) || 0),
++    (total, item) => total + unitPoints(item),
+     0
+diff --git a/packages/core/src/utils/model-costs.ts b/packages/core/src/utils/model-costs.ts
+index d97c393..04f10e4 100644
+--- a/packages/core/src/utils/model-costs.ts
++++ b/packages/core/src/utils/model-costs.ts
+@@ -1,2 +1,2 @@
+-import type { ModelCost } from '../types/depot.js';
++import type { ModelCost, RosterUnit } from '../types/depot.js';
+ import type { DatasheetModelCost } from '../types/wahapedia.js';
+@@ -6,2 +6,49 @@ const NUMERIC_COST = /^\d+$/;
+ 
++const normalizedWargearName = (value: string): string =>
++  value
++    .replace(/<[^>]*>/g, ' ')
++    .replace(/^\s*per\s+/i, '')
++    .replace(/\s[-–—]\s.*$/, '')
++    .replace(/[^a-z0-9]+/gi, ' ')
++    .trim()
++    .toLocaleLowerCase();
++
++const numericPoints = (cost: string | undefined | null): number =>
++  cost && hasNumericCost(cost) ? Number(cost.trim()) : 0;
++
++/** Return a unit's base cost plus selected WARGEAR OPTIONS costs. */
++export const unitPoints = (
++  unit: Pick<RosterUnit, 'datasheet' | 'modelCost' | 'selectedWargear'>
++): number => {
++  const base = numericPoints(unit.modelCost.cost);
++  const options = (unit.datasheet.modelCosts ?? [])
++    .filter(
++      (row) =>
++        row.section?.trim().toLocaleLowerCase() === 'wargear options' &&
++        hasNumericCost(row.cost)
++    )
++    .filter((row, index, rows) => {
++      const key = `${row.description.trim().toLocaleLowerCase()}\0${row.cost.trim()}`;
++      return rows.findIndex(
++        (candidate) =>
++          `${candidate.description.trim().toLocaleLowerCase()}\0${candidate.cost.trim()}` === key
++      ) === index;
++    });
++
++  return (
++    base +
++    unit.selectedWargear.reduce((total, weapon) => {
++      const name = normalizedWargearName(weapon.name);
++      if (!name) return total;
++      const matching = options
++        .filter((row) => normalizedWargearName(row.description) === name)
++        .map((row) => numericPoints(row.cost));
++      const points = matching.length > 0 ? Math.min(...matching) : 0;
++      const bearers = (weapon as { bearers?: unknown }).bearers;
++      const quantity = Array.isArray(bearers) && bearers.length > 0 ? bearers.length : 1;
++      return total + points * quantity;
++    }, 0)
++  );
++};
++
+ export const hasNumericCost = (cost: string | undefined | null): boolean =>
+diff --git a/packages/core/src/utils/roster.ts b/packages/core/src/utils/roster.ts
+index 3f34f40..f1ae79c 100644
+--- a/packages/core/src/utils/roster.ts
++++ b/packages/core/src/utils/roster.ts
+@@ -3,2 +3,3 @@ import { toTitleCase } from './datasheets.js';
+ import { createId } from './id.js';
++import { unitPoints } from './model-costs.js';
+ 
+@@ -21,3 +22,3 @@ const points = (cost: string) => parseInt(cost, 10) || 0;
+ export const calculateTotalPoints = (roster: Roster): number =>
+-  roster.units.reduce((total, unit) => total + points(unit.modelCost.cost), 0) +
++  roster.units.reduce((total, unit) => total + unitPoints(unit), 0) +
+   roster.enhancements.reduce((total, { enhancement }) => total + points(enhancement.cost), 0);
+@@ -123,3 +124,3 @@ export const generateRosterShareText = (
+   sortedUnits.forEach((unit) => {
+-    const unitCost = parseInt(unit.modelCost.cost, 10) || 0;
++    const unitCost = unitPoints(unit);
+     const warlordPrefix = roster.warlordUnitId === unit.id ? '[Warlord] ' : '';
+diff --git a/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx b/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
+index 3bcb195..a0d8276 100644
+--- a/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
++++ b/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
+@@ -8,2 +8,3 @@ import { getWargearBaseName } from '@depot/core/utils/wargear';
+ import { formatAbilityName } from '@depot/core/utils/abilities';
++import { unitPoints } from '@depot/core/utils/model-costs';
+ 
+@@ -51,3 +52,3 @@ const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
+ }) => {
+-  const unitPoints = parseInt(unit.modelCost.cost, 10) || 0;
++  const points = unitPoints(unit);
+ 
+@@ -172,3 +173,3 @@ const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
+         >
+-          {unitPoints}
++          {points}
+         </span>
+diff --git a/packages/web/src/data/offline-storage.ts b/packages/web/src/data/offline-storage.ts
+index 949ad23..9f5f489 100644
+--- a/packages/web/src/data/offline-storage.ts
++++ b/packages/web/src/data/offline-storage.ts
+@@ -3,2 +3,3 @@ import { mergeSettingsWithDefaults } from '@/constants/settings';
+ import { normalizeDatasheetWargear } from '@depot/core/utils/wargear';
++import { unitPoints } from '@depot/core/utils/model-costs';
+ import { normalizeUnit } from '@/contexts/roster/reducer';
+@@ -107,3 +108,3 @@ const normalizeCollection = (collection: depot.Collection): depot.Collection =>
+         collection.items.reduce(
+-          (total, item) => total + (parseInt(item.modelCost.cost, 10) || 0),
++          (total, item) => total + unitPoints(item),
+           0
+diff --git a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
+index cc1cb5a..f2692e9 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
+@@ -4,2 +4,3 @@ import { getRosterBattlefieldRole, validateRoster } from '@depot/core/utils/rost
+ import { BATTLEFIELD_ROLES, BATTLEFIELD_ROLE_LABELS } from '@depot/core/utils/datasheets';
++import { unitPoints } from '@depot/core/utils/model-costs';
+ import { RosterEmptyState, RosterSection } from '@/components/shared';
+@@ -22,3 +23,3 @@ const UnitsTab: React.FC<UnitsTabProps> = ({ roster }) => {
+       const grouped = [...byRole.get(role)!].sort((a, b) => a.datasheet.name.localeCompare(b.datasheet.name));
+-      return { role, units: grouped, points: grouped.reduce((sum, unit) => sum + (parseInt(unit.modelCost.cost, 10) || 0), 0) };
++      return { role, units: grouped, points: grouped.reduce((sum, unit) => sum + unitPoints(unit), 0) };
+     });
+diff --git a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx b/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
+index 04a0f6f..8289cec 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
+@@ -25,6 +25,5 @@ import {
+ import { getRosterBattlefieldRole } from '@depot/core/utils/roster-legality';
++import { unitPoints } from '@depot/core/utils/model-costs';
+ import RosterIssues from '@/routes/rosters/_components/roster-issues';
+ 
+-const unitPoints = (unit: depot.RosterUnit) => parseInt(unit.modelCost.cost, 10) || 0;
+-
+ const RosterEdit: FC = () => {
+diff --git a/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx b/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
+index 59ca868..392daaf 100644
+--- a/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
++++ b/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
+@@ -6,2 +6,3 @@ import useFaction from '@/hooks/use-faction';
+ import { useFactionsContext } from '@/contexts/factions/context';
++import { unitPoints } from '@depot/core/utils/model-costs';
+ import { useRoster } from '@/contexts/roster/context';
+@@ -53,3 +54,3 @@ const CreateRosterForm: React.FC<Omit<Props, 'open'>> = ({ onClose, prefill }) =
+   const prefillTotal = prefillUnits.reduce(
+-    (acc, unit) => acc + (parseInt(unit.modelCost.cost, 10) || 0),
++    (acc, unit) => acc + unitPoints(unit),
+     0

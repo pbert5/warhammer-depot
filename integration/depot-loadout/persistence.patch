@@ -1,0 +1,149 @@
+--- a/packages/core/src/types/depot.ts
++++ b/packages/core/src/types/depot.ts
+@@ -56,6 +56,7 @@
+   name: string;
+   type: 'Ranged' | 'Melee' | 'Mixed';
+   profiles: WargearProfile[];
++  bearers?: string[];
+ }
+ 
+ export type UnitComposition = wahapedia.DatasheetUnitComposition;
+@@ -334,7 +335,7 @@
+  * full datasheet satisfy these shapes structurally, so they keep loading.
+  */
+ export type DatasheetRef = Pick<Datasheet, 'id' | 'slug' | 'name' | 'factionSlug'>;
+-export type WargearRef = Pick<Wargear, 'id' | 'name'>;
++export type WargearRef = Pick<Wargear, 'id' | 'name' | 'bearers'>;
+ export type AbilityRef = Pick<Ability, 'id' | 'name' | 'type' | 'parameter'>;
+ export type DetachmentRef = Pick<Detachment, 'id' | 'slug' | 'name'>;
+ /** `cost` is kept so points survive a datasheet that no longer resolves. */
+--- a/packages/core/src/utils/saved.ts
++++ b/packages/core/src/utils/saved.ts
+@@ -32,7 +32,11 @@
+   },
+   datasheetSlug: unit.datasheetSlug ?? unit.datasheet.slug,
+   modelCost: unit.modelCost,
+-  selectedWargear: unit.selectedWargear.map(({ id, name }) => ({ id, name })),
++  selectedWargear: unit.selectedWargear.map(({ id, name, bearers }) => ({
++    id,
++    name,
++    ...(Array.isArray(bearers) ? { bearers: [...bearers] } : {})
++  })),
+   selectedWargearAbilities: (unit.selectedWargearAbilities ?? []).map(
+     ({ id, name, type, parameter }) => ({ id, name, type, parameter })
+   )
+--- a/packages/core/src/utils/rebind.ts
++++ b/packages/core/src/utils/rebind.ts
+@@ -114,14 +114,28 @@
+   const byName = new Map(available.map((weapon) => [normalizeKey(weapon.name), weapon]));
+   // Selections saved before profiles were grouped carry the full profile name
+   // (`Plasma pistol – supercharge`); fall back to the base weapon.
+-  const hits = selection.map(
+-    (weapon) =>
++  const hits = selection.map((weapon) => {
++    const hit =
+       byId.get(weapon.id) ??
+       byName.get(normalizeKey(weapon.name)) ??
+-      byName.get(normalizeKey(getWargearBaseName(weapon.name)))
+-  );
++      byName.get(normalizeKey(getWargearBaseName(weapon.name)));
++    const bearers = Array.isArray(weapon.bearers)
++      ? weapon.bearers.filter((bearer) => typeof bearer === 'string' && bearer.trim())
++      : [];
++    return hit && bearers.length ? { ...hit, bearers } : hit;
++  });
++  const deduped = new Map<string, Wargear>();
++  hits.forEach((hit) => {
++    if (!hit) return;
++    const previous = deduped.get(hit.id);
++    if (!previous) deduped.set(hit.id, hit);
++    else if (Array.isArray(hit.bearers) && hit.bearers.length) deduped.set(hit.id, {
++      ...previous,
++      bearers: [...(Array.isArray(previous.bearers) ? previous.bearers : []), ...hit.bearers]
++    });
++  });
+   return {
+-    wargear: [...new Set(hits.filter((hit) => hit !== undefined))],
++    wargear: [...deduped.values()],
+     dropped: selection.filter((weapon, i) => !hits[i] && weapon.name).map((weapon) => weapon.name)
+   };
+ }
+--- a/packages/core/src/utils/wargear.ts
++++ b/packages/core/src/utils/wargear.ts
+@@ -45,6 +45,9 @@
+ /** `Plasma pistol – supercharge` → `Plasma pistol`; names without a suffix pass through. */
+ export const getWargearBaseName = (name: string): string => splitWargearName(name)[0];
+ 
++export const getWargearQuantity = (weapon: Pick<Wargear, 'bearers'>): number =>
++  Array.isArray(weapon.bearers) && weapon.bearers.length > 0 ? weapon.bearers.length : 1;
++
+ const getLineValue = (value: string | undefined, fallback: number) =>
+   value?.trim() ? value : `${fallback}`;
+ 
+@@ -257,7 +260,18 @@
+   }
+ 
+   const availableMap = new Map(availableWargear.map((weapon) => [weapon.id, weapon]));
+-  return selection
+-    .map((weapon) => availableMap.get(weapon.id) ?? weapon)
+-    .filter((weapon, index, array) => array.findIndex((w) => w.id === weapon.id) === index);
++  const normalized = new Map<string, Wargear>();
++  selection.forEach((weapon) => {
++    const resolved = availableMap.get(weapon.id) ?? weapon;
++    const bearers = Array.isArray(weapon.bearers)
++      ? weapon.bearers.filter((bearer) => typeof bearer === 'string' && bearer.trim())
++      : [];
++    const previous = normalized.get(resolved.id);
++    if (!previous) normalized.set(resolved.id, bearers.length ? { ...resolved, bearers } : resolved);
++    else if (bearers.length) normalized.set(resolved.id, {
++      ...previous,
++      bearers: [...(Array.isArray(previous.bearers) ? previous.bearers : []), ...bearers]
++    });
++  });
++  return [...normalized.values()];
+ }
+--- a/packages/core/src/utils/roster.ts
++++ b/packages/core/src/utils/roster.ts
+@@ -1,5 +1,6 @@
+ import type { DetachmentRef, Roster } from '../types/depot.js';
+ import { toTitleCase } from './datasheets.js';
++import { getWargearQuantity } from './wargear.js';
+ import { createId } from './id.js';
+ 
+ /** Selected detachments, falling back to the legacy single `detachment` field. */
+@@ -128,7 +129,8 @@
+ 
+     if (includeWargear && unit.selectedWargear.length > 0) {
+       unit.selectedWargear.forEach((wargear) => {
+-        lines.push(`  - ${wargear.name}`);
++        const quantity = getWargearQuantity(wargear);
++        lines.push(`  - ${wargear.name}${quantity > 1 ? ` ×${quantity}` : ''}`);
+       });
+     }
+ 
+--- a/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
++++ b/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
+@@ -7,4 +7,4 @@
+-import { getWargearBaseName } from '@depot/core/utils/wargear';
++import { getWargearBaseName, getWargearQuantity } from '@depot/core/utils/wargear';
+ import { formatAbilityName } from '@depot/core/utils/abilities';
+ 
+ interface RosterUnitCardCompactProps {
+@@ -61,11 +61,12 @@
+   // control. Base names only: listing every profile turns one weapon into
+   // "plasma pistol – standard · plasma pistol – supercharge" and buries the rest.
+   const loadout = [
+-    ...new Set([
+-      ...unit.selectedWargear.map((w) => getWargearBaseName(w.name).toLowerCase()),
+-      ...(unit.selectedWargearAbilities ?? []).map((a) => formatAbilityName(a).toLowerCase())
+-    ])
+-  ].join(' · ');
++    ...unit.selectedWargear.map((w) => {
++      const quantity = getWargearQuantity(w);
++      return `${getWargearBaseName(w.name).toLowerCase()}${quantity > 1 ? ` ×${quantity}` : ''}`;
++    }),
++    ...(unit.selectedWargearAbilities ?? []).map((a) => formatAbilityName(a).toLowerCase())
++  ].filter((label, index, labels) => labels.indexOf(label) === index).join(' · ');
+ 
+   return (
+     <Card

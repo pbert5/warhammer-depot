@@ -1,0 +1,50 @@
+diff --git a/packages/web/e2e/roster-unit-card.spec.ts b/packages/web/e2e/roster-unit-card.spec.ts
+index c313012..3330331 100644
+--- a/packages/web/e2e/roster-unit-card.spec.ts
++++ b/packages/web/e2e/roster-unit-card.spec.ts
+@@ -3,6 +3,13 @@ import { resetClientState, createRoster } from './utils';
+ 
+ const FACTION = 'Drukhari';
+ 
++const enterManualCountsIfPresent = async (page: Parameters<typeof test>[0]['page']) => {
++  const manualCounts = page.getByRole('button', { name: 'Manual counts' });
++  if ((await manualCounts.count()) > 0 && (await manualCounts.first().isVisible())) {
++    await manualCounts.first().click();
++  }
++};
++
+ const addArchonToRoster = async (page: Parameters<typeof test>[0]['page']) => {
+   const roster = await createRoster(page, { factionLabel: FACTION });
+ 
+@@ -57,6 +64,7 @@ test.describe('Roster unit card view', () => {
+     await expect(page.getByTestId('edit-unit-form')).toBeVisible();
+ 
+     // Select some wargear pills (up to two) so we have explicit selections
++    await enterManualCountsIfPresent(page);
+     const wargearPills = page.locator('[data-testid^="wargear-pill-"]');
+   const wargearCount = await wargearPills.count();
+   const selectCount = Math.min(wargearCount, 2);
+@@ -113,6 +121,7 @@ test.describe('Roster unit card view', () => {
+     await addArchonToRoster(page);
+     const card = page.getByTestId('roster-unit-card-archon');
+     await card.click();
++    await enterManualCountsIfPresent(page);
+     const firstWargear = page.locator('[data-testid^="wargear-pill-"]').first();
+     const before = await firstWargear.getAttribute('aria-pressed');
+     await firstWargear.click();
+@@ -120,6 +129,7 @@ test.describe('Roster unit card view', () => {
+     await expect(page).toHaveURL(/\/rosters\/[a-z0-9-]+\/edit#unit-[a-z0-9-]+$/i);
+ 
+     await page.getByTestId('roster-unit-card-archon').click();
++    await enterManualCountsIfPresent(page);
+     await expect(page.locator('[data-testid^="wargear-pill-"]').first()).toHaveAttribute(
+       'aria-pressed',
+       before ?? 'false'
+@@ -130,6 +140,7 @@ test.describe('Roster unit card view', () => {
+     await addArchonToRoster(page);
+     const card = page.getByTestId('roster-unit-card-archon');
+     await card.click();
++    await enterManualCountsIfPresent(page);
+     await page.locator('[data-testid^="wargear-pill-"]').first().click();
+     await page.getByTestId('save-button').click();
+ 

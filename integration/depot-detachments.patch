@@ -1,0 +1,572 @@
+diff --git a/packages/core/src/utils/roster-legality.test.ts b/packages/core/src/utils/roster-legality.test.ts
+index 9f766e2..3eb5bed 100644
+--- a/packages/core/src/utils/roster-legality.test.ts
++++ b/packages/core/src/utils/roster-legality.test.ts
+@@ -3,6 +3,7 @@ import type { Datasheet, Detachment, Enhancement, Roster, RosterUnit } from '../
+ import {
+   enforceCostBrackets,
+   getBattleSize,
++  getDetachmentSelectionIssue,
+   getEnhancementEligibility,
+   getEligibleEnhancements,
+   getRosterDpSpent,
+@@ -186,6 +187,34 @@ describe('getRosterDpSpent', () => {
+   });
+ });
+
++describe('getDetachmentSelectionIssue', () => {
++  it('uses chapter override DP and preserves the lone-detachment exception', () => {
++    const det = detachment({
++      id: 'templar',
++      dp: '2',
++      chapterDp: [{ keyword: 'Black Templars', dp: '3' }]
++    });
++    const templar = unit(datasheet({ id: 'bt', keywords: kw('Black Templars') }));
++    const selection = [det, detachment({ id: 'support', dp: '1' })];
++    expect(getDetachmentSelectionIssue([det], 1000, [templar])).toBeNull();
++    expect(getDetachmentSelectionIssue(selection, 2000, [])).toBeNull();
++    expect(getDetachmentSelectionIssue(selection, 2000, [templar])).toEqual({
++      code: 'dp',
++      message: '4 DP spent; Strike Force allows 3 DP.'
++    });
++  });
++
++  it('does not mix Boarding Actions detachments with other selections', () => {
++    const boarding = detachment({ id: 'boarding', type: 'Boarding Actions', dp: '' });
++    const selection = [boarding, detachment({ id: 'other', dp: '1' })];
++    expect(getDetachmentSelectionIssue([boarding], 500, [])).toBeNull();
++    expect(getDetachmentSelectionIssue(selection, 2000, [])).toEqual({
++      code: 'detachment',
++      message: 'Boarding Actions detachments must be selected alone.'
++    });
++  });
++});
++
+ describe('enforceCostBrackets', () => {
+   it('moves the third copy of a datasheet onto the 3rd+ bracket and back', () => {
+     const units = [talosUnit(), talosUnit(), talosUnit()];
+diff --git a/packages/core/src/utils/roster-legality.ts b/packages/core/src/utils/roster-legality.ts
+index a21d873..4f8a8be 100644
+--- a/packages/core/src/utils/roster-legality.ts
++++ b/packages/core/src/utils/roster-legality.ts
+@@ -42,6 +42,26 @@ export const getRosterDpSpent = (
+     0
+   );
+
++/** Validate a roster's selected detachments against the battle-size DP rules. */
++export const getDetachmentSelectionIssue = (
++  detachments: Detachment[],
++  maxPoints: number,
++  units: RosterUnit[]
++): RosterIssue | null => {
++  // Incursion permits a single 3 DP detachment.
++  if (detachments.length <= 1) return null;
++  if (detachments.some((detachment) => detachment.type === 'Boarding Actions')) {
++    return { code: 'detachment', message: 'Boarding Actions detachments must be selected alone.' };
++  }
++
++  const dpSpent = getRosterDpSpent({ detachments, units });
++  const size = getBattleSize(maxPoints);
++  if (dpSpent > size.dp) {
++    return { code: 'dp', message: `${dpSpent} DP spent; ${size.name} allows ${size.dp} DP.` };
++  }
++  return null;
++};
++
+ /**
+  * Repeat-cost brackets: the Nth copy of a datasheet must pay the bracket covering N.
+  * Swaps each unit onto the same-size row of the right bracket; leaves it alone if none exists.
+@@ -206,14 +226,8 @@ export const validateRoster = (roster: Roster): RosterIssue[] => {
+   if (detachments.length === 0) {
+     issues.push({ code: 'detachment', message: 'No detachment selected.' });
+   }
+-  // A lone detachment is always legal (an Incursion army may take a single 3 DP detachment).
+-  const dpSpent = getRosterDpSpent(roster);
+-  if (detachments.length > 1 && dpSpent > size.dp) {
+-    issues.push({
+-      code: 'dp',
+-      message: `${dpSpent} DP spent; ${size.name} allows ${size.dp} DP.`
+-    });
+-  }
++  const detachmentSelectionIssue = getDetachmentSelectionIssue(detachments, roster.points.max, units);
++  if (detachmentSelectionIssue) issues.push(detachmentSelectionIssue);
+   if (new Set(detachments.map((detachment) => detachment.id)).size !== detachments.length) {
+     issues.push({ code: 'detachment', message: 'The same detachment is selected more than once.' });
+   }
+diff --git a/packages/web/src/routes/rosters/[rosterId]/details/index.tsx b/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
+index f095d5e..414e11a 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
+@@ -13,6 +13,7 @@ import { Loader, Button, Card, Field, Alert } from '@/components/ui';
+ import { FieldSkeleton } from '@/components/ui/skeleton';
+ import { RosterHeader } from '@/components/shared';
+ import { getRosterDetachments, getRosterSubtitle } from '@depot/core/utils/roster';
++import { getDetachmentSelectionIssue } from '@depot/core/utils/roster-legality';
+ import MaxPointsField from '@/routes/rosters/_components/max-points-field';
+ import DetachmentPicker from '@/routes/rosters/_components/detachment-picker';
+
+@@ -53,8 +54,14 @@ const RosterDetailsContent: FC = () => {
+   }
+
+   const detachments = factionDetachments.filter((item) => selectedDetachments.includes(item.slug));
++  const detachmentSelectionIssue = getDetachmentSelectionIssue(detachments, maxPoints, roster.units);
+   const saveDisabled =
+-    !name.trim() || detachments.length === 0 || maxPoints <= 0 || factionLoading || !!factionError;
++    !name.trim() ||
++    detachments.length === 0 ||
++    !!detachmentSelectionIssue ||
++    maxPoints <= 0 ||
++    factionLoading ||
++    !!factionError;
+
+   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+     event.preventDefault();
+@@ -115,6 +122,12 @@ const RosterDetailsContent: FC = () => {
+               />
+             </Field>
+
++            <MaxPointsField
++              value={maxPoints}
++              onChange={setMaxPoints}
++              data-testid="max-points-field"
++            />
++
+             {factionLoading ? (
+               <FieldSkeleton />
+             ) : factionError ? (
+@@ -131,6 +144,7 @@ const RosterDetailsContent: FC = () => {
+                 detachments={factionDetachments}
+                 selectedSlugs={selectedDetachments}
+                 maxPoints={maxPoints}
++                units={roster.units}
+                 onChange={setSelectedDetachments}
+               />
+             ) : (
+@@ -142,12 +156,6 @@ const RosterDetailsContent: FC = () => {
+                 No detachments available for this faction.
+               </Alert>
+             )}
+-
+-            <MaxPointsField
+-              value={maxPoints}
+-              onChange={setMaxPoints}
+-              data-testid="max-points-field"
+-            />
+           </form>
+         </Card>
+
+diff --git a/packages/web/src/routes/rosters/_components/create-roster-sheet.test.tsx b/packages/web/src/routes/rosters/_components/create-roster-sheet.test.tsx
+index 4cf8153..f965e5c 100644
+--- a/packages/web/src/routes/rosters/_components/create-roster-sheet.test.tsx
++++ b/packages/web/src/routes/rosters/_components/create-roster-sheet.test.tsx
+@@ -134,18 +134,39 @@ describe('CreateRosterSheet', () => {
+     expect(screen.queryByTestId('max-points-input')).not.toBeInTheDocument();
+   });
+
+-  it('picks a detachment from the dropdown', () => {
++  it('shows the combined DP and submits both selected detachments', async () => {
++    const secondDetachment: depot.Detachment = {
++      ...mockFaction.detachments[0],
++      id: '000000994',
++      slug: 'librarius-conclave',
++      name: 'Librarius Conclave',
++      dp: '1'
++    };
++    mockUseFaction.data = {
++      ...mockUseFaction.data!,
++      detachments: [mockFaction.detachments[0], secondDetachment]
++    };
+     render(<CreateRoster />, { wrapper: TestWrapper });
+
++    fireEvent.change(screen.getByTestId('roster-name-input'), {
++      target: { value: 'Strike Force roster' }
++    });
+     fireEvent.change(screen.getByTestId('faction-field-select'), {
+       target: { value: mockFaction.slug }
+     });
+
+     expect(screen.getByTestId('detachment-field')).toBeInTheDocument();
+
+-    const select = screen.getByLabelText('Detachment') as HTMLSelectElement;
+-    fireEvent.change(select, { target: { value: mockFaction.detachments[0].slug } });
+-    expect(select.value).toBe(mockFaction.detachments[0].slug);
++    fireEvent.click(screen.getByTestId(`detachment-toggle-${mockFaction.detachments[0].slug}`));
++    fireEvent.click(screen.getByTestId(`detachment-toggle-${secondDetachment.slug}`));
++    expect(screen.getByTestId('detachment-dp-total')).toHaveTextContent('3 / 3 DP');
++
++    fireEvent.click(screen.getByTestId('submit-button'));
++    await waitFor(() => {
++      expect(mockUseRoster.createRoster).toHaveBeenCalledWith(
++        expect.objectContaining({ detachments: [mockFaction.detachments[0], secondDetachment] })
++      );
++    });
+   });
+
+   it('handles empty faction list gracefully', () => {
+diff --git a/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx b/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
+index 59ca868..a538920 100644
+--- a/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
++++ b/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
+@@ -8,10 +8,12 @@ import { useRoster } from '@/contexts/roster/context';
+ import { useToast } from '@/contexts/toast/context';
+ import { formatRebindSummaryMessage, rebindRosterUnits } from '@/utils/refresh-user-data';
+ import { sortByName } from '@depot/core/utils/common';
++import { getDetachmentSelectionIssue } from '@depot/core/utils/roster-legality';
+
+ import { Sheet, Field, SelectField, Button, Alert } from '@/components/ui';
+ import { FieldSkeleton } from '@/components/ui/skeleton';
+ import MaxPointsField from './max-points-field';
++import DetachmentPicker from './detachment-picker';
+
+ export interface RosterPrefill {
+   name?: string;
+@@ -57,6 +59,15 @@ const CreateRosterForm: React.FC<Omit<Props, 'open'>> = ({ onClose, prefill }) =
+
+   const factionOptions = sortByName(factions ?? []).map((f) => ({ value: f.slug, label: f.name }));
+
++  const selectedDetachments = factionDetachments.filter((detachment) =>
++    detachmentSlugs.includes(detachment.slug)
++  );
++  const detachmentSelectionIssue = getDetachmentSelectionIssue(
++    selectedDetachments,
++    maxPoints,
++    prefillUnits
++  );
++
+   useEffect(() => {
+     setDetachmentSlugs([]);
+   }, [factionSlug]);
+@@ -69,9 +80,10 @@ const CreateRosterForm: React.FC<Omit<Props, 'open'>> = ({ onClose, prefill }) =
+     if (!name.trim()) nextErrors.name = 'Please enter a roster name.';
+     if (!factionSlug) nextErrors.faction = 'Please select a faction.';
+     else if (!selectedFactionIndex) nextErrors.faction = 'Selected faction not found.';
+-    if (detachmentSlugs.length === 0)
++    if (selectedDetachments.length === 0)
+       nextErrors.detachment = 'Please select at least one detachment.';
+     if (maxPoints <= 0) nextErrors.maxPoints = 'Max points must be greater than 0.';
++    if (detachmentSelectionIssue) nextErrors.detachment = detachmentSelectionIssue.message;
+
+     setErrors(nextErrors);
+     if (Object.keys(nextErrors).length > 0 || !selectedFactionIndex) return;
+@@ -91,6 +103,12 @@ const CreateRosterForm: React.FC<Omit<Props, 'open'>> = ({ onClose, prefill }) =
+       }
+     }
+
++    const reboundDetachmentIssue = getDetachmentSelectionIssue(selectedDetachments, maxPoints, units);
++    if (reboundDetachmentIssue) {
++      setErrors((prev) => ({ ...prev, detachment: reboundDetachmentIssue.message }));
++      return;
++    }
++
+     const newId = createRoster({
+       name: name.trim(),
+       factionId: selectedFactionIndex.id,
+@@ -98,7 +116,7 @@ const CreateRosterForm: React.FC<Omit<Props, 'open'>> = ({ onClose, prefill }) =
+       faction: selectedFactionIndex,
+       dataVersion: dataVersion ?? null,
+       maxPoints,
+-      detachments: factionDetachments.filter((d) => detachmentSlugs.includes(d.slug)),
++      detachments: selectedDetachments,
+       units,
+       collectionId: prefill?.collectionId ?? null
+     });
+@@ -156,23 +174,29 @@ const CreateRosterForm: React.FC<Omit<Props, 'open'>> = ({ onClose, prefill }) =
+         />
+       )}
+
++      <MaxPointsField
++        data-testid="max-points-field"
++        value={maxPoints}
++        onChange={(points) => {
++          setMaxPoints(points);
++          setErrors((prev) => ({ ...prev, detachment: undefined, maxPoints: undefined }));
++        }}
++        error={errors.maxPoints}
++      />
++
+       {factionLoading ? (
+         <FieldSkeleton />
+       ) : factionSlug && factionDetachments.length > 0 ? (
+-        <SelectField
++        <DetachmentPicker
+           data-testid="detachment-field"
+-          label="Detachment"
+-          options={sortByName(factionDetachments).map((detachment) => ({
+-            value: detachment.slug,
+-            label: detachment.name
+-          }))}
+-          value={detachmentSlugs[0] ?? ''}
+-          onChange={(e) => {
+-            setDetachmentSlugs(e.target.value ? [e.target.value] : []);
++          detachments={factionDetachments}
++          selectedSlugs={detachmentSlugs}
++          units={prefillUnits}
++          maxPoints={maxPoints}
++          onChange={(slugs) => {
++            setDetachmentSlugs(slugs);
+             setErrors((prev) => ({ ...prev, detachment: undefined }));
+           }}
+-          placeholder="Select a Detachment"
+-          required
+           error={errors.detachment}
+         />
+       ) : factionSlug ? (
+@@ -184,13 +208,6 @@ const CreateRosterForm: React.FC<Omit<Props, 'open'>> = ({ onClose, prefill }) =
+         </Field>
+       ) : null}
+
+-      <MaxPointsField
+-        data-testid="max-points-field"
+-        value={maxPoints}
+-        onChange={setMaxPoints}
+-        error={errors.maxPoints}
+-      />
+-
+       <div className="flex justify-end gap-4">
+         <Button data-testid="cancel-button" variant="secondary" onClick={onClose}>
+           Cancel
+@@ -201,7 +218,8 @@ const CreateRosterForm: React.FC<Omit<Props, 'open'>> = ({ onClose, prefill }) =
+           disabled={
+             !name ||
+             !factionSlug ||
+-            detachmentSlugs.length === 0 ||
++            selectedDetachments.length === 0 ||
++            !!detachmentSelectionIssue ||
+             factionsLoading ||
+             factionLoading
+           }
+diff --git a/packages/web/src/routes/rosters/_components/detachment-picker.tsx b/packages/web/src/routes/rosters/_components/detachment-picker.tsx
+index d262b9a..0273353 100644
+--- a/packages/web/src/routes/rosters/_components/detachment-picker.tsx
++++ b/packages/web/src/routes/rosters/_components/detachment-picker.tsx
+@@ -1,7 +1,12 @@
+ import type { FC } from 'react';
+ import type { depot } from '@depot/core';
+ import { sortByName } from '@depot/core/utils/common';
+-import { getBattleSize } from '@depot/core/utils/roster-legality';
++import {
++  getBattleSize,
++  getDetachmentDp,
++  getDetachmentSelectionIssue,
++  getRosterDpSpent
++} from '@depot/core/utils/roster-legality';
+
+ import { Field, Tag, ToggleSwitch } from '@/components/ui';
+
+@@ -10,6 +15,7 @@ interface DetachmentPickerProps {
+   selectedSlugs: string[];
+   onChange: (slugs: string[]) => void;
+   maxPoints: number;
++  units: depot.RosterUnit[];
+   error?: string;
+   'data-testid'?: string;
+ }
+@@ -19,16 +25,16 @@ const DetachmentPicker: FC<DetachmentPickerProps> = ({
+   selectedSlugs,
+   onChange,
+   maxPoints,
++  units,
+   error,
+   'data-testid': dataTestId
+ }) => {
+   const sorted = sortByName(detachments);
+-  const dpSpent = sorted
+-    .filter((detachment) => selectedSlugs.includes(detachment.slug))
+-    .reduce((total, detachment) => total + (parseInt(detachment.dp, 10) || 0), 0);
++  const selectedDetachments = sorted.filter((detachment) => selectedSlugs.includes(detachment.slug));
++  const dpSpent = getRosterDpSpent({ detachments: selectedDetachments, units });
+   const dpCap = getBattleSize(maxPoints).dp;
+-  // A single detachment is always legal; only combined DP is capped.
+-  const overCap = selectedSlugs.length > 1 && dpSpent > dpCap;
++  const issue = getDetachmentSelectionIssue(selectedDetachments, maxPoints, units);
++  const validationError = issue?.message ?? error;
+
+   const toggle = (slug: string) =>
+     onChange(
+@@ -42,12 +48,14 @@ const DetachmentPicker: FC<DetachmentPickerProps> = ({
+       <div className="flex items-center justify-between">
+         <span className="block text-sm font-medium text-body">Detachments</span>
+         <span
+-          className={`text-sm font-semibold ${overCap ? 'text-danger-fg' : 'text-foreground'}`}
++          className={`shrink-0 text-sm font-semibold ${issue?.code === 'dp' ? 'text-danger-fg' : 'text-foreground'}`}
+           data-testid="detachment-dp-total"
++          aria-live="polite"
+         >
+           {dpSpent} / {dpCap} DP
+         </span>
+       </div>
++      {validationError ? <p className="text-sm text-danger-fg">{validationError}</p> : null}
+       <div className="flex flex-col gap-1">
+         {sorted.map((detachment) => {
+           const enabled = selectedSlugs.includes(detachment.slug);
+@@ -60,7 +68,7 @@ const DetachmentPicker: FC<DetachmentPickerProps> = ({
+               data-testid={`detachment-option-${detachment.slug}`}
+             >
+               <div className="flex min-w-0 flex-col">
+-                <span className="truncate text-sm font-medium text-foreground">
++                <span className="break-words text-sm font-medium text-foreground">
+                   {detachment.name}
+                 </span>
+                 {detachment.forceDisposition ? (
+@@ -69,7 +77,7 @@ const DetachmentPicker: FC<DetachmentPickerProps> = ({
+               </div>
+               <div className="flex shrink-0 items-center gap-2">
+                 <Tag size="sm" variant="secondary">
+-                  {detachment.type || `${detachment.dp || 0} DP`}
++                  {detachment.type || `${getDetachmentDp(detachment, units)} DP`}
+                 </Tag>
+                 <ToggleSwitch
+                   label=""
+@@ -84,7 +92,6 @@ const DetachmentPicker: FC<DetachmentPickerProps> = ({
+           );
+         })}
+       </div>
+-      {error ? <p className="text-sm text-danger-fg">{error}</p> : null}
+     </Field>
+   );
+ };
+diff --git a/packages/web/e2e/roster-details.spec.ts b/packages/web/e2e/roster-details.spec.ts
+index 989fe67..a0b12d2 100644
+--- a/packages/web/e2e/roster-details.spec.ts
++++ b/packages/web/e2e/roster-details.spec.ts
+@@ -1,26 +1,13 @@
+ import { test, expect } from './fixtures';
+-import type { Page } from '@playwright/test';
+ import { resetClientState, createRoster } from './utils';
+
+-const pickAlternateDetachment = async (page: Page) => {
+-  // DetachmentPicker is a multi-select of toggles; flip on one that isn't selected yet.
+-  const option = page
+-    .locator('[data-testid^="detachment-option-"]')
+-    .filter({ has: page.getByRole('switch', { checked: false }) })
+-    .first();
+-  await option.waitFor({ state: 'visible' });
+-  const label = (await option.locator('span').first().textContent())?.trim() ?? '';
+-  await option.getByRole('switch').click();
+-  return { label };
+-};
+-
+ test.describe('Roster details', () => {
+   test.beforeEach(async ({ page }) => {
+     await resetClientState(page);
+   });
+
+   test('edits roster details and navigates back to edit view', async ({ page }) => {
+-    const { rosterEditUrl } = await createRoster(page);
++    const { rosterEditUrl } = await createRoster(page, { factionLabel: 'Astra Militarum' });
+     await page.getByLabel('Edit roster details').click();
+
+     await expect(page).toHaveURL(/\/rosters\/[a-z0-9-]+\/details$/i);
+@@ -28,13 +15,18 @@ test.describe('Roster details', () => {
+     const updatedName = `Updated ${Date.now()}`;
+     await page.getByLabel('Roster Name').fill(updatedName);
+
+-    const chosenDetachment = await pickAlternateDetachment(page);
++    await expect(page.getByTestId('detachment-dp-total')).toHaveText('1 / 3 DP');
++    await page.getByRole('switch', { name: 'Select Combined Arms' }).check();
++    await expect(page.getByTestId('detachment-dp-total')).toHaveText('3 / 3 DP');
++    await page.getByLabel('Max Points').selectOption('incursion');
++    await expect(page.getByLabel('Save roster details')).toBeDisabled();
++    await page.getByLabel('Max Points').selectOption('strike-force');
+     await page.getByLabel('Save roster details').click();
+
+     await expect(page).toHaveURL(/\/rosters\/[a-z0-9-]+\/edit$/i);
+     await expect(page).toHaveURL(rosterEditUrl);
+     await expect(page.getByTestId('page-header')).toContainText(updatedName);
+-    await expect(page.getByTestId('page-header')).toContainText(chosenDetachment.label);
++    await expect(page.getByTestId('page-header')).toContainText('Combined Arms');
+   });
+
+   test('disables saving when the roster name is blank', async ({ page }) => {
+diff --git a/packages/web/e2e/roster-from-collection.spec.ts b/packages/web/e2e/roster-from-collection.spec.ts
+index f8171a1..bde2cf6 100644
+--- a/packages/web/e2e/roster-from-collection.spec.ts
++++ b/packages/web/e2e/roster-from-collection.spec.ts
+@@ -72,7 +72,7 @@ test.describe('Roster from Collection', () => {
+
+     const detachment = page.getByTestId('detachment-field');
+     await detachment.waitFor({ state: 'visible', timeout: 20000 });
+-    await detachment.getByLabel('Detachment').selectOption({ index: 1 });
++    await detachment.getByRole('switch').first().check();
+
+     await page.getByTestId('submit-button').click();
+     await expect(page).toHaveURL(/\/rosters\/[a-z0-9-]+\/edit$/i);
+@@ -108,7 +108,7 @@ test.describe('Roster from Collection', () => {
+     await page.getByRole('button', { name: /Review Selection/i }).click();
+     await page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Confirm' }).click();
+     await expect(page.getByTestId('create-roster-sheet')).toBeVisible();
+-    await page.getByTestId('detachment-field').getByLabel('Detachment').selectOption({ index: 1 });
++    await page.getByTestId('detachment-field').getByRole('switch').first().check();
+     await page.getByTestId('submit-button').click();
+     await expect(page).toHaveURL(/\/rosters\/[a-z0-9-]+\/edit$/i);
+     const rosterUrl = page.url();
+diff --git a/packages/web/e2e/rosters.spec.ts b/packages/web/e2e/rosters.spec.ts
+index 4f48a06..0862ad4 100644
+--- a/packages/web/e2e/rosters.spec.ts
++++ b/packages/web/e2e/rosters.spec.ts
+@@ -26,7 +26,7 @@ const gotoCreateRoster = async (page: Page) => {
+ const selectDetachmentByName = async (page: Page, name: string) => {
+   const detachment = page.getByTestId('detachment-field');
+   await detachment.waitFor({ state: 'visible' });
+-  await detachment.getByLabel('Detachment').selectOption({ label: name });
++  await detachment.getByRole('switch', { name: `Select ${name}`, exact: true }).check();
+ };
+
+ const selectFactionAndDetachment = async (page: Page) => {
+@@ -90,6 +90,43 @@ test('creates a new roster and trims the name', async ({ page }) => {
+   await expect(page.getByRole('heading', { name: 'Integration Roster' })).toBeVisible();
+ });
+
++test('creates a roster with two detachments within its battle-size budget', async ({ page }) => {
++  await gotoCreateRoster(page);
++  await page.getByLabel('Roster Name').fill(`Multi-detachment roster ${Date.now()}`);
++  await page.getByLabel('Faction').selectOption('astra-militarum');
++  await selectDetachmentByName(page, 'Combined Arms');
++  await selectDetachmentByName(page, 'Bridgehead Strike');
++
++  const total = page.getByTestId('detachment-dp-total');
++  const submit = page.getByTestId('submit-button');
++  await expect(total).toHaveText('3 / 3 DP');
++  await expect(submit).toBeEnabled();
++
++  await page.getByLabel('Max Points').selectOption('incursion');
++  await expect(total).toHaveText('3 / 2 DP');
++  await expect(submit).toBeDisabled();
++
++  await page.getByLabel('Max Points').selectOption('strike-force');
++  await submit.click();
++  await expect(page).toHaveURL(/\/rosters\/[a-z0-9-]+\/edit$/i);
++  await expect(page.getByTestId('page-header')).toContainText('Combined Arms');
++  await expect(page.getByTestId('page-header')).toContainText('Bridgehead Strike');
++
++  const rosterId = new URL(page.url()).pathname.split('/')[2];
++  await expect.poll(async () => {
++    const response = await page.request.get(`/api/rosters/${rosterId}`);
++    if (!response.ok()) return [];
++    const roster = (await response.json()) as { detachments: Array<{ slug: string }> } | null;
++    return roster?.detachments.map((detachment) => detachment.slug).sort() ?? [];
++  }).toEqual(['bridgehead-strike', 'combined-arms']);
++
++  await page.reload();
++  await page.getByLabel('Edit roster details').click();
++  await expect(page.getByRole('switch', { name: 'Select Combined Arms' })).toBeChecked();
++  await expect(page.getByRole('switch', { name: 'Select Bridgehead Strike' })).toBeChecked();
++  await expect(total).toHaveText('3 / 3 DP');
++});
++
+ test('cancel returns to the roster list', async ({ page }) => {
+   await gotoCreateRoster(page);
+
+diff --git a/packages/web/e2e/utils.ts b/packages/web/e2e/utils.ts
+index a487fe9..b963d58 100644
+--- a/packages/web/e2e/utils.ts
++++ b/packages/web/e2e/utils.ts
+@@ -63,7 +63,7 @@ export const selectFactionAndDetachment = async (
+   await faction.selectOption({ label: factionLabel });
+   const detachment = page.getByTestId('detachment-field');
+   await detachment.waitFor({ state: 'visible' });
+-  await detachment.getByLabel('Detachment').selectOption({ index: 1 });
++  await detachment.getByRole('switch').first().check();
+ };
+
+ export const createRoster = async (page: Page, options?: { factionLabel?: string }) => {

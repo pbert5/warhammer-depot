@@ -1,0 +1,138 @@
+diff --git a/packages/web/src/components/shared/datasheet/datasheet-wargear.tsx b/packages/web/src/components/shared/datasheet/datasheet-wargear.tsx
+index 789d9be..2eb55e0 100644
+--- a/packages/web/src/components/shared/datasheet/datasheet-wargear.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-wargear.tsx
+@@ -10,7 +10,7 @@ interface DatasheetWargearProps {
+ }
+ 
+ const DatasheetWargear: React.FC<DatasheetWargearProps> = ({ datasheet }) => {
+-  const { wargear, options } = datasheet;
++  const { wargear, options, abilities } = datasheet;
+   // Desktop puts wargear in its own column — leaving it collapsed would strand it empty.
+   const isDesktop = useMediaQuery('(min-width: 1024px)');
+ 
+@@ -49,9 +49,9 @@ const DatasheetWargear: React.FC<DatasheetWargearProps> = ({ datasheet }) => {
+         {/* Wargear Tables */}
+         {hasWargear && (
+           <div className="flex flex-col gap-4">
+-            <WargearTable wargear={rangedWargear} title="Ranged Wargear" type="Ranged" />
+-            <WargearTable wargear={mixedWargear} title="Mixed Wargear" type="Mixed" />
+-            <WargearTable wargear={meleeWargear} title="Melee Wargear" type="Melee" />
++            <WargearTable wargear={rangedWargear} abilities={abilities} title="Ranged Wargear" type="Ranged" />
++            <WargearTable wargear={mixedWargear} abilities={abilities} title="Mixed Wargear" type="Mixed" />
++            <WargearTable wargear={meleeWargear} abilities={abilities} title="Melee Wargear" type="Melee" />
+           </div>
+         )}
+       </div>
+diff --git a/packages/web/src/components/shared/roster/roster-unit-profile-panel.tsx b/packages/web/src/components/shared/roster/roster-unit-profile-panel.tsx
+index e185fba..3acd336 100644
+--- a/packages/web/src/components/shared/roster/roster-unit-profile-panel.tsx
++++ b/packages/web/src/components/shared/roster/roster-unit-profile-panel.tsx
+@@ -45,7 +45,12 @@ const RosterUnitProfilePanel: FC<RosterUnitProfilePanelProps> = ({
+ 
+           {selectedWargear.length > 0 && (
+             <div className="flex flex-col gap-2" data-testid="roster-unit-selected-wargear">
+-              <WargearTable wargear={selectedWargear} title="Selected Wargear" type="Mixed" />
++              <WargearTable
++                wargear={selectedWargear}
++                abilities={datasheet.abilities}
++                title="Selected Wargear"
++                type="Mixed"
++              />
+             </div>
+           )}
+         </div>
+diff --git a/packages/web/src/components/shared/wargear-table/index.tsx b/packages/web/src/components/shared/wargear-table/index.tsx
+index 1fe2b54..6760223 100644
+--- a/packages/web/src/components/shared/wargear-table/index.tsx
++++ b/packages/web/src/components/shared/wargear-table/index.tsx
+@@ -2,9 +2,12 @@ import React, { useMemo } from 'react';
+ import { cx } from '@/utils/cx';
+ import type { depot } from '@depot/core';
+ import { parseWargearKeywords } from '@depot/core/utils/wargear';
++import { WargearReferenceSheet, StatReferenceButton, WeaponKeyword } from './wargear-reference';
++import type { WargearReference } from './wargear-reference';
+ 
+ interface WargearTableProps {
+   wargear: depot.Wargear[];
++  abilities?: readonly depot.Ability[];
+   title: string;
+   type: 'Ranged' | 'Melee' | 'Mixed';
+ }
+@@ -53,7 +56,15 @@ const buildProfileLabel = (weapon: depot.Wargear, profile: depot.WargearProfile)
+   return `${weapon.name} (${profile.type})`;
+ };
+ 
+-const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) => {
++const WargearTable: React.FC<WargearTableProps> = ({ wargear, abilities = [], title, type }) => {
++  const [reference, setReference] = React.useState<WargearReference | null>(null);
++  const [referenceOpen, setReferenceOpen] = React.useState(false);
++
++  const openReference = (details: WargearReference) => {
++    setReference(details);
++    setReferenceOpen(true);
++  };
++
+   const rows = useMemo<TableRow[]>(
+     () =>
+       wargear.flatMap((weapon) =>
+@@ -86,7 +97,7 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+   const skillLabel = type === 'Ranged' ? 'BS' : type === 'Melee' ? 'WS' : 'BS/WS';
+   const headers = ['Range', 'A', skillLabel, 'S', 'AP', 'D'];
+ 
+-  return (
++  const table = (
+     <table className="w-full table-fixed border-collapse">
+       <colgroup>
+         <col />
+@@ -96,7 +107,9 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+       </colgroup>
+       <thead>
+         <tr className="border-b border-border-subtle">
+-          <th className="type-section py-1 pr-2 text-left">{title}</th>
++          <th className="type-section py-1 pr-2 text-left">
++            <StatReferenceButton title={title} openReference={openReference} />
++          </th>
+           {headers.map((header) => (
+             <th
+               key={header}
+@@ -115,12 +128,14 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+               {row.keywords.length > 0 ? (
+                 <div className="mt-1 flex flex-wrap gap-0.5">
+                   {row.keywords.map((keyword, keywordIndex) => (
+-                    <span
++                    <WeaponKeyword
+                       key={`${row.key}-kw-${keywordIndex}`}
+-                      className="tag-keyword border-border-accent bg-surface-accent text-accent"
+-                    >
+-                      {keyword}
+-                    </span>
++                      keyword={keyword}
++                      weapon={row.name}
++                      range={row.range}
++                      abilities={abilities}
++                      openReference={openReference}
++                    />
+                   ))}
+                 </div>
+               ) : null}
+@@ -143,6 +158,19 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+       </tbody>
+     </table>
+   );
++
++  return (
++    <>
++      {table}
++      {reference ? (
++        <WargearReferenceSheet
++          reference={reference}
++          open={referenceOpen}
++          onClose={() => setReferenceOpen(false)}
++        />
++      ) : null}
++    </>
++  );
+ };
+ 
+ export default WargearTable;

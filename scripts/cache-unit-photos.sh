@@ -22,5 +22,5 @@ while read -r path digest url; do
     echo "Missing or changed photo for $path" >&2
     failed=1
   fi
-done < photos.txt
+done < <(cat photos.txt previews.txt)
 exit "$failed"

@@ -3,17 +3,98 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { chromium, expect } from '@playwright/test';
 
+async function preview(page, scope, close = 'Escape') {
+  const trigger = scope.getByRole('button', { name: 'Enlarge photo of Battlewagon' });
+  await expect(trigger).toBeVisible();
+  const url = page.url();
+  await trigger.click();
+  const popup = page.getByRole('dialog', { name: 'Battlewagon', exact: true });
+  await expect(popup).toBeVisible();
+  const photo = popup.getByAltText('Battlewagon');
+  await expect.poll(() => photo.evaluate(img => img.naturalWidth)).toBeGreaterThan(600);
+  const box = await photo.boundingBox();
+  assert.ok(box.width > 240 && box.x >= 0 && box.x + box.width <= page.viewportSize().width);
+  if (close === 'Escape') await page.keyboard.press('Escape');
+  else if (close === 'backdrop') await page.mouse.click(3, 3);
+  else await popup.getByRole('button', { name: 'Close photo' }).click();
+  await expect(popup).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  assert.equal(page.url(), url);
+}
+
+async function checkArmyViews(page) {
+  // Keep all writes in this browser test, including when run against a live web container.
+  const documents = { collections: new Map(), rosters: new Map() };
+  await page.route('**/api/**', async route => {
+    const request = route.request();
+    const [, , kind, id] = new URL(request.url()).pathname.split('/');
+    const store = documents[kind];
+    if (!store) return route.fulfill({ status: 404, json: {} });
+    if (request.method() === 'PUT') store.set(id, request.postDataJSON());
+    return route.fulfill({ json: id ? store.get(id) ?? null : [...store.values()] });
+  });
+  await page.goto('http://web/collections');
+  await page.getByTestId('create-collection-button').click();
+  await page.getByLabel('Name', { exact: true }).fill('Photo test');
+  await page.getByLabel('Faction').selectOption('orks');
+  await page.getByTestId('create-collection-submit').click();
+  await page.getByTestId('add-collection-units-button').click();
+  await page.getByTestId('datasheet-search').fill('Battlewagon');
+  await page.waitForURL(/q=Battlewagon/i);
+  const picker = page.getByTestId('datasheet-card-battlewagon');
+  await preview(page, picker);
+  await page.getByTestId('add-datasheet-battlewagon').click();
+  const review = page.getByRole('button', { name: /Review Selection/i });
+  await review.click();
+  const summary = page.getByTestId('unit-selection-summary');
+  await preview(page, summary);
+  await summary.getByRole('button', { name: 'Confirm' }).click();
+  const card = page.getByTestId('collection-unit-card');
+  await preview(page, card, 'close');
+  await expect(page.getByTestId('roster-unit-profile')).toHaveCount(0);
+  const collectionUrl = page.url();
+  await card.getByText('Battlewagon', { exact: true }).click();
+  await page.waitForURL('**/units/*/edit');
+  await preview(page, page);
+  await page.goto(collectionUrl);
+  await page.getByTestId('toggle-selection-mode').click();
+  await expect(card.getByTestId('unit-photo')).toHaveCount(0);
+  await card.locator('img').click();
+  await expect(card).toHaveAttribute('aria-checked', 'true');
+  await page.getByTestId('cancel-selection').click();
+  await page.getByTestId('create-roster-from-collection-button').click();
+  const add = page.getByRole('button', { name: /Select Battlewagon for roster/ });
+  await preview(page, page);
+  await expect(add).toHaveAttribute('aria-pressed', 'false');
+  await add.click();
+  await review.click();
+  await summary.getByRole('button', { name: 'Confirm' }).click();
+  await page.getByTestId('detachment-field').getByLabel('Detachment').selectOption({ index: 1 });
+  await page.getByTestId('submit-button').click();
+  await page.waitForURL('**/rosters/*/edit');
+  const edit = page.getByTestId('roster-unit-card-battlewagon');
+  await preview(page, edit);
+  const rosterUrl = page.url().replace(/\/edit$/, '');
+  await edit.getByText('Battlewagon', { exact: true }).click();
+  await page.waitForURL('**/units/*/edit');
+  await preview(page, page);
+  await page.goto(rosterUrl);
+  await preview(page, page, 'backdrop');
+  await expect(page.getByTestId('roster-unit-profile')).toHaveCount(0);
+}
+
 const browser = await chromium.launch();
 try {
   for (const width of [1366, 390, 360]) {
-    const page = await browser.newPage({ viewport: { width, height: 844 } });
+    const page = await browser.newPage({ serviceWorkers: "block", viewport: { width, height: 844 } });
+    page.setDefaultTimeout(10000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('response', r => {
       if (r.request().resourceType() === 'image' && !r.ok()) errors.push(r.url());
     });
     await page.goto('http://web/faction/orks');
-    const cards = page.locator('#datasheet-results a');
+    const cards = page.getByTestId('unit-catalogue-card');
     await cards.first().waitFor();
     const photos = cards.locator('img');
     await expect.poll(() => cards.evaluateAll(async links => {
@@ -35,20 +116,19 @@ try {
     await cards.nth(1).waitFor({ state: 'detached' });
     assert.equal(await cards.count(), 1);
     const src = await photos.getAttribute('src');
-    // A stretched link can receive the pointer event over the thumbnail.
-    await photos.scrollIntoViewIfNeeded();
-    const box = await photos.boundingBox();
-    assert.ok(box);
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await preview(page, cards, "backdrop");
+    await cards.getByRole("link").click();
     await page.waitForURL('**/faction/orks/datasheet/battlewagon');
     const detail = page.getByTestId('datasheet-fluff').locator('img');
     await detail.waitFor();
     assert.equal(await detail.getAttribute('src'), src);
+    await preview(page, page);
     await page.goBack();
     await cards.first().waitFor();
     await page.goto('http://web/faction/aeldari');
     await cards.first().waitFor();
     await photos.first().waitFor();
+    await checkArmyViews(page);
     assert.deepEqual(errors, []);
     await page.close();
     console.log(`Unit photos passed at ${width}px`);
@@ -72,7 +152,7 @@ try {
     const keys = data.datasheets.map(sheet => slug + '/' + sheet.slug).filter(key => expected.has(key));
     assert.ok(keys.length, `No coverage for ${slug}`);
     await page.goto('http://web/faction/' + slug);
-    const cards = page.locator('#datasheet-results a');
+    const cards = page.getByTestId('unit-catalogue-card');
     await expect(cards).toHaveCount(data.datasheets.length);
     let results;
     await expect.poll(async () => {
@@ -81,7 +161,7 @@ try {
         if (!img) return null;
         img.loading = 'eager';
         await img.decode();
-        return [new URL(link.href).pathname.split('/').pop(), img.src];
+        return [new URL(link.querySelector("a").href).pathname.split('/').pop(), img.src];
       })));
       return results.filter(Boolean).length;
     }).toBe(keys.length);

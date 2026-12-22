@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 function integrate(file, replacements) {
-  const path = new URL('../components/shared/datasheet/' + file, import.meta.url);
+  const path = new URL('../components/shared/' + file, import.meta.url);
   let source = readFileSync(path, 'utf8');
   for (const [marker, replacement] of replacements) {
     if (source.split(marker).length !== 2) throw Error(`Review unit art integration in ${file}: ${marker}`);
@@ -11,14 +11,45 @@ function integrate(file, replacements) {
   writeFileSync(path, "import UnitArt from '@/unit-art/unit-art';\n" + source);
 }
 
-integrate('datasheet-list-item-card.tsx', [
-  ['      <div className="flex flex-col gap-2">', `      <div className="flex items-center gap-3 whitespace-normal">
-        <UnitArt sheet={datasheet} />
-        <div className="flex min-w-0 flex-col gap-2">`],
-  ['    </LinkCard>', '      </div>\n    </LinkCard>']
+// The photo and the link are siblings so each remains a separate focus target.
+integrate('datasheet/datasheet-list-item-card.tsx', [
+  ['    <LinkCard', `    <div className="group/unit relative h-full" data-testid="unit-catalogue-card">
+      <UnitArt sheet={datasheet} variant="catalogue" />
+      <LinkCard`],
+  ['      <div className="flex flex-col gap-2">', `      <div className="flex flex-col justify-center gap-2 whitespace-normal group-has-[>button]/unit:min-h-[76px] group-has-[>button]/unit:pl-[88px]">`],
+  ['    </LinkCard>', '      </LinkCard>\n    </div>']
 ]);
 
-integrate('datasheet-profile.tsx', [
-  ['          {datasheet.legend}', `          <UnitArt sheet={datasheet} detail />
-          {datasheet.legend}`]
+integrate('datasheet/datasheet-profile.tsx', [
+  ['          {datasheet.legend}', `          <UnitArt sheet={datasheet} variant="detail" />
+          {datasheet.legend}`],
+  ['        </p>\n      ) : null}', `        </p>
+      ) : <UnitArt sheet={datasheet} variant="editor" />}`]
+]);
+
+integrate('datasheet/datasheet-selection-card.tsx', [
+  ['<Card.Header className="gap-4">', `<Card.Header className="gap-2">
+          <UnitArt sheet={datasheet} />`],
+  ['className="truncate text-base">{datasheet.name}', 'className="break-words text-base">{datasheet.name}']
+]);
+
+integrate('roster/roster-unit-card-compact.tsx', [
+  ['<div className="flex items-start gap-2.5">', `<div className="flex items-start gap-2.5">
+        <UnitArt sheet={unit.datasheet} interactive={role !== 'checkbox'} />`]
+]);
+
+integrate('selection-summary.tsx', [
+  ['                  <div className="flex flex-col gap-1">', `                  <UnitArt sheet={datasheet} variant="summary" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1 break-words">`]
+]);
+
+integrate('unit-edit/unit-edit-shell.tsx', [
+  ['        <DatasheetComposition', `        <div className="flex items-start gap-3">
+          <UnitArt sheet={unit.datasheet} variant="editor" />
+          <div className="min-w-0 flex-1">
+          <DatasheetComposition`],
+  ['          data-testid="unit-composition"\n        />', `          data-testid="unit-composition"
+          />
+          </div>
+        </div>`]
 ]);

@@ -1,0 +1,183 @@
+--- a/packages/web/src/components/shared/unit-edit/unit-edit-shell.tsx
++++ b/packages/web/src/components/shared/unit-edit/unit-edit-shell.tsx
+@@ -6,10 +6,9 @@
+ import { Alert, Button, SectionHeader } from '@/components/ui';
+ import { DatasheetComposition } from '@/components/shared/datasheet';
+-import WargearSelection from '@/components/shared/wargear-selection';
++import LoadoutEditor from './loadout-editor';
++import { useLoadout } from './use-loadout';
+ import ModelCostSelection from './model-cost-selection';
+ import WargearAbilitiesSelection from './wargear-abilities-selection';
+-import { parseLoadoutWargear } from '@depot/core/utils/wargear';
+-import { modelCostsForOrdinal } from '@depot/core/utils/model-costs';
+-import { createWargearQuantityAdapter } from './wargear-quantity-adapter';
++import { modelCostsForOrdinal, unitPoints } from '@depot/core/utils/model-costs';
+ import {
+   getWargearAbilities,
+@@ -66,14 +65,7 @@
+   const availableModelCosts = modelCosts ?? modelCostsForOrdinal(unit.datasheet.modelCosts);
+ 
+-  const [selectedWargear, setSelectedWargear] = useState<depot.Wargear[]>(() => {
+-    if (unit.selectedWargear?.length) return unit.selectedWargear;
+-    if (!unit.datasheet.loadout || unit.datasheet.wargear.length === 0) return [];
+-    // Auto-select wargear based on loadout parsing
+-    const matchedIds = parseLoadoutWargear(unit.datasheet.loadout, unit.datasheet.wargear);
+-    return unit.datasheet.wargear.filter((w) => matchedIds.includes(w.id));
+-  });
+-  const [selectedModelCost, setSelectedModelCost] = useState<depot.ModelCost | undefined>(
+-    unit.modelCost
+-  );
++  const loadout = useLoadout(unit);
++  const selectedWargear = loadout.selected;
++  const selectedModelCost = loadout.draft.cost;
+   const [selectedWargearAbilities, setSelectedWargearAbilities] = useState<depot.Ability[]>(() =>
+     normalizeSelectedWargearAbilities(unit.selectedWargearAbilities, unit.datasheet.abilities)
+@@ -81,15 +73,4 @@
+   const [attachedToUnitId, setAttachedToUnitId] = useState<string | null>(
+     unit.attachedToUnitId ?? null
+-  );
+-
+-  const toggleWargear = (wargear: depot.Wargear, selected: boolean) =>
+-    setSelectedWargear((prev) =>
+-      quantityAdapter.transition(prev, wargear, selected ? 'increase' : 'decrease')
+-    );
+-
+-  const quantityAdapter = useMemo(
+-    () =>
+-      createWargearQuantityAdapter(unit.datasheet.loadout, unit.datasheet.wargear, selectedWargear),
+-    [unit.datasheet.loadout, unit.datasheet.wargear, selectedWargear]
+   );
+ 
+@@ -112,6 +93,6 @@
+     });
+ 
+-  const currentPoints = parseInt((selectedModelCost ?? unit.modelCost).cost, 10) || 0;
+-  const startingPoints = parseInt(unit.modelCost.cost, 10) || 0;
++  const currentPoints = unitPoints({ ...unit, modelCost: selectedModelCost, selectedWargear });
++  const startingPoints = unitPoints(unit);
+   const delta = currentPoints - startingPoints;
+ 
+@@ -150,15 +131,8 @@
+               modelCosts={availableModelCosts}
+               selectedModelCost={selectedModelCost || unit.modelCost}
+-              onModelCostChange={setSelectedModelCost}
++              onModelCostChange={loadout.resize}
+             />
+           </section>
+         )}
+-
+-        <DatasheetComposition
+-          composition={unit.datasheet.unitComposition}
+-          loadout={unit.datasheet.loadout}
+-          transport={unit.datasheet.transport}
+-          data-testid="unit-composition"
+-        />
+ 
+         {attachmentTargets?.length ? (
+@@ -187,10 +161,5 @@
+         <section className="flex flex-col gap-1.5" data-testid="wargear-section">
+           <SectionHeader title="Wargear" />
+-          <WargearSelection
+-            wargear={unit.datasheet.wargear}
+-            selectedWargear={selectedWargear}
+-            onSelectionChange={toggleWargear}
+-            quantityAdapter={quantityAdapter}
+-          />
++          <LoadoutEditor {...loadout} />
+         </section>
+ 
+@@ -206,18 +175,32 @@
+         ) : null}
+ 
+-        {shouldShowWargearOptions && (
+-          <Alert variant="info" title="Wargear options" data-testid="wargear-options-section">
+-            <ul className="space-y-2 list-disc pl-4 text-sm">
+-              {unit.datasheet.options.map((option, index) => (
+-                <li
+-                  key={`${option.line}-${index}`}
+-                  className="[&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mt-1"
+-                  dangerouslySetInnerHTML={{ __html: option.description }}
+-                  data-testid={`option-${option.line}`}
+-                />
+-              ))}
+-            </ul>
+-          </Alert>
+-        )}
++        <details open={!!loadout.draft.manual || loadout.plan.unparsed.length > 0}>
++          <summary className="cursor-pointer py-3 text-sm font-bold text-body focus-ring-primary">
++            Starting gear &amp; datasheet rules
++          </summary>
++          <div className="flex flex-col gap-2">
++        <DatasheetComposition
++          composition={unit.datasheet.unitComposition}
++          loadout={unit.datasheet.loadout}
++          transport={unit.datasheet.transport}
++          data-testid="unit-composition"
++        />
++
++            {shouldShowWargearOptions && (
++              <Alert variant="info" title="Wargear options" data-testid="wargear-options-section">
++                <ul className="space-y-2 list-disc pl-4 text-sm">
++                  {unit.datasheet.options.map((option, index) => (
++                    <li
++                      key={`${option.line}-${index}`}
++                      className="[&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mt-1"
++                      dangerouslySetInnerHTML={{ __html: option.description }}
++                      data-testid={`option-${option.line}`}
++                    />
++                  ))}
++                </ul>
++              </Alert>
++            )}
++          </div>
++        </details>
+ 
+         {afterGrid}
+--- a/packages/core/src/utils/wargear.ts
++++ b/packages/core/src/utils/wargear.ts
+@@ -1,2 +1,6 @@
++import { loadoutPlan } from './loadout-plan.js';
++import { equippedWeapons } from './loadout.js';
++export * from './loadout-plan.js';
++export * from './loadout.js';
+ import { createSlugGenerator } from './slug.js';
+ import type { Datasheet, Wargear, WargearProfile } from '../types/depot.js';
+@@ -214,5 +218,9 @@
+ }
+ 
+-export function getDefaultWargearSelection(datasheet: Datasheet): Wargear[] {
++export function getDefaultWargearSelection(datasheet: Datasheet, cost?: Datasheet['modelCosts'][number]): Wargear[] {
++  if (cost) {
++    const plan = loadoutPlan(datasheet, cost);
++    if (plan.models.length) return equippedWeapons(datasheet.wargear, plan, []);
++  }
+   const loadoutMatches = new Set(parseLoadoutWargear(datasheet.loadout, datasheet.wargear));
+   return datasheet.wargear.filter((weapon) => loadoutMatches.has(weapon.id));
+--- a/packages/core/src/utils/collection.ts
++++ b/packages/core/src/utils/collection.ts
+@@ -48,5 +48,5 @@
+   datasheet,
+   modelCost,
+-  selectedWargear: getDefaultWargearSelection(datasheet),
++  selectedWargear: getDefaultWargearSelection(datasheet, modelCost),
+   selectedWargearAbilities: [],
+   state: getCollectionUnitState(initialState),
+--- a/packages/web/src/contexts/roster/reducer.ts
++++ b/packages/web/src/contexts/roster/reducer.ts
+@@ -98,5 +98,5 @@
+         datasheet: normalizedDatasheet,
+         modelCost: action.payload.modelCost,
+-        selectedWargear: getDefaultWargearSelection(normalizedDatasheet),
++        selectedWargear: getDefaultWargearSelection(normalizedDatasheet, action.payload.modelCost),
+         selectedWargearAbilities: [],
+         datasheetSlug: normalizedDatasheet.slug,
+--- a/packages/web/src/components/shared/wargear-table/index.tsx
++++ b/packages/web/src/components/shared/wargear-table/index.tsx
+@@ -59,5 +59,6 @@
+       wargear.flatMap((weapon) =>
+         weapon.profiles.map((profile, index) => {
+-          const name = buildProfileLabel(weapon, profile);
++          const count = weapon.bearers?.length ?? 1;
++          const name = (count > 1 ? count + '× ' : '') + buildProfileLabel(weapon, profile);
+           const statsKey = `${weapon.id}-${profile.line ?? index}`;
+           const keywords = parseWargearKeywords(profile.description);

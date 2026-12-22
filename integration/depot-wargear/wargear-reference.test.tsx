@@ -1,0 +1,83 @@
+import type { depot } from '@depot/core';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import WargearTable from './index';
+
+const name = 'Shoota';
+const datasheetId = '000004227';
+const wargear: depot.Wargear[] = [
+  {
+    id: `${datasheetId}-1`,
+    datasheetId,
+    line: '1',
+    name,
+    type: 'Ranged',
+    profiles: [
+      {
+        datasheetId,
+        line: '1',
+        lineInWargear: '1',
+        dice: '',
+        name,
+        description: 'LETHAL HITS: non-MONSTER/VEHICLE, Rapid Fire 1, Conversion',
+        range: '18',
+        type: 'Ranged',
+        a: '2',
+        bsWs: '5',
+        s: '4',
+        ap: '0',
+        d: '1'
+      }
+    ]
+  }
+];
+
+describe('WargearTable rule reference', () => {
+  it('opens the selected ability and shows the weapon’s target or range qualification', () => {
+    render(<WargearTable title="Ranged Wargear" type="Ranged" wargear={wargear} />);
+
+    const lethal = 'LETHAL HITS: non-MONSTER/VEHICLE';
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: lethal }));
+    const lethalSheet = screen.getByRole('dialog', { name: lethal });
+    expect(lethalSheet).toHaveTextContent('automatic wound');
+    expect(lethalSheet).toHaveTextContent('neither MONSTER nor VEHICLE');
+    fireEvent.click(within(lethalSheet).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: lethal })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rapid Fire 1' }));
+    const rapidFireSheet = screen.getByRole('dialog', { name: 'Rapid Fire 1' });
+    expect(rapidFireSheet).toHaveTextContent('1 extra attack die');
+    expect(rapidFireSheet).toHaveTextContent('Shoota reaches half range at 9″.');
+    expect(screen.getByText('Conversion')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Conversion' })).not.toBeInTheDocument();
+  });
+
+  it('provides the stat key using the same compact table heading', () => {
+    render(<WargearTable title="Selected Wargear" type="Mixed" wargear={wargear} />);
+    expect(screen.queryByText('Ballistic Skill', { exact: false })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Selected Wargear stat key' }));
+    const sheet = screen.getByRole('dialog', { name: 'Weapon stat key' });
+    expect(sheet).toHaveTextContent('Ballistic Skill');
+    expect(sheet).toHaveTextContent('Weapon Skill');
+  });
+
+  it('uses the datasheet’s own rule text for a profile-specific keyword', () => {
+    const ability: depot.Ability = {
+      id: 'conversion',
+      name: 'Conversion',
+      legend: '',
+      factionId: 'test',
+      type: 'Wargear profile',
+      description: '<p>This is the <strong>profile-specific</strong> rule.</p>'
+    };
+    render(<WargearTable title="Selected Wargear" type="Mixed" wargear={wargear} abilities={[ability]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Conversion' }));
+    const dialog = screen.getByRole('dialog', { name: 'Conversion' });
+    expect(dialog).toHaveTextContent('This is the profile-specific rule.');
+    expect(within(dialog).getByText('profile-specific').tagName).toBe('STRONG');
+  });
+});
