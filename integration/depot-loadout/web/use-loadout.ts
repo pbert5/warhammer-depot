@@ -107,6 +107,7 @@ export function useLoadout(unit: depot.RosterUnit) {
     change({ cost: draft.cost, manual: count ? [...others, { ...weapon, bearers }] : others });
   };
   return {
+    faction: sheet.factionSlug,
     plan,
     selected,
     weapons: selected.flatMap((item) => ('ability' in item ? [] : [item])),

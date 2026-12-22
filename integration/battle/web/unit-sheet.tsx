@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Crown, ExternalLink, Shield, Skull, X } from 'lucide-react';
+import { ArrowLeft, Crown, ExternalLink, Skull, X } from 'lucide-react';
 import type { depot } from '@depot/core';
 import { Link } from '@/lib/navigation';
 import { Button, Tag } from '@/components/ui';
 import { ModelStatsRow } from '@/components/shared';
+import { ModelGlyph } from '@/unit-art/model-glyph';
 import DatasheetHero from '@/components/shared/datasheet/datasheet-hero';
 import { DatasheetAbilities } from '@/components/shared/datasheet';
 import { categorizeAbilities } from '@depot/core/utils/abilities';
@@ -66,7 +67,7 @@ export default function UnitSheet({
       navigate({ search: params.toString(), hash }, { replace: true });
     }
   }
-  const { unit, models, dead } = squad;
+  const { unit, models, dead, roles } = squad;
   const enhancementName = enhancement?.name;
   const groups = useMemo(() => groupModels(squad), [squad]);
   const { inline, referenced } = categorizeAbilities([
@@ -202,11 +203,15 @@ export default function UnitSheet({
                           aria-label={`${key}, ${dead.has(key) ? 'dead' : 'alive'}`}
                           onClick={() => update(toggleCasualty(dead, key))}
                         >
-                          {dead.has(key) ? (
-                            <Skull size={16} aria-hidden />
-                          ) : (
-                            <Shield size={16} aria-hidden />
-                          )}
+                          <span className="unit-sheet-model-glyph">
+                            <ModelGlyph
+                              faction={unit.datasheet.factionSlug}
+                              role={group.role}
+                              roles={roles}
+                              size={26}
+                            />
+                            {dead.has(key) && <Skull size={13} aria-hidden />}
+                          </span>
                           {key}
                         </button>
                       ))}
@@ -229,7 +234,7 @@ export default function UnitSheet({
               <p>Destroyed · no surviving attacks</p>
             ) : (
               <>
-                <WeaponKey />
+                <WeaponKey squad={squad} />
                 <AttackSummary squad={squad} />
               </>
             )}

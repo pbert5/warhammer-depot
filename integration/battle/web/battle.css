@@ -66,8 +66,13 @@
   background: var(--surface-soft);
   color: var(--fg-muted);
 }
-.battle-model[aria-pressed='true'] .unit-thumbnail {
+.battle-model[aria-pressed='true'] .unit-photo-frame,
+.battle-model[aria-pressed='true'] .model-glyph {
   filter: grayscale(1);
+  opacity: 0.55;
+}
+.battle-photo:has(> .model-glyph) + strong .model-glyph {
+  display: none;
 }
 .battle-model[aria-pressed='true'] strong {
   text-decoration: line-through;
@@ -75,6 +80,7 @@
 .battle-photo {
   display: grid;
   aspect-ratio: 1;
+  grid-template: 100% / 100%;
   width: 100%;
   place-items: center;
   background: var(--surface-soft);
@@ -88,9 +94,11 @@
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 100%;
-  background: rgb(0 0 0 / 65%);
+  place-self: end;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 0.4rem 0 0;
+  background: #811e21;
   color: white;
 }
 

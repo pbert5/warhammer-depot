@@ -7,6 +7,7 @@ import { useFactionsContext } from '@/contexts/factions/context';
 import { COLLECTION_STATE_META } from '@/utils/collection';
 import useAsync from '@/hooks/use-async';
 import UnitArt from '@/unit-art/unit-art';
+import { ModelGlyph } from '@/unit-art/model-glyph';
 
 type Lot = depot.InventoryLot;
 type DraftUnit = { unit: depot.RosterUnit; models: Lot[] };
@@ -58,7 +59,14 @@ function BuildUnit({
     return (
       <div key={role}>
         <h3 className="flex justify-between gap-2 border-b border-border-subtle py-2 font-bold">
-          <span>{role}</span>
+          <span>
+            <ModelGlyph
+              faction={sheet.factionSlug}
+              role={role}
+              roles={composition.map((m) => m.role)}
+            />{' '}
+            {role}
+          </span>
           <span>
             {quantity - needed} / {quantity}
           </span>

@@ -183,13 +183,29 @@
 .unit-sheet-model-key svg {
   flex: none;
 }
+.unit-sheet-model-glyph {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--fg-accent);
+}
+.unit-sheet-model-glyph > .lucide-skull {
+  position: absolute;
+  right: -0.2rem;
+  bottom: -0.2rem;
+  padding: 0.1rem;
+  border-radius: 999px;
+  background: var(--surface-card);
+  color: var(--danger-fg);
+}
 .unit-sheet-model-key[aria-pressed='true'] {
   color: var(--fg-muted);
   background: var(--surface-soft);
   text-decoration: line-through;
 }
-.unit-sheet-model-key[aria-pressed='true'] svg {
-  color: var(--danger-fg);
+.unit-sheet-model-key[aria-pressed='true'] .unit-sheet-model-glyph {
+  color: var(--fg-muted);
 }
 .unit-sheet-equipment {
   margin: 0.6rem 0 0;

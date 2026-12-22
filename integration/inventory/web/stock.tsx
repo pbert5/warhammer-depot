@@ -14,6 +14,7 @@ import { useFactionsContext } from '@/contexts/factions/context';
 import { useToast } from '@/contexts/toast/context';
 import useAsync from '@/hooks/use-async';
 import UnitArt from '@/unit-art/unit-art';
+import { ModelGlyph, ModelPortrait } from '@/unit-art/model-glyph';
 import { COLLECTION_STATE_META } from '@/utils/collection';
 
 type InventoryProps = {
@@ -112,7 +113,18 @@ export function ModelForm({
         }}
       >
         <div className="flex items-center gap-3">
-          <UnitArt sheet={reference} variant="editor" />
+          {role ? (
+            <span className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-muted sm:size-32">
+              <ModelPortrait
+                sheet={reference}
+                modelKey={role}
+                role={role}
+                roles={options.map((o) => o.role)}
+              />
+            </span>
+          ) : (
+            <UnitArt sheet={reference} variant="editor" />
+          )}
           <div className="min-w-0 break-words">
             <h3 className="font-bold">{reference.name}</h3>
             <p className="text-sm text-muted">
@@ -349,7 +361,9 @@ export default function Stock({ filter, ...props }: InventoryProps & { filter: S
               <div key={role}>
                 {role && (
                   <h4 className="flex justify-between gap-3 border-b border-border-subtle py-1 text-xs font-bold uppercase text-muted">
-                    <span className="break-words">{role}</span>
+                    <span className="break-words">
+                      <ModelGlyph faction={sheet.factionSlug} role={role} /> {role}
+                    </span>
                     {rows.length > 1 && <span>{count(rows)}</span>}
                   </h4>
                 )}
@@ -367,7 +381,9 @@ export default function Stock({ filter, ...props }: InventoryProps & { filter: S
                       )}
                       <div className="min-w-0 break-words text-sm font-medium">
                         {lot.loadout || 'Unsorted loadout'}
-                        <p className="text-xs text-muted">{COLLECTION_STATE_META[lot.state].label}</p>
+                        <p className="text-xs text-muted">
+                          {COLLECTION_STATE_META[lot.state].label}
+                        </p>
                       </div>
                     </div>
                     <Button variant="secondary" onClick={() => setSource(lot)}>

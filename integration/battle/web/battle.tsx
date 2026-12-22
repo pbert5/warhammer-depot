@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw, Skull, UserRound } from 'lucide-react';
+import { RotateCcw, Skull } from 'lucide-react';
 import type { depot } from '@depot/core';
 import { Button } from '@/components/ui';
-import UnitArt from '@/unit-art/unit-art';
+import { ModelGlyph, ModelPortrait } from '@/unit-art/model-glyph';
 import { UnitViewSwitch } from '@/unit-art/unit-view';
-import { battleLoadout, type BattleUnit } from './attacks';
+import { battleLoadout, modelRole, type BattleUnit } from './attacks';
 import { WeaponKey } from './attack-summary';
 import './battle.css';
 
@@ -81,7 +81,7 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
           <RotateCcw size={16} aria-hidden /> Reset game
         </Button>
       )}
-      <WeaponKey />
+      <WeaponKey squad={current[0]} />
       <UnitViewSwitch />
       {temporary && (
         <p role="alert" className="w-full text-sm text-danger-fg">
@@ -143,7 +143,7 @@ function CasualtyDialog({
   dismiss: () => void;
   update: (dead: Set<string>) => void;
 }) {
-  const { unit, models, dead } = squad;
+  const { unit, models, dead, roles } = squad;
   const ref = useRef<HTMLDialogElement>(null);
   const uncommon = new Set(
     models
@@ -190,15 +190,27 @@ function CasualtyDialog({
               onClick={() => update(toggleCasualty(dead, key))}
             >
               <span className="battle-photo">
-                <UserRound size={32} aria-hidden />
-                <UnitArt sheet={unit.datasheet} variant="cover" interactive={false} />
+                <ModelPortrait
+                  sheet={unit.datasheet}
+                  modelKey={key}
+                  role={modelRole(key)}
+                  roles={roles}
+                />
                 {removed && (
                   <span className="battle-skull">
-                    <Skull size={32} aria-hidden />
+                    <Skull size={19} aria-hidden />
                   </span>
                 )}
               </span>
-              <strong>{key}</strong>
+              <strong className="inline-flex items-center gap-1">
+                <ModelGlyph
+                  faction={unit.datasheet.factionSlug}
+                  role={modelRole(key)}
+                  roles={roles}
+                  size={18}
+                />
+                {key}
+              </strong>
               {equipment.length > 0 && (
                 <span className="text-xs text-muted">
                   {equipment.map((item, i) => (

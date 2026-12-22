@@ -13,12 +13,19 @@ const addBoyz = async (page: Page) => {
 
   await page.getByTestId('roster-unit-card-beast-snagga-boyz').click();
   await expect(page.getByTestId('edit-unit-form')).toBeVisible();
+  const equipped = page.getByTestId('equipped-models');
+  await expect(equipped.locator('[data-glyph="ork-nob"]')).toBeVisible();
+  await expect(equipped.locator('[data-glyph="ork-boy"]')).toBeVisible();
   const assign = page.getByLabel('Assign to');
   await assign.selectOption({ label: 'Beast Snagga Boy 4' });
   await page.getByRole('button', { name: 'Increase Thump Gun' }).click();
   await page.getByTestId('save-button').click();
   await expect(page).toHaveURL(/\/rosters\/[a-z0-9-]+\/edit#unit-[a-z0-9-]+$/i);
-  await page.getByTestId('view-roster-button').click();
+  await page
+    .getByTestId('view-roster-button')
+    .or(page.getByRole('link', { name: 'Back to roster', exact: true }))
+    .filter({ visible: true })
+    .click();
   await expect(page).toHaveURL(roster.rosterBaseUrl);
   await expect(page.getByTestId('roster-tabs')).toBeVisible();
   return roster;
@@ -226,14 +233,40 @@ test.describe('Roster casualties and attack summary', () => {
     const boy4 = models.filter({ hasText: 'Beast Snagga Boy 4' });
     await expect(boy4).toHaveCount(1);
     await expect(boy4).toContainText('Thump Gun');
+    const nob = dialog.getByRole('button', { name: /^Nob 1, alive/ });
+    await expect(nob.locator('[data-glyph="ork-nob"]:visible')).toBeVisible();
+    await expect(boy4.locator('[data-glyph="ork-boy"]:visible')).toBeVisible();
+    await expect(models.locator('.unit-thumbnail')).toHaveCount(0);
+    // Clean checkouts have no photo cache. With photos, every miniature in
+    // this ten-model box must have its own view into the source photograph.
+    const portraits = models.locator('.battle-photo img');
+    if (await portraits.count()) {
+      await expect(portraits).toHaveCount(10);
+      const windows = await portraits.evaluateAll((images) =>
+        images.map((img) => {
+          const frame = img.parentElement!.getBoundingClientRect();
+          const photo = img.getBoundingClientRect();
+          return photo.width > frame.width * 3 ? [img.style.left, img.style.top].join(',') : '';
+        })
+      );
+      expect(windows).not.toContain('');
+      expect(new Set(windows).size).toBe(10);
+    } else {
+      await expect(nob.locator('.battle-photo [data-glyph="ork-nob"]')).toBeVisible();
+      await expect(boy4.locator('.battle-photo [data-glyph="ork-boy"]')).toBeVisible();
+    }
     await boy4.click();
     await expect(boy4).toHaveAttribute('aria-pressed', 'true');
+    await expect(boy4.locator('.battle-skull')).toBeVisible();
+    await expect(boy4.locator('[data-glyph="ork-boy"]:visible')).toBeVisible();
     await expect(dialog).toContainText('9/10 alive');
     await dialog.getByRole('button', { name: 'Done', exact: true }).click();
 
     await expect(card.getByTestId('casualties')).toContainText('9/10 alive');
     await expect(choppa.locator('strong')).toHaveText('24');
-    await expect(profiles.getByRole('img', { name: 'Beast Snagga Boy ×8' })).toBeVisible();
+    await expect(
+      profiles.getByRole('img', { name: 'Beast Snagga Boy ×8' }).locator('[data-glyph="ork-boy"]')
+    ).toBeVisible();
     await expect(card.getByTestId('roster-unit-profile')).toHaveCount(0);
     await expect(summary).not.toContainText('Thump Gun');
     await page.reload();
@@ -289,6 +322,10 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(boy4).toHaveCount(1);
     await boy4.click();
     await expect(boy4).toHaveAttribute('aria-pressed', 'true');
+    await expect(boy4.locator('[data-glyph="ork-boy"]')).toBeVisible();
+    await expect(
+      sheet.getByRole('button', { name: 'Nob 1, alive' }).locator('[data-glyph="ork-nob"]')
+    ).toBeVisible();
     await expect(sheet).toContainText('9/10 alive');
     await expect(sheet.getByTestId('attack-summary')).not.toContainText('Thump Gun');
     await expect(page).toHaveURL(directLink);

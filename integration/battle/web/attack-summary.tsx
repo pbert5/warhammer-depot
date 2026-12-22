@@ -1,6 +1,7 @@
-import { Crosshair, Crown, Diamond, Shield, Swords, UserRound } from 'lucide-react';
+import { Crosshair, Swords } from 'lucide-react';
+import { ModelGlyph } from '@/unit-art/model-glyph';
 import { useSettingsContext } from '@/contexts/settings/context';
-import { attackRows, modelRole, type AttackRow, type BattleUnit } from './attacks';
+import { attackRows, type AttackRow, type BattleUnit } from './attacks';
 
 type ArrowProps = Pick<AttackRow, 'range' | 'blast' | 'torrent' | 'rapidFire'>;
 
@@ -90,7 +91,7 @@ export function WeaponRangePicker() {
   );
 }
 
-export function WeaponKey() {
+export function WeaponKey({ squad }: { squad?: BattleUnit }) {
   const { settings } = useSettingsContext();
   const bars = settings.weaponRange !== 'inches';
   const example = { range: '18', blast: false, torrent: false, rapidFire: '' };
@@ -117,7 +118,10 @@ export function WeaponKey() {
           <b className="weapon-stat">D 2</b> Damage per attack
         </span>
         <span>
-          <Crown size={16} aria-hidden /> ×1 · models contributing, by type
+          {squad?.roles.length ? (
+            <ModelGlyph faction={squad.unit.datasheet.factionSlug} role={squad.roles[0]} />
+          ) : null}
+          ×1 · models contributing, by type
         </span>
         <span>
           <b className="weapon-choice">OR</b> Choose one weapon per model
@@ -136,21 +140,6 @@ export function WeaponKey() {
       </p>
     </details>
   );
-}
-
-// Keep the marks stable when a whole model type dies. Names come from the
-// actual loadout, so mixed squads from other factions work the same way.
-function roleMarks(squad: BattleUnit) {
-  const roles = [...new Set(squad.models.map(({ key }) => modelRole(key)))];
-  const leader = roles.find((role) =>
-    /\b(nob|boss|sergeant|champion|captain|leader)\b/i.test(role)
-  );
-  const others = roles.filter((role) => role !== leader);
-  return roles.map((role) => ({
-    role,
-    Icon: role === leader ? Crown : [UserRound, Shield, Diamond][others.indexOf(role)],
-    index: roles.indexOf(role) + 1
-  }));
 }
 
 function WeaponStats({ row }: { row: AttackRow }) {
@@ -182,21 +171,21 @@ function profileLabel(row: AttackRow) {
 
 function WeaponRows({
   profiles,
-  marks
+  faction,
+  roles
 }: {
   profiles: AttackRow[];
-  marks: ReturnType<typeof roleMarks>;
+  faction: string;
+  roles: string[];
 }) {
   const [row] = profiles;
   const source = (
     <span className="attack-name">
       {row.sources.map(({ role, count, copies }) => {
-        const mark = marks.find((m) => m.role === role);
-        const Mark = mark?.Icon;
         const label = `${role} ×${count}${copies > count ? `, ${copies} weapons` : ''}`;
         return (
           <span className="attack-source" key={role} role="img" aria-label={label} title={label}>
-            {Mark ? <Mark size={15} aria-hidden /> : mark?.index}×{count}
+            <ModelGlyph faction={faction} role={role} roles={roles} size={19} />×{count}
             {copies > count && <span> · {copies} weapons</span>}
           </span>
         );
@@ -239,14 +228,15 @@ function WeaponRows({
 export function AttackSummary({ squad }: { squad: BattleUnit }) {
   const rows = attackRows(squad);
   if (!rows.length) return null;
-  const marks = roleMarks(squad);
+  const { roles, unit } = squad;
+  const faction = unit.datasheet.factionSlug;
   return (
     <div className="attack-summary" data-testid="attack-summary">
-      {marks.length > 1 && (
+      {roles.length > 1 && (
         <div className="attack-roles">
-          {marks.map(({ role, Icon, index }) => (
+          {roles.map((role) => (
             <span key={role}>
-              {Icon ? <Icon size={16} aria-hidden /> : index} {role}
+              <ModelGlyph faction={faction} role={role} roles={roles} /> {role}
             </span>
           ))}
         </div>
@@ -271,7 +261,12 @@ export function AttackSummary({ squad }: { squad: BattleUnit }) {
               <span>Hit</span>
             </div>
             {[...weapons.values()].map((profiles) => (
-              <WeaponRows key={profiles[0].weaponId} profiles={profiles} marks={marks} />
+              <WeaponRows
+                key={profiles[0].weaponId}
+                profiles={profiles}
+                roles={roles}
+                faction={faction}
+              />
             ))}
             {group.some((row) => row.choice) && (
               <p>

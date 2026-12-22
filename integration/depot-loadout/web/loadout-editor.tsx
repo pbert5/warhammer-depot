@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ModelGlyph } from '@/unit-art/model-glyph';
 import { eligibleBearers, equippedModels, separateWargearByType } from '@depot/core/utils/wargear';
 import { Button } from '@/components/ui';
 import QuantityStepper from '@/components/ui/quantity-stepper';
@@ -75,10 +76,11 @@ function ManualCounts({ catalogue, equipment, selected, setManual, price }: Edit
   );
 }
 
-function Guided({ plan, catalogue, draft, setPicks, price }: Editor) {
+function Guided({ faction, plan, catalogue, draft, setPicks, price }: Editor) {
   const [target, setTarget] = useState('');
   const picks = draft.picks!;
   const models = equippedModels(plan, picks);
+  const roles = [...new Set(models.map((m) => m.role))];
   const names = new Map(catalogue.map((w) => [w.id, w.name]));
   const bundle = (ids: string[]) =>
     [...new Set(ids)]
@@ -108,7 +110,9 @@ function Guided({ plan, catalogue, draft, setPicks, price }: Editor) {
             <div key={key} className="flex items-start gap-2 text-sm">
               <span className="min-w-6 font-mono font-bold text-accent">{g.count}×</span>
               <div className="min-w-0 break-words">
-                <div className="font-bold text-foreground">{g.role}</div>
+                <div className="font-bold text-foreground">
+                  <ModelGlyph faction={faction} role={g.role} roles={roles} /> {g.role}
+                </div>
                 <div className="text-body">{g.kit}</div>
               </div>
             </div>
@@ -137,7 +141,7 @@ function Guided({ plan, catalogue, draft, setPicks, price }: Editor) {
       )}
       {focus && (
         <p className="text-sm text-body">
-          {focus.key} · {bundle(focus.weapons)}
+          <ModelGlyph faction={faction} role={focus.role} roles={roles} /> {focus.key} · {bundle(focus.weapons)}
         </p>
       )}
       {plan.options.map((rule, option) => {

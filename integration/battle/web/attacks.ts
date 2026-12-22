@@ -78,7 +78,9 @@ export function battleLoadout(unit: depot.RosterUnit) {
       return [count > 1 ? `${item.name} ×${count}` : item.name];
     })
   }));
-  return { unit, models, weapons };
+  // Keep the same glyphs for each role as casualties change.
+  const roles = [...new Set(keys.map(modelRole))];
+  return { unit, models, weapons, roles };
 }
 
 export type BattleUnit = ReturnType<typeof battleLoadout> & { dead: Set<string> };
