@@ -1,0 +1,55 @@
+{
+  "faction": "world-eaters",
+  "units": {
+    "bloodcrushers-2": [
+      {"photo":"model-sources/chaos-daemons/model-bloodcrushers-blade.jpg","box":[45,143,693,657],"role":"Bloodcrushers"},
+      {"photo":"model-sources/chaos-daemons/model-bloodcrushers-juggernaut.jpg","box":[40,64,778,726],"role":"Bloodcrushers"},
+      {"photo":"model-sources/chaos-daemons/model-bloodcrushers-icon.jpg","box":[428,63,379,551],"role":"Bloodcrushers"}
+    ],
+    "bloodletters-2": [
+      {"photo":"model-sources/chaos-daemons/model-bloodletters-blade.jpg","box":[116,218,497,465],"role":"Bloodletters"},
+      {"photo":"large/chaos-daemons/bloodletters.jpg","box":[372,548,181,236],"role":"Bloodletters"},
+      {"photo":"large/chaos-daemons/bloodletters.jpg","box":[181,514,157,204],"role":"Bloodletters"},
+      {"photo":"model-sources/chaos-daemons/model-bloodletters-front.jpg","box":[298,235,322,513],"role":"Bloodletters"}
+    ],
+    "chaos-spawn-5": [
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-spined.jpg","box":[131,112,567,683],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-armoured.jpg","box":[134,180,694,577],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-tentacled.jpg","box":[184,189,681,539],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-horned.jpg","box":[57,68,784,759],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-many-armed.jpg","box":[72,78,729,709],"role":"Chaos Spawn"}
+    ],
+    "chaos-terminators-2": [
+      {"photo":"model-sources/chaos-daemons/model-chaos-terminator-squad-chainfist.jpg","box":[145,107,572,690],"role":"Chaos Terminators"},
+      {"photo":"model-sources/chaos-daemons/model-chaos-terminator-squad-combi-weapon.jpg","box":[94,119,604,670],"role":"Chaos Terminators"},
+      {"photo":"model-sources/chaos-daemons/model-chaos-terminator-squad-power-fist.jpg","box":[164,95,621,720],"role":"Chaos Terminators"}
+    ],
+    "eightbound": [
+      {"photo":"model-sources/world-eaters/model-eightbound-champion.jpg","box":[103,20,645,856],"role":"Eightbound"}
+    ],
+    "exalted-eightbound": [
+      {"photo":"model-sources/world-eaters/model-exalted-eightbound-champion.jpg","box":[60,51,792,768],"role":"Exalted Eightbound"}
+    ],
+    "flesh-hounds-2": [
+      {"photo":"large/chaos-daemons/flesh-hounds.jpg","box":[112,130,274,205],"role":"Flesh Hounds"}
+    ],
+    "goremongers": [
+      {"photo":"large/world-eaters/goremongers.webp","box":[77,512,272,497]},
+      {"photo":"large/world-eaters/goremongers.webp","box":[751,81,191,269]}
+    ],
+    "jakhals": [
+      {"photo":"model-sources/world-eaters/model-jakhals-pack-leader.jpg","box":[192,98,612,698],"role":"Jakhals"},
+      {"photo":"model-sources/world-eaters/model-jakhals-dishonoured.jpg","box":[151,66,630,764],"role":"Jakhals"},
+      {"photo":"model-sources/world-eaters/model-jakhals-icon.jpg","box":[238,28,449,785],"role":"Jakhals"},
+      {"photo":"model-sources/world-eaters/model-jakhals-chainblades.jpg","box":[83,245,696,532],"role":"Jakhals"},
+      {"photo":"large/world-eaters/jakhals.jpg","box":[100,122,143,229],"role":"Jakhals"}
+    ],
+    "khorne-berzerkers-2": [
+      {"photo":"model-sources/world-eaters/model-khorne-berzerkers-2-champion.jpg","box":[176,106,544,613],"role":"Khorne Berzerkers"},
+      {"photo":"model-sources/world-eaters/model-khorne-berzerkers-2-chainblade.jpg","box":[246,103,422,658],"role":"Khorne Berzerkers"},
+      {"photo":"model-sources/world-eaters/model-khorne-berzerkers-2-two-handed.jpg","box":[266,179,534,534],"role":"Khorne Berzerkers"},
+      {"photo":"model-sources/world-eaters/model-khorne-berzerkers-2-charging.webp","box":[188,45,664,929],"role":"Khorne Berzerkers","wargear":"Plasma pistol"},
+      {"photo":"large/chaos-space-marines/khorne-berzerkers.jpg","box":[485,82,167,185],"role":"Khorne Berzerkers"}
+    ]
+  }
+}

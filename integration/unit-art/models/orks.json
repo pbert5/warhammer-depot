@@ -1,0 +1,134 @@
+{
+  "faction": "orks",
+  "units": {
+    "beast-snagga-boyz": [
+      {"photo":"model-sources/orks/model-beast-snagga-boyz-studio-1.jpg","box":[156,61,467,654],"role":"Nob"},
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[648,47,116,116],"role":"Beast Snagga Boy"},
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[481,121,126,126],"role":"Beast Snagga Boy"},
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[284,151,124,124],"role":"Beast Snagga Boy"},
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[93,312,134,134],"role":"Beast Snagga Boy"},
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[282,383,134,134],"role":"Beast Snagga Boy"},
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[680,316,122,122],"role":"Beast Snagga Boy"},
+      {"photo":"model-sources/orks/model-beast-snagga-boyz-studio-3.jpg","box":[112,191,632,501],"role":"Beast Snagga Boy"},
+      {"photo":"model-sources/orks/model-beast-snagga-boyz-studio-2.jpg","box":[166,121,461,550],"role":"Beast Snagga Boy"},
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[643,562,129,129],"role":"Beast Snagga Boy"}
+    ],
+    "breaka-boyz": [
+      {"photo":"model-sources/orks/model-wrecka-krew.jpg","box":[226,216,607,628],"role":"Nob"},
+      {"photo":"model-sources/orks/model-wrecka-krew.jpg","box":[687,1125,509,510],"role":"Breaka Boy","wargear":"Smash Hammer"},
+      {"photo":"model-sources/orks/model-wrecka-krew.jpg","box":[1230,708,389,448],"role":"Breaka Boy","wargear":"Knucklebustas"},
+      {"photo":"model-sources/orks/model-wrecka-krew.jpg","box":[228,885,453,447],"role":"Breaka Boy","wargear":"Tankhammer"}
+    ],
+    "burna-boyz": [
+      {"photo":"large/orks/burna-boyz.jpg","box":[313,546,242,271],"role":"Spanners"},
+      {"photo":"large/orks/burna-boyz.jpg","box":[180,187,238,212],"role":"Burna Boyz","wargear":"Burna"},
+      {"photo":"large/orks/burna-boyz.jpg","box":[475,128,313,212],"role":"Burna Boyz","wargear":"Burna"},
+      {"photo":"large/orks/burna-boyz.jpg","box":[510,360,317,204],"role":"Burna Boyz","wargear":"Burna"},
+      {"photo":"large/orks/burna-boyz.jpg","box":[80,405,217,244],"role":"Burna Boyz","wargear":"Burna"}
+    ],
+    "deffkoptas": [
+      {"photo":"model-sources/orks/model-deffkoptas-studio-2.jpg","box":[212,32,518,718],"role":"Deffkopta"},
+      {"photo":"model-sources/orks/model-deffkoptas-studio-1.jpg","box":[144,68,426,670],"role":"Deffkopta"},
+      {"photo":"model-sources/orks/model-deffkoptas-studio-3.jpg","box":[205,10,487,711],"role":"Deffkopta"}
+    ],
+    "flash-gitz": [
+      {"photo":"model-sources/orks/model-flash-gitz-studio-1.jpg","box":[180,70,517,608],"role":"Kaptin"},
+      {"photo":"model-sources/orks/model-flash-gitz-studio-3.jpg","box":[210,161,489,563],"role":"Flash Git"},
+      {"photo":"large/orks/flash-gitz.jpg","box":[548,81,207,297],"role":"Flash Git"},
+      {"photo":"model-sources/orks/model-flash-gitz-studio-2.jpg","box":[197,83,499,661],"role":"Flash Git"},
+      {"photo":"large/orks/flash-gitz.jpg","box":[629,363,203,344],"role":"Flash Git"}
+    ],
+    "gretchin": [
+      {"photo":"large/orks/gretchin.jpg","box":[142,147,118,118],"role":"Gretchin"},
+      {"photo":"large/orks/gretchin.jpg","box":[305,154,115,115],"role":"Gretchin"},
+      {"photo":"large/orks/gretchin.jpg","box":[533,112,127,127],"role":"Gretchin"},
+      {"photo":"large/orks/gretchin.jpg","box":[414,236,120,120],"role":"Gretchin"},
+      {"photo":"large/orks/gretchin.jpg","box":[626,238,123,123],"role":"Gretchin"},
+      {"photo":"large/orks/gretchin.jpg","box":[250,303,130,130],"role":"Gretchin"},
+      {"photo":"large/orks/gretchin.jpg","box":[107,396,132,132],"role":"Gretchin"},
+      {"photo":"large/orks/gretchin.jpg","box":[554,365,126,126],"role":"Gretchin"},
+      {"photo":"large/orks/gretchin.jpg","box":[659,500,141,141],"role":"Gretchin"},
+      {"photo":"large/orks/gretchin.jpg","box":[200,550,130,130],"role":"Gretchin"}
+    ],
+    "grot-tanks": [
+      {"photo":"model-sources/orks/model-grot-tanks-forgeworld-1.jpg","box":[111,388,643,502],"role":"Grot Tanks"},
+      {"photo":"model-sources/orks/model-grot-tanks-forgeworld-2.jpg","box":[55,238,530,656],"role":"Grot Tanks"},
+      {"photo":"model-sources/orks/model-grot-tanks-forgeworld-3.jpg","box":[89,311,552,601],"role":"Grot Tanks"},
+      {"photo":"model-sources/orks/model-grot-tanks-forgeworld-4.jpg","box":[81,347,553,570],"role":"Grot Tanks"}
+    ],
+    "killa-kans": [
+      {"photo":"model-sources/orks/model-killa-kans-studio-1.jpg","box":[87,129,748,682],"role":"Killa Kan"},
+      {"photo":"model-sources/orks/model-killa-kans-studio-3.jpg","box":[133,108,645,724],"role":"Killa Kan"},
+      {"photo":"model-sources/orks/model-killa-kans-studio-2.jpg","box":[90,155,742,629],"role":"Killa Kan"}
+    ],
+    "kommandos": [
+      {"photo":"model-sources/orks/model-kommandos-studio-11.jpg","box":[223,57,531,762],"role":"Nob"},
+      {"photo":"large/orks/kommandos.jpg","box":[88,52,165,178],"role":"Kommando"},
+      {"photo":"large/orks/kommandos.jpg","box":[591,98,230,184],"role":"Kommando"},
+      {"photo":"large/orks/kommandos.jpg","box":[107,288,151,237],"role":"Kommando"},
+      {"photo":"large/orks/kommandos.jpg","box":[438,235,156,204],"role":"Kommando"},
+      {"photo":"model-sources/orks/model-kommandos-studio-12.jpg","box":[184,110,536,619],"role":"Kommando"},
+      {"photo":"large/orks/kommandos.jpg","box":[291,422,167,190],"role":"Kommando"},
+      {"photo":"large/orks/kommandos.jpg","box":[471,458,159,216],"role":"Kommando"},
+      {"photo":"model-sources/orks/model-kommandos-studio-13.jpg","box":[265,185,596,513],"role":"Kommando","wargear":"Burna"},
+      {"photo":"large/orks/kommandos.jpg","box":[605,590,210,247],"role":"Kommando"}
+    ],
+    "lootas": [
+      {"photo":"large/orks/lootas.jpg","box":[342,526,238,314],"role":"Spanners"},
+      {"photo":"large/orks/lootas.jpg","box":[318,199,252,204],"role":"Lootas","wargear":"Deffgun"},
+      {"photo":"large/orks/lootas.jpg","box":[584,105,230,226],"role":"Lootas","wargear":"Deffgun"},
+      {"photo":"large/orks/lootas.jpg","box":[70,320,288,267],"role":"Lootas","wargear":"Deffgun"},
+      {"photo":"large/orks/lootas.jpg","box":[558,382,278,269],"role":"Lootas","wargear":"Deffgun"}
+    ],
+    "meganobz": [
+      {"photo":"model-sources/orks/model-meganobz-studio-3.jpg","box":[70,51,755,840],"role":"Meganob"},
+      {"photo":"model-sources/orks/model-meganobz-studio-1.jpg","box":[20,44,870,847],"role":"Meganob"},
+      {"photo":"model-sources/orks/model-meganobz-studio-2.jpg","box":[62,57,716,835],"role":"Meganob"}
+    ],
+    "mek-gunz": [
+      {"photo":"large/orks/mek-gunz.jpg","box":[48,204,786,535],"role":"Mek Gunz"}
+    ],
+    "nobz": [
+      {"photo":"large/orks/nobz.jpg","box":[243,63,215,215],"role":"Nob"},
+      {"photo":"large/orks/nobz.jpg","box":[475,122,227,227],"role":"Nob"},
+      {"photo":"large/orks/nobz.jpg","box":[145,305,184,184],"role":"Nob"},
+      {"photo":"large/orks/nobz.jpg","box":[606,357,161,161],"role":"Nob"},
+      {"photo":"large/orks/nobz.jpg","box":[391,457,168,168],"role":"Nob"}
+    ],
+    "rukkatrukk-squigbuggies": [
+      {"photo":"large/orks/rukkatrukk-squigbuggies.jpg","box":[57,134,787,628],"role":"Rukkatrukk Squigbuggy"}
+    ],
+    "squighog-boyz": [
+      {"photo":"model-sources/orks/model-squighog-boyz-studio-1.jpg","box":[178,49,432,620],"role":"Nob on Smasha Squig"},
+      {"photo":"model-sources/orks/model-squighog-boyz-studio-3.jpg","box":[166,76,477,573],"role":"Squighog Boy"},
+      {"photo":"model-sources/orks/model-squighog-boyz-studio-4.jpg","box":[164,142,443,482],"role":"Squighog Boy"},
+      {"photo":"model-sources/orks/model-squighog-boyz-studio-2.jpg","box":[180,163,554,444],"role":"Squighog Boy"}
+    ],
+    "stormboyz": [
+      {"photo":"model-sources/orks/model-stormboyz-nob.jpg","box":[112,153,512,652],"role":"Nob"},
+      {"photo":"large/orks/stormboyz.jpg","box":[129,261,235,334],"role":"Stormboy"},
+      {"photo":"large/orks/stormboyz.jpg","box":[324,117,193,278],"role":"Stormboy"},
+      {"photo":"large/orks/stormboyz.jpg","box":[583,46,188,320],"role":"Stormboy"},
+      {"photo":"large/orks/stormboyz.jpg","box":[504,380,242,331],"role":"Stormboy"}
+    ],
+    "tankbustas": [
+      {"photo":"model-sources/orks/model-wrecka-krew.jpg","box":[226,216,607,628],"role":"Nob"},
+      {"photo":"model-sources/orks/model-wrecka-krew.jpg","box":[1019,227,424,466],"role":"Tankbusta","wargear":"Busta Rokkit Launcha"},
+      {"photo":"model-sources/orks/model-wrecka-krew.jpg","box":[752,606,438,504],"role":"Tankbusta","wargear":"Busta Rokkit Launcha"},
+      {"photo":"large/orks/tankbustas.jpg","box":[80,142,198,360],"role":"Tankbusta"},
+      {"photo":"large/orks/tankbustas.jpg","box":[312,256,219,218],"role":"Tankbusta"},
+      {"photo":"large/orks/tankbustas.jpg","box":[571,277,270,232],"role":"Tankbusta"}
+    ],
+    "warbikers": [
+      {"photo":"large/orks/warbikers.jpg","box":[111,234,337,394],"role":"Biker Nob"},
+      {"photo":"large/orks/warbikers.jpg","box":[456,105,348,327],"role":"Warbiker"},
+      {"photo":"large/orks/warbikers.jpg","box":[383,426,434,392],"role":"Warbiker"}
+    ],
+    "warbuggies": [
+      {"photo":"large/orks/warbuggies.jpg","box":[48,172,795,608],"role":"Warbuggy"}
+    ],
+    "wartrakks": [
+      {"photo":"large/orks/wartrakks.webp","box":[85,80,765,854],"role":"Wartrakk"}
+    ]
+  }
+}

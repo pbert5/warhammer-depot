@@ -1,0 +1,81 @@
+{
+  "faction": "adeptus-mechanicus",
+  "units": {
+    "corpuscarii-electro-priests": [
+      {"photo":"model-sources/adeptus-mechanicus/model-corpuscarii-electro-priests-studio-3.jpg","box":[471,126,310,416],"role":"Corpuscarii Electro-priests"}
+    ],
+    "fulgurite-electro-priests": [
+      {"photo":"model-sources/adeptus-mechanicus/model-fulgurite-electro-priests-studio-3.jpg","box":[84,108,398,427],"role":"Fulgurite Electro-priests"}
+    ],
+    "hastarii-exterminators": [
+      {"photo":"large/adeptus-mechanicus/hastarii-exterminators.webp","box":[52,63,271,380],"role":"Hastarii Exterminators"},
+      {"photo":"large/adeptus-mechanicus/hastarii-exterminators.webp","box":[322,258,297,436],"role":"Hastarii Exterminators"}
+    ],
+    "hastarii-fusiliers": [
+      {"photo":"large/adeptus-mechanicus/hastarii-fusiliers.webp","box":[90,82,237,353],"role":"Hastarii Fusiliers"},
+      {"photo":"large/adeptus-mechanicus/hastarii-fusiliers.webp","box":[318,330,305,364],"role":"Hastarii Fusiliers"}
+    ],
+    "ironstrider-ballistarii": [
+      {"photo":"large/adeptus-mechanicus/ironstrider-ballistarii.jpg","box":[0,0,900,900],"role":"Ironstrider Ballistarii"}
+    ],
+    "kastelan-robots": [
+      {"photo":"model-sources/adeptus-mechanicus/model-kastelan-robots-studio-2.jpg","box":[0,0,900,900],"role":"Kastelan Robots","wargear":"Kastelan fist"},
+      {"photo":"model-sources/adeptus-mechanicus/model-kastelan-robots-studio-3.jpg","box":[0,0,900,900],"role":"Kastelan Robots"}
+    ],
+    "kataphron-breachers": [
+      {"photo":"model-sources/adeptus-mechanicus/model-kataphron-breachers-studio-1.jpg","box":[0,0,900,900],"role":"Kataphron Breachers","wargear":"Heavy arc rifle"},
+      {"photo":"large/adeptus-mechanicus/kataphron-breachers.jpg","box":[453,189,339,307],"role":"Kataphron Breachers"}
+    ],
+    "kataphron-destroyers": [
+      {"photo":"model-sources/adeptus-mechanicus/model-kataphron-destroyers-studio-2.jpg","box":[0,0,900,900],"role":"Kataphron Destroyers","wargear":"Heavy grav-cannon"},
+      {"photo":"large/adeptus-mechanicus/kataphron-destroyers.jpg","box":[432,235,356,314],"role":"Kataphron Destroyers","wargear":"Kataphron plasma culverin"}
+    ],
+    "pteraxii-skystalkers": [
+      {"photo":"model-sources/adeptus-mechanicus/model-pteraxii-skystalkers-studio-1.jpg","box":[0,0,900,900],"role":"Pteraxii Skystalkers"},
+      {"photo":"model-sources/adeptus-mechanicus/model-pteraxii-skystalkers-studio-2.jpg","box":[0,0,900,900],"role":"Pteraxii Skystalkers"}
+    ],
+    "pteraxii-sterylizors": [
+      {"photo":"large/adeptus-mechanicus/pteraxii-sterylizors.jpg","box":[453,94,342,205],"role":"Pteraxii Sterylizors"}
+    ],
+    "secutarii-hoplites": [
+      {"photo":"model-sources/adeptus-mechanicus/model-secutarii-hoplites-forge-world-alt.jpg","box":[44,682,261,231],"role":"Secutarii Hoplites"}
+    ],
+    "secutarii-peltasts": [
+      {"photo":"model-sources/adeptus-mechanicus/model-secutarii-peltasts-forge-world-alt.jpg","box":[667,274,224,261],"role":"Secutarii Peltasts"}
+    ],
+    "serberys-raiders": [
+      {"photo":"model-sources/adeptus-mechanicus/model-serberys-raiders-studio-1.jpg","box":[0,0,900,900],"role":"Serberys Raiders"},
+      {"photo":"model-sources/adeptus-mechanicus/model-serberys-raiders-studio-2.jpg","box":[0,0,900,900],"role":"Serberys Raiders"},
+      {"photo":"model-sources/adeptus-mechanicus/model-serberys-raiders-studio-3.jpg","box":[0,0,900,900],"role":"Serberys Raiders"}
+    ],
+    "serberys-sulphurhounds": [
+      {"photo":"large/adeptus-mechanicus/serberys-sulphurhounds.jpg","box":[499,253,278,366],"role":"Serberys Sulphurhounds"}
+    ],
+    "servitor-battleclade": [
+      {"photo":"large/adeptus-mechanicus/servitor-battleclade.webp","box":[48,585,257,393],"role":"Servitor Underseer"},
+      {"photo":"large/adeptus-mechanicus/servitor-battleclade.webp","box":[335,589,273,331],"role":"Combat Servitors and Gun Servitors"}
+    ],
+    "sicarian-infiltrators": [
+      {"photo":"model-sources/adeptus-mechanicus/model-sicarian-infiltrators-studio-2.jpg","box":[116,116,327,391],"role":"Sicarian Infiltrators"}
+    ],
+    "sicarian-ruststalkers": [
+      {"photo":"model-sources/adeptus-mechanicus/model-sicarian-ruststalkers-studio-2.jpg","box":[485,144,310,359],"role":"Sicarian Ruststalkers"}
+    ],
+    "skitarii-rangers": [
+      {"photo":"model-sources/adeptus-mechanicus/model-skitarii-rangers-studio-2.jpg","box":[154,506,209,271],"role":"Skitarii Rangers"},
+      {"photo":"model-sources/adeptus-mechanicus/model-skitarii-rangers-kit-1.jpg","box":[207,133,398,494],"role":"Skitarii Rangers","wargear":"Alpha combat weapon"},
+      {"photo":"model-sources/adeptus-mechanicus/model-skitarii-rangers-studio-1.jpg","box":[492,87,275,244],"role":"Skitarii Rangers","wargear":"Transuranic arquebus"}
+    ],
+    "skitarii-vanguard": [
+      {"photo":"model-sources/adeptus-mechanicus/model-skitarii-vanguard-studio-1.jpg","box":[130,158,226,250],"role":"Skitarii Vanguard"},
+      {"photo":"model-sources/adeptus-mechanicus/model-skitarii-vanguard-classic-1.jpg","box":[182,169,548,536],"role":"Skitarii Vanguard","wargear":"Plasma caliver"},
+      {"photo":"model-sources/adeptus-mechanicus/model-skitarii-vanguard-studio-1.jpg","box":[362,393,328,402],"role":"Skitarii Vanguard","wargear":"Alpha combat weapon"}
+    ],
+    "sydonian-dragoons-with-radium-jezzails": [
+      {"photo":"model-sources/adeptus-mechanicus/model-sydonian-dragoons-with-radium-jezzails-forge-world.jpg","box":[0,0,920,620],"role":"Sydonian Dragoons"}
+    ],
+    "sydonian-dragoons-with-taser-lances": [
+      {"photo":"large/adeptus-mechanicus/sydonian-dragoons-with-taser-lances.jpg","box":[0,0,900,900],"role":"Sydonian Dragoons"}
+    ]
+  }
+}

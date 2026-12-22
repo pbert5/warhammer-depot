@@ -12,3 +12,5 @@ vendor/depot/packages/web/dist
 vendor/depot/.pnpm-store
 data/lists
 vendor/depot/.env*
+integration/unit-art/model-sources
+runtime/model-photos

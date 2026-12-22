@@ -1,0 +1,56 @@
+{
+  "faction": "emperor-s-children",
+  "units": {
+    "chaos-spawn-3": [
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-spined.jpg","box":[131,112,567,683],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-armoured.jpg","box":[134,180,694,577],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-tentacled.jpg","box":[184,189,681,539],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-horned.jpg","box":[57,68,784,759],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-many-armed.jpg","box":[72,78,729,709],"role":"Chaos Spawn"}
+    ],
+    "chaos-terminators": [
+      {"photo":"model-sources/chaos-daemons/model-chaos-terminator-squad-chainfist.jpg","box":[145,107,572,690],"role":"Terminator Squad"},
+      {"photo":"model-sources/chaos-daemons/model-chaos-terminator-squad-combi-weapon.jpg","box":[94,119,604,670],"role":"Terminator Squad"},
+      {"photo":"model-sources/chaos-daemons/model-chaos-terminator-squad-power-fist.jpg","box":[164,95,621,720],"role":"Terminator Squad"}
+    ],
+    "daemonettes-2": [
+      {"photo":"large/chaos-daemons/daemonettes.jpg","box":[53,70,124,214],"role":"Daemonettes"},
+      {"photo":"large/chaos-daemons/daemonettes.jpg","box":[616,67,170,203],"role":"Daemonettes"},
+      {"photo":"large/chaos-daemons/daemonettes.jpg","box":[54,451,164,295],"role":"Daemonettes"}
+    ],
+    "fiends-2": [
+      {"photo":"large/chaos-daemons/fiends.jpg","box":[65,107,334,244],"role":"Fiends"}
+    ],
+    "flawless-blades": [
+      {"photo":"model-sources/emperor-s-children/model-flawless-blades-gold-armour.webp","box":[195,167,603,818],"role":"Flawless Blades"},
+      {"photo":"model-sources/emperor-s-children/model-flawless-blades-blade-up.webp","box":[59,43,572,929],"role":"Flawless Blades"},
+      {"photo":"model-sources/emperor-s-children/model-flawless-blades-dual-blades.webp","box":[405,157,572,826],"role":"Flawless Blades"}
+    ],
+    "infractors": [
+      {"photo":"model-sources/emperor-s-children/model-infractors-obsessionist.webp","box":[494,108,484,729],"role":"Infractors"},
+      {"photo":"large/emperor-s-children/infractors.jpg","box":[80,70,156,213],"role":"Infractors"},
+      {"photo":"large/emperor-s-children/infractors.jpg","box":[421,83,226,227],"role":"Infractors"},
+      {"photo":"large/emperor-s-children/infractors.jpg","box":[77,578,177,229],"role":"Infractors"}
+    ],
+    "noise-marines-2": [
+      {"photo":"model-sources/emperor-s-children/model-noise-marines-2-disharmonist.webp","box":[125,108,770,869],"role":"Noise Marines","wargear":"Screamer pistol"},
+      {"photo":"model-sources/emperor-s-children/model-noise-marines-2-sonic-blaster.webp","box":[125,108,770,869],"role":"Noise Marines","wargear":"Sonic blaster"},
+      {"photo":"model-sources/emperor-s-children/model-noise-marines-2-long-barrel.webp","box":[125,108,770,869],"role":"Noise Marines"},
+      {"photo":"model-sources/emperor-s-children/model-noise-marines-2-heavy-barrel.webp","box":[125,108,770,869],"role":"Noise Marines"},
+      {"photo":"model-sources/emperor-s-children/model-noise-marines-2-multi-barrel.webp","box":[125,108,770,869],"role":"Noise Marines"},
+      {"photo":"model-sources/emperor-s-children/model-noise-marines-2-twin-barrel.webp","box":[125,108,770,869],"role":"Noise Marines"}
+    ],
+    "seekers-2": [
+      {"photo":"model-sources/chaos-daemons/model-seekers-seeker.jpg","box":[205,65,474,772],"role":"Seekers"},
+      {"photo":"model-sources/chaos-daemons/model-seekers-horn.jpg","box":[194,60,540,786],"role":"Seekers"},
+      {"photo":"model-sources/chaos-daemons/model-seekers-icon.jpg","box":[264,54,424,793],"role":"Seekers"}
+    ],
+    "tormentors": [
+      {"photo":"large/emperor-s-children/tormentors.jpg","box":[42,167,198,322],"role":"Tormentors","wargear":"Boltgun"},
+      {"photo":"large/emperor-s-children/tormentors.jpg","box":[333,142,232,335],"role":"Tormentors","wargear":"Boltgun"},
+      {"photo":"large/emperor-s-children/tormentors.jpg","box":[612,139,230,339],"role":"Tormentors","wargear":"Plasma gun"},
+      {"photo":"model-sources/emperor-s-children/model-tormentors-obsessionist.webp","box":[108,43,397,509],"role":"Tormentors","wargear":"Rapture lash"},
+      {"photo":"model-sources/emperor-s-children/model-tormentors-obsessionist.webp","box":[520,68,442,499],"role":"Tormentors","wargear":"Power sword"}
+    ]
+  }
+}

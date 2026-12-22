@@ -1,0 +1,129 @@
+{
+  "faction": "adepta-sororitas",
+  "units": {
+    "aestred-thurga-and-agathae-dolan": [
+      {"photo":"large/adepta-sororitas/aestred-thurga-and-agathae-dolan.jpg","box":[174,39,342,813],"role":"AESTRED THURGA"},
+      {"photo":"large/adepta-sororitas/aestred-thurga-and-agathae-dolan.jpg","box":[474,366,207,393],"role":"AGATHAE DOLAN"}
+    ],
+    "arco-flagellants": [
+      {"photo":"large/adepta-sororitas/arco-flagellants.jpg","box":[243,126,273,231],"role":"Arco-flagellants"},
+      {"photo":"large/adepta-sororitas/arco-flagellants.jpg","box":[501,105,192,225],"role":"Arco-flagellants"},
+      {"photo":"large/adepta-sororitas/arco-flagellants.jpg","box":[117,477,177,273],"role":"Arco-flagellants"},
+      {"photo":"large/adepta-sororitas/arco-flagellants.jpg","box":[369,498,210,294],"role":"Arco-flagellants"},
+      {"photo":"large/adepta-sororitas/arco-flagellants.jpg","box":[585,471,201,282],"role":"Arco-flagellants"}
+    ],
+    "battle-sisters-squad": [
+      {"photo":"large/adepta-sororitas/battle-sisters-squad.jpg","box":[297,84,114,219],"role":"Battle Sisters Squad"},
+      {"photo":"large/adepta-sororitas/battle-sisters-squad.jpg","box":[66,231,249,246],"role":"Battle Sisters Squad"},
+      {"photo":"large/adepta-sororitas/battle-sisters-squad.jpg","box":[132,477,216,294],"role":"Battle Sisters Squad"},
+      {"photo":"large/adepta-sororitas/battle-sisters-squad.jpg","box":[345,507,273,324],"role":"Battle Sisters Squad"},
+      {"photo":"large/adepta-sororitas/battle-sisters-squad.jpg","box":[582,465,246,297],"role":"Battle Sisters Squad"}
+    ],
+    "celestian-insidiants": [
+      {"photo":"large/adepta-sororitas/celestian-insidiants.webp","box":[16,68,199,349],"role":"Celestian Insidiants"},
+      {"photo":"large/adepta-sororitas/celestian-insidiants.webp","box":[230,59,177,249],"role":"Celestian Insidiants"},
+      {"photo":"large/adepta-sororitas/celestian-insidiants.webp","box":[422,114,154,231],"role":"Celestian Insidiants"},
+      {"photo":"large/adepta-sororitas/celestian-insidiants.webp","box":[576,62,212,221],"role":"Celestian Insidiants"},
+      {"photo":"large/adepta-sororitas/celestian-insidiants.webp","box":[742,236,170,224],"role":"Celestian Insidiants"},
+      {"photo":"large/adepta-sororitas/celestian-insidiants.webp","box":[208,341,215,244],"role":"Celestian Insidiants"},
+      {"photo":"large/adepta-sororitas/celestian-insidiants.webp","box":[531,335,218,246],"role":"Celestian Insidiants"},
+      {"photo":"large/adepta-sororitas/celestian-insidiants.webp","box":[57,568,241,333],"role":"Celestian Insidiants"},
+      {"photo":"large/adepta-sororitas/celestian-insidiants.webp","box":[278,500,334,380],"role":"Celestian Insidiants"},
+      {"photo":"large/adepta-sororitas/celestian-insidiants.webp","box":[675,487,234,418],"role":"Celestian Insidiants"}
+    ],
+    "celestian-sacresants": [
+      {"photo":"model-sources/adepta-sororitas/model-celestian-sacresants-squad.jpg","box":[96,109,189,229],"role":"Celestian Sacresants"},
+      {"photo":"model-sources/adepta-sororitas/model-celestian-sacresants-squad.jpg","box":[326,153,173,257],"role":"Celestian Sacresants"},
+      {"photo":"model-sources/adepta-sororitas/model-celestian-sacresants-squad.jpg","box":[496,102,186,226],"role":"Celestian Sacresants"},
+      {"photo":"model-sources/adepta-sororitas/model-celestian-sacresants-squad.jpg","box":[71,352,316,330],"role":"Celestian Sacresants"},
+      {"photo":"model-sources/adepta-sororitas/model-celestian-sacresants-squad.jpg","box":[455,335,209,306],"role":"Celestian Sacresants"}
+    ],
+    "crusaders": [
+      {"photo":"large/adepta-sororitas/crusaders.jpg","box":[57,270,360,510],"role":"Crusaders"},
+      {"photo":"large/adepta-sororitas/crusaders.jpg","box":[339,120,459,495],"role":"Crusaders"}
+    ],
+    "daemonifuge": [
+      {"photo":"large/adepta-sororitas/daemonifuge.jpg","box":[129,117,342,645],"role":"EPHRAEL STERN"},
+      {"photo":"large/adepta-sororitas/daemonifuge.jpg","box":[453,249,330,414],"role":"KYGANIL OF THE BLOODY TEARS"}
+    ],
+    "death-cult-assassins": [
+      {"photo":"large/adepta-sororitas/death-cult-assassins.jpg","box":[99,87,384,726],"role":"Death Cult Assassins"},
+      {"photo":"large/adepta-sororitas/death-cult-assassins.jpg","box":[468,183,321,492],"role":"Death Cult Assassins"}
+    ],
+    "dominion-squad": [
+      {"photo":"large/adepta-sororitas/dominion-squad.jpg","box":[177,195,129,180],"role":"Dominion Squad"},
+      {"photo":"large/adepta-sororitas/dominion-squad.jpg","box":[369,231,162,153],"role":"Dominion Squad"},
+      {"photo":"large/adepta-sororitas/dominion-squad.jpg","box":[576,195,150,153],"role":"Dominion Squad"}
+    ],
+    "mortifiers": [
+      {"photo":"large/adepta-sororitas/mortifiers.jpg","box":[75,189,501,591],"role":"Mortifiers"},
+      {"photo":"large/adepta-sororitas/mortifiers.jpg","box":[474,111,330,492],"role":"Mortifiers"}
+    ],
+    "paragon-warsuits": [
+      {"photo":"large/adepta-sororitas/paragon-warsuits.jpg","box":[108,138,336,378],"role":"Paragon Warsuits"},
+      {"photo":"large/adepta-sororitas/paragon-warsuits.jpg","box":[459,96,336,375],"role":"Paragon Warsuits"},
+      {"photo":"large/adepta-sororitas/paragon-warsuits.jpg","box":[216,330,414,462],"role":"Paragon Warsuits"}
+    ],
+    "penitent-engines": [
+      {"photo":"large/adepta-sororitas/penitent-engines.jpg","box":[105,189,387,495],"role":"Penitent Engines"},
+      {"photo":"large/adepta-sororitas/penitent-engines.jpg","box":[462,231,333,378],"role":"Penitent Engines"}
+    ],
+    "repentia-squad": [
+      {"photo":"large/adepta-sororitas/repentia-squad.jpg","box":[138,102,189,216],"role":"SISTERS REPENTIA"},
+      {"photo":"large/adepta-sororitas/repentia-squad.jpg","box":[279,111,156,333],"role":"SISTERS REPENTIA"},
+      {"photo":"large/adepta-sororitas/repentia-squad.jpg","box":[462,66,150,315],"role":"SISTERS REPENTIA"},
+      {"photo":"large/adepta-sororitas/repentia-squad.jpg","box":[555,93,156,228],"role":"SISTERS REPENTIA"},
+      {"photo":"large/adepta-sororitas/repentia-squad.jpg","box":[81,369,192,273],"role":"SISTERS REPENTIA"},
+      {"photo":"large/adepta-sororitas/repentia-squad.jpg","box":[327,423,243,387],"role":"REPENTIA SUPERIOR"},
+      {"photo":"large/adepta-sororitas/repentia-squad.jpg","box":[612,438,222,297],"role":"SISTERS REPENTIA"}
+    ],
+    "retributor-squad": [
+      {"photo":"large/adepta-sororitas/retributor-squad.jpg","box":[102,414,240,336],"role":"Retributor Squad","wargear":"Multi-melta"},
+      {"photo":"large/adepta-sororitas/retributor-squad.jpg","box":[333,459,285,345],"role":"Retributor Squad"},
+      {"photo":"large/adepta-sororitas/retributor-squad.jpg","box":[555,393,243,300],"role":"Retributor Squad"}
+    ],
+    "saint-celestine": [
+      {"photo":"large/adepta-sororitas/saint-celestine.jpg","box":[225,159,363,465],"role":"CELESTINE"},
+      {"photo":"large/adepta-sororitas/saint-celestine.jpg","box":[147,381,219,318],"role":"GEMINAE SUPERIA"},
+      {"photo":"large/adepta-sororitas/saint-celestine.jpg","box":[462,378,294,372],"role":"GEMINAE SUPERIA"}
+    ],
+    "sanctifiers-2": [
+      {"photo":"large/adepta-sororitas/sanctifiers-2.webp","box":[28,157,164,273]},
+      {"photo":"large/adepta-sororitas/sanctifiers-2.webp","box":[176,164,180,228]},
+      {"photo":"large/adepta-sororitas/sanctifiers-2.webp","box":[361,192,228,235]},
+      {"photo":"large/adepta-sororitas/sanctifiers-2.webp","box":[665,94,209,252]},
+      {"photo":"large/adepta-sororitas/sanctifiers-2.webp","box":[534,262,183,249]},
+      {"photo":"large/adepta-sororitas/sanctifiers-2.webp","box":[732,328,184,238]},
+      {"photo":"large/adepta-sororitas/sanctifiers-2.webp","box":[124,401,184,256]},
+      {"photo":"large/adepta-sororitas/sanctifiers-2.webp","box":[32,576,224,420]},
+      {"photo":"large/adepta-sororitas/sanctifiers-2.webp","box":[246,590,250,364]},
+      {"photo":"large/adepta-sororitas/sanctifiers-2.webp","box":[476,506,200,329]},
+      {"photo":"large/adepta-sororitas/sanctifiers-2.webp","box":[656,562,234,455]}
+    ],
+    "seraphim-squad": [
+      {"photo":"large/adepta-sororitas/seraphim-squad.jpg","box":[99,252,210,453],"role":"Seraphim Squad"},
+      {"photo":"large/adepta-sororitas/seraphim-squad.jpg","box":[261,99,198,243],"role":"Seraphim Squad"},
+      {"photo":"large/adepta-sororitas/seraphim-squad.jpg","box":[480,96,201,237],"role":"Seraphim Squad"},
+      {"photo":"large/adepta-sororitas/seraphim-squad.jpg","box":[330,312,225,501],"role":"Seraphim Squad"},
+      {"photo":"large/adepta-sororitas/seraphim-squad.jpg","box":[558,273,246,429],"role":"Seraphim Squad"}
+    ],
+    "sisters-novitiate-squad": [
+      {"photo":"large/adepta-sororitas/sisters-novitiate-squad.jpg","box":[282,126,186,171],"role":"SISTER NOVITIATE"},
+      {"photo":"large/adepta-sororitas/sisters-novitiate-squad.jpg","box":[144,144,174,336],"role":"SISTER NOVITIATE"},
+      {"photo":"large/adepta-sororitas/sisters-novitiate-squad.jpg","box":[345,246,135,207],"role":"SISTER NOVITIATE"},
+      {"photo":"large/adepta-sororitas/sisters-novitiate-squad.jpg","box":[600,96,150,255],"role":"SISTER NOVITIATE"},
+      {"photo":"large/adepta-sororitas/sisters-novitiate-squad.jpg","box":[540,369,195,186],"role":"SISTER NOVITIATE"},
+      {"photo":"large/adepta-sororitas/sisters-novitiate-squad.jpg","box":[132,534,180,246],"role":"SISTER NOVITIATE"},
+      {"photo":"large/adepta-sororitas/sisters-novitiate-squad.jpg","box":[255,444,171,228],"role":"SISTER NOVITIATE"},
+      {"photo":"large/adepta-sororitas/sisters-novitiate-squad.jpg","box":[393,456,225,282],"role":"NOVITIATE SUPERIOR"},
+      {"photo":"large/adepta-sororitas/sisters-novitiate-squad.jpg","box":[582,540,162,225],"role":"SISTER NOVITIATE"}
+    ],
+    "zephyrim-squad": [
+      {"photo":"large/adepta-sororitas/zephyrim-squad.jpg","box":[213,96,213,231],"role":"Zephyrim Squad"},
+      {"photo":"large/adepta-sororitas/zephyrim-squad.jpg","box":[489,66,180,294],"role":"Zephyrim Squad"},
+      {"photo":"large/adepta-sororitas/zephyrim-squad.jpg","box":[69,285,261,444],"role":"Zephyrim Squad"},
+      {"photo":"large/adepta-sororitas/zephyrim-squad.jpg","box":[351,375,234,414],"role":"Zephyrim Squad"},
+      {"photo":"large/adepta-sororitas/zephyrim-squad.jpg","box":[576,90,228,618],"role":"Zephyrim Squad"}
+    ]
+  }
+}

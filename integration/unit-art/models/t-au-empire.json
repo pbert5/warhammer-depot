@@ -1,0 +1,99 @@
+{
+  "faction": "t-au-empire",
+  "units": {
+    "aun-va": [
+      {"photo":"model-sources/t-au-empire/model-aun-va-painted.jpg","box":[327,0,591,845],"role":"AUN’VA"},
+      {"photo":"model-sources/t-au-empire/model-aun-va-painted.jpg","box":[0,253,357,695],"role":"ETHEREAL GUARD"},
+      {"photo":"model-sources/t-au-empire/model-aun-va-painted.jpg","box":[839,53,353,939],"role":"ETHEREAL GUARD"}
+    ],
+    "breacher-team": [
+      {"photo":"large/t-au-empire/breacher-team.jpg","box":[283,513,235,342],"role":"Breacher Team"},
+      {"photo":"large/t-au-empire/breacher-team.jpg","box":[624,559,219,269],"role":"Breacher Team"},
+      {"photo":"large/t-au-empire/breacher-team.jpg","box":[53,482,208,296],"role":"Breacher Team"}
+    ],
+    "broadside-battlesuits": [
+      {"photo":"large/t-au-empire/broadside-battlesuits.jpg","box":[153,160,698,495],"role":"Broadside Battlesuits"}
+    ],
+    "crisis-battlesuits": [
+      {"photo":"large/t-au-empire/crisis-fireknife-battlesuits.jpg","box":[280,412,392,445],"role":"Crisis Battlesuits"},
+      {"photo":"large/t-au-empire/crisis-fireknife-battlesuits.jpg","box":[52,377,335,304],"role":"Crisis Battlesuits"}
+    ],
+    "crisis-fireknife-battlesuits": [
+      {"photo":"large/t-au-empire/crisis-fireknife-battlesuits.jpg","box":[291,505,376,342],"role":"Crisis Battlesuits"},
+      {"photo":"large/t-au-empire/crisis-fireknife-battlesuits.jpg","box":[53,367,323,319],"role":"Crisis Battlesuits"}
+    ],
+    "crisis-starscythe-battlesuits": [
+      {"photo":"large/t-au-empire/crisis-starscythe-battlesuits.jpg","box":[291,505,376,350],"role":"Crisis Battlesuits"},
+      {"photo":"large/t-au-empire/crisis-starscythe-battlesuits.jpg","box":[53,363,323,323],"role":"Crisis Battlesuits"}
+    ],
+    "crisis-sunforge-battlesuits": [
+      {"photo":"large/t-au-empire/crisis-sunforge-battlesuits.jpg","box":[291,509,376,338],"role":"Crisis Sunforge Battlesuits"},
+      {"photo":"large/t-au-empire/crisis-sunforge-battlesuits.jpg","box":[394,333,445,284],"role":"Crisis Sunforge Battlesuits"}
+    ],
+    "heavy-gun-drones": [
+      {"photo":"model-sources/t-au-empire/model-heavy-gun-drones-painted.jpg","box":[106,199,349,446],"role":"Heavy Gun Drones"},
+      {"photo":"model-sources/t-au-empire/model-heavy-gun-drones-painted.jpg","box":[481,250,354,506],"role":"Heavy Gun Drones"}
+    ],
+    "knarloc-riders": [
+      {"photo":"model-sources/t-au-empire/model-knarloc-riders-forge-world-display.jpg","box":[14,7,573,748],"role":"Knarloc Riders"}
+    ],
+    "kroot-carnivores": [
+      {"photo":"large/t-au-empire/kroot-carnivores.jpg","box":[448,467,407,368],"role":"Kroot Carnivores"},
+      {"photo":"large/t-au-empire/kroot-carnivores.jpg","box":[191,474,315,350],"role":"Kroot Carnivores"}
+    ],
+    "kroot-farstalkers": [
+      {"photo":"large/t-au-empire/kroot-farstalkers.jpg","box":[325,191,235,292],"role":"FARSTALKERS & KILL-BROKER"},
+      {"photo":"large/t-au-empire/kroot-farstalkers.jpg","box":[65,482,181,319],"role":"FARSTALKERS & KILL-BROKER"},
+      {"photo":"large/t-au-empire/kroot-farstalkers.jpg","box":[352,505,204,269],"role":"KROOT HOUNDS"},
+      {"photo":"large/t-au-empire/kroot-farstalkers.jpg","box":[628,532,207,277],"role":"KROOT HOUNDS"}
+    ],
+    "kroot-hounds": [
+      {"photo":"large/t-au-empire/kroot-hounds.jpg","box":[421,444,338,391],"role":"Kroot Hounds"},
+      {"photo":"large/t-au-empire/kroot-hounds.jpg","box":[141,390,285,292],"role":"Kroot Hounds"}
+    ],
+    "krootox-rampagers": [
+      {"photo":"large/t-au-empire/krootox-rampagers.jpg","box":[283,275,315,522],"role":"Krootox Rampagers"},
+      {"photo":"large/t-au-empire/krootox-rampagers.jpg","box":[42,118,284,411],"role":"Krootox Rampagers"},
+      {"photo":"large/t-au-empire/krootox-rampagers.jpg","box":[566,61,281,529],"role":"Krootox Rampagers"}
+    ],
+    "krootox-riders": [
+      {"photo":"large/t-au-empire/krootox-riders.jpg","box":[168,80,568,759],"role":"Krootox Riders"}
+    ],
+    "pathfinder-team": [
+      {"photo":"large/t-au-empire/pathfinder-team.jpg","box":[375,551,204,315],"role":"Pathfinder Team"},
+      {"photo":"large/t-au-empire/pathfinder-team.jpg","box":[88,582,257,242],"role":"Pathfinder Team"},
+      {"photo":"large/t-au-empire/pathfinder-team.jpg","box":[593,540,227,295],"role":"Pathfinder Team"}
+    ],
+    "piranhas": [
+      {"photo":"large/t-au-empire/piranhas.jpg","box":[49,214,809,541],"role":"Piranha"}
+    ],
+    "remora-stealth-drones": [
+      {"photo":"model-sources/t-au-empire/model-remora-stealth-drones-forge-world.jpg","box":[38,43,358,268],"role":"Remora Stealth Drones"},
+      {"photo":"model-sources/t-au-empire/model-remora-stealth-drones-forge-world.jpg","box":[242,190,353,261],"role":"Remora Stealth Drones"}
+    ],
+    "stealth-battlesuits": [
+      {"photo":"model-sources/t-au-empire/model-stealth-battlesuits-kill-team.webp","box":[143,206,537,542],"role":"Stealth Battlesuits"},
+      {"photo":"model-sources/t-au-empire/model-stealth-battlesuits-infiltrator.webp","box":[481,210,418,538],"role":"Stealth Battlesuits"}
+    ],
+    "strike-team": [
+      {"photo":"large/t-au-empire/strike-team.jpg","box":[325,559,215,284],"role":"Strike Team"},
+      {"photo":"large/t-au-empire/strike-team.jpg","box":[49,505,277,304],"role":"Strike Team"},
+      {"photo":"large/t-au-empire/strike-team.jpg","box":[624,566,208,289],"role":"Strike Team"}
+    ],
+    "tetras": [
+      {"photo":"model-sources/t-au-empire/model-tetras-painted.jpg","box":[27,278,594,520],"role":"Tetras"},
+      {"photo":"model-sources/t-au-empire/model-tetras-painted.jpg","box":[301,171,612,372],"role":"Tetras"}
+    ],
+    "the-twin-lance": [
+      {"photo":"large/t-au-empire/the-twin-lance.webp","box":[14,327,474,633]},
+      {"photo":"large/t-au-empire/the-twin-lance.webp","box":[440,257,516,479]}
+    ],
+    "vespid-stingwings": [
+      {"photo":"model-sources/t-au-empire/model-vespid-stingwings-northern.jpg","box":[204,286,716,762],"role":"Vespid Stingwings"},
+      {"photo":"large/t-au-empire/vespid-stingwings.jpg","box":[486,574,234,246],"role":"Vespid Stingwings"}
+    ],
+    "xv9-hazard-battlesuits": [
+      {"photo":"model-sources/t-au-empire/model-xv9-hazard-battlesuits-forge-world.jpg","box":[134,125,654,710],"role":"Xv9 Hazard Battlesuits"}
+    ]
+  }
+}

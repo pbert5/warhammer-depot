@@ -1,0 +1,62 @@
+{
+  "faction": "chaos-knights",
+  "units": {
+    "accursed-cultists-3": [
+      {"photo":"model-sources/chaos-daemons/model-accursed-cultists-winged-torment.jpg","box":[62,177,571,569],"role":"TORMENT"},
+      {"photo":"model-sources/chaos-daemons/model-accursed-cultists-clawed-torment.jpg","box":[205,77,477,700],"role":"TORMENT"},
+      {"photo":"model-sources/chaos-daemons/model-accursed-cultists-mutant.jpg","box":[181,123,567,635],"role":"MUTANT"},
+      {"photo":"large/chaos-daemons/accursed-cultists.jpg","box":[108,505,145,280],"role":"MUTANT"},
+      {"photo":"large/chaos-daemons/accursed-cultists.jpg","box":[644,501,169,274],"role":"MUTANT"}
+    ],
+    "cultist-mob-3": [
+      {"photo":"large/chaos-daemons/cultist-mob.jpg","box":[163,106,140,168],"role":"Cultist Mob"},
+      {"photo":"large/chaos-daemons/cultist-mob.jpg","box":[350,110,129,165],"role":"Cultist Mob"},
+      {"photo":"large/chaos-daemons/cultist-mob.jpg","box":[308,510,240,289],"role":"Cultist Mob"}
+    ],
+    "dark-commune-3": [
+      {"photo":"large/chaos-daemons/dark-commune.jpg","box":[339,345,271,462],"role":"CULT DEMAGOGUE"},
+      {"photo":"large/chaos-daemons/dark-commune.jpg","box":[90,417,244,363],"role":"OTHER MODELS"},
+      {"photo":"large/chaos-daemons/dark-commune.jpg","box":[606,66,226,615],"role":"OTHER MODELS"},
+      {"photo":"large/chaos-daemons/dark-commune.jpg","box":[100,124,246,281],"role":"OTHER MODELS"},
+      {"photo":"large/chaos-daemons/dark-commune.jpg","box":[345,72,220,248],"role":"OTHER MODELS"}
+    ],
+    "fellgor-beastmen-3": [
+      {"photo":"model-sources/chaos-daemons/model-fellgor-beastmen-champion.jpg","box":[22,7,857,885],"role":"Fellgor Beastmen"},
+      {"photo":"model-sources/chaos-daemons/model-fellgor-beastmen-blade.jpg","box":[38,47,825,853],"role":"Fellgor Beastmen"},
+      {"photo":"model-sources/chaos-daemons/model-fellgor-beastmen-mutated.jpg","box":[0,0,900,900],"role":"Fellgor Beastmen"},
+      {"photo":"model-sources/chaos-daemons/model-fellgor-beastmen-maul.jpg","box":[37,22,827,854],"role":"Fellgor Beastmen"}
+    ],
+    "mutoid-vermin-4": [
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-glitchling.jpg","box":[263,349,252,264],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-cursemite.jpg","box":[262,325,267,259],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-sludge-grub.jpg","box":[279,352,245,236],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-eyestinger.jpg","box":[278,236,252,376],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[26,532,132,105],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[219,482,124,94],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[177,573,105,102],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[287,330,83,87],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[91,381,86,87],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[223,399,83,81],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[420,322,83,121],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[529,371,89,123],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[352,426,125,102],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[478,485,92,78],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[369,523,91,81],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[465,584,98,68],"role":"Mutoid Vermin"}
+    ],
+    "negavolt-cultists-3": [
+      {"photo":"model-sources/chaos-daemons/model-negavolt-cultists-studio.webp","box":[60,93,865,834],"role":"Negavolt Cultists"},
+      {"photo":"model-sources/chaos-daemons/model-negavolt-cultists-blackstone.jpg","box":[1595,180,646,898],"role":"Negavolt Cultists"}
+    ],
+    "traitor-enforcer-3": [
+      {"photo":"large/chaos-daemons/traitor-enforcer.webp","box":[80,44,366,515],"role":"TRAITOR ENFORCER"},
+      {"photo":"large/chaos-daemons/traitor-enforcer.webp","box":[449,191,431,650],"role":"TRAITOR OGRYN"}
+    ],
+    "traitor-guardsmen-squad-3": [
+      {"photo":"large/chaos-daemons/traitor-guardsmen-squad.webp","box":[102,91,178,232],"role":"Traitor Guardsmen Squad"},
+      {"photo":"large/chaos-daemons/traitor-guardsmen-squad.webp","box":[584,74,199,226],"role":"Traitor Guardsmen Squad"},
+      {"photo":"large/chaos-daemons/traitor-guardsmen-squad.webp","box":[676,298,217,262],"role":"Traitor Guardsmen Squad"},
+      {"photo":"large/chaos-daemons/traitor-guardsmen-squad.webp","box":[287,540,178,309],"role":"Traitor Guardsmen Squad"}
+    ]
+  }
+}

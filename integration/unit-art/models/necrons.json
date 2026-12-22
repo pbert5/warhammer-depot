@@ -1,0 +1,84 @@
+{
+  "faction": "necrons",
+  "units": {
+    "canoptek-acanthrites": [
+      {"photo":"model-sources/necrons/model-canoptek-acanthrites-forge-world.jpg","box":[175,504,601,865],"role":"Canoptek Acanthrites"},
+      {"photo":"model-sources/necrons/model-canoptek-acanthrites-forge-world.jpg","box":[739,387,601,813],"role":"Canoptek Acanthrites"}
+    ],
+    "canoptek-macrocytes": [
+      {"photo":"large/necrons/canoptek-macrocytes.webp","box":[716,103,213,407],"role":"Canoptek Macrocytes"},
+      {"photo":"large/necrons/canoptek-macrocytes.webp","box":[716,517,213,400],"role":"Canoptek Macrocytes"},
+      {"photo":"large/necrons/canoptek-macrocytes.webp","box":[23,187,236,347],"role":"Canoptek Macrocytes"}
+    ],
+    "canoptek-scarab-swarms": [
+      {"photo":"model-sources/necrons/model-canoptek-scarabs-studio.jpg","box":[368,752,783,650],"role":"Canoptek Scarab Swarms"},
+      {"photo":"model-sources/necrons/model-canoptek-scarabs-studio.jpg","box":[818,302,694,598],"role":"Canoptek Scarab Swarms"}
+    ],
+    "canoptek-spyders": [
+      {"photo":"large/necrons/canoptek-spyders.jpg","box":[99,61,713,774],"role":"Canoptek Spyders"}
+    ],
+    "canoptek-tomb-crawlers": [
+      {"photo":"large/necrons/canoptek-tomb-crawlers.webp","box":[27,541,328,384],"role":"Canoptek Tomb Crawlers"},
+      {"photo":"large/necrons/canoptek-tomb-crawlers.webp","box":[402,179,248,291],"role":"Canoptek Tomb Crawlers"}
+    ],
+    "canoptek-wraiths": [
+      {"photo":"large/necrons/canoptek-wraiths.jpg","box":[65,298,280,453],"role":"Canoptek Wraiths"},
+      {"photo":"large/necrons/canoptek-wraiths.jpg","box":[513,333,334,418],"role":"Canoptek Wraiths"}
+    ],
+    "convergence-of-dominion": [
+      {"photo":"large/necrons/convergence-of-dominion.jpg","box":[80,103,334,729],"role":"Convergence Of Dominion"}
+    ],
+    "cryptothralls": [
+      {"photo":"large/necrons/cryptothralls.jpg","box":[206,551,185,238],"role":"Cryptothralls"},
+      {"photo":"large/necrons/cryptothralls.jpg","box":[409,589,174,254],"role":"Cryptothralls"}
+    ],
+    "deathmarks": [
+      {"photo":"model-sources/necrons/model-deathmarks-kill-team.jpg","box":[0,8,527,440],"role":"Deathmarks"},
+      {"photo":"large/necrons/deathmarks.jpg","box":[532,402,330,414],"role":"Deathmarks"}
+    ],
+    "flayed-ones": [
+      {"photo":"large/necrons/flayed-ones.jpg","box":[252,421,338,411],"role":"Flayed Ones"},
+      {"photo":"large/necrons/flayed-ones.jpg","box":[578,298,277,354],"role":"Flayed Ones"}
+    ],
+    "immortals": [
+      {"photo":"large/necrons/immortals.jpg","box":[61,421,280,391],"role":"Immortals"},
+      {"photo":"large/necrons/immortals.jpg","box":[578,432,273,400],"role":"Immortals"}
+    ],
+    "lokhust-destroyers": [
+      {"photo":"large/necrons/lokhust-destroyers.jpg","box":[279,356,487,491],"role":"Lokhust Destroyers"},
+      {"photo":"large/necrons/lokhust-destroyers.jpg","box":[402,118,407,208],"role":"Lokhust Destroyers"}
+    ],
+    "lokhust-heavy-destroyers": [
+      {"photo":"large/necrons/lokhust-heavy-destroyers.jpg","box":[141,153,702,648],"role":"Lokhust Heavy Destroyers"}
+    ],
+    "lychguard": [
+      {"photo":"large/necrons/lychguard.jpg","box":[375,386,453,392],"role":"Lychguard"},
+      {"photo":"large/necrons/lychguard.jpg","box":[80,88,296,315],"role":"Lychguard"}
+    ],
+    "necron-warriors": [
+      {"photo":"model-sources/necrons/model-necron-warriors-studio.jpg","box":[375,56,623,615],"role":"Necron Warriors"},
+      {"photo":"large/necrons/necron-warriors.jpg","box":[76,53,166,262],"role":"Necron Warriors"}
+    ],
+    "ophydian-destroyers": [
+      {"photo":"large/necrons/ophydian-destroyers.jpg","box":[103,382,453,469],"role":"Ophydian Destroyers"},
+      {"photo":"large/necrons/ophydian-destroyers.jpg","box":[478,233,365,526],"role":"Ophydian Destroyers"}
+    ],
+    "skorpekh-destroyers": [
+      {"photo":"large/necrons/skorpekh-destroyers.jpg","box":[291,382,395,480],"role":"Skorpekh Destroyers"},
+      {"photo":"large/necrons/skorpekh-destroyers.jpg","box":[49,145,327,457],"role":"Skorpekh Destroyers"}
+    ],
+    "the-silent-king": [
+      {"photo":"large/necrons/the-silent-king.jpg","box":[264,38,361,813],"role":"SZAREKH"},
+      {"photo":"large/necrons/the-silent-king.jpg","box":[65,291,219,498],"role":"TRIARCHAL MENHIR"},
+      {"photo":"large/necrons/the-silent-king.jpg","box":[624,291,204,498],"role":"TRIARCHAL MENHIR"}
+    ],
+    "tomb-blades": [
+      {"photo":"large/necrons/tomb-blades.jpg","box":[302,356,415,491],"role":"Tomb Blades"},
+      {"photo":"large/necrons/tomb-blades.jpg","box":[80,95,346,526],"role":"Tomb Blades"}
+    ],
+    "triarch-praetorians": [
+      {"photo":"large/necrons/triarch-praetorians.jpg","box":[61,367,453,438],"role":"Triarch Praetorians"},
+      {"photo":"large/necrons/triarch-praetorians.jpg","box":[425,348,426,407],"role":"Triarch Praetorians"}
+    ]
+  }
+}

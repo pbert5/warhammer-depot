@@ -1,0 +1,131 @@
+{
+  "faction": "aeldari",
+  "units": {
+    "corsair-cloud-dancer-band": [
+      {"photo":"model-sources/aeldari/model-corsair-cloud-dancer-band-jetbike.jpg","box":[0,0,650,425],"role":"Corsair Cloud Dancer Band"}
+    ],
+    "corsair-skyreavers": [
+      {"photo":"large/aeldari/corsair-skyreavers.webp","box":[75,89,214,414],"role":"Corsair Skyreavers"},
+      {"photo":"large/aeldari/corsair-skyreavers.webp","box":[646,77,210,443],"role":"Corsair Skyreavers"}
+    ],
+    "corsair-voidreavers": [
+      {"photo":"large/aeldari/corsair-voidreavers.webp","box":[417,93,300,231],"role":"Corsair Voidreavers"},
+      {"photo":"large/aeldari/corsair-voidreavers.webp","box":[612,651,291,279],"role":"Corsair Voidreavers"}
+    ],
+    "corsair-voidscarred": [
+      {"photo":"large/aeldari/corsair-voidscarred.jpg","box":[593,48,222,228],"role":"Corsair Voidscarred"},
+      {"photo":"large/aeldari/corsair-voidscarred.jpg","box":[48,478,225,315],"role":"Corsair Voidscarred"},
+      {"photo":"large/aeldari/corsair-voidscarred.jpg","box":[546,534,304,278],"role":"Corsair Voidscarred"}
+    ],
+    "dark-reapers": [
+      {"photo":"model-sources/aeldari/model-dark-reapers-reaper-launcher.jpg","box":[218,122,498,542],"role":"DARK REAPER","wargear":"Reaper launcher"},
+      {"photo":"large/aeldari/dark-reapers.jpg","box":[256,425,321,394],"role":"DARK REAPER EXARCH"}
+    ],
+    "dire-avengers": [
+      {"photo":"model-sources/aeldari/model-dire-avengers-rifle.jpg","box":[298,208,420,520],"role":"DIRE AVENGER","wargear":"Avenger shuriken catapult"},
+      {"photo":"model-sources/aeldari/model-dire-avengers-exarch.jpg","box":[86,135,562,589],"role":"DIRE AVENGER EXARCH","wargear":"Diresword"}
+    ],
+    "dragon-knights": [
+      {"photo":"large/aeldari/dragon-knights.webp","box":[0,0,960,787],"role":"Dragon Knights"}
+    ],
+    "fire-dragons": [
+      {"photo":"model-sources/aeldari/model-fire-dragons-fusion-gun.jpg","box":[279,200,399,558],"role":"FIRE DRAGON","wargear":"Dragon fusion gun"},
+      {"photo":"model-sources/aeldari/model-fire-dragons-firepike.jpg","box":[191,100,444,678],"role":"FIRE DRAGON EXARCH","wargear":"Firepike"}
+    ],
+    "guardian-defenders": [
+      {"photo":"model-sources/aeldari/model-guardian-defenders-studio.jpg","box":[287,224,582,469],"role":"GUARDIAN DEFENDER","wargear":"Shuriken catapult"},
+      {"photo":"model-sources/aeldari/model-guardian-defenders-platform.jpg","box":[294,311,323,314],"role":"HEAVY WEAPON PLATFORM"}
+    ],
+    "howling-banshees": [
+      {"photo":"large/aeldari/howling-banshees.jpg","box":[87,411,262,413],"role":"HOWLING BANSHEE"},
+      {"photo":"model-sources/aeldari/model-howling-banshees-mirrorswords.jpg","box":[167,204,648,505],"role":"HOWLING BANSHEE EXARCH","wargear":"Mirrorswords"}
+    ],
+    "rangers": [
+      {"photo":"model-sources/aeldari/model-rangers-long-rifle.jpg","box":[293,266,439,460],"role":"Rangers","wargear":"Long rifle"}
+    ],
+    "shadow-spectres": [
+      {"photo":"model-sources/aeldari/model-shadow-spectres-warriors.jpg","box":[309,270,543,543],"role":"SHADOW SPECTRE","wargear":"Prism rifle"},
+      {"photo":"model-sources/aeldari/model-shadow-spectres-exarch.jpg","box":[246,39,445,900],"role":"SHADOW SPECTRE EXARCH","wargear":"Prism rifle"}
+    ],
+    "shining-spears": [
+      {"photo":"large/aeldari/shining-spears.jpg","box":[51,307,397,394],"role":"SHINING SPEAR","wargear":"Laser lance"},
+      {"photo":"large/aeldari/shining-spears.jpg","box":[374,281,422,568],"role":"SHINING SPEAR EXARCH"}
+    ],
+    "shroud-runners": [
+      {"photo":"large/aeldari/shroud-runners.jpg","box":[433,321,405,478],"role":"Shroud Runners","wargear":"Long rifle"}
+    ],
+    "skyweavers": [
+      {"photo":"large/aeldari/skyweavers.jpg","box":[51,312,520,487],"role":"Skyweavers"}
+    ],
+    "starfangs": [
+      {"photo":"large/aeldari/starfangs.webp","box":[0,0,960,519],"role":"Starfangs"}
+    ],
+    "storm-guardians": [
+      {"photo":"model-sources/aeldari/model-storm-guardians-studio.jpg","box":[149,223,523,486],"role":"STORM GUARDIAN"},
+      {"photo":"model-sources/aeldari/model-storm-guardians-platform.jpg","box":[277,272,363,347],"role":"SERPENT’S SCALE PLATFORM"}
+    ],
+    "striking-scorpions": [
+      {"photo":"model-sources/aeldari/model-striking-scorpions-chainsword.jpg","box":[173,244,474,477],"role":"STRIKING SCORPION","wargear":"Scorpion chainsword"},
+      {"photo":"model-sources/aeldari/model-striking-scorpions-exarch.jpg","box":[45,219,546,540],"role":"STRIKING SCORPION EXARCH"}
+    ],
+    "swooping-hawks": [
+      {"photo":"model-sources/aeldari/model-swooping-hawks-studio.jpg","box":[397,135,411,520],"role":"SWOOPING HAWK","wargear":"Lasblaster"},
+      {"photo":"model-sources/aeldari/model-swooping-hawks-studio.jpg","box":[65,59,456,788],"role":"SWOOPING HAWK EXARCH"}
+    ],
+    "troupe": [
+      {"photo":"large/aeldari/troupe.jpg","box":[39,93,295,346],"role":"Troupe"},
+      {"photo":"large/aeldari/troupe.jpg","box":[321,368,318,473],"role":"Troupe"}
+    ],
+    "vypers": [
+      {"photo":"large/aeldari/vypers.webp","box":[0,0,960,906],"role":"Vypers"}
+    ],
+    "war-walkers": [
+      {"photo":"large/aeldari/war-walkers.jpg","box":[0,0,900,900],"role":"War Walkers"}
+    ],
+    "warlock-conclave": [
+      {"photo":"large/aeldari/warlock-conclave.jpg","box":[56,270,343,464],"role":"Warlock Conclave"},
+      {"photo":"large/aeldari/warlock-conclave.jpg","box":[371,166,470,487],"role":"Warlock Conclave"}
+    ],
+    "warlock-skyrunners": [
+      {"photo":"large/aeldari/warlock-skyrunners.jpg","box":[0,0,900,900],"role":"Warlock Skyrunner"}
+    ],
+    "warp-spiders": [
+      {"photo":"large/aeldari/warp-spiders.jpg","box":[565,62,287,239],"role":"WARP SPIDER","wargear":"Death spinner"},
+      {"photo":"model-sources/aeldari/model-warp-spiders-exarch.jpg","box":[160,111,499,647],"role":"WARP SPIDER EXARCH","wargear":"Death weavers"}
+    ],
+    "webway-gate": [
+      {"photo":"large/aeldari/webway-gate.jpg","box":[68,48,380,788]},
+      {"photo":"large/aeldari/webway-gate.jpg","box":[447,48,340,788]}
+    ],
+    "windriders": [
+      {"photo":"large/aeldari/windriders.jpg","box":[93,352,447,467],"role":"Windriders"}
+    ],
+    "wraithblades": [
+      {"photo":"model-sources/aeldari/model-wraithblades-swords.jpg","box":[377,70,495,512],"role":"Wraithblades","wargear":"Ghostswords"},
+      {"photo":"model-sources/aeldari/model-wraithblades-axes.jpg","box":[66,69,623,743],"role":"Wraithblades","wargear":"Ghostaxe"}
+    ],
+    "wraithguard": [
+      {"photo":"model-sources/aeldari/model-wraithguard-weapons.jpg","box":[53,124,422,653],"role":"Wraithguard","wargear":"Wraithcannon"},
+      {"photo":"model-sources/aeldari/model-wraithguard-weapons.jpg","box":[439,118,366,540],"role":"Wraithguard","wargear":"D-scythe"}
+    ],
+    "ynnari-incubi": [
+      {"photo":"model-sources/drukhari/model-incubi-klaive.jpg","box":[15,2,559,608],"role":"INCUBI","wargear":"Klaive"},
+      {"photo":"large/aeldari/ynnari-incubi.jpg","box":[217,360,458,484],"role":"KLAIVEX","wargear":"Demiklaives"}
+    ],
+    "ynnari-kabalite-warriors": [
+      {"photo":"large/aeldari/ynnari-kabalite-warriors.jpg","box":[622,82,183,217],"role":"Ynnari Kabalite Warriors","wargear":"Splinter rifle"},
+      {"photo":"model-sources/drukhari/model-kabalite-warriors-sybarite.jpg","box":[287,156,487,581],"role":"Ynnari Kabalite Warriors"},
+      {"photo":"model-sources/drukhari/model-kabalite-warriors-heavy.jpg","box":[208,290,624,537],"role":"Ynnari Kabalite Warriors","wargear":"Dark lance"},
+      {"photo":"model-sources/drukhari/model-kabalite-warriors-heavy.jpg","box":[70,93,290,346],"role":"Ynnari Kabalite Warriors","wargear":"Splinter cannon"}
+    ],
+    "ynnari-reavers": [
+      {"photo":"large/aeldari/ynnari-reavers.jpg","box":[56,45,422,422],"role":"Ynnari Reavers"},
+      {"photo":"large/aeldari/ynnari-reavers.jpg","box":[174,284,658,568],"role":"Ynnari Reavers"}
+    ],
+    "ynnari-wyches": [
+      {"photo":"model-sources/drukhari/model-wyches-warrior.jpg","box":[154,173,514,588],"role":"Ynnari Wyches","wargear":"Hekatarii blade"},
+      {"photo":"large/aeldari/ynnari-wyches.jpg","box":[276,413,298,442],"role":"Ynnari Wyches"},
+      {"photo":"large/aeldari/ynnari-wyches.jpg","box":[574,461,267,349],"role":"Ynnari Wyches"}
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+services:
+  model-photos:
+    image: node:24-bookworm@sha256:6dac556d980b7f0e5498d08f08cee0ca67798b4ad6c23964a9214920e67758d0
+    network_mode: none
+    user: "${MODEL_PHOTO_USER:-1000:1000}"
+    volumes:
+      - ./scripts/process-model-photos.mjs:/workspace/scripts/process-model-photos.mjs:ro
+      - ./integration/unit-art:/workspace/integration/unit-art:ro
+      - ./runtime/model-photos/catalogue:/catalogue:ro
+      - ./runtime/model-photos:/output
+    command: ["node", "/workspace/scripts/process-model-photos.mjs", "/catalogue", "/output"]

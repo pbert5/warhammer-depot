@@ -13,3 +13,5 @@ integration/unit-art/*/*.jpg
 integration/unit-art/*/*.webp
 integration/unit-art/large/*/*.jpg
 integration/unit-art/large/*/*.webp
+integration/unit-art/model-sources/
+runtime/model-photos/

@@ -1,0 +1,100 @@
+{
+  "faction": "drukhari",
+  "units": {
+    "beastmaster": [
+      {"photo":"model-sources/drukhari/model-beastmaster-rider.jpg","box":[0,0,608,592],"role":"BEASTMASTER","wargear":"Agoniser"},
+      {"photo":"model-sources/drukhari/model-beastmaster-clawed-fiend.jpg","box":[0,0,816,880],"role":"CLAWED FIEND","wargear":"Clawed Fiend fists"},
+      {"photo":"model-sources/drukhari/model-beastmaster-khymera.jpg","box":[0,0,873,627],"role":"KHYMERAE","wargear":"Khymerae talons"},
+      {"photo":"model-sources/drukhari/model-beastmaster-razorwing-flock.jpg","box":[0,0,873,627],"role":"RAZORWING FLOCK","wargear":"Razorwing feathers"}
+    ],
+    "corsair-cloud-dancer-band-2": [
+      {"photo":"model-sources/aeldari/model-corsair-cloud-dancer-band-jetbike.jpg","box":[0,0,650,425],"role":"Corsair Cloud Dancer Band"}
+    ],
+    "corsair-skyreavers-2": [
+      {"photo":"large/drukhari/corsair-skyreavers-2.webp","box":[75,89,214,414],"role":"Corsair Skyreavers"},
+      {"photo":"large/drukhari/corsair-skyreavers-2.webp","box":[646,77,210,443],"role":"Corsair Skyreavers"}
+    ],
+    "corsair-voidreavers-2": [
+      {"photo":"large/drukhari/corsair-voidreavers-2.webp","box":[417,93,300,231],"role":"Corsair Voidreavers"},
+      {"photo":"large/drukhari/corsair-voidreavers-2.webp","box":[612,651,291,279],"role":"Corsair Voidreavers"}
+    ],
+    "corsair-voidscarred-2": [
+      {"photo":"large/drukhari/corsair-voidscarred-2.jpg","box":[593,48,222,228],"role":"Corsair Voidscarred"},
+      {"photo":"large/drukhari/corsair-voidscarred-2.jpg","box":[48,478,225,315],"role":"Corsair Voidscarred"},
+      {"photo":"large/drukhari/corsair-voidscarred-2.jpg","box":[546,534,304,278],"role":"Corsair Voidscarred"}
+    ],
+    "court-of-the-archon": [
+      {"photo":"model-sources/drukhari/model-court-of-the-archon-lhamaean.jpg","box":[229,133,631,713],"role":"Court Of The Archon","wargear":"Shaimeshi blade"},
+      {"photo":"model-sources/drukhari/model-court-of-the-archon-medusae.jpg","box":[204,121,553,720],"role":"Court Of The Archon","wargear":"Eyeburst"},
+      {"photo":"model-sources/drukhari/model-court-of-the-archon-sslyth.jpg","box":[130,32,705,886],"role":"Court Of The Archon","wargear":"Sslyth battle-blade"},
+      {"photo":"model-sources/drukhari/model-court-of-the-archon-ur-ghul.jpg","box":[156,198,623,614],"role":"Court Of The Archon","wargear":"Ur-ghul talons"}
+    ],
+    "cronos": [
+      {"photo":"large/drukhari/cronos.jpg","box":[0,0,900,900],"role":"Cronos"}
+    ],
+    "grotesques": [
+      {"photo":"model-sources/drukhari/model-grotesques-warrior.jpg","box":[0,0,920,950],"role":"Grotesques"}
+    ],
+    "hand-of-the-archon": [
+      {"photo":"large/drukhari/hand-of-the-archon.jpg","box":[537,532,323,242],"role":"Hand of the Archon","wargear":"Splinter rifle"},
+      {"photo":"model-sources/drukhari/model-hand-of-the-archon-poisons.jpg","box":[277,9,644,678],"role":"Hand of the Archon","wargear":"Power weapon"},
+      {"photo":"model-sources/drukhari/model-hand-of-the-archon-poisons.jpg","box":[19,769,468,524],"role":"Hand of the Archon","wargear":"Stinger pistol"},
+      {"photo":"model-sources/drukhari/model-hand-of-the-archon-melee.jpg","box":[9,41,459,503],"role":"Hand of the Archon","wargear":"Pain sculptors"},
+      {"photo":"model-sources/drukhari/model-hand-of-the-archon-melee.jpg","box":[488,73,484,472],"role":"Hand of the Archon","wargear":"Razorflail"},
+      {"photo":"model-sources/drukhari/model-hand-of-the-archon-assassin.jpg","box":[241,24,575,566],"role":"Hand of the Archon","wargear":"Shardcarbine"}
+    ],
+    "hellions": [
+      {"photo":"model-sources/drukhari/model-hellions-studio.jpg","box":[399,127,425,498],"role":"Hellions","wargear":"Hellglaive"},
+      {"photo":"large/drukhari/hellions.jpg","box":[290,332,509,509],"role":"Hellions"}
+    ],
+    "incubi": [
+      {"photo":"model-sources/drukhari/model-incubi-klaive.jpg","box":[15,2,559,608],"role":"INCUBI","wargear":"Klaive"},
+      {"photo":"large/drukhari/incubi.jpg","box":[217,360,458,484],"role":"KLAIVEX","wargear":"Demiklaives"}
+    ],
+    "kabalite-warriors": [
+      {"photo":"large/drukhari/kabalite-warriors.jpg","box":[622,82,183,217],"role":"Kabalite Warriors","wargear":"Splinter rifle"},
+      {"photo":"model-sources/drukhari/model-kabalite-warriors-sybarite.jpg","box":[287,156,487,581],"role":"Kabalite Warriors","wargear":"Power weapon"},
+      {"photo":"model-sources/drukhari/model-kabalite-warriors-heavy.jpg","box":[208,290,624,537],"role":"Kabalite Warriors","wargear":"Dark lance"},
+      {"photo":"model-sources/drukhari/model-kabalite-warriors-heavy.jpg","box":[70,93,290,346],"role":"Kabalite Warriors","wargear":"Splinter cannon"}
+    ],
+    "mandrakes": [
+      {"photo":"large/drukhari/mandrakes.jpg","box":[70,563,214,256],"role":"Mandrakes"},
+      {"photo":"large/drukhari/mandrakes.jpg","box":[593,568,217,248],"role":"Mandrakes"}
+    ],
+    "reavers": [
+      {"photo":"large/drukhari/reavers.jpg","box":[56,45,422,422],"role":"Reavers"},
+      {"photo":"large/drukhari/reavers.jpg","box":[174,284,658,568],"role":"Reavers"}
+    ],
+    "scourges-with-heavy-weapons": [
+      {"photo":"model-sources/drukhari/model-scourges-weapons.jpg","box":[82,96,335,588],"role":"Scourges","wargear":"Dark lance"},
+      {"photo":"large/drukhari/scourges-with-heavy-weapons.jpg","box":[321,172,278,686],"role":"Scourges"}
+    ],
+    "scourges-with-shardcarbines": [
+      {"photo":"large/drukhari/scourges-with-shardcarbines.jpg","box":[321,172,278,686],"role":"Scourges"},
+      {"photo":"large/drukhari/scourges-with-shardcarbines.jpg","box":[557,245,293,509],"role":"Scourges"}
+    ],
+    "skyweavers-2": [
+      {"photo":"large/drukhari/skyweavers-2.jpg","box":[51,312,520,487],"role":"Skyweavers"}
+    ],
+    "starfangs-2": [
+      {"photo":"large/drukhari/starfangs-2.webp","box":[0,0,960,519],"role":"Starfangs"}
+    ],
+    "talos": [
+      {"photo":"large/drukhari/talos.jpg","box":[0,0,900,900],"role":"Talos"}
+    ],
+    "troupe-2": [
+      {"photo":"large/drukhari/troupe-2.jpg","box":[39,93,295,346],"role":"Troupe"},
+      {"photo":"large/drukhari/troupe-2.jpg","box":[321,368,318,473],"role":"Troupe"}
+    ],
+    "wracks": [
+      {"photo":"large/drukhari/wracks.jpg","box":[70,433,284,388],"role":"Wracks"},
+      {"photo":"model-sources/drukhari/model-wracks-weapons.jpg","box":[458,65,307,630],"role":"Wracks","wargear":"Hexrifle"},
+      {"photo":"large/drukhari/wracks.jpg","box":[512,402,346,411],"role":"Wracks","wargear":"Liquifier gun"}
+    ],
+    "wyches": [
+      {"photo":"model-sources/drukhari/model-wyches-warrior.jpg","box":[154,173,514,588],"role":"Wyches","wargear":"Hekatarii blade"},
+      {"photo":"large/drukhari/wyches.jpg","box":[276,413,298,442],"role":"Wyches","wargear":"Power weapon"},
+      {"photo":"large/drukhari/wyches.jpg","box":[574,461,267,349],"role":"Wyches"}
+    ]
+  }
+}

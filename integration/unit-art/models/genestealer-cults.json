@@ -1,0 +1,170 @@
+{
+  "faction": "genestealer-cults",
+  "units": {
+    "aberrants": [
+      {"photo":"large/genestealer-cults/aberrants.jpg","box":[91,432,641,415],"role":"Aberrants"},
+      {"photo":"large/genestealer-cults/aberrants.jpg","box":[72,287,300,322],"role":"Aberrants"}
+    ],
+    "achilles-ridgerunners": [
+      {"photo":"large/genestealer-cults/achilles-ridgerunners.jpg","box":[49,149,794,598],"role":"Achilles Ridgerunners"}
+    ],
+    "acolyte-hybrids-with-autopistols": [
+      {"photo":"large/genestealer-cults/acolyte-hybrids-with-autopistols.jpg","box":[329,444,254,322],"role":"Acolyte Hybrids"},
+      {"photo":"model-sources/genestealer-cults/model-acolyte-hybrids-studio.jpg","box":[44,255,616,441],"role":"Acolyte Hybrids"}
+    ],
+    "acolyte-hybrids-with-hand-flamers": [
+      {"photo":"large/genestealer-cults/acolyte-hybrids-with-hand-flamers.jpg","box":[329,421,254,349],"role":"Acolyte Hybrids With Hand Flamers"},
+      {"photo":"large/genestealer-cults/acolyte-hybrids-with-hand-flamers.jpg","box":[53,394,304,292],"role":"Acolyte Hybrids With Hand Flamers"}
+    ],
+    "armoured-sentinels-2": [
+      {"photo":"large/genestealer-cults/armoured-sentinels-2.jpg","box":[199,99,506,702],"role":"Armoured Sentinels"}
+    ],
+    "atalan-jackals": [
+      {"photo":"large/genestealer-cults/atalan-jackals.jpg","box":[283,386,346,472],"role":"ATALAN JACKAL"},
+      {"photo":"large/genestealer-cults/atalan-jackals.jpg","box":[42,298,334,369],"role":"ATALAN JACKAL"},
+      {"photo":"large/genestealer-cults/atalan-jackals.jpg","box":[432,76,426,319],"role":"ATALAN WOLFQUAD"}
+    ],
+    "attilan-rough-riders-2": [
+      {"photo":"large/genestealer-cults/attilan-rough-riders-2.jpg","box":[176,352,334,514],"role":"Attilan Rough Riders"},
+      {"photo":"large/genestealer-cults/attilan-rough-riders-2.jpg","box":[509,375,338,411],"role":"Attilan Rough Riders"}
+    ],
+    "cadian-command-squad-2": [
+      {"photo":"large/genestealer-cults/cadian-command-squad-2.jpg","box":[65,436,269,392],"role":"CADIAN COMMANDER"},
+      {"photo":"large/genestealer-cults/cadian-command-squad-2.jpg","box":[275,76,331,648],"role":"CADIAN VETERAN GUARDSMAN"},
+      {"photo":"large/genestealer-cults/cadian-command-squad-2.jpg","box":[53,61,227,380],"role":"CADIAN VETERAN GUARDSMAN"}
+    ],
+    "cadian-heavy-weapons-squad-2": [
+      {"photo":"large/genestealer-cults/cadian-heavy-weapons-squad-2.jpg","box":[180,417,479,399],"role":"Heavy Weapons Squad"},
+      {"photo":"large/genestealer-cults/cadian-heavy-weapons-squad-2.jpg","box":[57,72,384,331],"role":"Heavy Weapons Squad"},
+      {"photo":"large/genestealer-cults/cadian-heavy-weapons-squad-2.jpg","box":[440,168,418,342],"role":"Heavy Weapons Squad"}
+    ],
+    "cadian-shock-troops-2": [
+      {"photo":"large/genestealer-cults/cadian-shock-troops-2.jpg","box":[382,524,204,327],"role":"Cadian Shock Troops"},
+      {"photo":"large/genestealer-cults/cadian-shock-troops-2.jpg","box":[540,237,226,457],"role":"Cadian Shock Troops"}
+    ],
+    "catachan-command-squad-2": [
+      {"photo":"large/genestealer-cults/catachan-command-squad-2.jpg","box":[160,337,335,468],"role":"VETERAN GUARDSMAN"},
+      {"photo":"large/genestealer-cults/catachan-command-squad-2.jpg","box":[474,157,269,594],"role":"VETERAN GUARDSMAN"},
+      {"photo":"large/genestealer-cults/catachan-command-squad-2.jpg","box":[114,95,224,342],"role":"CATACHAN COMMANDER"}
+    ],
+    "catachan-heavy-weapons-squad-2": [
+      {"photo":"large/genestealer-cults/catachan-heavy-weapons-squad-2.jpg","box":[118,405,499,327],"role":"Catachan Heavy Weapons Squad"},
+      {"photo":"large/genestealer-cults/catachan-heavy-weapons-squad-2.jpg","box":[425,237,372,238],"role":"Catachan Heavy Weapons Squad"}
+    ],
+    "catachan-jungle-fighters-2": [
+      {"photo":"large/genestealer-cults/catachan-jungle-fighters-2.jpg","box":[279,432,334,354],"role":"Catachan Jungle Fighters"},
+      {"photo":"large/genestealer-cults/catachan-jungle-fighters-2.jpg","box":[562,382,181,270],"role":"Catachan Jungle Fighters"}
+    ],
+    "death-korps-grenadier-squad-2": [
+      {"photo":"model-sources/genestealer-cults/model-death-korps-grenadier-squad-forge-world.jpg","box":[171,389,362,501],"role":"GRENADIER"},
+      {"photo":"model-sources/genestealer-cults/model-death-korps-grenadier-squad-heavy-flamer.jpg","box":[125,185,673,575],"role":"HEAVY WEAPONS TEAM"}
+    ],
+    "death-korps-of-krieg-2": [
+      {"photo":"large/genestealer-cults/death-korps-of-krieg-2.jpg","box":[271,559,181,250],"role":"Death Korps Of Krieg"},
+      {"photo":"large/genestealer-cults/death-korps-of-krieg-2.jpg","box":[608,536,216,269],"role":"Death Korps Of Krieg"}
+    ],
+    "death-riders-2": [
+      {"photo":"large/genestealer-cults/death-riders-2.jpg","box":[363,517,235,284],"role":"Death Riders"},
+      {"photo":"large/genestealer-cults/death-riders-2.jpg","box":[72,490,277,334],"role":"Death Riders"}
+    ],
+    "elysian-sniper-squad-2": [
+      {"photo":"model-sources/genestealer-cults/model-elysian-sniper-squad-teams.jpg","box":[236,370,640,377],"role":"Elysian Sniper Squad"},
+      {"photo":"model-sources/genestealer-cults/model-elysian-sniper-squad-teams.jpg","box":[27,264,488,260],"role":"Elysian Sniper Squad"}
+    ],
+    "field-ordnance-battery-2": [
+      {"photo":"large/genestealer-cults/field-ordnance-battery-2.jpg","box":[134,409,460,243],"role":"Artillery Team"},
+      {"photo":"large/genestealer-cults/field-ordnance-battery-2.jpg","box":[329,176,430,230],"role":"Artillery Team"}
+    ],
+    "gargoyles": [
+      {"photo":"large/genestealer-cults/gargoyles.jpg","box":[34,555,307,238],"role":"Gargoyles"},
+      {"photo":"large/genestealer-cults/gargoyles.jpg","box":[260,566,334,304],"role":"Gargoyles"}
+    ],
+    "hell-s-last-2": [
+      {"photo":"model-sources/genestealer-cults/model-hell-s-last-minka.webp","box":[472,248,484,558],"role":"MINKA LESK"},
+      {"photo":"model-sources/genestealer-cults/model-hell-s-last-shand.webp","box":[4,248,338,539],"role":"LESK’S VETERANS"},
+      {"photo":"model-sources/genestealer-cults/model-hell-s-last-talbeas.webp","box":[287,84,486,835],"role":"LESK’S VETERANS"},
+      {"photo":"model-sources/genestealer-cults/model-hell-s-last-jaromir-grawnya.webp","box":[94,362,444,572],"role":"LESK’S VETERANS"},
+      {"photo":"model-sources/genestealer-cults/model-hell-s-last-jaromir-grawnya.webp","box":[513,188,435,585],"role":"LESK’S VETERANS"}
+    ],
+    "hippogriff-afv-2": [
+      {"photo":"large/genestealer-cults/hippogriff-afv-2.webp","box":[9,15,907,652],"role":"Hippogriff AFV"}
+    ],
+    "hybrid-metamorphs": [
+      {"photo":"large/genestealer-cults/hybrid-metamorphs.jpg","box":[344,497,254,300],"role":"Hybrid Metamorphs"},
+      {"photo":"model-sources/genestealer-cults/model-hybrid-metamorph-studio.jpg","box":[265,376,975,1041],"role":"Hybrid Metamorphs"}
+    ],
+    "hyperadapted-raveners": [
+      {"photo":"model-sources/tyranids/model-hyperadapted-raveners-prime.webp","box":[83,88,730,906],"role":"Ravener Prime"},
+      {"photo":"model-sources/tyranids/model-hyperadapted-raveners-team.webp","box":[593,69,315,430],"role":"Raveners"},
+      {"photo":"model-sources/tyranids/model-hyperadapted-raveners-team.webp","box":[443,478,350,515],"role":"Raveners"},
+      {"photo":"model-sources/tyranids/model-hyperadapted-raveners-team.webp","box":[49,423,430,599],"role":"Raveners"},
+      {"photo":"model-sources/tyranids/model-hyperadapted-raveners-team.webp","box":[84,79,290,330],"role":"Raveners"}
+    ],
+    "kasrkin-2": [
+      {"photo":"large/genestealer-cults/kasrkin-2.jpg","box":[363,509,174,261],"role":"Kasrkin"},
+      {"photo":"large/genestealer-cults/kasrkin-2.jpg","box":[578,505,211,269],"role":"Kasrkin"}
+    ],
+    "krieg-combat-engineers-2": [
+      {"photo":"large/genestealer-cults/krieg-combat-engineers-2.jpg","box":[107,287,192,315],"role":"Krieg Combat Engineers"},
+      {"photo":"large/genestealer-cults/krieg-combat-engineers-2.jpg","box":[551,425,246,345],"role":"Krieg Combat Engineers"}
+    ],
+    "krieg-command-squad-2": [
+      {"photo":"large/genestealer-cults/krieg-command-squad-2.webp","box":[392,363,307,450],"role":"LORD COMMISSAR"},
+      {"photo":"large/genestealer-cults/krieg-command-squad-2.webp","box":[49,526,372,381],"role":"VETERAN GUARDSMAN"},
+      {"photo":"large/genestealer-cults/krieg-command-squad-2.webp","box":[620,40,283,545],"role":"VETERAN GUARDSMAN"}
+    ],
+    "krieg-heavy-weapons-squad-2": [
+      {"photo":"large/genestealer-cults/krieg-heavy-weapons-squad-2.jpg","box":[363,425,449,330],"role":"HEAVY WEAPONS GUNNER"},
+      {"photo":"large/genestealer-cults/krieg-heavy-weapons-squad-2.jpg","box":[80,214,384,296],"role":"HEAVY WEAPONS GUNNER"},
+      {"photo":"large/genestealer-cults/krieg-heavy-weapons-squad-2.jpg","box":[95,494,216,280],"role":"FIRE COORDINATOR"}
+    ],
+    "mukaali-riders-2": [
+      {"photo":"model-sources/genestealer-cults/model-mukaali-riders-exhibition.jpg","box":[509,93,861,1043],"role":"Mukaali Riders"}
+    ],
+    "munitorum-servitors-2": [
+      {"photo":"model-sources/genestealer-cults/model-munitorum-servitors-made-to-order.jpg","box":[97,97,296,464],"role":"Munitorum Servitors"},
+      {"photo":"model-sources/genestealer-cults/model-munitorum-servitors-made-to-order.jpg","box":[396,396,306,438],"role":"Munitorum Servitors"},
+      {"photo":"model-sources/genestealer-cults/model-munitorum-servitors-made-to-order.jpg","box":[392,132,252,279],"role":"Munitorum Servitors"},
+      {"photo":"model-sources/genestealer-cults/model-munitorum-servitors-made-to-order.jpg","box":[679,454,252,248],"role":"Munitorum Servitors"}
+    ],
+    "neophyte-hybrids": [
+      {"photo":"large/genestealer-cults/neophyte-hybrids.jpg","box":[356,436,250,373],"role":"Neophyte Hybrids"},
+      {"photo":"large/genestealer-cults/neophyte-hybrids.jpg","box":[53,402,304,384],"role":"Neophyte Hybrids"}
+    ],
+    "purestrain-genestealers": [
+      {"photo":"large/genestealer-cults/purestrain-genestealers.jpg","box":[26,509,281,284],"role":"Purestrain Genestealers"},
+      {"photo":"large/genestealer-cults/purestrain-genestealers.jpg","box":[329,524,284,269],"role":"Purestrain Genestealers"},
+      {"photo":"large/genestealer-cults/purestrain-genestealers.jpg","box":[555,486,296,269],"role":"Purestrain Genestealers"}
+    ],
+    "quartermaster-cadre-squad-2": [
+      {"photo":"model-sources/genestealer-cults/model-quartermaster-cadre-squad-forge-world.jpg","box":[435,407,312,465],"role":"QUARTERMASTER REVENANT"},
+      {"photo":"model-sources/genestealer-cults/model-quartermaster-cadre-squad-forge-world.jpg","box":[681,264,237,395],"role":"MEDICAE SERVITOR"},
+      {"photo":"model-sources/genestealer-cults/model-quartermaster-cadre-squad-forge-world.jpg","box":[27,27,284,743],"role":"MEDICAE SERVITOR"}
+    ],
+    "rapier-laser-destroyer-battery-2": [
+      {"photo":"model-sources/genestealer-cults/model-rapier-laser-destroyer-battery-forge-world.jpg","box":[32,222,854,450],"role":"Rapier Laser Destroyer Battery"}
+    ],
+    "raveners": [
+      {"photo":"large/genestealer-cults/raveners.jpg","box":[99,337,537,487],"role":"Raveners"},
+      {"photo":"large/genestealer-cults/raveners.jpg","box":[45,141,388,304],"role":"Raveners"}
+    ],
+    "regimental-attaches-2": [
+      {"photo":"model-sources/genestealer-cults/model-regimental-attaches-advisors.jpg","box":[23,37,297,538],"role":"Regimental Attachés"},
+      {"photo":"model-sources/genestealer-cults/model-regimental-attaches-advisors.jpg","box":[217,46,428,849],"role":"Regimental Attachés"},
+      {"photo":"model-sources/genestealer-cults/model-regimental-attaches-advisors.jpg","box":[514,134,339,525],"role":"Regimental Attachés"}
+    ],
+    "sabre-weapons-battery-2": [
+      {"photo":"model-sources/genestealer-cults/model-sabre-weapons-battery-forge-world.jpg","box":[125,162,673,612],"role":"Sabre Weapons Battery"}
+    ],
+    "scout-sentinels-2": [
+      {"photo":"large/genestealer-cults/scout-sentinels-2.jpg","box":[180,99,540,698],"role":"Scout Sentinels"}
+    ],
+    "tarantula-battery-2": [
+      {"photo":"model-sources/genestealer-cults/model-tarantula-battery-lascannons.jpg","box":[162,221,903,660],"role":"Tarantula Battery"}
+    ],
+    "von-ryan-s-leapers": [
+      {"photo":"large/genestealer-cults/von-ryan-s-leapers.jpg","box":[26,287,342,468],"role":"Von Ryan’s Leapers"},
+      {"photo":"large/genestealer-cults/von-ryan-s-leapers.jpg","box":[520,363,338,461],"role":"Von Ryan’s Leapers"}
+    ]
+  }
+}

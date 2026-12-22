@@ -2,11 +2,24 @@
 # Reuse verified shared kits and keep going if one remote photo has changed.
 set -euo pipefail
 cd "$(dirname "$0")/../integration/unit-art"
+manifests=(photos.txt previews.txt)
+if [[ ${1:-} == --models && $# == 1 ]]; then
+  manifests+=(models/sources.txt)
+elif [[ $# != 0 ]]; then
+  echo "Usage: $0 [--models]" >&2
+  exit 2
+fi
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 declare -A verified
 failed=0
 while read -r path digest url; do
+  if [[ ! $path =~ ^((large|model-sources)/)?[a-z0-9-]+/[a-z0-9-]+\.(jpg|png|webp)$ ||
+        ! $digest =~ ^[a-f0-9]{64}$ || $url != https://* ]]; then
+    echo "Invalid photo manifest entry for $path" >&2
+    failed=1
+    continue
+  fi
   if [[ -f $path ]] && echo "$digest  $path" | sha256sum --check --status; then
     verified[$digest]=$path
     continue
@@ -22,5 +35,5 @@ while read -r path digest url; do
     echo "Missing or changed photo for $path" >&2
     failed=1
   fi
-done < <(cat photos.txt previews.txt)
+done < <(cat "${manifests[@]}")
 exit "$failed"

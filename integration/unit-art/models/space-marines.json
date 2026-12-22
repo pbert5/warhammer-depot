@@ -1,0 +1,343 @@
+{
+  "faction": "space-marines",
+  "units": {
+    "aggressor-squad": [
+      {"photo":"model-sources/space-marines/model-aggressor-squad-auto-boltstorm.jpg","box":[144,126,372,444],"role":"Aggressor Squad","wargear":"Auto boltstorm gauntlets"},
+      {"photo":"model-sources/space-marines/model-aggressor-squad-flamestorm.jpg","box":[129,150,387,423],"role":"Aggressor Squad","wargear":"Flamestorm gauntlets"}
+    ],
+    "assault-intercessor-squad": [
+      {"photo":"large/space-marines/assault-intercessor-squad.jpg","box":[378,540,288,303],"role":"Assault Intercessor Squad","wargear":"Thunder hammer"},
+      {"photo":"large/space-marines/assault-intercessor-squad.jpg","box":[75,498,291,291],"role":"Assault Intercessor Squad","wargear":"Astartes chainsword"}
+    ],
+    "assault-intercessors-with-jump-packs": [
+      {"photo":"large/space-marines/assault-intercessors-with-jump-packs.jpg","box":[303,348,282,492],"role":"Assault Intercessors With Jump Packs","wargear":"Plasma pistol"},
+      {"photo":"large/space-marines/assault-intercessors-with-jump-packs.jpg","box":[60,303,267,390],"role":"Assault Intercessors With Jump Packs","wargear":"Astartes chainsword"}
+    ],
+    "astartes-servitors": [
+      {"photo":"model-sources/space-marines/model-astartes-servitors-detachment.jpg","box":[135,93,201,234],"role":"Astartes Servitors","wargear":"Servitor servo-arm"},
+      {"photo":"model-sources/space-marines/model-astartes-servitors-detachment.jpg","box":[537,63,204,243],"role":"Astartes Servitors"},
+      {"photo":"model-sources/space-marines/model-astartes-servitors-servo-arm.jpg","box":[120,303,204,312],"role":"Astartes Servitors"}
+    ],
+    "attack-bike-squad": [
+      {"photo":"model-sources/space-marines/model-attack-bike-squad-heavy-bolter.jpg","box":[15,247,884,459],"role":"Attack Bike Squad","wargear":"Heavy bolter"},
+      {"photo":"model-sources/space-marines/model-attack-bike-squad-two-riders.jpg","box":[58,247,822,466],"role":"Attack Bike Squad","wargear":"Heavy bolter"}
+    ],
+    "bike-squad": [
+      {"photo":"large/space-marines/bike-squad.jpg","box":[327,372,444,390],"role":"SPACE MARINE BIKE","wargear":"Twin boltgun"},
+      {"photo":"large/space-marines/bike-squad.jpg","box":[522,129,279,261],"role":"SPACE MARINE BIKE","wargear":"Twin boltgun"},
+      {"photo":"model-sources/space-marines/model-attack-bike-squad-heavy-bolter.jpg","box":[15,247,884,459],"role":"ATTACK BIKE","wargear":"Heavy bolter"}
+    ],
+    "bladeguard-veteran-squad": [
+      {"photo":"model-sources/space-marines/model-bladeguard-veteran-squad-pistol.jpg","box":[165,69,597,720],"role":"Bladeguard Veteran Squad","wargear":"Neo-volkite pistol"},
+      {"photo":"model-sources/space-marines/model-bladeguard-veteran-squad-sword.jpg","box":[81,162,675,579],"role":"Bladeguard Veteran Squad","wargear":"Master-crafted power weapon"}
+    ],
+    "blood-claws": [
+      {"photo":"large/space-marines/blood-claws.jpg","box":[339,621,264,243],"role":"Blood Claws","wargear":"Astartes chainsword"},
+      {"photo":"large/space-marines/blood-claws.jpg","box":[87,342,156,195],"role":"Blood Claws"}
+    ],
+    "centurion-assault-squad": [
+      {"photo":"large/space-marines/centurion-assault-squad.jpg","box":[240,360,588,453],"role":"Centurion Assault Squad","wargear":"Siege drills"},
+      {"photo":"large/space-marines/centurion-assault-squad.jpg","box":[474,108,354,255],"role":"Centurion Assault Squad","wargear":"Siege drills"}
+    ],
+    "centurion-devastator-squad": [
+      {"photo":"large/space-marines/centurion-devastator-squad.jpg","box":[249,306,582,570],"role":"Centurion Devastator Squad","wargear":"Twin lascannon"},
+      {"photo":"large/space-marines/centurion-devastator-squad.jpg","box":[489,90,354,285],"role":"Centurion Devastator Squad"}
+    ],
+    "chaplain-grimaldus": [
+      {"photo":"large/space-marines/chaplain-grimaldus.jpg","box":[300,381,309,462],"role":"GRIMALDUS","wargear":"Artificer crozius"},
+      {"photo":"large/space-marines/chaplain-grimaldus.jpg","box":[48,84,282,654],"role":"CENOBYTE SERVITOR"},
+      {"photo":"large/space-marines/chaplain-grimaldus.jpg","box":[441,102,405,351],"role":"CENOBYTE SERVITOR"},
+      {"photo":"large/space-marines/chaplain-grimaldus.jpg","box":[600,372,237,327],"role":"CENOBYTE SERVITOR"}
+    ],
+    "company-heroes": [
+      {"photo":"large/space-marines/company-heroes.jpg","box":[129,261,231,600],"role":"Company Heroes","wargear":"Bolt rifle"},
+      {"photo":"large/space-marines/company-heroes.jpg","box":[570,147,189,315],"role":"Company Heroes","wargear":"Master-crafted power weapon"},
+      {"photo":"large/space-marines/company-heroes.jpg","box":[282,69,171,231],"role":"Company Heroes","wargear":"Master-crafted heavy bolter"},
+      {"photo":"large/space-marines/company-heroes.jpg","box":[363,294,210,297],"role":"Company Heroes","wargear":"Master-crafted bolt rifle"}
+    ],
+    "crusader-squad": [
+      {"photo":"model-sources/space-marines/model-crusader-squad-sword-brother.jpg","box":[258,84,381,663],"role":"OTHER MODELS","wargear":"Master-crafted power weapon"},
+      {"photo":"model-sources/space-marines/model-crusader-squad-pyreblaster.jpg","box":[252,159,399,573],"role":"OTHER MODELS","wargear":"Pyreblaster"},
+      {"photo":"model-sources/space-marines/model-crusader-squad-chainsword.jpg","box":[171,324,450,570],"role":"OTHER MODELS","wargear":"Astartes chainsword"},
+      {"photo":"model-sources/space-marines/model-crusader-squad-neophyte.jpg","box":[276,381,339,486],"role":"NEOPHYTES","wargear":"Neophyte firearm"}
+    ],
+    "death-company-marines": [
+      {"photo":"large/space-marines/death-company-marines.jpg","box":[81,276,297,348],"role":"Death Company Marines","wargear":"Astartes chainsword"}
+    ],
+    "death-company-marines-with-bolt-rifles": [
+      {"photo":"large/space-marines/death-company-marines-with-bolt-rifles.jpg","box":[312,405,333,417],"role":"Death Company Marines","wargear":"Bolt rifle"},
+      {"photo":"large/space-marines/death-company-marines-with-bolt-rifles.jpg","box":[459,96,231,276],"role":"Death Company Marines","wargear":"Bolt rifle"}
+    ],
+    "death-company-marines-with-jump-packs": [
+      {"photo":"model-sources/space-marines/model-death-company-marines-with-jump-packs-squad.jpg","box":[192,541,202,243],"role":"Death Company Marines With Jump Packs","wargear":"Astartes chainsword"},
+      {"photo":"model-sources/space-marines/model-death-company-marines-with-jump-packs-squad.jpg","box":[415,440,149,232],"role":"Death Company Marines With Jump Packs","wargear":"Power fist"},
+      {"photo":"model-sources/space-marines/model-death-company-marines-with-jump-packs-squad.jpg","box":[37,11,147,160],"role":"Death Company Marines With Jump Packs","wargear":"Astartes chainsword"}
+    ],
+    "deathwatch-terminator-squad-2": [
+      {"photo":"model-sources/space-marines/model-deathwatch-terminator-squad-team.jpg","box":[205,380,485,529],"role":"Deathwatch Terminator Squad","wargear":"Power weapon"},
+      {"photo":"model-sources/space-marines/model-deathwatch-terminator-squad-cyclone.jpg","box":[82,82,382,444],"role":"Deathwatch Terminator Squad","wargear":"Cyclone missile launcher"}
+    ],
+    "deathwatch-veterans": [
+      {"photo":"large/space-marines/deathwatch-veterans.jpg","box":[336,459,288,466],"role":"Deathwatch Veterans"},
+      {"photo":"large/space-marines/deathwatch-veterans.jpg","box":[29,357,281,383],"role":"Deathwatch Veterans"},
+      {"photo":"large/space-marines/deathwatch-veterans.jpg","box":[560,320,282,327],"role":"Deathwatch Veterans"},
+      {"photo":"large/space-marines/deathwatch-veterans.jpg","box":[333,116,246,280],"role":"Deathwatch Veterans"}
+    ],
+    "deathwing-command-squad": [
+      {"photo":"large/space-marines/deathwing-command-squad.jpg","box":[90,276,267,513],"role":"Deathwing Command Squad"},
+      {"photo":"large/space-marines/deathwing-command-squad.jpg","box":[309,231,243,288],"role":"Deathwing Command Squad"},
+      {"photo":"large/space-marines/deathwing-command-squad.jpg","box":[522,351,258,492],"role":"Deathwing Command Squad"},
+      {"photo":"large/space-marines/deathwing-command-squad.jpg","box":[198,105,186,204],"role":"Deathwing Command Squad","wargear":"Cyclone missile launcher"}
+    ],
+    "deathwing-knights": [
+      {"photo":"large/space-marines/deathwing-knights.jpg","box":[327,246,261,429],"role":"Deathwing Knights"},
+      {"photo":"large/space-marines/deathwing-knights.jpg","box":[45,453,306,390],"role":"Deathwing Knights","wargear":"Mace of absolution"},
+      {"photo":"large/space-marines/deathwing-knights.jpg","box":[474,450,339,381],"role":"Deathwing Knights","wargear":"Power weapon"}
+    ],
+    "deathwing-terminator-squad": [
+      {"photo":"large/space-marines/deathwing-terminator-squad.jpg","box":[123,351,330,498],"role":"Deathwing Terminator Squad","wargear":"Power weapon"},
+      {"photo":"large/space-marines/deathwing-terminator-squad.jpg","box":[474,420,375,357],"role":"Deathwing Terminator Squad","wargear":"Assault cannon"}
+    ],
+    "decimus-kill-team": [
+      {"photo":"model-sources/space-marines/model-decimus-kill-team-standard.webp","box":[291,243,407,464],"role":"KILL TEAM SERGEANT, DEATHWATCH VETERAN","wargear":"Power weapon"},
+      {"photo":"model-sources/space-marines/model-decimus-kill-team-standard.webp","box":[80,474,259,438],"role":"KILL TEAM SERGEANT, DEATHWATCH VETERAN","wargear":"Stalker bolt rifle"},
+      {"photo":"model-sources/space-marines/model-decimus-kill-team-standard.webp","box":[602,61,249,365],"role":"KILL TEAM SERGEANT, DEATHWATCH VETERAN","wargear":"Deathwatch marksman bolt carbine"},
+      {"photo":"model-sources/space-marines/model-decimus-kill-team-alternates.webp","box":[598,67,311,333],"role":"KILL TEAM SERGEANT, DEATHWATCH VETERAN","wargear":"Heavy thunder hammer"},
+      {"photo":"model-sources/space-marines/model-decimus-kill-team-alternates.webp","box":[330,317,380,387],"role":"KILL TEAM SERGEANT, DEATHWATCH VETERAN","wargear":"Xenophase blade"},
+      {"photo":"model-sources/space-marines/model-decimus-kill-team-alternates.webp","box":[627,454,263,429],"role":"KILL TEAM SERGEANT, DEATHWATCH VETERAN","wargear":"Plasma incinerator"},
+      {"photo":"model-sources/space-marines/model-decimus-kill-team-standard.webp","box":[70,29,276,422],"role":"GRAVIS VETERAN","wargear":"Frag cannon"},
+      {"photo":"model-sources/space-marines/model-decimus-kill-team-alternates.webp","box":[109,80,272,406],"role":"GRAVIS VETERAN","wargear":"Hellstorm bolt rifle"},
+      {"photo":"model-sources/space-marines/model-decimus-kill-team-heavy-bolter.webp","box":[51,158,407,547],"role":"GRAVIS VETERAN","wargear":"Infernus heavy bolter"}
+    ],
+    "desolation-squad": [
+      {"photo":"large/space-marines/desolation-squad.jpg","box":[300,354,321,504],"role":"Desolation Squad","wargear":"Vengor launcher"},
+      {"photo":"large/space-marines/desolation-squad.jpg","box":[150,48,228,324],"role":"Desolation Squad"}
+    ],
+    "devastator-squad": [
+      {"photo":"large/space-marines/devastator-squad.jpg","box":[438,327,315,489],"role":"Devastator Squad"},
+      {"photo":"large/space-marines/devastator-squad.jpg","box":[99,99,249,300],"role":"Devastator Squad"},
+      {"photo":"large/space-marines/devastator-squad.jpg","box":[609,129,237,309],"role":"Devastator Squad","wargear":"Grav-cannon"}
+    ],
+    "eliminator-squad": [
+      {"photo":"model-sources/space-marines/model-eliminator-squad-carbine.jpg","box":[42,66,729,771],"role":"Eliminator Squad","wargear":"Instigator bolt carbine"},
+      {"photo":"model-sources/space-marines/model-eliminator-squad-sniper.jpg","box":[189,171,642,564],"role":"Eliminator Squad","wargear":"Bolt sniper rifle"},
+      {"photo":"model-sources/space-marines/model-eliminator-squad-las-fusil.jpg","box":[150,66,624,759],"role":"Eliminator Squad","wargear":"Las fusil"}
+    ],
+    "eradicator-squad": [
+      {"photo":"large/space-marines/eradicator-squad.jpg","box":[291,279,372,558],"role":"Eradicator Squad","wargear":"Melta rifle"},
+      {"photo":"large/space-marines/eradicator-squad.jpg","box":[537,99,291,411],"role":"Eradicator Squad","wargear":"Multi-melta"}
+    ],
+    "eradicator-squad-with-heavy-bolters": [
+      {"photo":"model-sources/space-marines/model-eradicator-squad-with-heavy-bolters-team.webp","box":[19,410,339,534],"role":"Eradicator Squad","wargear":"Heavy bolter"},
+      {"photo":"model-sources/space-marines/model-eradicator-squad-with-heavy-bolters-team.webp","box":[589,163,368,493],"role":"Eradicator Squad","wargear":"Heavy bolter"},
+      {"photo":"model-sources/space-marines/model-eradicator-squad-with-heavy-bolters-team.webp","box":[294,42,349,441],"role":"Eradicator Squad","wargear":"Heavy bolter"}
+    ],
+    "fenrisian-wolves": [
+      {"photo":"large/space-marines/fenrisian-wolves.jpg","box":[45,423,396,399],"role":"Fenrisian Wolves","wargear":"Teeth and claws"},
+      {"photo":"large/space-marines/fenrisian-wolves.jpg","box":[507,426,339,300],"role":"Fenrisian Wolves","wargear":"Teeth and claws"},
+      {"photo":"large/space-marines/fenrisian-wolves.jpg","box":[81,144,363,255],"role":"Fenrisian Wolves","wargear":"Teeth and claws"}
+    ],
+    "firestrike-servo-turrets": [
+      {"photo":"large/space-marines/firestrike-servo-turrets.jpg","box":[84,243,726,552],"role":"Firestrike Servo-turrets","wargear":"Twin Firestrike autocannon"}
+    ],
+    "fortis-kill-team-2": [
+      {"photo":"large/space-marines/intercessor-squad.jpg","box":[333,447,264,363],"role":"Fortis Kill Team","wargear":"Power fist"},
+      {"photo":"large/space-marines/intercessor-squad.jpg","box":[102,432,255,324],"role":"Fortis Kill Team","wargear":"Deathwatch bolt rifle"},
+      {"photo":"large/space-marines/hellblaster-squad.jpg","box":[87,432,222,330],"role":"Fortis Kill Team","wargear":"Plasma incinerator"},
+      {"photo":"large/space-marines/assault-intercessor-squad.jpg","box":[75,498,291,291],"role":"Fortis Kill Team","wargear":"Astartes chainsword"},
+      {"photo":"large/space-marines/infernus-squad.jpg","box":[555,525,273,333],"role":"Fortis Kill Team","wargear":"Pyreblaster"},
+      {"photo":"large/space-marines/desolation-squad.jpg","box":[150,48,228,324],"role":"Fortis Kill Team"}
+    ],
+    "grey-hunters": [
+      {"photo":"large/space-marines/grey-hunters.jpg","box":[312,387,288,447],"role":"Grey Hunters","wargear":"Power fist"},
+      {"photo":"large/space-marines/grey-hunters.jpg","box":[81,474,273,276],"role":"Grey Hunters"},
+      {"photo":"large/space-marines/grey-hunters.jpg","box":[600,453,234,324],"role":"Grey Hunters","wargear":"Bolt carbine"},
+      {"photo":"large/space-marines/grey-hunters.jpg","box":[603,186,159,207],"role":"Grey Hunters","wargear":"Astartes chainsword"}
+    ],
+    "heavy-intercessor-squad": [
+      {"photo":"large/space-marines/heavy-intercessor-squad.jpg","box":[351,408,369,441],"role":"Heavy Intercessor Squad"},
+      {"photo":"large/space-marines/heavy-intercessor-squad.jpg","box":[42,300,291,381],"role":"Heavy Intercessor Squad","wargear":"Heavy bolter"},
+      {"photo":"large/space-marines/heavy-intercessor-squad.jpg","box":[492,96,225,318],"role":"Heavy Intercessor Squad","wargear":"Heavy bolt rifle"}
+    ],
+    "hellblaster-squad": [
+      {"photo":"large/space-marines/hellblaster-squad.jpg","box":[306,414,282,423],"role":"Hellblaster Squad","wargear":"Plasma incinerator"},
+      {"photo":"large/space-marines/hellblaster-squad.jpg","box":[87,432,222,330],"role":"Hellblaster Squad","wargear":"Plasma incinerator"}
+    ],
+    "inceptor-squad": [
+      {"photo":"large/space-marines/inceptor-squad.jpg","box":[225,273,432,504],"role":"Inceptor Squad","wargear":"Plasma exterminators"},
+      {"photo":"large/space-marines/inceptor-squad.jpg","box":[492,132,324,375],"role":"Inceptor Squad","wargear":"Plasma exterminators"},
+      {"photo":"model-sources/space-marines/model-inceptor-squad-assault-bolters.jpg","box":[183,135,513,633],"role":"Inceptor Squad","wargear":"Assault bolters"}
+    ],
+    "incursor-squad": [
+      {"photo":"large/space-marines/incursor-squad.jpg","box":[258,435,288,384],"role":"Incursor Squad","wargear":"Occulus bolt carbine"},
+      {"photo":"large/space-marines/incursor-squad.jpg","box":[51,402,240,372],"role":"Incursor Squad","wargear":"Occulus bolt carbine"}
+    ],
+    "indomitor-kill-team-2": [
+      {"photo":"large/space-marines/heavy-intercessor-squad.jpg","box":[492,96,225,318],"role":"Indomitor Kill Team","wargear":"Deathwatch heavy bolt rifle"},
+      {"photo":"large/space-marines/heavy-intercessor-squad.jpg","box":[42,300,291,381],"role":"Indomitor Kill Team","wargear":"Deathwatch heavy bolter"},
+      {"photo":"model-sources/space-marines/model-aggressor-squad-auto-boltstorm.jpg","box":[144,126,372,444],"role":"Indomitor Kill Team","wargear":"Auto boltstorm gauntlets"},
+      {"photo":"model-sources/space-marines/model-aggressor-squad-flamestorm.jpg","box":[129,150,387,423],"role":"Indomitor Kill Team","wargear":"Flamestorm gauntlets"},
+      {"photo":"large/space-marines/eradicator-squad.jpg","box":[291,279,372,558],"role":"Indomitor Kill Team","wargear":"Melta rifle"},
+      {"photo":"large/space-marines/eradicator-squad.jpg","box":[537,99,291,411],"role":"Indomitor Kill Team","wargear":"Multi-melta"}
+    ],
+    "infernus-squad": [
+      {"photo":"large/space-marines/infernus-squad.jpg","box":[318,276,219,252],"role":"Infernus Squad","wargear":"Pyreblaster"},
+      {"photo":"large/space-marines/infernus-squad.jpg","box":[555,525,273,333],"role":"Infernus Squad","wargear":"Pyreblaster"},
+      {"photo":"large/space-marines/infernus-squad.jpg","box":[111,525,204,333],"role":"Infernus Squad","wargear":"Pyreblaster"}
+    ],
+    "infiltrator-squad": [
+      {"photo":"large/space-marines/infiltrator-squad.jpg","box":[294,390,285,429],"role":"Infiltrator Squad","wargear":"Marksman bolt carbine"},
+      {"photo":"large/space-marines/infiltrator-squad.jpg","box":[621,369,255,387],"role":"Infiltrator Squad","wargear":"Marksman bolt carbine"}
+    ],
+    "inner-circle-companions": [
+      {"photo":"large/space-marines/inner-circle-companions.jpg","box":[243,306,354,543],"role":"Inner Circle Companions","wargear":"Calibanite greatsword"},
+      {"photo":"large/space-marines/inner-circle-companions.jpg","box":[480,57,369,612],"role":"Inner Circle Companions","wargear":"Calibanite greatsword"},
+      {"photo":"large/space-marines/inner-circle-companions.jpg","box":[54,54,258,462],"role":"Inner Circle Companions","wargear":"Calibanite greatsword"}
+    ],
+    "intercessor-squad": [
+      {"photo":"large/space-marines/intercessor-squad.jpg","box":[333,447,264,363],"role":"Intercessor Squad","wargear":"Power fist"},
+      {"photo":"large/space-marines/intercessor-squad.jpg","box":[102,432,255,324],"role":"Intercessor Squad","wargear":"Bolt rifle"},
+      {"photo":"large/space-marines/intercessor-squad.jpg","box":[615,429,195,309],"role":"Intercessor Squad","wargear":"Bolt rifle"}
+    ],
+    "kill-team-cassius-2": [
+      {"photo":"model-sources/space-marines/model-kill-team-cassius-2-chaplain.jpg","box":[147,135,660,630],"role":"CHAPLAIN CASSIUS","wargear":"Artificer crozius"},
+      {"photo":"model-sources/space-marines/model-kill-team-cassius-2-biker.jpg","box":[162,174,564,486],"role":"KILL TEAM BIKER","wargear":"Deathwatch twin boltgun"},
+      {"photo":"model-sources/space-marines/model-kill-team-cassius-2-terminator.jpg","box":[171,87,591,624],"role":"KILL TEAM TERMINATOR","wargear":"Heavy flamer"},
+      {"photo":"model-sources/space-marines/model-kill-team-cassius-2-frag-cannon.jpg","box":[237,153,513,642],"role":"KILL TEAM VETERAN","wargear":"Frag cannon"},
+      {"photo":"model-sources/space-marines/model-kill-team-cassius-2-claws.jpg","box":[219,105,459,630],"role":"KILL TEAM VETERAN","wargear":"Twin lightning claws"},
+      {"photo":"model-sources/space-marines/model-kill-team-cassius-2-templar.jpg","box":[273,114,339,666],"role":"KILL TEAM VETERAN"}
+    ],
+    "outrider-squad": [
+      {"photo":"large/space-marines/outrider-squad.jpg","box":[357,405,444,390],"role":"OUTRIDER"},
+      {"photo":"large/space-marines/outrider-squad.jpg","box":[438,192,363,249],"role":"OUTRIDER"},
+      {"photo":"large/space-marines/invader-atv.jpg","box":[102,150,687,600],"role":"INVADER ATV","wargear":"Onslaught gatling cannon"}
+    ],
+    "ravenwing-black-knights": [
+      {"photo":"model-sources/space-marines/model-ravenwing-black-knights-rider.jpg","box":[36,41,587,607],"role":"Ravenwing Black Knights","wargear":"Plasma talon"}
+    ],
+    "ravenwing-command-squad": [
+      {"photo":"large/space-marines/ravenwing-command-squad.jpg","box":[201,315,642,528],"role":"Ravenwing Command Squad"},
+      {"photo":"large/space-marines/ravenwing-command-squad.jpg","box":[48,72,402,399],"role":"Ravenwing Command Squad"},
+      {"photo":"large/space-marines/ravenwing-command-squad.jpg","box":[411,78,366,318],"role":"Ravenwing Command Squad"},
+      {"photo":"model-sources/space-marines/model-ravenwing-command-squad-ancient.jpg","box":[201,87,588,729],"role":"Ravenwing Command Squad","wargear":"Plasma talon"}
+    ],
+    "reiver-squad": [
+      {"photo":"large/space-marines/reiver-squad.jpg","box":[288,546,261,273],"role":"Reiver Squad"},
+      {"photo":"large/space-marines/reiver-squad.jpg","box":[81,513,228,270],"role":"Reiver Squad","wargear":"Bolt carbine"}
+    ],
+    "sanguinary-guard": [
+      {"photo":"large/space-marines/sanguinary-guard.jpg","box":[279,147,318,582],"role":"Sanguinary Guard","wargear":"Encarmine blade"},
+      {"photo":"large/space-marines/sanguinary-guard.jpg","box":[6,195,324,396],"role":"Sanguinary Guard","wargear":"Encarmine spear"},
+      {"photo":"large/space-marines/sanguinary-guard.jpg","box":[432,234,432,360],"role":"Sanguinary Guard","wargear":"Encarmine spear"}
+    ],
+    "scout-bike-squad": [
+      {"photo":"large/space-marines/scout-bike-squad.jpg","box":[354,231,411,468],"role":"Scout Bike Squad","wargear":"Twin boltgun"},
+      {"photo":"large/space-marines/scout-bike-squad.jpg","box":[447,123,309,267],"role":"Scout Bike Squad","wargear":"Twin boltgun"}
+    ],
+    "scout-squad": [
+      {"photo":"large/space-marines/scout-squad.jpg","box":[312,579,240,303],"role":"Scout Squad","wargear":"Bolt pistol"},
+      {"photo":"large/space-marines/scout-squad.jpg","box":[78,582,216,309],"role":"Scout Squad","wargear":"Heavy bolter"},
+      {"photo":"large/space-marines/scout-squad.jpg","box":[579,576,270,315],"role":"Scout Squad","wargear":"Scout sniper rifle"},
+      {"photo":"large/space-marines/scout-squad.jpg","box":[363,318,192,252],"role":"Scout Squad","wargear":"Combat knife"}
+    ],
+    "spectrus-kill-team-2": [
+      {"photo":"large/space-marines/infiltrator-squad.jpg","box":[621,369,255,387],"role":"Spectrus Kill Team","wargear":"Deathwatch marksman bolt carbine"},
+      {"photo":"large/space-marines/incursor-squad.jpg","box":[258,435,288,384],"role":"Spectrus Kill Team","wargear":"Deathwatch occulus bolt carbine"},
+      {"photo":"model-sources/space-marines/model-eliminator-squad-sniper.jpg","box":[189,171,642,564],"role":"Spectrus Kill Team","wargear":"Bolt sniper rifle"},
+      {"photo":"model-sources/space-marines/model-eliminator-squad-las-fusil.jpg","box":[150,66,624,759],"role":"Spectrus Kill Team","wargear":"Las fusil"},
+      {"photo":"large/space-marines/reiver-squad.jpg","box":[288,546,261,273],"role":"Spectrus Kill Team","wargear":"Combat knife"}
+    ],
+    "sternguard-veteran-squad": [
+      {"photo":"large/space-marines/sternguard-veteran-squad.jpg","box":[288,219,336,621],"role":"Sternguard Veteran Squad","wargear":"Power weapon"},
+      {"photo":"large/space-marines/sternguard-veteran-squad.jpg","box":[57,378,279,330],"role":"Sternguard Veteran Squad","wargear":"Pyrecannon"},
+      {"photo":"large/space-marines/sternguard-veteran-squad.jpg","box":[588,405,258,384],"role":"Sternguard Veteran Squad"}
+    ],
+    "sternguard-veteran-squad-2": [
+      {"photo":"large/space-marines/sternguard-veteran-squad.jpg","box":[288,219,336,621],"role":"Sternguard Veteran Squad","wargear":"Power weapon"},
+      {"photo":"large/space-marines/sternguard-veteran-squad.jpg","box":[57,378,279,330],"role":"Sternguard Veteran Squad","wargear":"Pyrecannon"}
+    ],
+    "suppressor-squad": [
+      {"photo":"model-sources/space-marines/model-suppressor-squad-squad.jpg","box":[415,128,357,424],"role":"Suppressor Squad","wargear":"Accelerator autocannon"},
+      {"photo":"model-sources/space-marines/model-suppressor-squad-squad.jpg","box":[13,104,325,451],"role":"Suppressor Squad","wargear":"Accelerator autocannon"}
+    ],
+    "sword-brethren-squad": [
+      {"photo":"large/space-marines/sword-brethren-squad.jpg","box":[345,417,351,405],"role":"Sword Brethren Squad","wargear":"Astartes chainsword"},
+      {"photo":"large/space-marines/sword-brethren-squad.jpg","box":[549,417,279,225],"role":"Sword Brethren Squad","wargear":"Twin lightning claws"},
+      {"photo":"large/space-marines/sword-brethren-squad.jpg","box":[462,93,282,318],"role":"Sword Brethren Squad","wargear":"Thunder hammer"},
+      {"photo":"large/space-marines/sword-brethren-squad.jpg","box":[237,159,228,267],"role":"Sword Brethren Squad","wargear":"Astartes chainsword"}
+    ],
+    "tactical-squad": [
+      {"photo":"large/space-marines/tactical-squad.jpg","box":[375,387,222,447],"role":"Tactical Squad"},
+      {"photo":"large/space-marines/tactical-squad.jpg","box":[207,513,210,225],"role":"Tactical Squad","wargear":"Missile launcher"},
+      {"photo":"large/space-marines/tactical-squad.jpg","box":[87,387,198,246],"role":"Tactical Squad","wargear":"Boltgun"},
+      {"photo":"large/space-marines/tactical-squad.jpg","box":[627,504,183,246],"role":"Tactical Squad","wargear":"Boltgun"},
+      {"photo":"model-sources/space-marines/model-tactical-squad-grav-gun.jpg","box":[216,153,462,576],"role":"Tactical Squad","wargear":"Grav-gun"},
+      {"photo":"model-sources/space-marines/model-tactical-squad-sergeant.jpg","box":[120,207,537,492],"role":"Tactical Squad","wargear":"Power fist"}
+    ],
+    "talonstrike-kill-team": [
+      {"photo":"large/space-marines/assault-intercessors-with-jump-packs.jpg","box":[303,348,282,492],"role":"KILL TEAM SERGEANT WITH JUMP PACK AND KILL TEAM INTERCESSORS WITH JUMP PACKS","wargear":"Plasma pistol"},
+      {"photo":"large/space-marines/assault-intercessors-with-jump-packs.jpg","box":[60,303,267,390],"role":"KILL TEAM SERGEANT WITH JUMP PACK AND KILL TEAM INTERCESSORS WITH JUMP PACKS","wargear":"Astartes chainsword"},
+      {"photo":"model-sources/space-marines/model-inceptor-squad-assault-bolters.jpg","box":[183,135,513,633],"role":"KILL TEAM HEAVY INTERCESSORS WITH JUMP PACKS","wargear":"Assault bolters"},
+      {"photo":"large/space-marines/inceptor-squad.jpg","box":[225,273,432,504],"role":"KILL TEAM HEAVY INTERCESSORS WITH JUMP PACKS","wargear":"Plasma exterminators"}
+    ],
+    "terminator-assault-squad": [
+      {"photo":"large/space-marines/terminator-assault-squad.jpg","box":[330,318,474,474],"role":"Terminator Assault Squad","wargear":"Twin lightning claws"},
+      {"photo":"large/space-marines/terminator-assault-squad.jpg","box":[18,321,378,387],"role":"Terminator Assault Squad","wargear":"Twin lightning claws"},
+      {"photo":"large/space-marines/terminator-assault-squad.jpg","box":[354,144,234,300],"role":"Terminator Assault Squad","wargear":"Thunder hammer"}
+    ],
+    "terminator-squad": [
+      {"photo":"large/space-marines/terminator-squad.jpg","box":[261,453,330,375],"role":"Terminator Squad","wargear":"Power weapon"},
+      {"photo":"large/space-marines/terminator-squad.jpg","box":[531,342,315,369],"role":"Terminator Squad","wargear":"Assault cannon"},
+      {"photo":"large/space-marines/terminator-squad.jpg","box":[72,246,225,321],"role":"Terminator Squad","wargear":"Chainfist"}
+    ],
+    "terminator-squad-2": [
+      {"photo":"large/space-marines/terminator-squad.jpg","box":[261,453,330,375],"role":"Terminator Squad","wargear":"Power weapon"},
+      {"photo":"large/space-marines/terminator-squad.jpg","box":[531,342,315,369],"role":"Terminator Squad","wargear":"Assault cannon"}
+    ],
+    "thunderwolf-cavalry": [
+      {"photo":"large/space-marines/thunderwolf-cavalry.jpg","box":[312,246,417,570],"role":"Thunderwolf Cavalry"},
+      {"photo":"large/space-marines/thunderwolf-cavalry.jpg","box":[69,168,384,405],"role":"Thunderwolf Cavalry"}
+    ],
+    "vanguard-veteran-squad-with-jump-packs": [
+      {"photo":"large/space-marines/vanguard-veteran-squad-with-jump-packs.jpg","box":[528,438,300,336],"role":"Vanguard Veteran Squad With Jump Packs"},
+      {"photo":"large/space-marines/vanguard-veteran-squad-with-jump-packs.jpg","box":[42,462,399,354],"role":"Vanguard Veteran Squad With Jump Packs"},
+      {"photo":"large/space-marines/vanguard-veteran-squad-with-jump-packs.jpg","box":[303,282,285,282],"role":"Vanguard Veteran Squad With Jump Packs"}
+    ],
+    "victrix-honour-guard": [
+      {"photo":"model-sources/space-marines/model-victrix-honour-guard-native.webp","box":[333,29,634,1192],"role":"Victrix Honour Guard","wargear":"Master-crafted power weapon"},
+      {"photo":"model-sources/space-marines/model-victrix-honour-guard-native.webp","box":[50,710,513,470],"role":"Victrix Honour Guard","wargear":"Blades of honour"},
+      {"photo":"model-sources/space-marines/model-victrix-honour-guard-native.webp","box":[33,299,377,403],"role":"Victrix Honour Guard","wargear":"Master-crafted bolt carbine"}
+    ],
+    "wardens-of-ultramar": [
+      {"photo":"model-sources/space-marines/model-wardens-of-ultramar-native.webp","box":[20,35,363,546],"role":"Ancient Gadriel, Veteran Sergeant Metaurus","wargear":"Bolt rifle"},
+      {"photo":"model-sources/space-marines/model-wardens-of-ultramar-native.webp","box":[567,203,416,436],"role":"Ancient Gadriel, Veteran Sergeant Metaurus","wargear":"Master-crafted power weapon"},
+      {"photo":"model-sources/space-marines/model-wardens-of-ultramar-native.webp","box":[270,451,217,410],"role":"Gaius Silva, Aemelia Minervas, Dainal Kornelius, Lucia Vestha","wargear":"Force stave"},
+      {"photo":"model-sources/space-marines/model-wardens-of-ultramar-native.webp","box":[497,581,210,315],"role":"Gaius Silva, Aemelia Minervas, Dainal Kornelius, Lucia Vestha","wargear":"Power weapon"},
+      {"photo":"model-sources/space-marines/model-wardens-of-ultramar-native.webp","box":[747,667,186,283],"role":"Gaius Silva, Aemelia Minervas, Dainal Kornelius, Lucia Vestha"},
+      {"photo":"model-sources/space-marines/model-wardens-of-ultramar-native.webp","box":[50,597,207,353],"role":"Gaius Silva, Aemelia Minervas, Dainal Kornelius, Lucia Vestha"}
+    ],
+    "wolf-guard-headtakers": [
+      {"photo":"model-sources/space-marines/model-wolf-guard-headtakers-native.webp","box":[510,539,450,481],"role":"Wolf Guard Headtakers","wargear":"Master-crafted power weapon"},
+      {"photo":"model-sources/space-marines/model-wolf-guard-headtakers-native.webp","box":[40,230,293,390],"role":"Wolf Guard Headtakers","wargear":"Master-crafted power weapon"},
+      {"photo":"model-sources/space-marines/model-wolf-guard-headtakers-native.webp","box":[40,549,490,486],"role":"Hunting Wolves","wargear":"Teeth and claws"},
+      {"photo":"model-sources/space-marines/model-wolf-guard-headtakers-native.webp","box":[340,99,360,294],"role":"Hunting Wolves","wargear":"Teeth and claws"}
+    ],
+    "wolf-guard-terminators": [
+      {"photo":"large/space-marines/wolf-guard-terminators.jpg","box":[357,318,468,519],"role":"Wolf Guard Terminators"},
+      {"photo":"large/space-marines/wolf-guard-terminators.jpg","box":[543,213,306,264],"role":"Wolf Guard Terminators","wargear":"Assault cannon"}
+    ],
+    "wolf-scouts": [
+      {"photo":"model-sources/space-marines/model-wolf-scouts-native.webp","box":[423,703,500,323],"role":"HUNTING WOLVES","wargear":"Teeth and claws"},
+      {"photo":"model-sources/space-marines/model-wolf-scouts-native.webp","box":[17,522,356,525],"role":"WOLF SCOUTS","wargear":"Runic stave"},
+      {"photo":"model-sources/space-marines/model-wolf-scouts-native.webp","box":[670,422,300,331],"role":"WOLF SCOUTS","wargear":"Plasma gun"},
+      {"photo":"model-sources/space-marines/model-wolf-scouts-native.webp","box":[557,135,233,280],"role":"WOLF SCOUTS","wargear":"Plasma pistol"}
+    ],
+    "wulfen": [
+      {"photo":"large/space-marines/wulfen.jpg","box":[249,318,387,543],"role":"Wulfen"},
+      {"photo":"large/space-marines/wulfen.jpg","box":[225,72,216,276],"role":"Wulfen"}
+    ],
+    "wulfen-with-storm-shields": [
+      {"photo":"large/space-marines/wulfen-with-storm-shields.jpg","box":[603,309,252,420],"role":"Wulfen","wargear":"Thunder hammer"}
+    ]
+  }
+}

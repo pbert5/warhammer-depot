@@ -1,0 +1,53 @@
+{
+  "faction": "thousand-sons",
+  "units": {
+    "blue-horrors-2": [
+      {"photo":"model-sources/chaos-daemons/model-blue-horrors-blue-horror.jpg","box":[230,58,453,772],"role":"Blue Horrors/Brimstone Horror"}
+    ],
+    "chaos-spawn-4": [
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-spined.jpg","box":[131,112,567,683],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-armoured.jpg","box":[134,180,694,577],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-tentacled.jpg","box":[184,189,681,539],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-horned.jpg","box":[57,68,784,759],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-many-armed.jpg","box":[72,78,729,709],"role":"Chaos Spawn"}
+    ],
+    "flamers-2": [
+      {"photo":"model-sources/chaos-daemons/model-flamers-front.jpg","box":[91,32,647,843],"role":"Flamers"},
+      {"photo":"model-sources/chaos-daemons/model-flamers-raised-arm.jpg","box":[103,74,743,773],"role":"Flamers"},
+      {"photo":"model-sources/chaos-daemons/model-flamers-spread-arms.jpg","box":[58,88,797,721],"role":"Flamers"}
+    ],
+    "pink-horrors-2": [
+      {"photo":"model-sources/chaos-daemons/model-pink-horrors-pink-horror.jpg","box":[256,82,480,672],"role":"PINK HORROR"},
+      {"photo":"model-sources/chaos-daemons/model-blue-horrors-blue-horror.jpg","box":[230,58,453,772],"role":"BLUE HORROR/BRIMSTONE HORROR"},
+      {"photo":"model-sources/chaos-daemons/model-pink-horrors-brimstone-horror.jpg","box":[392,554,314,215],"role":"BLUE HORROR/BRIMSTONE HORROR"}
+    ],
+    "rubric-marines-2": [
+      {"photo":"model-sources/chaos-space-marines/model-rubric-marines-sorcerer.jpg","box":[253,451,383,308],"role":"Aspiring Sorcerer"},
+      {"photo":"model-sources/chaos-space-marines/model-rubric-marines-bolter.jpg","box":[213,104,574,662],"role":"Rubric Marine","wargear":"Inferno boltgun"},
+      {"photo":"model-sources/chaos-space-marines/model-rubric-marines-cannon.jpg","box":[235,148,430,637],"role":"Rubric Marine","wargear":"Soulreaper cannon"}
+    ],
+    "scarab-occult-terminators": [
+      {"photo":"model-sources/thousand-sons/model-scarab-occult-terminators-sorcerer.jpg","box":[147,139,308,312],"role":"Scarab Occult Sorcerer","wargear":"Force weapon"},
+      {"photo":"model-sources/thousand-sons/model-scarab-occult-terminators-combi-bolter.jpg","box":[127,77,614,755],"role":"Scarab Occult Terminator","wargear":"Inferno combi-bolter"},
+      {"photo":"large/thousand-sons/scarab-occult-terminators.jpg","box":[549,82,176,258],"role":"Scarab Occult Terminator"}
+    ],
+    "screamers-2": [
+      {"photo":"large/chaos-daemons/screamers.jpg","box":[125,116,194,436],"role":"Screamers"}
+    ],
+    "sekhetar-robots": [
+      {"photo":"large/thousand-sons/sekhetar-robots.webp","box":[75,27,344,636],"role":"Sekhetar Robots"},
+      {"photo":"large/thousand-sons/sekhetar-robots.webp","box":[469,130,396,712],"role":"Sekhetar Robots"}
+    ],
+    "tzaangor-enlightened": [
+      {"photo":"model-sources/thousand-sons/model-tzaangor-enlightened-aviarch.jpg","box":[228,68,522,713],"role":"Tzaangor Enlightened"}
+    ],
+    "tzaangor-enlightened-with-fatecaster-greatbows": [
+      {"photo":"model-sources/thousand-sons/model-tzaangor-greatbows-studio.jpg","box":[52,152,365,529],"role":"Tzaangor Enlightened with Fatecaster Greatbows","wargear":"Fatecaster greatbow"},
+      {"photo":"model-sources/thousand-sons/model-tzaangor-greatbow-solo.jpg","box":[188,47,433,686],"role":"Enlightened","wargear":"Fatecaster greatbow"}
+    ],
+    "tzaangors": [
+      {"photo":"model-sources/thousand-sons/model-tzaangors-twistbray.jpg","box":[52,206,587,552],"role":"Tzaangors"},
+      {"photo":"model-sources/thousand-sons/model-tzaangors-brayhorn.jpg","box":[135,97,541,709],"role":"Tzaangors"}
+    ]
+  }
+}

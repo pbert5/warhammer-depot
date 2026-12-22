@@ -1,0 +1,70 @@
+{
+  "faction": "death-guard",
+  "units": {
+    "beasts-of-nurgle-2": [
+      {"photo":"large/chaos-daemons/beasts-of-nurgle.jpg","box":[166,111,590,664],"role":"Beasts of Nurgle"}
+    ],
+    "blightlord-terminators": [
+      {"photo":"model-sources/death-guard/model-blightlord-terminators-champion.jpg","box":[191,157,606,648],"role":"Blightlord Terminators"},
+      {"photo":"model-sources/death-guard/model-blightlord-terminators-flail.jpg","box":[168,113,631,675],"role":"Blightlord Terminators"},
+      {"photo":"model-sources/death-guard/model-blightlord-terminators-cannon.jpg","box":[67,77,753,705],"role":"Blightlord Terminators"},
+      {"photo":"model-sources/death-guard/model-blightlord-terminators-launcher.jpg","box":[93,49,707,771],"role":"Blightlord Terminators"},
+      {"photo":"model-sources/death-guard/model-blightlord-terminators-spewer.jpg","box":[40,163,817,624],"role":"Blightlord Terminators"},
+      {"photo":"model-sources/death-guard/model-blightlord-terminators-combi-bolter.jpg","box":[127,53,703,794],"role":"Blightlord Terminators"}
+    ],
+    "chaos-spawn-2": [
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-spined.jpg","box":[131,112,567,683],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-armoured.jpg","box":[134,180,694,577],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-tentacled.jpg","box":[184,189,681,539],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-horned.jpg","box":[57,68,784,759],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-many-armed.jpg","box":[72,78,729,709],"role":"Chaos Spawn"}
+    ],
+    "deathshroud-terminators": [
+      {"photo":"model-sources/death-guard/model-deathshroud-terminators-champion.jpg","box":[44,67,817,735],"role":"Deathshroud Terminators"},
+      {"photo":"model-sources/death-guard/model-deathshroud-terminators-scythe.jpg","box":[74,135,773,672],"role":"Deathshroud Terminators"},
+      {"photo":"model-sources/death-guard/model-deathshroud-terminators-raised-scythe.jpg","box":[79,119,746,677],"role":"Deathshroud Terminators"}
+    ],
+    "mutoid-vermin-3": [
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-glitchling.jpg","box":[263,349,252,264],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-cursemite.jpg","box":[262,325,267,259],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-sludge-grub.jpg","box":[279,352,245,236],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-eyestinger.jpg","box":[278,236,252,376],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[26,532,132,105],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[219,482,124,94],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[177,573,105,102],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[287,330,83,87],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[91,381,86,87],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[223,399,83,81],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[420,322,83,121],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[529,371,89,123],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[352,426,125,102],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[478,485,92,78],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[369,523,91,81],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[465,584,98,68],"role":"Mutoid Vermin"}
+    ],
+    "myphitic-blight-hauler": [
+      {"photo":"large/death-guard/myphitic-blight-hauler.jpg","box":[97,92,713,703],"role":"Myphitic Blight-haulers"}
+    ],
+    "nurglings-2": [
+      {"photo":"model-sources/chaos-daemons/model-nurglings-swarm.jpg","box":[105,109,654,654],"role":"Nurglings"}
+    ],
+    "plague-drones-2": [
+      {"photo":"model-sources/chaos-daemons/model-plague-drones-blades.jpg","box":[72,57,710,779],"role":"Plague Drones"},
+      {"photo":"model-sources/chaos-daemons/model-plague-drones-icon.jpg","box":[152,36,591,826],"role":"Plague Drones"},
+      {"photo":"model-sources/chaos-daemons/model-plague-drones-flying.jpg","box":[192,150,524,612],"role":"Plague Drones"}
+    ],
+    "plague-marines-2": [
+      {"photo":"model-sources/death-guard/model-plague-marines-2-champion.jpg","box":[163,62,562,774],"role":"Plague Marines"},
+      {"photo":"model-sources/death-guard/model-plague-marines-2-plague-marine.jpg","box":[135,243,399,587],"role":"Plague Marines"}
+    ],
+    "plaguebearers-2": [
+      {"photo":"model-sources/chaos-daemons/model-plaguebearers-champion.jpg","box":[190,115,510,681],"role":"Plaguebearers"},
+      {"photo":"model-sources/chaos-daemons/model-plaguebearers-icon.jpg","box":[265,94,406,702],"role":"Plaguebearers"}
+    ],
+    "poxwalkers": [
+      {"photo":"model-sources/death-guard/model-poxwalkers-coat.jpg","box":[158,109,558,703],"role":"Poxwalkers"},
+      {"photo":"model-sources/death-guard/model-poxwalkers-tentacled.jpg","box":[139,87,549,744],"role":"Poxwalkers"},
+      {"photo":"model-sources/death-guard/model-poxwalkers-spiked.jpg","box":[218,88,504,723],"role":"Poxwalkers"}
+    ]
+  }
+}

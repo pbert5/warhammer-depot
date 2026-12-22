@@ -1,0 +1,69 @@
+{
+  "faction": "grey-knights",
+  "units": {
+    "brotherhood-terminator-squad": [
+      {"photo":"model-sources/grey-knights/model-brotherhood-terminator-squad-ornate.jpg","box":[224,91,416,612],"role":"Brotherhood Terminator Squad"},
+      {"photo":"model-sources/grey-knights/model-brotherhood-terminator-squad-hammer.jpg","box":[82,201,600,429],"role":"Brotherhood Terminator Squad"},
+      {"photo":"model-sources/grey-knights/model-brotherhood-terminator-squad-sword.jpg","box":[152,207,472,400],"role":"Brotherhood Terminator Squad"},
+      {"photo":"large/grey-knights/brotherhood-terminator-squad.jpg","box":[525,51,255,237],"role":"Brotherhood Terminator Squad"}
+    ],
+    "interceptor-squad": [
+      {"photo":"large/grey-knights/interceptor-squad.jpg","box":[135,87,159,228],"role":"Interceptor Squad"},
+      {"photo":"large/grey-knights/interceptor-squad.jpg","box":[387,66,180,267],"role":"Interceptor Squad"},
+      {"photo":"large/grey-knights/interceptor-squad.jpg","box":[525,90,180,186],"role":"Interceptor Squad"},
+      {"photo":"large/grey-knights/interceptor-squad.jpg","box":[72,264,165,309],"role":"Interceptor Squad"},
+      {"photo":"large/grey-knights/interceptor-squad.jpg","box":[276,219,162,237],"role":"Interceptor Squad"},
+      {"photo":"large/grey-knights/interceptor-squad.jpg","box":[684,246,135,222],"role":"Interceptor Squad"},
+      {"photo":"large/grey-knights/interceptor-squad.jpg","box":[555,369,117,219],"role":"Interceptor Squad"},
+      {"photo":"large/grey-knights/interceptor-squad.jpg","box":[105,522,243,303],"role":"Interceptor Squad"},
+      {"photo":"large/grey-knights/interceptor-squad.jpg","box":[378,468,231,294],"role":"Interceptor Squad"},
+      {"photo":"large/grey-knights/interceptor-squad.jpg","box":[630,510,231,324],"role":"Interceptor Squad"}
+    ],
+    "paladin-squad": [
+      {"photo":"large/grey-knights/paladin-squad.jpg","box":[126,114,201,303],"role":"Paladin Squad"},
+      {"photo":"large/grey-knights/paladin-squad.jpg","box":[276,72,261,246],"role":"Paladin Squad"},
+      {"photo":"large/grey-knights/paladin-squad.jpg","box":[621,171,204,216],"role":"Paladin Squad"},
+      {"photo":"large/grey-knights/paladin-squad.jpg","box":[90,324,315,444],"role":"Paladin Squad"},
+      {"photo":"large/grey-knights/paladin-squad.jpg","box":[429,276,366,558],"role":"Paladin Squad"}
+    ],
+    "purgation-squad": [
+      {"photo":"large/grey-knights/purgation-squad.jpg","box":[63,75,129,228],"role":"Purgation Squad"},
+      {"photo":"large/grey-knights/purgation-squad.jpg","box":[468,108,210,165],"role":"Purgation Squad"},
+      {"photo":"large/grey-knights/purgation-squad.jpg","box":[156,276,168,225],"role":"Purgation Squad"},
+      {"photo":"large/grey-knights/purgation-squad.jpg","box":[285,204,207,240],"role":"Purgation Squad"},
+      {"photo":"large/grey-knights/purgation-squad.jpg","box":[654,201,159,219],"role":"Purgation Squad"},
+      {"photo":"large/grey-knights/purgation-squad.jpg","box":[45,531,198,282],"role":"Purgation Squad"},
+      {"photo":"large/grey-knights/purgation-squad.jpg","box":[237,480,216,258],"role":"Purgation Squad"},
+      {"photo":"large/grey-knights/purgation-squad.jpg","box":[450,540,219,294],"role":"Purgation Squad"},
+      {"photo":"large/grey-knights/purgation-squad.jpg","box":[651,459,195,273],"role":"Purgation Squad"}
+    ],
+    "purifier-squad": [
+      {"photo":"large/grey-knights/purifier-squad.jpg","box":[63,66,180,228],"role":"Purifier Squad"},
+      {"photo":"large/grey-knights/purifier-squad.jpg","box":[285,75,243,171],"role":"Purifier Squad"},
+      {"photo":"large/grey-knights/purifier-squad.jpg","box":[495,102,165,168],"role":"Purifier Squad"},
+      {"photo":"large/grey-knights/purifier-squad.jpg","box":[654,84,159,222],"role":"Purifier Squad"},
+      {"photo":"large/grey-knights/purifier-squad.jpg","box":[72,330,219,213],"role":"Purifier Squad"},
+      {"photo":"large/grey-knights/purifier-squad.jpg","box":[531,306,249,228],"role":"Purifier Squad"},
+      {"photo":"large/grey-knights/purifier-squad.jpg","box":[51,543,222,300],"role":"Purifier Squad"},
+      {"photo":"large/grey-knights/purifier-squad.jpg","box":[315,468,264,330],"role":"Purifier Squad"},
+      {"photo":"large/grey-knights/purifier-squad.jpg","box":[561,498,273,333],"role":"Purifier Squad"}
+    ],
+    "servitors": [
+      {"photo":"model-sources/genestealer-cults/model-munitorum-servitors-made-to-order.jpg","box":[97,97,296,464],"role":"Servitors","wargear":"Servitor’s servo-arm"},
+      {"photo":"model-sources/genestealer-cults/model-munitorum-servitors-made-to-order.jpg","box":[396,396,306,438],"role":"Servitors","wargear":"Servitor’s servo-arm"},
+      {"photo":"model-sources/genestealer-cults/model-munitorum-servitors-made-to-order.jpg","box":[392,132,252,279],"role":"Servitors","wargear":"Multi-melta"},
+      {"photo":"model-sources/genestealer-cults/model-munitorum-servitors-made-to-order.jpg","box":[679,454,252,248],"role":"Servitors","wargear":"Plasma cannon"}
+    ],
+    "strike-squad": [
+      {"photo":"model-sources/grey-knights/model-strike-squad-heavy-weapon.jpg","box":[196,132,527,650],"role":"Strike Squad"},
+      {"photo":"model-sources/grey-knights/model-strike-squad-sword.jpg","box":[93,256,571,426],"role":"Strike Squad"},
+      {"photo":"large/grey-knights/strike-squad.jpg","box":[144,144,180,177],"role":"Strike Squad"},
+      {"photo":"large/grey-knights/strike-squad.jpg","box":[315,111,126,141],"role":"Strike Squad"},
+      {"photo":"large/grey-knights/strike-squad.jpg","box":[507,171,123,147],"role":"Strike Squad"},
+      {"photo":"large/grey-knights/strike-squad.jpg","box":[663,261,132,156],"role":"Strike Squad"},
+      {"photo":"large/grey-knights/strike-squad.jpg","box":[120,480,231,246],"role":"Strike Squad"},
+      {"photo":"large/grey-knights/strike-squad.jpg","box":[351,465,267,333],"role":"Strike Squad"},
+      {"photo":"large/grey-knights/strike-squad.jpg","box":[591,450,201,261],"role":"Strike Squad"}
+    ]
+  }
+}

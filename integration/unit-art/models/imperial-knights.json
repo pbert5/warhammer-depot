@@ -1,0 +1,29 @@
+{
+  "faction": "imperial-knights",
+  "units": {
+    "skitarii-rangers-2": [
+      {"photo":"large/imperial-knights/skitarii-rangers-2.jpg","box":[117,177,162,183],"role":"Skitarii Rangers"},
+      {"photo":"large/imperial-knights/skitarii-rangers-2.jpg","box":[336,126,144,180],"role":"Skitarii Rangers"},
+      {"photo":"large/imperial-knights/skitarii-rangers-2.jpg","box":[597,141,150,198],"role":"Skitarii Rangers"},
+      {"photo":"large/imperial-knights/skitarii-rangers-2.jpg","box":[222,267,126,180],"role":"Skitarii Rangers"},
+      {"photo":"large/imperial-knights/skitarii-rangers-2.jpg","box":[327,267,177,255],"role":"Skitarii Rangers","wargear":"Arc rifle"},
+      {"photo":"large/imperial-knights/skitarii-rangers-2.jpg","box":[486,246,219,204],"role":"Skitarii Rangers"},
+      {"photo":"large/imperial-knights/skitarii-rangers-2.jpg","box":[642,339,159,240],"role":"Skitarii Rangers","wargear":"Plasma caliver"},
+      {"photo":"large/imperial-knights/skitarii-rangers-2.jpg","box":[90,420,186,321],"role":"Skitarii Rangers"},
+      {"photo":"large/imperial-knights/skitarii-rangers-2.jpg","box":[261,483,237,312],"role":"Skitarii Rangers"},
+      {"photo":"large/imperial-knights/skitarii-rangers-2.jpg","box":[444,510,294,240],"role":"Skitarii Rangers","wargear":"Transuranic arquebus"}
+    ],
+    "skitarii-vanguard-2": [
+      {"photo":"large/imperial-knights/skitarii-vanguard-2.jpg","box":[219,81,120,186],"role":"Skitarii Vanguard"},
+      {"photo":"large/imperial-knights/skitarii-vanguard-2.jpg","box":[369,168,180,165],"role":"Skitarii Vanguard","wargear":"Plasma caliver"},
+      {"photo":"large/imperial-knights/skitarii-vanguard-2.jpg","box":[567,174,150,204],"role":"Skitarii Vanguard"},
+      {"photo":"large/imperial-knights/skitarii-vanguard-2.jpg","box":[162,261,168,195],"role":"Skitarii Vanguard"},
+      {"photo":"large/imperial-knights/skitarii-vanguard-2.jpg","box":[396,318,159,186],"role":"Skitarii Vanguard"},
+      {"photo":"large/imperial-knights/skitarii-vanguard-2.jpg","box":[255,405,162,192],"role":"Skitarii Vanguard"},
+      {"photo":"large/imperial-knights/skitarii-vanguard-2.jpg","box":[621,375,168,198],"role":"Skitarii Vanguard"},
+      {"photo":"large/imperial-knights/skitarii-vanguard-2.jpg","box":[102,483,177,249],"role":"Skitarii Vanguard"},
+      {"photo":"large/imperial-knights/skitarii-vanguard-2.jpg","box":[357,522,228,300],"role":"Skitarii Vanguard"},
+      {"photo":"large/imperial-knights/skitarii-vanguard-2.jpg","box":[567,468,183,324],"role":"Skitarii Vanguard"}
+    ]
+  }
+}

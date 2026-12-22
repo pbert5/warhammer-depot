@@ -1,0 +1,163 @@
+{
+  "faction": "imperial-agents",
+  "units": {
+    "aquila-kill-team": [
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-sergeant-blademaster.webp","box":[510,155,441,569],"role":"KILL TEAM SERGEANT, DEATHWATCH VETERAN","wargear":"Power weapon"},
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-sergeant-blademaster.webp","box":[16,153,463,574],"role":"KILL TEAM SERGEANT, DEATHWATCH VETERAN","wargear":"Xenophase blade"},
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-demolisher-aegis.webp","box":[14,154,484,571],"role":"KILL TEAM SERGEANT, DEATHWATCH VETERAN","wargear":"Heavy thunder hammer"},
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-gunner-marksman.webp","box":[14,150,455,575],"role":"KILL TEAM SERGEANT, DEATHWATCH VETERAN","wargear":"Plasma incinerator"},
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-gunner-marksman.webp","box":[513,150,438,575],"role":"KILL TEAM SERGEANT, DEATHWATCH VETERAN","wargear":"Stalker bolt rifle"},
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-headtaker-disruptor.webp","box":[15,150,475,577],"role":"KILL TEAM SERGEANT, DEATHWATCH VETERAN","wargear":"Combat knife"},
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-horde-slayer-bombard.webp","box":[12,150,472,577],"role":"GRAVIS VETERAN","wargear":"Infernus heavy bolter"},
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-horde-slayer-bombard.webp","box":[515,150,439,577],"role":"GRAVIS VETERAN","wargear":"Frag cannon"}
+    ],
+    "daemonhost": [
+      {"photo":"model-sources/imperial-agents/model-daemonhost-variant-1.jpg","box":[0,0,418,661],"role":"Daemonhost"}
+    ],
+    "damned-legionnaires": [
+      {"photo":"model-sources/imperial-agents/model-damned-legionnaires-sergeant-ancient.webp","box":[12,150,471,667],"role":"Damned Legionnaires"},
+      {"photo":"model-sources/imperial-agents/model-damned-legionnaires-sergeant-ancient.webp","box":[506,105,463,665],"role":"Damned Legionnaires"},
+      {"photo":"model-sources/imperial-agents/model-damned-legionnaires-incinerator-gunner.webp","box":[16,293,470,531],"role":"Damned Legionnaires"},
+      {"photo":"model-sources/imperial-agents/model-damned-legionnaires-spectral.webp","box":[16,131,367,425],"role":"Damned Legionnaires"},
+      {"photo":"model-sources/imperial-agents/model-damned-legionnaires-spectral.webp","box":[354,367,319,433],"role":"Damned Legionnaires"},
+      {"photo":"model-sources/imperial-agents/model-damned-legionnaires-spectral.webp","box":[652,122,330,438],"role":"Damned Legionnaires"},
+      {"photo":"model-sources/imperial-agents/model-damned-legionnaires-spectral-alternate.webp","box":[16,132,349,442],"role":"Damned Legionnaires"},
+      {"photo":"model-sources/imperial-agents/model-damned-legionnaires-spectral-alternate.webp","box":[346,369,309,438],"role":"Damned Legionnaires"},
+      {"photo":"model-sources/imperial-agents/model-damned-legionnaires-spectral-alternate.webp","box":[670,131,302,432],"role":"Damned Legionnaires"}
+    ],
+    "deathwatch-kill-team": [
+      {"photo":"large/imperial-agents/deathwatch-kill-team.webp","box":[70,28,282,420],"role":"Deathwatch Veterans"},
+      {"photo":"large/imperial-agents/deathwatch-kill-team.webp","box":[614,60,228,366],"role":"Deathwatch Veterans"},
+      {"photo":"large/imperial-agents/deathwatch-kill-team.webp","box":[300,256,376,448],"role":"Deathwatch Veterans"},
+      {"photo":"large/imperial-agents/deathwatch-kill-team.webp","box":[76,486,270,433],"role":"Deathwatch Veterans"},
+      {"photo":"large/imperial-agents/deathwatch-kill-team.webp","box":[496,505,407,433],"role":"Deathwatch Veterans"},
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-sergeant-blademaster.webp","box":[510,155,441,569],"role":"Deathwatch Veterans"},
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-sergeant-blademaster.webp","box":[16,153,463,574],"role":"Deathwatch Veterans"},
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-gunner-marksman.webp","box":[14,150,455,575],"role":"Deathwatch Veterans"},
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-gunner-marksman.webp","box":[513,150,438,575],"role":"Deathwatch Veterans"},
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-headtaker-disruptor.webp","box":[15,150,475,577],"role":"Deathwatch Veterans"},
+      {"photo":"model-sources/imperial-agents/model-aquila-kill-team-headtaker-disruptor.webp","box":[517,150,441,577],"role":"Deathwatch Veterans"}
+    ],
+    "deathwatch-terminator-squad": [
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-garran-branatar.jpg","box":[169,83,590,654],"role":"Deathwatch Terminator Squad","wargear":"Heavy flamer"}
+    ],
+    "exaction-squad": [
+      {"photo":"large/imperial-agents/exaction-squad.jpg","box":[84,129,150,213],"role":"Exaction Squad"},
+      {"photo":"large/imperial-agents/exaction-squad.jpg","box":[255,114,192,204],"role":"Exaction Squad"},
+      {"photo":"large/imperial-agents/exaction-squad.jpg","box":[378,237,159,216],"role":"Exaction Squad"},
+      {"photo":"large/imperial-agents/exaction-squad.jpg","box":[516,171,180,207],"role":"Exaction Squad"},
+      {"photo":"large/imperial-agents/exaction-squad.jpg","box":[693,120,156,213],"role":"Exaction Squad"},
+      {"photo":"large/imperial-agents/exaction-squad.jpg","box":[222,321,165,225],"role":"Exaction Squad"},
+      {"photo":"large/imperial-agents/exaction-squad.jpg","box":[474,402,216,243],"role":"Exaction Squad"},
+      {"photo":"large/imperial-agents/exaction-squad.jpg","box":[663,357,177,219],"role":"Exaction Squad"},
+      {"photo":"large/imperial-agents/exaction-squad.jpg","box":[45,351,201,375],"role":"Exaction Squad"},
+      {"photo":"large/imperial-agents/exaction-squad.jpg","box":[348,534,186,249],"role":"Exaction Squad"},
+      {"photo":"large/imperial-agents/exaction-squad.jpg","box":[669,579,168,207],"role":"Exaction Squad"}
+    ],
+    "fortis-kill-team": [
+      {"photo":"model-sources/imperial-agents/model-fortis-kill-team-intercessors-194650.jpg","box":[43,104,669,1055],"role":"KILL TEAM INTERCESSOR","wargear":"Bolt rifle"},
+      {"photo":"model-sources/imperial-agents/model-fortis-kill-team-intercessors-194650.jpg","box":[795,114,761,1069],"role":"KILL TEAM INTERCESSOR","wargear":"Bolt rifle"},
+      {"photo":"model-sources/imperial-agents/model-fortis-kill-team-intercessors-194718.jpg","box":[80,81,688,976],"role":"KILL TEAM INTERCESSOR","wargear":"Bolt rifle"},
+      {"photo":"model-sources/imperial-agents/model-fortis-kill-team-intercessors-194718.jpg","box":[848,87,714,997],"role":"KILL TEAM INTERCESSOR","wargear":"Bolt rifle"},
+      {"photo":"model-sources/imperial-agents/model-fortis-kill-team-intercessors-194516.jpg","box":[752,222,805,858],"role":"KILL TEAM INTERCESSOR","wargear":"Astartes chainsword"}
+    ],
+    "grey-knights-terminator-squad": [
+      {"photo":"model-sources/grey-knights/model-brotherhood-terminator-squad-ornate.jpg","box":[224,91,416,612],"role":"Grey Knights Terminator Squad"},
+      {"photo":"model-sources/grey-knights/model-brotherhood-terminator-squad-hammer.jpg","box":[82,201,600,429],"role":"Grey Knights Terminator Squad"},
+      {"photo":"model-sources/grey-knights/model-brotherhood-terminator-squad-sword.jpg","box":[152,207,472,400],"role":"Grey Knights Terminator Squad"},
+      {"photo":"large/imperial-agents/grey-knights-terminator-squad.jpg","box":[525,51,252,237],"role":"Grey Knights Terminator Squad"}
+    ],
+    "imperial-navy-breachers": [
+      {"photo":"large/imperial-agents/imperial-navy-breachers.jpg","box":[174,69,129,198],"role":"Imperial Navy Breachers"},
+      {"photo":"large/imperial-agents/imperial-navy-breachers.jpg","box":[306,78,153,249],"role":"Imperial Navy Breachers"},
+      {"photo":"large/imperial-agents/imperial-navy-breachers.jpg","box":[465,63,138,216],"role":"Imperial Navy Breachers"},
+      {"photo":"large/imperial-agents/imperial-navy-breachers.jpg","box":[69,243,156,237],"role":"Imperial Navy Breachers"},
+      {"photo":"large/imperial-agents/imperial-navy-breachers.jpg","box":[546,222,153,261],"role":"Imperial Navy Breachers"},
+      {"photo":"large/imperial-agents/imperial-navy-breachers.jpg","box":[693,156,153,237],"role":"Imperial Navy Breachers"},
+      {"photo":"large/imperial-agents/imperial-navy-breachers.jpg","box":[54,480,195,285],"role":"Imperial Navy Breachers"},
+      {"photo":"large/imperial-agents/imperial-navy-breachers.jpg","box":[600,450,255,300],"role":"Imperial Navy Breachers"}
+    ],
+    "indomitor-kill-team": [
+      {"photo":"model-sources/imperial-agents/model-indomitor-kill-team-hooded-portrait.png","box":[0,0,742,399],"role":"Indomitor Kill Team"}
+    ],
+    "inquisitor-ostromandeus": [
+      {"photo":"model-sources/imperial-agents/model-inquisitor-ostromandeus-group.jpg","box":[361,138,284,525],"role":"INQUISITOR OSTROMANDEUS"},
+      {"photo":"model-sources/imperial-agents/model-inquisitor-ostromandeus-group.jpg","box":[678,134,291,372],"role":"STENTOR-I-52"}
+    ],
+    "inquisitorial-agents": [
+      {"photo":"large/imperial-agents/inquisitorial-agents.jpg","box":[63,60,180,381],"role":"Inquisitorial Agents"},
+      {"photo":"large/imperial-agents/inquisitorial-agents.jpg","box":[252,102,240,321],"role":"Inquisitorial Agents"},
+      {"photo":"large/imperial-agents/inquisitorial-agents.jpg","box":[657,72,186,375],"role":"Inquisitorial Agents"},
+      {"photo":"large/imperial-agents/inquisitorial-agents.jpg","box":[54,471,216,369],"role":"Inquisitorial Agents"},
+      {"photo":"large/imperial-agents/inquisitorial-agents.jpg","box":[267,393,357,399],"role":"Inquisitorial Agents"},
+      {"photo":"large/imperial-agents/inquisitorial-agents.jpg","box":[633,450,210,378],"role":"Inquisitorial Agents"}
+    ],
+    "kill-team-cassius": [
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-antor-delassio.jpg","box":[268,108,346,676],"role":"KILL TEAM VETERAN"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-drenn-redblade.jpg","box":[204,144,547,634],"role":"KILL TEAM VETERAN"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-edryc-setorax.jpg","box":[224,112,449,647],"role":"KILL TEAM VETERAN"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-ennox-sorrlock.jpg","box":[208,105,458,606],"role":"KILL TEAM VETERAN"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-garran-branatar.jpg","box":[169,83,590,654],"role":"KILL TEAM TERMINATOR"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-jetek-suberei.jpg","box":[158,160,570,496],"role":"KILL TEAM BIKER"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-jensus-natorian.jpg","box":[123,243,579,493],"role":"KILL TEAM VETERAN"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-chaplain-cassius.jpg","box":[173,119,634,649],"role":"CHAPLAIN CASSIUS"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-rodricus-grytt.jpg","box":[235,144,519,647],"role":"KILL TEAM VETERAN"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-vael-donatus.jpg","box":[206,123,465,646],"role":"KILL TEAM VETERAN"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-zameon-gydrael.jpg","box":[220,144,524,641],"role":"KILL TEAM VETERAN"}
+    ],
+    "proteus-kill-team": [
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-jetek-suberei.jpg","box":[158,160,570,496],"role":"KILL TEAM BIKER"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-garran-branatar.jpg","box":[169,83,590,654],"role":"KILL TEAM TERMINATOR","wargear":"Heavy flamer"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-rodricus-grytt.jpg","box":[235,144,519,647],"role":"KILL TEAM VETERANS","wargear":"Frag cannon"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-vael-donatus.jpg","box":[206,123,465,646],"role":"KILL TEAM VETERANS","wargear":"Boltgun"},
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-edryc-setorax.jpg","box":[224,112,449,647],"role":"KILL TEAM VETERANS"}
+    ],
+    "rogue-trader-entourage": [
+      {"photo":"large/imperial-agents/rogue-trader-entourage.jpg","box":[141,471,186,381],"role":"ROGUE TRADER"},
+      {"photo":"large/imperial-agents/rogue-trader-entourage.jpg","box":[351,39,141,222],"role":"OTHER MODELS"},
+      {"photo":"large/imperial-agents/rogue-trader-entourage.jpg","box":[576,516,210,306],"role":"OTHER MODELS"},
+      {"photo":"large/imperial-agents/rogue-trader-entourage.jpg","box":[309,264,171,285],"role":"OTHER MODELS"}
+    ],
+    "sanctifiers": [
+      {"photo":"large/imperial-agents/sanctifiers.webp","box":[28,153,164,277]},
+      {"photo":"large/imperial-agents/sanctifiers.webp","box":[176,160,183,232]},
+      {"photo":"large/imperial-agents/sanctifiers.webp","box":[361,188,228,239]},
+      {"photo":"large/imperial-agents/sanctifiers.webp","box":[665,90,209,256]},
+      {"photo":"large/imperial-agents/sanctifiers.webp","box":[534,258,183,253]},
+      {"photo":"large/imperial-agents/sanctifiers.webp","box":[732,324,184,242]},
+      {"photo":"large/imperial-agents/sanctifiers.webp","box":[124,398,184,259]},
+      {"photo":"large/imperial-agents/sanctifiers.webp","box":[32,572,224,424]},
+      {"photo":"large/imperial-agents/sanctifiers.webp","box":[246,586,250,368]},
+      {"photo":"large/imperial-agents/sanctifiers.webp","box":[476,503,200,332]},
+      {"photo":"large/imperial-agents/sanctifiers.webp","box":[656,558,234,459]}
+    ],
+    "sisters-of-battle-squad": [
+      {"photo":"large/imperial-agents/sisters-of-battle-squad.jpg","box":[297,87,114,216],"role":"Battle Sisters Squad"},
+      {"photo":"large/imperial-agents/sisters-of-battle-squad.jpg","box":[66,231,249,246],"role":"Battle Sisters Squad"},
+      {"photo":"large/imperial-agents/sisters-of-battle-squad.jpg","box":[132,477,216,294],"role":"Battle Sisters Squad"},
+      {"photo":"large/imperial-agents/sisters-of-battle-squad.jpg","box":[345,507,273,324],"role":"Battle Sisters Squad"},
+      {"photo":"large/imperial-agents/sisters-of-battle-squad.jpg","box":[582,465,246,297],"role":"Battle Sisters Squad"}
+    ],
+    "spectrus-kill-team": [
+      {"photo":"model-sources/imperial-agents/model-spectrus-kill-team-hooded-portrait.png","box":[0,0,913,586],"role":"Spectrus Kill Team"}
+    ],
+    "subductor-squad": [
+      {"photo":"large/imperial-agents/subductor-squad.jpg","box":[684,579,153,204],"role":"Subductor Squad"},
+      {"photo":"model-sources/imperial-agents/model-subductor-squad-shield.jpg","box":[130,11,343,451],"role":"Subductor Squad"}
+    ],
+    "veteran-bike-squad": [
+      {"photo":"model-sources/imperial-agents/model-kill-team-cassius-jetek-suberei.jpg","box":[158,160,570,496],"role":"Veteran Bike Squad"}
+    ],
+    "vigilant-squad": [
+      {"photo":"large/imperial-agents/vigilant-squad.jpg","box":[684,579,153,204],"role":"Vigilant Squad"}
+    ],
+    "voidsmen-at-arms": [
+      {"photo":"large/imperial-agents/voidsmen-at-arms.jpg","box":[177,51,114,195],"role":"Voidsmen-at-arms"},
+      {"photo":"large/imperial-agents/voidsmen-at-arms.jpg","box":[573,78,108,198],"role":"Voidsmen-at-arms"},
+      {"photo":"large/imperial-agents/voidsmen-at-arms.jpg","box":[141,246,177,216],"role":"Voidsmen-at-arms"},
+      {"photo":"large/imperial-agents/voidsmen-at-arms.jpg","box":[483,252,210,216],"role":"Voidsmen-at-arms"},
+      {"photo":"large/imperial-agents/voidsmen-at-arms.jpg","box":[633,333,156,180],"role":"Voidsmen-at-arms"},
+      {"photo":"large/imperial-agents/voidsmen-at-arms.jpg","box":[324,453,282,384],"role":"Voidsmen-at-arms"}
+    ]
+  }
+}

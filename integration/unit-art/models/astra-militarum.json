@@ -1,0 +1,246 @@
+{
+  "faction": "astra-militarum",
+  "units": {
+    "armoured-sentinels": [
+      {"photo":"large/astra-militarum/armoured-sentinels.jpg","box":[207,105,486,687],"role":"Armoured Sentinels"}
+    ],
+    "attilan-rough-riders": [
+      {"photo":"large/astra-militarum/attilan-rough-riders.jpg","box":[78,66,201,318],"role":"Attilan Rough Riders"},
+      {"photo":"large/astra-militarum/attilan-rough-riders.jpg","box":[297,48,198,360],"role":"Attilan Rough Riders"},
+      {"photo":"model-sources/astra-militarum/model-attilan-rough-riders-rider.jpg","box":[256,206,432,539],"role":"Attilan Rough Riders"},
+      {"photo":"model-sources/astra-militarum/model-attilan-rough-riders-sergeant.jpg","box":[178,53,519,762],"role":"Attilan Rough Riders"},
+      {"photo":"large/astra-militarum/attilan-rough-riders.jpg","box":[516,378,318,399],"role":"Attilan Rough Riders"}
+    ],
+    "bullgryn-squad": [
+      {"photo":"large/astra-militarum/bullgryn-squad.jpg","box":[141,123,291,342],"role":"Bullgryn Squad"},
+      {"photo":"large/astra-militarum/bullgryn-squad.jpg","box":[510,234,279,357],"role":"Bullgryn Squad"},
+      {"photo":"large/astra-militarum/bullgryn-squad.jpg","box":[216,333,390,432],"role":"Bullgryn Squad"}
+    ],
+    "cadian-command-squad": [
+      {"photo":"large/astra-militarum/cadian-command-squad.jpg","box":[57,60,231,381],"role":"CADIAN VETERAN GUARDSMAN"},
+      {"photo":"model-sources/astra-militarum/model-cadian-command-squad-banner.jpg","box":[310,72,386,641],"role":"CADIAN VETERAN GUARDSMAN"},
+      {"photo":"large/astra-militarum/cadian-command-squad.jpg","box":[633,75,213,342],"role":"CADIAN VETERAN GUARDSMAN"},
+      {"photo":"model-sources/astra-militarum/model-cadian-command-squad-commander.jpg","box":[269,97,368,689],"role":"CADIAN COMMANDER","wargear":"Power weapon"},
+      {"photo":"model-sources/astra-militarum/model-cadian-command-squad-medic.jpg","box":[206,160,466,631],"role":"CADIAN VETERAN GUARDSMAN"}
+    ],
+    "cadian-heavy-weapons-squad": [
+      {"photo":"large/astra-militarum/cadian-heavy-weapons-squad.jpg","box":[60,81,393,312],"role":"Heavy Weapons Squad"},
+      {"photo":"large/astra-militarum/cadian-heavy-weapons-squad.jpg","box":[441,171,405,330],"role":"Heavy Weapons Squad"},
+      {"photo":"large/astra-militarum/cadian-heavy-weapons-squad.jpg","box":[207,432,444,375],"role":"Heavy Weapons Squad"}
+    ],
+    "cadian-recon-squad": [
+      {"photo":"model-sources/astra-militarum/model-cadian-recon-squad-sergeant-gunner.webp","box":[17,137,464,577],"role":"Cadian Recon Squad"},
+      {"photo":"model-sources/astra-militarum/model-cadian-recon-squad-sergeant-gunner.webp","box":[521,137,461,577],"role":"Cadian Recon Squad","wargear":"Plasma gun"},
+      {"photo":"model-sources/astra-militarum/model-cadian-recon-squad-sharpshooter-stub-gunner.webp","box":[12,137,484,577],"role":"Cadian Recon Squad","wargear":"Long-las"},
+      {"photo":"model-sources/astra-militarum/model-cadian-recon-squad-sharpshooter-stub-gunner.webp","box":[522,137,460,577],"role":"Cadian Recon Squad"},
+      {"photo":"model-sources/astra-militarum/model-cadian-recon-squad-grenadier-medicae.webp","box":[17,137,464,577],"role":"Cadian Recon Squad"},
+      {"photo":"model-sources/astra-militarum/model-cadian-recon-squad-grenadier-medicae.webp","box":[521,137,461,577],"role":"Cadian Recon Squad"},
+      {"photo":"model-sources/astra-militarum/model-cadian-recon-squad-heavy-gunner-loader.webp","box":[17,137,464,577],"role":"Cadian Recon Squad","wargear":"Missile launcher"},
+      {"photo":"model-sources/astra-militarum/model-cadian-recon-squad-heavy-gunner-loader.webp","box":[521,137,461,577],"role":"Cadian Recon Squad"},
+      {"photo":"model-sources/astra-militarum/model-cadian-recon-squad-vox.webp","box":[17,137,464,577],"role":"Cadian Recon Squad"},
+      {"photo":"model-sources/astra-militarum/model-cadian-recon-squad-guide-trooper.webp","box":[17,137,464,577],"role":"Cadian Recon Squad"},
+      {"photo":"model-sources/astra-militarum/model-cadian-recon-squad-guide-trooper.webp","box":[521,137,461,577],"role":"Cadian Recon Squad"}
+    ],
+    "cadian-shock-troops": [
+      {"photo":"large/astra-militarum/cadian-shock-troops.jpg","box":[66,120,165,222],"role":"Cadian Shock Troops"},
+      {"photo":"large/astra-militarum/cadian-shock-troops.jpg","box":[216,225,168,225],"role":"Cadian Shock Troops"},
+      {"photo":"large/astra-militarum/cadian-shock-troops.jpg","box":[336,63,153,222],"role":"Cadian Shock Troops"},
+      {"photo":"large/astra-militarum/cadian-shock-troops.jpg","box":[522,114,153,234],"role":"Cadian Shock Troops"},
+      {"photo":"large/astra-militarum/cadian-shock-troops.jpg","box":[693,198,159,240],"role":"Cadian Shock Troops"},
+      {"photo":"large/astra-militarum/cadian-shock-troops.jpg","box":[54,372,207,261],"role":"Cadian Shock Troops"},
+      {"photo":"large/astra-militarum/cadian-shock-troops.jpg","box":[219,450,186,285],"role":"Cadian Shock Troops"},
+      {"photo":"large/astra-militarum/cadian-shock-troops.jpg","box":[399,285,210,273],"role":"Cadian Shock Troops"},
+      {"photo":"large/astra-militarum/cadian-shock-troops.jpg","box":[561,369,189,318],"role":"Cadian Shock Troops"},
+      {"photo":"large/astra-militarum/cadian-shock-troops.jpg","box":[387,546,204,303],"role":"Cadian Shock Troops"}
+    ],
+    "catachan-command-squad": [
+      {"photo":"large/astra-militarum/catachan-command-squad.jpg","box":[126,102,189,321],"role":"VETERAN GUARDSMAN"},
+      {"photo":"large/astra-militarum/catachan-command-squad.jpg","box":[369,117,144,234],"role":"VETERAN GUARDSMAN"},
+      {"photo":"large/astra-militarum/catachan-command-squad.jpg","box":[582,141,156,231],"role":"VETERAN GUARDSMAN"},
+      {"photo":"large/astra-militarum/catachan-command-squad.jpg","box":[147,303,309,486],"role":"CATACHAN COMMANDER"},
+      {"photo":"large/astra-militarum/catachan-command-squad.jpg","box":[471,132,273,597],"role":"VETERAN GUARDSMAN"}
+    ],
+    "catachan-heavy-weapons-squad": [
+      {"photo":"large/astra-militarum/catachan-heavy-weapons-squad.jpg","box":[117,177,324,204],"role":"Catachan Heavy Weapons Squad"},
+      {"photo":"large/astra-militarum/catachan-heavy-weapons-squad.jpg","box":[396,234,387,225],"role":"Catachan Heavy Weapons Squad"},
+      {"photo":"large/astra-militarum/catachan-heavy-weapons-squad.jpg","box":[138,420,471,300],"role":"Catachan Heavy Weapons Squad"}
+    ],
+    "catachan-jungle-fighters": [
+      {"photo":"large/astra-militarum/catachan-jungle-fighters.jpg","box":[138,165,156,168],"role":"Catachan Jungle Fighters"},
+      {"photo":"large/astra-militarum/catachan-jungle-fighters.jpg","box":[273,123,135,150],"role":"Catachan Jungle Fighters"},
+      {"photo":"large/astra-militarum/catachan-jungle-fighters.jpg","box":[381,153,174,186],"role":"Catachan Jungle Fighters"},
+      {"photo":"large/astra-militarum/catachan-jungle-fighters.jpg","box":[552,114,123,153],"role":"Catachan Jungle Fighters"},
+      {"photo":"large/astra-militarum/catachan-jungle-fighters.jpg","box":[603,168,171,234],"role":"Catachan Jungle Fighters"},
+      {"photo":"large/astra-militarum/catachan-jungle-fighters.jpg","box":[246,267,210,249],"role":"Catachan Jungle Fighters"},
+      {"photo":"large/astra-militarum/catachan-jungle-fighters.jpg","box":[450,249,183,210],"role":"Catachan Jungle Fighters"},
+      {"photo":"large/astra-militarum/catachan-jungle-fighters.jpg","box":[132,402,219,285],"role":"Catachan Jungle Fighters"},
+      {"photo":"large/astra-militarum/catachan-jungle-fighters.jpg","box":[288,453,318,327],"role":"Catachan Jungle Fighters"},
+      {"photo":"large/astra-militarum/catachan-jungle-fighters.jpg","box":[522,390,231,255],"role":"Catachan Jungle Fighters"}
+    ],
+    "death-korps-grenadier-squad": [
+      {"photo":"model-sources/genestealer-cults/model-death-korps-grenadier-squad-forge-world.jpg","box":[171,389,362,501],"role":"GRENADIER"},
+      {"photo":"model-sources/genestealer-cults/model-death-korps-grenadier-squad-heavy-flamer.jpg","box":[125,185,673,575],"role":"HEAVY WEAPONS TEAM"}
+    ],
+    "death-korps-of-krieg": [
+      {"photo":"large/astra-militarum/death-korps-of-krieg.jpg","box":[162,120,156,207],"role":"Death Korps Of Krieg"},
+      {"photo":"large/astra-militarum/death-korps-of-krieg.jpg","box":[345,108,156,216],"role":"Death Korps Of Krieg"},
+      {"photo":"large/astra-militarum/death-korps-of-krieg.jpg","box":[573,105,153,219],"role":"Death Korps Of Krieg"},
+      {"photo":"large/astra-militarum/death-korps-of-krieg.jpg","box":[249,321,159,138],"role":"Death Korps Of Krieg"},
+      {"photo":"large/astra-militarum/death-korps-of-krieg.jpg","box":[462,279,159,219],"role":"Death Korps Of Krieg"},
+      {"photo":"large/astra-militarum/death-korps-of-krieg.jpg","box":[615,324,159,222],"role":"Death Korps Of Krieg"},
+      {"photo":"large/astra-militarum/death-korps-of-krieg.jpg","box":[126,426,159,240],"role":"Death Korps Of Krieg"},
+      {"photo":"large/astra-militarum/death-korps-of-krieg.jpg","box":[441,486,171,225],"role":"Death Korps Of Krieg"},
+      {"photo":"large/astra-militarum/death-korps-of-krieg.jpg","box":[273,564,168,237],"role":"Death Korps Of Krieg"},
+      {"photo":"large/astra-militarum/death-korps-of-krieg.jpg","box":[600,537,204,264],"role":"Death Korps Of Krieg"}
+    ],
+    "death-riders": [
+      {"photo":"large/astra-militarum/death-riders.jpg","box":[198,69,156,183],"role":"Death Riders"},
+      {"photo":"large/astra-militarum/death-riders.jpg","box":[372,81,153,186],"role":"Death Riders"},
+      {"photo":"large/astra-militarum/death-riders.jpg","box":[555,81,144,201],"role":"Death Riders"},
+      {"photo":"large/astra-militarum/death-riders.jpg","box":[111,246,195,219],"role":"Death Riders"},
+      {"photo":"large/astra-militarum/death-riders.jpg","box":[294,303,147,204],"role":"Death Riders"},
+      {"photo":"large/astra-militarum/death-riders.jpg","box":[456,279,201,237],"role":"Death Riders"},
+      {"photo":"large/astra-militarum/death-riders.jpg","box":[642,246,177,231],"role":"Death Riders"},
+      {"photo":"large/astra-militarum/death-riders.jpg","box":[84,444,258,381],"role":"Death Riders"},
+      {"photo":"large/astra-militarum/death-riders.jpg","box":[375,504,219,294],"role":"Death Riders"},
+      {"photo":"large/astra-militarum/death-riders.jpg","box":[618,513,204,273],"role":"Death Riders"}
+    ],
+    "elysian-sniper-squad": [
+      {"photo":"model-sources/genestealer-cults/model-elysian-sniper-squad-teams.jpg","box":[236,370,640,377],"role":"Elysian Sniper Squad"},
+      {"photo":"model-sources/genestealer-cults/model-elysian-sniper-squad-teams.jpg","box":[27,264,488,260],"role":"Elysian Sniper Squad"}
+    ],
+    "field-ordnance-battery": [
+      {"photo":"large/astra-militarum/field-ordnance-battery.jpg","box":[336,204,417,228],"role":"Artillery Team","wargear":"Heavy lascannon"},
+      {"photo":"large/astra-militarum/field-ordnance-battery.jpg","box":[138,429,468,249],"role":"Artillery Team","wargear":"Malleus rocket launcher"}
+    ],
+    "gaunt-s-ghosts": [
+      {"photo":"large/astra-militarum/gaunt-s-ghosts.jpg","box":[90,159,234,291],"role":"TANITH GHOST"},
+      {"photo":"large/astra-militarum/gaunt-s-ghosts.jpg","box":[333,141,222,324],"role":"TANITH GHOST"},
+      {"photo":"large/astra-militarum/gaunt-s-ghosts.jpg","box":[594,129,255,372],"role":"TANITH GHOST"},
+      {"photo":"large/astra-militarum/gaunt-s-ghosts.jpg","box":[42,420,348,393],"role":"TANITH GHOST"},
+      {"photo":"large/astra-militarum/gaunt-s-ghosts.jpg","box":[351,300,291,420],"role":"IBRAM GAUNT"},
+      {"photo":"large/astra-militarum/gaunt-s-ghosts.jpg","box":[594,462,228,345],"role":"TANITH GHOST"}
+    ],
+    "hell-s-last": [
+      {"photo":"model-sources/astra-militarum/model-hell-s-last-team.jpg","box":[395,398,214,357],"role":"MINKA LESK"},
+      {"photo":"model-sources/astra-militarum/model-hell-s-last-team.jpg","box":[142,67,257,521],"role":"LESK’S VETERANS"},
+      {"photo":"model-sources/astra-militarum/model-hell-s-last-team.jpg","box":[603,135,240,357],"role":"LESK’S VETERANS"},
+      {"photo":"model-sources/astra-militarum/model-hell-s-last-team.jpg","box":[79,632,254,317],"role":"LESK’S VETERANS"},
+      {"photo":"model-sources/astra-militarum/model-hell-s-last-team.jpg","box":[641,549,225,329],"role":"LESK’S VETERANS"}
+    ],
+    "hippogriff-afv": [
+      {"photo":"large/astra-militarum/hippogriff-afv.webp","box":[3,9,909,637],"role":"Hippogriff AFV"}
+    ],
+    "kasrkin": [
+      {"photo":"large/astra-militarum/kasrkin.jpg","box":[273,129,135,183],"role":"Kasrkin"},
+      {"photo":"large/astra-militarum/kasrkin.jpg","box":[504,135,144,204],"role":"Kasrkin"},
+      {"photo":"large/astra-militarum/kasrkin.jpg","box":[123,240,144,204],"role":"Kasrkin"},
+      {"photo":"large/astra-militarum/kasrkin.jpg","box":[396,213,141,195],"role":"Kasrkin"},
+      {"photo":"large/astra-militarum/kasrkin.jpg","box":[627,219,174,228],"role":"Kasrkin"},
+      {"photo":"large/astra-militarum/kasrkin.jpg","box":[276,309,162,195],"role":"Kasrkin"},
+      {"photo":"large/astra-militarum/kasrkin.jpg","box":[510,351,171,204],"role":"Kasrkin"},
+      {"photo":"large/astra-militarum/kasrkin.jpg","box":[111,483,201,210],"role":"Kasrkin"},
+      {"photo":"large/astra-militarum/kasrkin.jpg","box":[342,519,216,252],"role":"Kasrkin"},
+      {"photo":"large/astra-militarum/kasrkin.jpg","box":[615,516,171,252],"role":"Kasrkin"}
+    ],
+    "krieg-combat-engineers": [
+      {"photo":"large/astra-militarum/krieg-combat-engineers.jpg","box":[228,99,270,273],"role":"Krieg Combat Engineers"},
+      {"photo":"large/astra-militarum/krieg-combat-engineers.jpg","box":[576,114,168,297],"role":"Krieg Combat Engineers"},
+      {"photo":"large/astra-militarum/krieg-combat-engineers.jpg","box":[27,297,201,297],"role":"Krieg Combat Engineers"},
+      {"photo":"large/astra-militarum/krieg-combat-engineers.jpg","box":[288,300,192,327],"role":"Krieg Combat Engineers"},
+      {"photo":"large/astra-militarum/krieg-combat-engineers.jpg","box":[537,459,252,333],"role":"Krieg Combat Engineers"}
+    ],
+    "krieg-command-squad": [
+      {"photo":"large/astra-militarum/krieg-command-squad.webp","box":[67,102,186,346],"role":"VETERAN GUARDSMAN"},
+      {"photo":"large/astra-militarum/krieg-command-squad.webp","box":[422,76,183,289],"role":"VETERAN GUARDSMAN"},
+      {"photo":"large/astra-militarum/krieg-command-squad.webp","box":[240,236,202,337],"role":"VETERAN GUARDSMAN"},
+      {"photo":"large/astra-militarum/krieg-command-squad.webp","box":[588,22,318,593],"role":"VETERAN GUARDSMAN"},
+      {"photo":"large/astra-militarum/krieg-command-squad.webp","box":[412,384,302,448],"role":"LORD COMMISSAR"},
+      {"photo":"large/astra-militarum/krieg-command-squad.webp","box":[51,544,378,384],"role":"VETERAN GUARDSMAN"}
+    ],
+    "krieg-heavy-weapons-squad": [
+      {"photo":"large/astra-militarum/krieg-heavy-weapons-squad.jpg","box":[84,231,384,291],"role":"HEAVY WEAPONS GUNNER"},
+      {"photo":"large/astra-militarum/krieg-heavy-weapons-squad.jpg","box":[468,117,345,267],"role":"HEAVY WEAPONS GUNNER"},
+      {"photo":"large/astra-militarum/krieg-heavy-weapons-squad.jpg","box":[120,525,192,261],"role":"FIRE COORDINATOR"},
+      {"photo":"large/astra-militarum/krieg-heavy-weapons-squad.jpg","box":[369,456,447,318],"role":"HEAVY WEAPONS GUNNER"}
+    ],
+    "militarum-tempestus-command-squad": [
+      {"photo":"large/astra-militarum/militarum-tempestus-command-squad.jpg","box":[219,129,159,198],"role":"TEMPESTUS SCION"},
+      {"photo":"large/astra-militarum/militarum-tempestus-command-squad.jpg","box":[369,186,153,216],"role":"TEMPESTUS SCION"},
+      {"photo":"large/astra-militarum/militarum-tempestus-command-squad.jpg","box":[483,129,336,492],"role":"TEMPESTUS SCION"},
+      {"photo":"large/astra-militarum/militarum-tempestus-command-squad.jpg","box":[87,285,171,288],"role":"TEMPESTUS SCION"},
+      {"photo":"large/astra-militarum/militarum-tempestus-command-squad.jpg","box":[249,330,285,450],"role":"TEMPESTOR PRIME"}
+    ],
+    "mukaali-riders": [
+      {"photo":"model-sources/genestealer-cults/model-mukaali-riders-exhibition.jpg","box":[509,93,861,1043],"role":"Mukaali Riders"}
+    ],
+    "munitorum-servitors": [
+      {"photo":"model-sources/genestealer-cults/model-munitorum-servitors-made-to-order.jpg","box":[97,97,296,464],"role":"Munitorum Servitors","wargear":"Servitor’s servo-arm"},
+      {"photo":"model-sources/genestealer-cults/model-munitorum-servitors-made-to-order.jpg","box":[396,396,306,438],"role":"Munitorum Servitors","wargear":"Servitor’s servo-arm"},
+      {"photo":"model-sources/genestealer-cults/model-munitorum-servitors-made-to-order.jpg","box":[392,132,252,279],"role":"Munitorum Servitors","wargear":"Multi-melta"},
+      {"photo":"model-sources/genestealer-cults/model-munitorum-servitors-made-to-order.jpg","box":[679,454,252,248],"role":"Munitorum Servitors","wargear":"Plasma cannon"}
+    ],
+    "ogryn-squad": [
+      {"photo":"large/astra-militarum/ogryn-squad.jpg","box":[102,129,261,375],"role":"Ogryn Squad"},
+      {"photo":"large/astra-militarum/ogryn-squad.jpg","box":[450,204,339,384],"role":"Ogryn Squad"},
+      {"photo":"large/astra-militarum/ogryn-squad.jpg","box":[234,351,324,423],"role":"Ogryn Squad"}
+    ],
+    "quartermaster-cadre-squad": [
+      {"photo":"model-sources/genestealer-cults/model-quartermaster-cadre-squad-forge-world.jpg","box":[435,407,312,465],"role":"QUARTERMASTER REVENANT"},
+      {"photo":"model-sources/genestealer-cults/model-quartermaster-cadre-squad-forge-world.jpg","box":[681,264,237,395],"role":"MEDICAE SERVITOR"},
+      {"photo":"model-sources/genestealer-cults/model-quartermaster-cadre-squad-forge-world.jpg","box":[27,27,284,743],"role":"MEDICAE SERVITOR"}
+    ],
+    "rapier-laser-destroyer-battery": [
+      {"photo":"model-sources/genestealer-cults/model-rapier-laser-destroyer-battery-forge-world.jpg","box":[32,222,854,450],"role":"Rapier Laser Destroyer Battery"}
+    ],
+    "ratlings": [
+      {"photo":"large/astra-militarum/ratlings.jpg","box":[69,144,153,240],"role":"Ratlings"},
+      {"photo":"large/astra-militarum/ratlings.jpg","box":[186,264,177,201],"role":"Ratlings"},
+      {"photo":"large/astra-militarum/ratlings.jpg","box":[363,228,225,222],"role":"Ratlings"},
+      {"photo":"large/astra-militarum/ratlings.jpg","box":[555,279,147,195],"role":"Ratlings"},
+      {"photo":"large/astra-militarum/ratlings.jpg","box":[663,129,198,267],"role":"Ratlings"},
+      {"photo":"large/astra-militarum/ratlings.jpg","box":[45,441,231,201],"role":"Ratlings"},
+      {"photo":"large/astra-militarum/ratlings.jpg","box":[261,456,201,183],"role":"Ratlings"},
+      {"photo":"large/astra-militarum/ratlings.jpg","box":[477,423,150,225],"role":"Ratlings"},
+      {"photo":"large/astra-militarum/ratlings.jpg","box":[636,417,174,231],"role":"Ratlings"},
+      {"photo":"large/astra-militarum/ratlings.jpg","box":[375,612,213,171],"role":"Ratlings"}
+    ],
+    "regimental-attaches": [
+      {"photo":"model-sources/genestealer-cults/model-regimental-attaches-advisors.jpg","box":[23,37,297,538],"role":"Regimental Attachés"},
+      {"photo":"model-sources/genestealer-cults/model-regimental-attaches-advisors.jpg","box":[217,46,428,849],"role":"Regimental Attachés"},
+      {"photo":"model-sources/genestealer-cults/model-regimental-attaches-advisors.jpg","box":[514,134,339,525],"role":"Regimental Attachés"}
+    ],
+    "rein-and-raus": [
+      {"photo":"model-sources/astra-militarum/model-rein-and-raus-rein.webp","box":[586,180,514,695],"role":"Rein And Raus"},
+      {"photo":"model-sources/astra-militarum/model-rein-and-raus-raus.webp","box":[556,275,690,602],"role":"Rein And Raus","wargear":"Sniper rifle"}
+    ],
+    "sabre-weapons-battery": [
+      {"photo":"model-sources/genestealer-cults/model-sabre-weapons-battery-forge-world.jpg","box":[125,162,673,612],"role":"Sabre Weapons Battery"}
+    ],
+    "scout-sentinels": [
+      {"photo":"large/astra-militarum/scout-sentinels.jpg","box":[180,99,534,687],"role":"Scout Sentinels"}
+    ],
+    "tarantula-battery": [
+      {"photo":"model-sources/genestealer-cults/model-tarantula-battery-lascannons.jpg","box":[162,221,903,660],"role":"Tarantula Battery"}
+    ],
+    "tempestus-aquilons": [
+      {"photo":"large/astra-militarum/tempestus-aquilons.jpg","box":[90,81,153,279],"role":"Tempestus Aquilons"},
+      {"photo":"large/astra-militarum/tempestus-aquilons.jpg","box":[369,111,183,201],"role":"Tempestus Aquilons"},
+      {"photo":"large/astra-militarum/tempestus-aquilons.jpg","box":[630,138,198,225],"role":"Tempestus Aquilons"},
+      {"photo":"large/astra-militarum/tempestus-aquilons.jpg","box":[225,276,150,204],"role":"Tempestus Aquilons"},
+      {"photo":"large/astra-militarum/tempestus-aquilons.jpg","box":[78,375,168,246],"role":"Tempestus Aquilons"},
+      {"photo":"large/astra-militarum/tempestus-aquilons.jpg","box":[504,303,162,210],"role":"Tempestus Aquilons"},
+      {"photo":"large/astra-militarum/tempestus-aquilons.jpg","box":[363,405,198,264],"role":"Tempestus Aquilons"},
+      {"photo":"large/astra-militarum/tempestus-aquilons.jpg","box":[84,615,153,228],"role":"Tempestus Aquilons"},
+      {"photo":"large/astra-militarum/tempestus-aquilons.jpg","box":[228,543,159,216],"role":"Tempestus Aquilons"},
+      {"photo":"large/astra-militarum/tempestus-aquilons.jpg","box":[534,567,198,249],"role":"Tempestus Aquilons"}
+    ],
+    "tempestus-scions": [
+      {"photo":"large/astra-militarum/tempestus-scions.jpg","box":[186,123,195,210],"role":"Tempestus Scions"},
+      {"photo":"large/astra-militarum/tempestus-scions.jpg","box":[399,147,180,252],"role":"Tempestus Scions"},
+      {"photo":"large/astra-militarum/tempestus-scions.jpg","box":[561,222,252,270],"role":"Tempestus Scions"},
+      {"photo":"large/astra-militarum/tempestus-scions.jpg","box":[93,330,279,318],"role":"Tempestus Scions"},
+      {"photo":"large/astra-militarum/tempestus-scions.jpg","box":[357,360,351,420],"role":"Tempestus Scions"}
+    ]
+  }
+}

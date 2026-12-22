@@ -1,0 +1,93 @@
+{
+  "faction": "tyranids",
+  "units": {
+    "barbgaunts": [
+      {"photo":"large/tyranids/barbgaunts.jpg","box":[45,444,346,407],"role":"Barbgaunts"},
+      {"photo":"large/tyranids/barbgaunts.jpg","box":[520,440,323,422],"role":"Barbgaunts"}
+    ],
+    "biovores": [
+      {"photo":"large/tyranids/biovores.jpg","box":[57,111,637,544],"role":"Biovores"}
+    ],
+    "carnifexes": [
+      {"photo":"large/tyranids/carnifexes.jpg","box":[57,291,568,452],"role":"Carnifexes"},
+      {"photo":"large/tyranids/carnifexes.jpg","box":[394,160,457,331],"role":"Carnifexes"}
+    ],
+    "gargoyles-2": [
+      {"photo":"large/tyranids/gargoyles-2.jpg","box":[34,547,304,242],"role":"Gargoyles"},
+      {"photo":"large/tyranids/gargoyles-2.jpg","box":[268,559,311,299],"role":"Gargoyles"}
+    ],
+    "genestealers": [
+      {"photo":"large/tyranids/genestealers.jpg","box":[26,509,281,284],"role":"Genestealers"},
+      {"photo":"large/tyranids/genestealers.jpg","box":[329,524,284,269],"role":"Genestealers"},
+      {"photo":"large/tyranids/genestealers.jpg","box":[555,486,296,269],"role":"Genestealers"}
+    ],
+    "hive-guard": [
+      {"photo":"large/tyranids/hive-guard.jpg","box":[233,386,411,392],"role":"Hive Guard"},
+      {"photo":"large/tyranids/hive-guard.jpg","box":[65,111,368,361],"role":"Hive Guard"}
+    ],
+    "hormagaunts": [
+      {"photo":"large/tyranids/hormagaunts.jpg","box":[321,562,262,247],"role":"Hormagaunts"},
+      {"photo":"large/tyranids/hormagaunts.jpg","box":[91,532,212,307],"role":"Hormagaunts"}
+    ],
+    "hyperadapted-raveners-2": [
+      {"photo":"model-sources/tyranids/model-hyperadapted-raveners-prime.webp","box":[83,88,730,906],"role":"Ravener Prime"},
+      {"photo":"model-sources/tyranids/model-hyperadapted-raveners-team.webp","box":[593,69,315,430],"role":"Raveners"},
+      {"photo":"model-sources/tyranids/model-hyperadapted-raveners-team.webp","box":[443,478,350,515],"role":"Raveners"},
+      {"photo":"model-sources/tyranids/model-hyperadapted-raveners-team.webp","box":[49,423,430,599],"role":"Raveners"},
+      {"photo":"model-sources/tyranids/model-hyperadapted-raveners-team.webp","box":[84,79,290,330],"role":"Raveners"}
+    ],
+    "mucolid-spores": [
+      {"photo":"large/tyranids/mucolid-spores.jpg","box":[49,352,262,414],"role":"Mucolid Spores"}
+    ],
+    "neurogaunts": [
+      {"photo":"model-sources/tyranids/model-neurogaunts-studio.jpg","box":[168,96,943,1051],"role":"Neurogaunts"},
+      {"photo":"large/tyranids/neurogaunts.jpg","box":[379,543,230,273],"role":"Neurogaunts"}
+    ],
+    "pyrovores": [
+      {"photo":"large/tyranids/pyrovores.jpg","box":[57,68,794,756],"role":"Pyrovores"}
+    ],
+    "raveners-2": [
+      {"photo":"large/tyranids/raveners-2.jpg","box":[99,337,541,491],"role":"Raveners"},
+      {"photo":"large/tyranids/raveners-2.jpg","box":[45,141,388,308],"role":"Raveners"}
+    ],
+    "ripper-swarms": [
+      {"photo":"large/tyranids/ripper-swarms.jpg","box":[49,317,231,204],"role":"Ripper Swarms"}
+    ],
+    "sky-slasher-swarms": [
+      {"photo":"model-sources/tyranids/model-sky-slasher-swarms-forge-world.jpg","box":[259,248,541,480],"role":"Sky-slasher Swarms"},
+      {"photo":"model-sources/tyranids/model-sky-slasher-swarms-forge-world.jpg","box":[0,39,398,409],"role":"Sky-slasher Swarms"}
+    ],
+    "spore-mines": [
+      {"photo":"large/tyranids/spore-mines.jpg","box":[231,260,353,454],"role":"Spore Mines"},
+      {"photo":"large/tyranids/spore-mines.jpg","box":[24,133,303,349],"role":"Spore Mines"}
+    ],
+    "termagants": [
+      {"photo":"model-sources/tyranids/model-termagants-warcom-retail.jpg","box":[12,350,605,421],"role":"Termagants"},
+      {"photo":"large/tyranids/termagants.jpg","box":[651,321,184,216],"role":"Termagants"},
+      {"photo":"large/tyranids/termagants.jpg","box":[486,114,189,216],"role":"Termagants"}
+    ],
+    "tyranid-warriors-with-melee-bio-weapons": [
+      {"photo":"large/tyranids/tyranid-warriors-with-melee-bio-weapons.jpg","box":[91,386,538,449],"role":"Tyranid Warriors With Melee Bio-weapons"},
+      {"photo":"large/tyranids/tyranid-warriors-with-melee-bio-weapons.jpg","box":[42,68,364,327],"role":"Tyranid Warriors With Melee Bio-weapons"}
+    ],
+    "tyranid-warriors-with-ranged-bio-weapons": [
+      {"photo":"large/tyranids/tyranid-warriors-with-ranged-bio-weapons.jpg","box":[409,183,449,365],"role":"Tyranid Warriors With Ranged Bio-weapons"}
+    ],
+    "tyrant-guard": [
+      {"photo":"large/tyranids/tyrant-guard.jpg","box":[482,283,342,418],"role":"Tyrant Guard"},
+      {"photo":"large/tyranids/tyrant-guard.jpg","box":[88,402,387,441],"role":"Tyrant Guard"}
+    ],
+    "venomthropes": [
+      {"photo":"large/tyranids/venomthropes.jpg","box":[390,256,426,583],"role":"Venomthropes"}
+    ],
+    "von-ryan-s-leapers-2": [
+      {"photo":"large/tyranids/von-ryan-s-leapers-2.jpg","box":[26,287,342,468],"role":"Von Ryan’s Leapers"},
+      {"photo":"large/tyranids/von-ryan-s-leapers-2.jpg","box":[520,363,338,461],"role":"Von Ryan’s Leapers"}
+    ],
+    "zoanthropes": [
+      {"photo":"large/tyranids/zoanthropes.jpg","box":[95,38,246,621],"role":"Zoanthropes"},
+      {"photo":"large/tyranids/zoanthropes.jpg","box":[532,130,296,594],"role":"Zoanthropes"},
+      {"photo":"model-sources/tyranids/model-zoanthropes-neurothrope-painted.jpg","box":[194,24,476,986],"role":"Zoanthropes"}
+    ]
+  }
+}

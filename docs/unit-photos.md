@@ -35,6 +35,22 @@ To revert the standalone frontend, omit the override and run `up -d --no-build -
 
 Use the exact faction and datasheet slugs from Depot. Place a reviewed JPEG or WebP under `integration/unit-art/<faction>/<datasheet>.jpg` or `.webp` and rebuild. For repeatable downloads, add a line to the manifest containing the relative path, SHA-256 digest and HTTPS source separated by spaces. For a larger preview, use the same filename under `large/` and add its digest and source to `previews.txt`. Prefer small, square thumbnails. Review the actual miniature before assigning it, especially for multi-build kits.
 
+## Individual model photo library
+
+The faction manifests in [integration/unit-art/models](../integration/unit-art/models) record reviewed individual miniature crops for other multi-model datasheets. Each entry points to a source photo and a rectangle in its original pixel coordinates. The manifests include roles and wargear where the photos support those labels. The [source manifest](../integration/unit-art/models/sources.txt) records additional original URLs and SHA-256 hashes. Original and rendered image files are kept in local caches.
+
+The renderer exports lossless WebP crops at their original resolution to `runtime/model-photos/<faction>/<datasheet>/` and copies at up to 256 pixels into each unit's `thumbnails` folder. It preserves the native size of smaller crops. The `index.json` records each crop's source, dimensions and both output paths. The `coverage.tsv` lists each multi-model datasheet, including Legends and Forge World, and the largest crop edge in pixels. `individuals` means at least one reviewed crop is available. `source-to-review` means the unit has a squad photo that needs a closer look. `missing` means no source is available in the cache. Boyz already has its own gallery and is outside this export.
+
+Run the following from the parent root for a standalone Depot installation.
+
+```sh
+./scripts/cache-unit-photos.sh --models
+mkdir -p runtime/model-photos/catalogue
+docker compose --env-file vendor/depot/.env -f vendor/depot/compose.yaml -f compose.unit-art.yaml \
+  cp web:/usr/share/nginx/html/data/. runtime/model-photos/catalogue
+MODEL_PHOTO_USER="$(id -u):$(id -g)" docker compose -f compose.model-photos.yaml run --rm -T model-photos
+```
+
 ## Coverage on the September 23, 2026 catalogue
 
 The deployed catalogue has 1,077 photos across 1,096 default entries. Enabling Legends and Forge World brings coverage to 1,152 of 1,659. These entries share 845 distinct photos. All four Adeptus Titanicus units require the Forge World toggle.

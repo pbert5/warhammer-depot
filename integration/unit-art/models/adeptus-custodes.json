@@ -1,0 +1,46 @@
+{
+  "faction": "adeptus-custodes",
+  "units": {
+    "agamatus-custodians": [
+      {"photo":"model-sources/adeptus-custodes/model-agamatus-custodians-loadouts.webp","box":[27,105,950,341],"role":"Agamatus Custodians"}
+    ],
+    "allarus-custodians": [
+      {"photo":"model-sources/adeptus-custodes/model-allarus-custodians-studio-3.jpg","box":[0,0,900,900],"role":"Allarus Custodians","wargear":"Guardian spear"},
+      {"photo":"model-sources/adeptus-custodes/model-allarus-custodians-studio-2.jpg","box":[0,0,900,900],"role":"Allarus Custodians","wargear":"Castellan axe"}
+    ],
+    "aquilon-custodians": [
+      {"photo":"model-sources/adeptus-custodes/model-aquilon-custodians-studio-one.webp","box":[30,168,432,549],"role":"Aquilon Custodians"},
+      {"photo":"model-sources/adeptus-custodes/model-aquilon-custodians-studio-two.webp","box":[472,11,440,552],"role":"Aquilon Custodians"}
+    ],
+    "custodian-guard": [
+      {"photo":"model-sources/adeptus-custodes/model-custodian-guard-studio-2.jpg","box":[0,0,900,900],"role":"Custodian Guard","wargear":"Guardian spear"},
+      {"photo":"model-sources/adeptus-custodes/model-custodian-guard-classic-0.jpg","box":[252,37,198,268],"role":"Custodian Guard","wargear":"Sentinel blade"},
+      {"photo":"model-sources/adeptus-custodes/model-custodian-guard-studio-3.jpg","box":[0,0,900,900],"role":"Custodian Guard","wargear":"Vexilla"}
+    ],
+    "custodian-guard-with-adrasite-and-pyrithite-spears": [
+      {"photo":"model-sources/adeptus-custodes/model-custodian-guard-with-adrasite-and-pyrithite-spears-pyrithite.jpg","box":[556,482,313,372],"role":"Custodian Guard With Adrasite And Pyrithite Spears","wargear":"Pyrithite spear"}
+    ],
+    "custodian-wardens": [
+      {"photo":"large/adeptus-custodes/custodian-wardens.jpg","box":[506,91,321,275],"role":"Custodian Wardens"},
+      {"photo":"large/adeptus-custodes/custodian-wardens.jpg","box":[544,460,244,332],"role":"Custodian Wardens"}
+    ],
+    "prosecutors": [
+      {"photo":"large/adeptus-custodes/prosecutors.jpg","box":[597,112,173,258],"role":"Prosecutors"}
+    ],
+    "sagittarum-custodians": [
+      {"photo":"model-sources/adeptus-custodes/model-sagittarum-custodians-forge-world-alt.jpg","box":[0,0,920,950],"role":"Sagittarum Custodians"}
+    ],
+    "venatari-custodians": [
+      {"photo":"model-sources/adeptus-custodes/model-venatari-custodians-studio.webp","box":[109,78,243,270],"role":"Venatari Custodians"}
+    ],
+    "vertus-praetors": [
+      {"photo":"model-sources/adeptus-custodes/model-vertus-praetors-studio-3.jpg","box":[77,435,581,416],"role":"Vertus Praetors"}
+    ],
+    "vigilators": [
+      {"photo":"model-sources/adeptus-custodes/model-vigilators-commission.jpg","box":[398,44,409,756],"role":"Vigilators"}
+    ],
+    "witchseekers": [
+      {"photo":"large/adeptus-custodes/witchseekers.jpg","box":[161,77,212,279],"role":"Witchseekers"}
+    ]
+  }
+}

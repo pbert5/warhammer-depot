@@ -1,0 +1,54 @@
+{
+  "faction": "leagues-of-votann",
+  "units": {
+    "brokhyr-iron-master": [
+      {"photo":"model-sources/leagues-of-votann/model-brokhyr-iron-master-kit-1.jpg","box":[208,129,382,495],"role":"BRÔKHYR IRON-MASTER"},
+      {"photo":"model-sources/leagues-of-votann/model-brokhyr-iron-master-kit-2.jpg","box":[183,272,392,365],"role":"IRONKIN ASSISTANT"},
+      {"photo":"model-sources/leagues-of-votann/model-brokhyr-iron-master-kit-3.jpg","box":[253,198,297,440],"role":"E-COG"},
+      {"photo":"model-sources/leagues-of-votann/model-brokhyr-iron-master-kit-4.jpg","box":[246,198,317,442],"role":"E-COG"},
+      {"photo":"model-sources/leagues-of-votann/model-brokhyr-iron-master-kit-5.jpg","box":[204,193,344,424],"role":"E-COG"}
+    ],
+    "brokhyr-thunderkyn": [
+      {"photo":"large/leagues-of-votann/brokhyr-thunderkyn.jpg","box":[63,235,247,324],"role":"Brôkhyr Thunderkyn"}
+    ],
+    "cthonian-beserks": [
+      {"photo":"large/leagues-of-votann/cthonian-beserks.jpg","box":[502,478,290,356],"role":"Cthonian Beserks"}
+    ],
+    "cthonian-earthshakers": [
+      {"photo":"large/leagues-of-votann/cthonian-earthshakers.webp","box":[450,71,503,361]}
+    ],
+    "einhyr-hearthguard": [
+      {"photo":"model-sources/leagues-of-votann/model-einhyr-hearthguard-kit-2.jpg","box":[169,229,448,364],"role":"Einhyr Hearthguard"},
+      {"photo":"model-sources/leagues-of-votann/model-einhyr-hearthguard-kit-1.jpg","box":[225,191,362,408],"role":"Einhyr Hearthguard"},
+      {"photo":"model-sources/leagues-of-votann/model-einhyr-hearthguard-kit-3.jpg","box":[222,229,380,361],"role":"Einhyr Hearthguard"}
+    ],
+    "grimnyr": [
+      {"photo":"model-sources/leagues-of-votann/model-grimnyr-classic-1.jpg","box":[207,119,386,520],"role":"GRIMNYR"},
+      {"photo":"model-sources/leagues-of-votann/model-grimnyr-classic-2.jpg","box":[259,130,296,538],"role":"CORV"}
+    ],
+    "hearthkyn-warriors": [
+      {"photo":"model-sources/leagues-of-votann/model-hearthkyn-warriors-kit-3.jpg","box":[247,264,387,361],"role":"Hearthkyn Warriors","wargear":"Magna-rail rifle"},
+      {"photo":"model-sources/leagues-of-votann/model-hearthkyn-warriors-kit-1.jpg","box":[251,94,351,546],"role":"Hearthkyn Warriors","wargear":"Theyn’s melee weapon"},
+      {"photo":"model-sources/leagues-of-votann/model-hearthkyn-warriors-kit-2.jpg","box":[239,133,318,493],"role":"Hearthkyn Warriors"}
+    ],
+    "hernkyn-pioneers": [
+      {"photo":"model-sources/leagues-of-votann/model-hernkyn-pioneers-classic-2.jpg","box":[131,129,529,482],"role":"Hernkyn Pioneers"},
+      {"photo":"model-sources/leagues-of-votann/model-hernkyn-pioneers-classic-1.jpg","box":[86,171,599,439],"role":"Hernkyn Pioneers"},
+      {"photo":"model-sources/leagues-of-votann/model-hernkyn-pioneers-classic-3.jpg","box":[153,163,499,430],"role":"Hernkyn Pioneers"}
+    ],
+    "hernkyn-yaegirs": [
+      {"photo":"model-sources/leagues-of-votann/model-hernkyn-yaegirs-roles-one.jpg","box":[18,4,451,528]},
+      {"photo":"model-sources/leagues-of-votann/model-hernkyn-yaegirs-roles-one.jpg","box":[492,110,492,422]},
+      {"photo":"large/leagues-of-votann/hernkyn-yaegirs.jpg","box":[629,77,212,198]}
+    ],
+    "ironkin-steeljacks-with-heavy-volkanite-disintegrators": [
+      {"photo":"large/leagues-of-votann/ironkin-steeljacks-with-heavy-volkanite-disintegrators.webp","box":[30,285,330,417]}
+    ],
+    "ironkin-steeljacks-with-melee-weapons": [
+      {"photo":"large/leagues-of-votann/ironkin-steeljacks-with-melee-weapons.webp","box":[513,412,406,395]}
+    ],
+    "kapricus-defenders": [
+      {"photo":"large/leagues-of-votann/kapricus-defenders.webp","box":[67,30,830,679]}
+    ]
+  }
+}

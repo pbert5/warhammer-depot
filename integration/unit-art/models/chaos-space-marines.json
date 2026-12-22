@@ -1,0 +1,172 @@
+{
+  "faction": "chaos-space-marines",
+  "units": {
+    "accursed-cultists-2": [
+      {"photo":"model-sources/chaos-daemons/model-accursed-cultists-winged-torment.jpg","box":[62,177,571,569],"role":"TORMENT"},
+      {"photo":"model-sources/chaos-daemons/model-accursed-cultists-clawed-torment.jpg","box":[205,77,477,700],"role":"TORMENT"},
+      {"photo":"model-sources/chaos-daemons/model-accursed-cultists-mutant.jpg","box":[181,123,567,635],"role":"MUTANT"},
+      {"photo":"large/chaos-daemons/accursed-cultists.jpg","box":[108,505,145,280],"role":"MUTANT"},
+      {"photo":"large/chaos-daemons/accursed-cultists.jpg","box":[644,501,169,274],"role":"MUTANT"}
+    ],
+    "chaos-bikers": [
+      {"photo":"model-sources/chaos-space-marines/model-chaos-bikers-boltgun.jpg","box":[97,175,741,553],"role":"Chaos Bikers"}
+    ],
+    "chaos-spawn": [
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-spined.jpg","box":[131,112,567,683],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-armoured.jpg","box":[134,180,694,577],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-tentacled.jpg","box":[184,189,681,539],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-horned.jpg","box":[57,68,784,759],"role":"Chaos Spawn"},
+      {"photo":"model-sources/chaos-space-marines/model-chaos-spawn-many-armed.jpg","box":[72,78,729,709],"role":"Chaos Spawn"}
+    ],
+    "chaos-terminator-squad-2": [
+      {"photo":"model-sources/chaos-daemons/model-chaos-terminator-squad-chainfist.jpg","box":[145,107,572,690],"role":"Chaos Terminator Squad"},
+      {"photo":"model-sources/chaos-daemons/model-chaos-terminator-squad-combi-weapon.jpg","box":[94,119,604,670],"role":"Chaos Terminator Squad"},
+      {"photo":"model-sources/chaos-daemons/model-chaos-terminator-squad-power-fist.jpg","box":[164,95,621,720],"role":"Chaos Terminator Squad"}
+    ],
+    "chosen-2": [
+      {"photo":"model-sources/chaos-daemons/model-chosen-champion.jpg","box":[236,128,493,606],"role":"Chosen"},
+      {"photo":"model-sources/chaos-daemons/model-chosen-chainsword.jpg","box":[246,236,427,461],"role":"Chosen"},
+      {"photo":"model-sources/chaos-daemons/model-chosen-claws.jpg","box":[191,198,446,509],"role":"Chosen"}
+    ],
+    "cultist-mob-2": [
+      {"photo":"large/chaos-daemons/cultist-mob.jpg","box":[163,106,140,168],"role":"Cultist Mob"},
+      {"photo":"large/chaos-daemons/cultist-mob.jpg","box":[350,110,129,165],"role":"Cultist Mob"},
+      {"photo":"large/chaos-daemons/cultist-mob.jpg","box":[308,510,240,289],"role":"Cultist Mob"}
+    ],
+    "dark-apostle-2": [
+      {"photo":"model-sources/chaos-daemons/model-dark-apostle-apostle.jpg","box":[101,145,565,621],"role":"DARK APOSTLE"},
+      {"photo":"model-sources/chaos-daemons/model-dark-apostle-disciple-reliquary.jpg","box":[172,124,508,675],"role":"DARK DISCIPLE"},
+      {"photo":"model-sources/chaos-daemons/model-dark-apostle-disciple-book.jpg","box":[220,96,470,719],"role":"DARK DISCIPLE"}
+    ],
+    "dark-commune-2": [
+      {"photo":"large/chaos-daemons/dark-commune.jpg","box":[339,345,271,462],"role":"CULT DEMAGOGUE"},
+      {"photo":"large/chaos-daemons/dark-commune.jpg","box":[90,417,244,363],"role":"OTHER MODELS"},
+      {"photo":"large/chaos-daemons/dark-commune.jpg","box":[606,66,226,615],"role":"OTHER MODELS"},
+      {"photo":"large/chaos-daemons/dark-commune.jpg","box":[100,124,246,281],"role":"OTHER MODELS"},
+      {"photo":"large/chaos-daemons/dark-commune.jpg","box":[345,72,220,248],"role":"OTHER MODELS"}
+    ],
+    "fabius-bile": [
+      {"photo":"model-sources/chaos-space-marines/model-fabius-bile-fabius.jpg","box":[187,71,536,763],"role":"FABIUS BILE"},
+      {"photo":"large/chaos-space-marines/fabius-bile.jpg","box":[58,449,323,341],"role":"SURGEON ACOLYTE"}
+    ],
+    "fellgor-beastmen-2": [
+      {"photo":"model-sources/chaos-daemons/model-fellgor-beastmen-champion.jpg","box":[22,7,857,885],"role":"Fellgor Beastmen"},
+      {"photo":"model-sources/chaos-daemons/model-fellgor-beastmen-blade.jpg","box":[38,47,825,853],"role":"Fellgor Beastmen"},
+      {"photo":"model-sources/chaos-daemons/model-fellgor-beastmen-mutated.jpg","box":[0,0,900,900],"role":"Fellgor Beastmen"},
+      {"photo":"model-sources/chaos-daemons/model-fellgor-beastmen-maul.jpg","box":[37,22,827,854],"role":"Fellgor Beastmen"}
+    ],
+    "havocs-2": [
+      {"photo":"model-sources/chaos-daemons/model-havocs-champion.jpg","box":[142,61,571,784],"role":"Havocs"},
+      {"photo":"model-sources/chaos-daemons/model-havocs-reaper-chaincannon.jpg","box":[148,170,692,561],"role":"Havocs","wargear":"Havoc reaper chaincannon"},
+      {"photo":"model-sources/chaos-daemons/model-havocs-missile-launcher.jpg","box":[143,59,617,784],"role":"Havocs","wargear":"Havoc missile launcher"},
+      {"photo":"model-sources/chaos-daemons/model-havocs-autocannon.jpg","box":[103,253,265,396],"role":"Havocs"}
+    ],
+    "khorne-berzerkers": [
+      {"photo":"model-sources/world-eaters/model-khorne-berzerkers-2-champion.jpg","box":[176,106,544,613],"role":"Khorne Berzerkers"},
+      {"photo":"model-sources/world-eaters/model-khorne-berzerkers-2-chainblade.jpg","box":[246,103,422,658],"role":"Khorne Berzerkers"},
+      {"photo":"model-sources/world-eaters/model-khorne-berzerkers-2-two-handed.jpg","box":[266,179,534,534],"role":"Khorne Berzerkers"},
+      {"photo":"model-sources/world-eaters/model-khorne-berzerkers-2-charging.webp","box":[188,45,664,929],"role":"Khorne Berzerkers","wargear":"Plasma pistol"},
+      {"photo":"large/chaos-space-marines/khorne-berzerkers.jpg","box":[485,82,167,185],"role":"Khorne Berzerkers"}
+    ],
+    "legionaries-2": [
+      {"photo":"model-sources/chaos-daemons/model-legionaries-champion.jpg","box":[239,120,390,602],"role":"Legionaries"},
+      {"photo":"model-sources/chaos-daemons/model-legionaries-bolter.jpg","box":[254,185,389,530],"role":"Legionaries"},
+      {"photo":"model-sources/chaos-daemons/model-legionaries-reaper-chaincannon.jpg","box":[258,216,532,511],"role":"Legionaries","wargear":"Reaper chaincannon"},
+      {"photo":"model-sources/chaos-daemons/model-legionaries-plasma-gun.jpg","box":[244,200,385,538],"role":"Legionaries"},
+      {"photo":"model-sources/chaos-daemons/model-legionaries-staff.jpg","box":[265,114,450,629],"role":"Legionaries"},
+      {"photo":"model-sources/chaos-daemons/model-legionaries-blade.jpg","box":[209,179,508,525],"role":"Legionaries"},
+      {"photo":"model-sources/chaos-daemons/model-legionaries-close-combat.jpg","box":[218,164,428,547],"role":"Legionaries"},
+      {"photo":"model-sources/chaos-daemons/model-legionaries-chainsword.jpg","box":[194,153,450,565],"role":"Legionaries"},
+      {"photo":"model-sources/chaos-daemons/model-legionaries-mutated-arm.jpg","box":[218,182,422,553],"role":"Legionaries"},
+      {"photo":"model-sources/chaos-daemons/model-legionaries-heavy-weapon.jpg","box":[244,187,426,546],"role":"Legionaries"}
+    ],
+    "masters-of-the-maelstrom": [
+      {"photo":"model-sources/chaos-space-marines/model-masters-of-the-maelstrom-garreon.webp","box":[65,85,555,748],"role":"GARLON SOULEATER, GARREON THE CORPSEMASTER, KATAR GARRIX"},
+      {"photo":"model-sources/chaos-space-marines/model-masters-of-the-maelstrom-katar.webp","box":[9,209,663,627],"role":"GARLON SOULEATER, GARREON THE CORPSEMASTER, KATAR GARRIX"},
+      {"photo":"large/chaos-space-marines/masters-of-the-maelstrom.webp","box":[54,119,291,320],"role":"GARLON SOULEATER, GARREON THE CORPSEMASTER, KATAR GARRIX"},
+      {"photo":"model-sources/chaos-space-marines/model-masters-of-the-maelstrom-sargotta.webp","box":[66,112,554,720],"role":"CAPTAIN SARGOTTA, THE ENFORCER"},
+      {"photo":"large/chaos-space-marines/masters-of-the-maelstrom.webp","box":[390,448,247,343],"role":"CAPTAIN SARGOTTA, THE ENFORCER"}
+    ],
+    "mutilators": [
+      {"photo":"model-sources/chaos-space-marines/model-mutilators-claws.webp","box":[78,97,844,633],"role":"Mutilators"},
+      {"photo":"model-sources/chaos-space-marines/model-mutilators-axes.webp","box":[89,126,832,605],"role":"Mutilators"},
+      {"photo":"model-sources/chaos-space-marines/model-mutilators-blade.webp","box":[119,119,763,614],"role":"Mutilators"}
+    ],
+    "mutoid-vermin-2": [
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-glitchling.jpg","box":[263,349,252,264],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-cursemite.jpg","box":[262,325,267,259],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-sludge-grub.jpg","box":[279,352,245,236],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-eyestinger.jpg","box":[278,236,252,376],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[26,532,132,105],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[219,482,124,94],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[177,573,105,102],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[287,330,83,87],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[91,381,86,87],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[223,399,83,81],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[420,322,83,121],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[529,371,89,123],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[352,426,125,102],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[478,485,92,78],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[369,523,91,81],"role":"Mutoid Vermin"},
+      {"photo":"model-sources/chaos-daemons/model-mutoid-vermin-roster.png","box":[465,584,98,68],"role":"Mutoid Vermin"}
+    ],
+    "negavolt-cultists-2": [
+      {"photo":"model-sources/chaos-daemons/model-negavolt-cultists-studio.webp","box":[60,93,865,834],"role":"Negavolt Cultists"},
+      {"photo":"model-sources/chaos-daemons/model-negavolt-cultists-blackstone.jpg","box":[1595,180,646,898],"role":"Negavolt Cultists"}
+    ],
+    "nemesis-claw": [
+      {"photo":"model-sources/chaos-space-marines/model-nemesis-claw-night-lords.jpg","box":[91,510,180,332],"role":"Legionaries"},
+      {"photo":"model-sources/chaos-space-marines/model-nemesis-claw-night-lords.jpg","box":[571,547,223,293],"role":"Legionaries"},
+      {"photo":"model-sources/chaos-space-marines/model-nemesis-claw-night-lords.jpg","box":[585,55,220,209],"role":"Legionaries"},
+      {"photo":"model-sources/chaos-space-marines/model-nemesis-claw-night-lords.jpg","box":[105,37,147,198],"role":"Legionaries"}
+    ],
+    "noise-marines": [
+      {"photo":"model-sources/emperor-s-children/model-noise-marines-2-disharmonist.webp","box":[125,108,770,869],"role":"Noise Marines","wargear":"Screamer pistol"},
+      {"photo":"model-sources/emperor-s-children/model-noise-marines-2-sonic-blaster.webp","box":[125,108,770,869],"role":"Noise Marines","wargear":"Sonic blaster"},
+      {"photo":"model-sources/emperor-s-children/model-noise-marines-2-long-barrel.webp","box":[125,108,770,869],"role":"Noise Marines"},
+      {"photo":"model-sources/emperor-s-children/model-noise-marines-2-heavy-barrel.webp","box":[125,108,770,869],"role":"Noise Marines"},
+      {"photo":"model-sources/emperor-s-children/model-noise-marines-2-multi-barrel.webp","box":[125,108,770,869],"role":"Noise Marines"},
+      {"photo":"model-sources/emperor-s-children/model-noise-marines-2-twin-barrel.webp","box":[125,108,770,869],"role":"Noise Marines"}
+    ],
+    "obliterators": [
+      {"photo":"large/chaos-space-marines/obliterators.jpg","box":[285,111,335,198],"role":"Obliterators"},
+      {"photo":"large/chaos-space-marines/obliterators.jpg","box":[102,312,267,262],"role":"Obliterators"}
+    ],
+    "plague-marines": [
+      {"photo":"model-sources/death-guard/model-plague-marines-2-champion.jpg","box":[163,62,562,774],"role":"Plague Marines"},
+      {"photo":"model-sources/death-guard/model-plague-marines-2-plague-marine.jpg","box":[135,243,399,587],"role":"Plague Marines"}
+    ],
+    "possessed-2": [
+      {"photo":"model-sources/chaos-daemons/model-possessed-champion.jpg","box":[114,95,602,703],"role":"Possessed"},
+      {"photo":"model-sources/chaos-daemons/model-possessed-horned.jpg","box":[131,99,689,653],"role":"Possessed"},
+      {"photo":"model-sources/chaos-daemons/model-possessed-maw.jpg","box":[108,140,645,631],"role":"Possessed"}
+    ],
+    "raptors-2": [
+      {"photo":"model-sources/chaos-daemons/model-raptors-blade.jpg","box":[225,56,423,791],"role":"Raptors"}
+    ],
+    "red-corsairs-raiders": [
+      {"photo":"large/chaos-space-marines/red-corsairs-raiders.webp","box":[54,98,254,350]},
+      {"photo":"large/chaos-space-marines/red-corsairs-raiders.webp","box":[671,98,273,348]},
+      {"photo":"large/chaos-space-marines/red-corsairs-raiders.webp","box":[51,607,363,393]},
+      {"photo":"large/chaos-space-marines/red-corsairs-raiders.webp","box":[557,570,373,430]}
+    ],
+    "rubric-marines": [
+      {"photo":"model-sources/chaos-space-marines/model-rubric-marines-sorcerer.jpg","box":[253,451,383,308],"role":"Aspiring Sorcerer"},
+      {"photo":"model-sources/chaos-space-marines/model-rubric-marines-bolter.jpg","box":[213,104,574,662],"role":"Rubric Marine","wargear":"Inferno boltgun"},
+      {"photo":"model-sources/chaos-space-marines/model-rubric-marines-cannon.jpg","box":[235,148,430,637],"role":"Rubric Marine","wargear":"Soulreaper cannon"}
+    ],
+    "traitor-enforcer-2": [
+      {"photo":"large/chaos-daemons/traitor-enforcer.webp","box":[80,44,366,515],"role":"TRAITOR ENFORCER"},
+      {"photo":"large/chaos-daemons/traitor-enforcer.webp","box":[449,191,431,650],"role":"TRAITOR OGRYN"}
+    ],
+    "traitor-guardsmen-squad-2": [
+      {"photo":"large/chaos-daemons/traitor-guardsmen-squad.webp","box":[102,91,178,232],"role":"Traitor Guardsmen Squad"},
+      {"photo":"large/chaos-daemons/traitor-guardsmen-squad.webp","box":[584,74,199,226],"role":"Traitor Guardsmen Squad"},
+      {"photo":"large/chaos-daemons/traitor-guardsmen-squad.webp","box":[676,298,217,262],"role":"Traitor Guardsmen Squad"},
+      {"photo":"large/chaos-daemons/traitor-guardsmen-squad.webp","box":[287,540,178,309],"role":"Traitor Guardsmen Squad"}
+    ],
+    "warp-talons-2": [
+      {"photo":"model-sources/chaos-daemons/model-warp-talons-claws.jpg","box":[150,116,610,686],"role":"Warp Talons"}
+    ]
+  }
+}
