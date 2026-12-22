@@ -1,3 +1,4 @@
+import './unit-art.css';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Maximize2, X } from 'lucide-react';
@@ -66,12 +67,14 @@ function PhotoDialog({ name, path, thumbnail, dismiss }: {
           <X size={22} aria-hidden />
         </button>
       </div>
-      <img
-        src={src}
-        alt={name}
-        className="aspect-square max-h-[70dvh] w-full bg-white dark:bg-surface-soft object-contain"
-        onError={() => setSrc(thumbnail)}
-      />
+      <div className="unit-photo-frame aspect-square max-h-[70dvh] w-full">
+        <img
+          src={src}
+          alt={name}
+          className="size-full object-contain"
+          onError={() => setSrc(thumbnail)}
+        />
+      </div>
     </dialog>,
     document.body
   );
@@ -86,14 +89,16 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
   if (!src || failed === src) return null;
 
   const photo = (
-    <img
-      src={src}
-      alt=""
-      loading={variant === 'detail' ? 'eager' : 'lazy'}
-      decoding="async"
-      className="size-full rounded-md bg-white dark:bg-surface-soft object-contain"
-      onError={() => setFailed(src)}
-    />
+    <span className="unit-photo-frame block size-full overflow-hidden rounded-md">
+      <img
+        src={src}
+        alt=""
+        loading={variant === 'detail' ? 'eager' : 'lazy'}
+        decoding="async"
+        className="size-full object-contain"
+        onError={() => setFailed(src)}
+      />
+    </span>
   );
   if (!interactive) return <span className={`shrink-0 ${sizes[variant]}`}>{photo}</span>;
 

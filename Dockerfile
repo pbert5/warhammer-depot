@@ -40,10 +40,7 @@ RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 CMD ["pnpm", "test"]
 
 FROM depot-source AS source
-# Reuse the catalogue toolchain’s lockfile-pinned Sharp in the disposable build.
-RUN ln -s .pnpm/sharp@0.35.2/node_modules/sharp node_modules/sharp
 COPY integration/unit-art/ packages/web/src/unit-art/
-RUN node packages/web/src/unit-art/key-photos.mjs
 RUN node packages/web/src/unit-art/install.mjs
 
 FROM source AS standalone-build

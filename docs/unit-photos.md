@@ -6,7 +6,7 @@ Most photos come from the [Adeptus Ars miniature catalogue](https://www.adeptusa
 
 The browser loads the [larger photo index](../integration/unit-art/previews.txt) on the first enlargement and requests only the selected image. The thumbnail stays visible while loading and serves as the offline fallback. Three entries use their original full-sized file at both sizes.
 
-The Docker build uses Sharp to remove near-white studio backgrounds, including gaps between models in a squad. It follows gradual changes in shadow and softens edges around each miniature. The resulting WebP uses the current theme’s surface colour in dark mode and white in light mode. Photos with very little edge white or almost no foreground keep their original background. Only the disposable build copy changes.
+Depot serves the original photographs in both themes. Dark mode blends each image against a soft grey gradient within its own frame. Enlarged photos have a lighter centre to keep paint details visible. Light mode uses the original on white. There is no automatic cutout or background removal.
 
 ## Build
 
@@ -18,6 +18,7 @@ For the parent stack, use the normal Depot web build. For an existing standalone
 docker compose --env-file vendor/depot/.env -f vendor/depot/compose.yaml -f compose.unit-art.yaml up -d --build --no-deps --wait web
 docker compose --env-file vendor/depot/.env -f vendor/depot/compose.yaml run --rm --no-deps -T \
   -v "$PWD/integration/unit-art/photos.txt:/app/packages/web/photos.txt:ro" \
+  -v "$PWD/integration/unit-art/previews.txt:/app/packages/web/previews.txt:ro" \
   -v "$PWD/integration/tests/unit-photos.mjs:/app/packages/web/unit-photos.mjs:ro" \
   depot-test node packages/web/unit-photos.mjs
 ```

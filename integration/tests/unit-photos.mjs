@@ -1,24 +1,23 @@
 // Run from the standalone depot-test service against its web neighbour.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { chromium, expect } from '@playwright/test';
 
-async function checkDarkPhoto(photo) {
-  const pixels = await photo.evaluate(async img => {
-    await img.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 100;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0, 100, 100);
-    return {
-      background: getComputedStyle(img).backgroundColor,
-      corner: ctx.getImageData(0, 0, 1, 1).data[3],
-      centre: ctx.getImageData(50, 50, 1, 1).data[3]
-    };
-  });
-  assert.notEqual(pixels.background, 'rgb(255, 255, 255)');
-  assert.equal(pixels.corner, 0);
-  assert.equal(pixels.centre, 255);
+// Both themes must serve the original photo bytes, including the studio
+// backdrop. Only the frame's presentation should change.
+async function checkPhoto(page, photo, large = false) {
+  const dark = await page.locator('html.dark').count();
+  const frame = photo.locator('..');
+  await expect(frame).toHaveCSS('isolation', 'isolate');
+  await expect(frame).toHaveCSS('background-image', dark ? /radial-gradient/ : 'none');
+  await expect(photo).toHaveCSS('mix-blend-mode', dark ? 'multiply' : 'normal');
+  const file = large ? 'previews.txt' : 'photos.txt';
+  const manifest = readFileSync(new URL(file, import.meta.url), 'utf8');
+  const path = (large ? 'large/' : '') + 'orks/battlewagon.jpg';
+  const [, digest] = manifest.split('\n').find(line => line.startsWith(path + ' ')).split(' ');
+  const response = await page.request.get(await photo.evaluate(img => img.currentSrc));
+  assert.equal(createHash('sha256').update(await response.body()).digest('hex'), digest);
 }
 
 async function preview(page, scope, close = 'Escape') {
@@ -30,7 +29,7 @@ async function preview(page, scope, close = 'Escape') {
   await expect(popup).toBeVisible();
   const photo = popup.getByAltText('Battlewagon');
   await expect.poll(() => photo.evaluate(img => img.naturalWidth)).toBeGreaterThan(600);
-  if (await page.locator('html.dark').count()) await checkDarkPhoto(photo);
+  await checkPhoto(page, photo, true);
   const box = await photo.boundingBox();
   assert.ok(box.width > 240 && box.x >= 0 && box.x + box.width <= page.viewportSize().width);
   if (close === 'Escape') await page.keyboard.press('Escape');
@@ -150,6 +149,7 @@ try {
     await page.waitForURL('**/faction/orks/datasheet/battlewagon');
     const detail = page.getByTestId('datasheet-fluff').locator('img');
     await detail.waitFor();
+    await checkPhoto(page, detail);
     assert.equal(await detail.getAttribute('src'), src);
     await preview(page, page);
     await page.goBack();
@@ -177,7 +177,7 @@ try {
   await page.getByTestId('unit-photo').waitFor();
   await expect(page.locator('html')).toHaveClass(/dark/);
   await expect(page.getByTestId('datasheet-fluff')).toHaveCount(0);
-  await checkDarkPhoto(page.getByTestId('unit-photo').locator('img'));
+  await checkPhoto(page, page.getByTestId('unit-photo').locator('img'));
   await preview(page, page);
   const factions = await (await page.request.get('http://web/data/index.json')).json();
   const manifest = readFileSync(new URL('./photos.txt', import.meta.url), 'utf8').trim().split('\n');

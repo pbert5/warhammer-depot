@@ -1,0 +1,18 @@
+/* Keep the original photograph intact. Confine the blend to its own frame
+   so cards, hover colours and the dialog backdrop cannot tint the model. */
+.unit-photo-frame {
+  isolation: isolate;
+  background: white;
+}
+
+.dark .unit-photo-frame {
+  background: radial-gradient(ellipse, #d2d5da 12%, #a1a8b1 74%, #818b98);
+}
+
+.dark .unit-photo-frame img {
+  mix-blend-mode: multiply;
+}
+
+.dark dialog[data-testid="unit-photo-dialog"] .unit-photo-frame {
+  background: radial-gradient(ellipse, #e6e7e9 18%, #b1b7be 78%, #9199a5);
+}
