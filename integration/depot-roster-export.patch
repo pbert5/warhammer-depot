@@ -1,0 +1,262 @@
+diff --git a/packages/web/e2e/export-import.spec.ts b/packages/web/e2e/export-import.spec.ts
+index f61df06..20e2f30 100644
+--- a/packages/web/e2e/export-import.spec.ts
++++ b/packages/web/e2e/export-import.spec.ts
+@@ -11,15 +11,30 @@ test.describe('Export/Import JSON', () => {
+ 
+     await page.goto(rosterBaseUrl);
+ 
++    const exportButton = page.getByRole('banner').getByTestId('export-button');
++    const exportDialog = page.getByRole('dialog', { name: 'Export roster' });
++    await expect(exportDialog).toBeHidden();
++    await exportButton.click();
++    await expect(exportDialog.getByRole('button', { name: 'Export YAML' })).toBeVisible();
++
+     const [download] = await Promise.all([
+       page.waitForEvent('download'),
+-      page.getByTestId('export-button').click()
++      exportDialog.getByRole('button', { name: 'Export JSON' }).click()
+     ]);
+ 
++    await expect(exportDialog).toBeHidden();
+     await expect(download.suggestedFilename()).toMatch(/\.json$/i);
+     const downloadPath = await download.path();
+     expect(downloadPath).not.toBeNull();
+ 
++    await exportButton.click();
++    const [yamlDownload] = await Promise.all([
++      page.waitForEvent('download'),
++      exportDialog.getByRole('button', { name: 'Export YAML' }).click()
++    ]);
++    expect(yamlDownload.suggestedFilename()).toMatch(/\.yaml$/i);
++    await expect(exportDialog).toBeHidden();
++
+     await resetClientState(page);
+     await page.goto('/rosters');
+ 
+diff --git a/packages/web/src/components/layout/index.tsx b/packages/web/src/components/layout/index.tsx
+index 2a465d8..1054531 100644
+--- a/packages/web/src/components/layout/index.tsx
++++ b/packages/web/src/components/layout/index.tsx
+@@ -109,11 +109,11 @@ const PageHeading = ({
+ }) => (
+   <div className={cx('min-w-0 flex-1', className)} data-testid="page-header">
+     <div className={cx('flex min-w-0 flex-col', align === 'center' && 'items-center text-center')}>
+-      <h1 className={cx('min-w-0 truncate font-bold text-foreground', titleClassName)}>
++      <h1 className={cx('min-w-0 max-w-full truncate font-bold text-foreground', titleClassName)}>
+         {heading.title}
+       </h1>
+       {heading.subtitle ? (
+-        <p className="min-w-0 truncate font-mono text-[9px] leading-tight font-medium uppercase text-muted">
++        <p className="min-w-0 max-w-full truncate font-mono text-[9px] leading-tight font-medium uppercase text-muted">
+           {heading.subtitle}
+         </p>
+       ) : null}
+@@ -225,7 +225,12 @@ const AppLayout = ({ children, title, back, heading, actions, footer, crumbs, to
+               <ArrowLeft size={18} />
+             </Link>
+             {heading && (
+-              <div className="pointer-events-none absolute inset-x-12 inset-y-0 flex items-center justify-center">
++              <div
++                className={cx(
++                  'pointer-events-none flex min-w-0 items-center justify-center',
++                  toolbar || hasActions ? 'flex-1 px-1' : 'absolute inset-x-12 inset-y-0'
++                )}
++              >
+                 <PageHeading
+                   heading={heading}
+                   titleClassName="text-[15px] leading-tight"
+diff --git a/packages/web/src/components/ui/action-group/index.tsx b/packages/web/src/components/ui/action-group/index.tsx
+index 2ec725d..69d5408 100644
+--- a/packages/web/src/components/ui/action-group/index.tsx
++++ b/packages/web/src/components/ui/action-group/index.tsx
+@@ -10,6 +10,7 @@ export interface Action {
+   size?: 'sm' | 'md';
+   disabled?: boolean;
+   className?: string;
++  'aria-haspopup'?: 'dialog';
+   'data-testid'?: string;
+ }
+ 
+@@ -55,6 +56,7 @@ export const ActionGroup: FC<ActionGroupProps> = ({ actions, className, spacing
+           key={index}
+           onClick={action.onClick}
+           aria-label={action.ariaLabel}
++          aria-haspopup={action['aria-haspopup']}
+           variant={getIconButtonVariant(action.variant)}
+           size={action.size || 'sm'}
+           disabled={action.disabled}
+diff --git a/packages/web/src/routes/rosters/[rosterId]/index.test.tsx b/packages/web/src/routes/rosters/[rosterId]/index.test.tsx
+index ba39d92..9abaaed 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/index.test.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/index.test.tsx
+@@ -1,7 +1,8 @@
+ import type { ReactNode } from 'react';
+-import { render, screen } from '@testing-library/react';
++import { fireEvent, render, screen, within } from '@testing-library/react';
+ import { describe, it, expect, vi, beforeEach } from 'vitest';
+ import type { depot } from '@depot/core';
++import ActionGroup, { type Action } from '@/components/ui/action-group';
+ 
+ import RosterPage from './index';
+ import { TestWrapper } from '@/test/test-utils';
+@@ -10,14 +11,19 @@ import { createMockRoster, mockFactionIndex } from '@/test/mock-data';
+ vi.mock('@/components/layout', () => ({
+   default: ({
+     children,
+-    heading
++    heading,
++    actions
+   }: {
+     children: ReactNode;
+     heading?: { title: string; subtitle?: string; meta?: ReactNode };
++    actions?: Action[];
+   }) => (
+     <div data-testid="app-layout">
+-      {heading?.title ? <h1>{heading.title}</h1> : null}
+-      {heading?.meta}
++      <header>
++        {heading?.title ? <h1>{heading.title}</h1> : null}
++        {heading?.meta}
++        {actions && <ActionGroup actions={actions} />}
++      </header>
+       {children}
+     </div>
+   )
+@@ -91,6 +97,26 @@ describe('RosterPage', () => {
+     mockUseCollections.collections = [];
+   });
+ 
++  it('shows export formats only while the Export dialog is open', () => {
++    render(
++      <TestWrapper>
++        <RosterPage />
++      </TestWrapper>
++    );
++
++    expect(screen.queryByRole('button', { name: 'Export JSON' })).not.toBeInTheDocument();
++    expect(screen.queryByRole('button', { name: 'Export YAML' })).not.toBeInTheDocument();
++
++    const header = within(screen.getByRole('banner'));
++    fireEvent.click(header.getByRole('button', { name: 'Export' }));
++    const dialog = within(screen.getByRole('dialog', { name: 'Export roster' }));
++    expect(dialog.getByRole('button', { name: 'Export JSON' })).toBeVisible();
++    expect(dialog.getByRole('button', { name: 'Export YAML' })).toBeVisible();
++
++    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
++    expect(screen.queryByRole('dialog', { name: 'Export roster' })).not.toBeInTheDocument();
++  });
++
+   it('links to the attached collection when collectionId is set', () => {
+     mockUseRoster.state = createMockRoster({ collectionId: 'collection-1' });
+     mockUseCollections.collections = [linkedCollection];
+diff --git a/packages/web/src/routes/rosters/[rosterId]/index.tsx b/packages/web/src/routes/rosters/[rosterId]/index.tsx
+index a84beb5..35aeaf4 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/index.tsx
+@@ -17,7 +17,7 @@ import { useFactionsContext } from '@/contexts/factions/context';
+ import { useShareAction } from '@/hooks/use-share-action';
+ 
+ import AppLayout from '@/components/layout';
+-import { Loader, Button, Tabs, Alert } from '@/components/ui';
++import { Loader, Button, Tabs, Alert, Drawer } from '@/components/ui';
+ import { RosterHeader } from '@/components/shared';
+ import { generateRosterShareText } from '@/utils/roster';
+ import {
+@@ -48,6 +48,7 @@ const RosterView: FC = () => {
+   } = useCoreStratagems();
+   const { collections } = useCollections();
+   const [refreshingRoster, setRefreshingRoster] = useState(false);
++  const [exportOpen, setExportOpen] = useState(false);
+ 
+   const factionName = getRosterFactionName(roster);
+   const includeWargearOnExport = settings.includeWargearOnExport ?? true;
+@@ -56,6 +57,7 @@ const RosterView: FC = () => {
+     useNativeShare && typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+ 
+   const handleExportJson = async () => {
++    setExportOpen(false);
+     const dataVersion = roster.dataVersion ?? catalogueDataVersion ?? null;
+     const payload: ExportedRoster = {
+       kind: 'roster',
+@@ -73,6 +75,7 @@ const RosterView: FC = () => {
+   };
+ 
+   const handleExportYaml = async () => {
++    setExportOpen(false);
+     try {
+       const response = await fetch(`/api/rosters/${roster.id}/export.yaml`);
+       if (!response.ok) throw new Error(`Export failed (${response.status})`);
+@@ -210,7 +213,7 @@ const RosterView: FC = () => {
+         meta: linkedCollection ? (
+           <Link
+             to={`/collections/${linkedCollection.id}`}
+-            className="pointer-events-auto relative z-10 mt-0.5 truncate text-xs font-medium text-muted hover:text-foreground"
++            className="pointer-events-auto relative z-10 mt-0.5 max-w-full truncate text-xs font-medium text-muted hover:text-foreground"
+             data-testid="roster-collection-link"
+           >
+             Collection · {linkedCollection.name}
+@@ -229,30 +232,15 @@ const RosterView: FC = () => {
+           onClick: () => shareAction.onClick(),
+           ariaLabel: shareAction.ariaLabel ?? 'Share roster',
+           'data-testid': 'share-roster-button'
++        },
++        {
++          icon: <Download size={16} aria-hidden="true" />,
++          onClick: () => setExportOpen(true),
++          ariaLabel: 'Export',
++          'aria-haspopup': 'dialog',
++          'data-testid': 'export-button'
+         }
+       ]}
+-      footer={
+-        <div className="flex flex-col gap-2">
+-          <Button
+-            variant="secondary"
+-            fullWidth
+-            onClick={handleExportJson}
+-            data-testid="export-button"
+-          >
+-            <Download size={16} />
+-            Export JSON
+-          </Button>
+-          <Button
+-            variant="secondary"
+-            fullWidth
+-            onClick={() => void handleExportYaml()}
+-            data-testid="export-yaml-button"
+-          >
+-            <Download size={16} />
+-            Export YAML
+-          </Button>
+-        </div>
+-      }
+     >
+       <div className="flex flex-col gap-3">
+         <div className="surface-card p-3">
+@@ -286,6 +274,25 @@ const RosterView: FC = () => {
+           {tabs.map((tab) => tab.panel)}
+         </Tabs>
+       </div>
++      <Drawer
++        isOpen={exportOpen}
++        onClose={() => setExportOpen(false)}
++        position="bottom"
++        aria-label="Export roster"
++      >
++        <div className="flex flex-col gap-2 px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
++          <h2 className="text-base font-semibold">Export roster</h2>
++          <Button type="button" variant="secondary" onClick={handleExportJson}>
++            Export JSON
++          </Button>
++          <Button type="button" variant="secondary" onClick={handleExportYaml}>
++            Export YAML
++          </Button>
++          <Button type="button" variant="ghost" onClick={() => setExportOpen(false)}>
++            Cancel
++          </Button>
++        </div>
++      </Drawer>
+     </AppLayout>
+   );
+ };

@@ -36,6 +36,8 @@ RUN for part in persistence editor e2e cost; do \
 
 COPY integration/inventory/ /tmp/inventory/
 RUN sh /tmp/inventory/apply.sh
+COPY integration/depot-roster-export.patch /tmp/depot-roster-export.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-roster-export.patch
 COPY integration/unit-art/*.ts integration/unit-art/*.tsx integration/unit-art/*.css packages/web/src/unit-art/
 
 FROM depot-source AS test
