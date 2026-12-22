@@ -1,0 +1,404 @@
+diff --git a/packages/web/src/routes/rosters/[rosterId]/details/index.tsx b/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
+index 414e11a..d97beae 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
+@@ -6,28 +6,35 @@ import { Save } from 'lucide-react';
+ import { RosterProvider } from '@/contexts/roster/context';
+ import { useRoster } from '@/contexts/roster/context';
+ import { useToast } from '@/contexts/toast/context';
++import { useCollections } from '@/hooks/use-collections';
+ import useFaction from '@/hooks/use-faction';
+ 
+ import AppLayout from '@/components/layout';
+-import { Loader, Button, Card, Field, Alert } from '@/components/ui';
++import { Loader, Button, Card, Field, Alert, SelectField } from '@/components/ui';
+ import { FieldSkeleton } from '@/components/ui/skeleton';
+ import { RosterHeader } from '@/components/shared';
+ import { getRosterDetachments, getRosterSubtitle } from '@depot/core/utils/roster';
+ import { getDetachmentSelectionIssue } from '@depot/core/utils/roster-legality';
+ import MaxPointsField from '@/routes/rosters/_components/max-points-field';
+ import DetachmentPicker from '@/routes/rosters/_components/detachment-picker';
++import { isRosterCollectionCompatible } from '@/routes/rosters/_components/roster-collection';
+ 
+ const RosterDetailsContent: FC = () => {
+-  const { state: roster, updateRosterDetails } = useRoster();
++  const { state: roster, updateRosterDetailsAndPersist } = useRoster();
+   const { showToast } = useToast();
+   const navigate = useNavigate();
+ 
+   const factionSlug = roster.factionSlug || roster.faction?.slug;
+   const { data: faction, loading: factionLoading, error: factionError } = useFaction(factionSlug);
++  const { collections, loading: collectionsLoading, error: collectionsError } = useCollections();
+ 
+   const [name, setName] = useState('');
+   const [selectedDetachments, setSelectedDetachments] = useState<string[]>([]);
+   const [maxPoints, setMaxPoints] = useState(2000);
++  const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>();
++  const [saving, setSaving] = useState(false);
++  const [saveFailed, setSaveFailed] = useState(false);
++  const submitting = useRef(false);
+   const formRef = useRef<HTMLFormElement | null>(null);
+ 
+   useEffect(() => {
+@@ -54,6 +61,31 @@ const RosterDetailsContent: FC = () => {
+   }
+ 
+   const detachments = factionDetachments.filter((item) => selectedDetachments.includes(item.slug));
++  const collectionId =
++    selectedCollectionId === undefined ? roster.collectionId : selectedCollectionId;
++  const compatibleCollections = collections.filter((collection) =>
++    isRosterCollectionCompatible(roster, collection)
++  );
++  const collectionOptions = [
++    { value: '', label: 'No collection' },
++    ...compatibleCollections.map(({ id, name }) => ({ value: id, label: name }))
++  ];
++  const collectionUnavailable = Boolean(
++    collectionId && !compatibleCollections.some(({ id }) => id === collectionId)
++  );
++  if (collectionId && collectionUnavailable) {
++    collectionOptions.push({
++      value: collectionId,
++      label: collectionsLoading ? 'Loading collection…' : 'Collection unavailable'
++    });
++  }
++  const invalidSelection = collectionUnavailable && collectionId !== roster.collectionId;
++  const collectionFieldError = collectionsError
++    ? 'Could not load collections.'
++    : invalidSelection
++      ? 'Choose another collection or select No collection.'
++      : undefined;
++
+   const detachmentSelectionIssue = getDetachmentSelectionIssue(detachments, maxPoints, roster.units);
+   const saveDisabled =
+     !name.trim() ||
+@@ -61,25 +93,37 @@ const RosterDetailsContent: FC = () => {
+     !!detachmentSelectionIssue ||
+     maxPoints <= 0 ||
+     factionLoading ||
+-    !!factionError;
++    !!factionError ||
++    saving ||
++    invalidSelection;
+ 
+-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
++  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+     event.preventDefault();
+-    if (saveDisabled) return;
+-
+-    updateRosterDetails({
+-      name: name.trim(),
+-      detachments,
+-      maxPoints
+-    });
+-
+-    showToast({
+-      type: 'success',
+-      title: 'Roster Updated',
+-      message: 'Roster details have been saved.'
+-    });
+-
+-    navigate(`/rosters/${roster.id}/edit`);
++    if (saveDisabled || submitting.current) return;
++
++    submitting.current = true;
++    setSaving(true);
++    setSaveFailed(false);
++    try {
++      await updateRosterDetailsAndPersist({
++        name: name.trim(),
++        detachments,
++        maxPoints,
++        collectionId: selectedCollectionId
++      });
++      showToast({
++        type: 'success',
++        title: 'Roster Updated',
++        message: 'Roster details have been saved.'
++      });
++      navigate(`/rosters/${roster.id}/edit`);
++    } catch (error) {
++      console.error('Failed to save roster details', error);
++      setSaveFailed(true);
++    } finally {
++      submitting.current = false;
++      setSaving(false);
++    }
+   };
+ 
+   return (
+@@ -104,65 +148,84 @@ const RosterDetailsContent: FC = () => {
+         <Card>
+           <form
+             ref={formRef}
+-            className="flex flex-col gap-4"
+             onSubmit={handleSubmit}
+             data-testid="roster-details-form"
++            aria-busy={saving}
+           >
+-            <Field data-testid="roster-name-field">
+-              <label htmlFor="roster-name" className="block text-sm font-medium text-body">
+-                Roster Name
+-              </label>
+-              <input
+-                id="roster-name"
+-                type="text"
+-                className="input-base"
+-                value={name}
+-                onChange={(event) => setName(event.target.value)}
+-                placeholder="Name your roster"
++            <fieldset disabled={saving} className="flex min-w-0 flex-col gap-4">
++              <Field data-testid="roster-name-field">
++                <label htmlFor="roster-name" className="block text-sm font-medium text-body">
++                  Roster Name
++                </label>
++                <input
++                  id="roster-name"
++                  type="text"
++                  className="input-base"
++                  value={name}
++                  onChange={(event) => setName(event.target.value)}
++                  placeholder="Name your roster"
++                />
++              </Field>
++
++              <SelectField
++                label="Collection"
++                data-testid="roster-collection-field"
++                options={collectionOptions}
++                value={collectionId ?? ''}
++                disabled={collectionsLoading}
++                error={collectionFieldError}
++                onChange={(event) => setSelectedCollectionId(event.target.value || null)}
+               />
+-            </Field>
+-
+-            <MaxPointsField
+-              value={maxPoints}
+-              onChange={setMaxPoints}
+-              data-testid="max-points-field"
+-            />
+-
+-            {factionLoading ? (
+-              <FieldSkeleton />
+-            ) : factionError ? (
+-              <Alert
+-                variant="error"
+-                title="Failed to load detachments"
+-                data-testid="detachment-error"
+-              >
+-                {factionError}
+-              </Alert>
+-            ) : factionDetachments.length > 0 ? (
+-              <DetachmentPicker
+-                data-testid="detachment-select"
+-                detachments={factionDetachments}
+-                selectedSlugs={selectedDetachments}
+-                maxPoints={maxPoints}
+-                units={roster.units}
+-                onChange={setSelectedDetachments}
++
++              <MaxPointsField
++                value={maxPoints}
++                onChange={setMaxPoints}
++                data-testid="max-points-field"
+               />
+-            ) : (
+-              <Alert
+-                variant="warning"
+-                title="No detachments available"
+-                data-testid="detachment-empty"
+-              >
+-                No detachments available for this faction.
+-              </Alert>
+-            )}
++
++              {factionLoading ? (
++                <FieldSkeleton />
++              ) : factionError ? (
++                <Alert
++                  variant="error"
++                  title="Failed to load detachments"
++                  data-testid="detachment-error"
++                >
++                  {factionError}
++                </Alert>
++              ) : factionDetachments.length > 0 ? (
++                <DetachmentPicker
++                  data-testid="detachment-select"
++                  detachments={factionDetachments}
++                  selectedSlugs={selectedDetachments}
++                  maxPoints={maxPoints}
++                  units={roster.units}
++                  onChange={setSelectedDetachments}
++                />
++              ) : (
++                <Alert
++                  variant="warning"
++                  title="No detachments available"
++                  data-testid="detachment-empty"
++                >
++                  No detachments available for this faction.
++                </Alert>
++              )}
++            </fieldset>
+           </form>
+         </Card>
+ 
++        {saveFailed && (
++          <Alert variant="error" title="Could not save roster details">
++            Check your connection and select Save roster details again.
++          </Alert>
++        )}
++
+         <Button
+           type="button"
+           variant="secondary"
+           fullWidth
++          disabled={saving}
+           onClick={() => navigate(`/rosters/${roster.id}`)}
+           data-testid="cancel-roster-details"
+         >
+@@ -177,7 +240,7 @@ const RosterDetailsPage: FC = () => {
+   const { rosterId } = useParams<{ rosterId: string }>();
+ 
+   return (
+-    <RosterProvider rosterId={rosterId}>
++    <RosterProvider rosterId={rosterId} showSaveStatus={false}>
+       <RosterDetailsContent />
+     </RosterProvider>
+   );
+diff --git a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx b/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
+index 8289cec..d46bb82 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
+@@ -6,6 +6,8 @@ import type { depot } from '@depot/core';
+ 
+ import { RosterProvider } from '@/contexts/roster/context';
+ import { useRoster } from '@/contexts/roster/context';
++import { offlineStorage } from '@/data/offline-storage';
++import useAsync from '@/hooks/use-async';
+ import { useScrollToHash } from '@/hooks/use-scroll-to-hash';
+ 
+ import AppLayout from '@/components/layout';
+@@ -25,10 +27,25 @@ import {
+ import { getRosterBattlefieldRole } from '@depot/core/utils/roster-legality';
+ import { unitPoints } from '@depot/core/utils/model-costs';
+ import RosterIssues from '@/routes/rosters/_components/roster-issues';
++import { isRosterCollectionCompatible } from '@/routes/rosters/_components/roster-collection';
+ 
+ const RosterEdit: FC = () => {
+   const { state: roster, duplicateUnit, removeUnit } = useRoster();
+   const navigate = useNavigate();
++  const { collectionId } = roster;
++  const { data: collectionResult, error: collectionError } = useAsync(
++    async () => ({
++      id: collectionId,
++      collection: collectionId ? await offlineStorage.getCollection(collectionId) : null
++    }),
++    [collectionId]
++  );
++  const resolvingCollection = Boolean(
++    collectionId && !collectionError && collectionResult?.id !== collectionId
++  );
++  const collection = collectionResult?.collection;
++  const hasCollection =
++    collection && collection.id === collectionId && isRosterCollectionCompatible(roster, collection);
+ 
+   const sections = useMemo(() => {
+     const byRole = new Map<string, depot.RosterUnit[]>();
+@@ -72,6 +89,9 @@ const RosterEdit: FC = () => {
+     );
+   }
+ 
++  const addUnitsPath = `/rosters/${roster.id}/add-units`;
++  const addFromRules = () => navigate(addUnitsPath);
++
+   return (
+     <AppLayout
+       title={`${roster.name} - Manage Roster Units`}
+@@ -90,16 +110,35 @@ const RosterEdit: FC = () => {
+           'data-testid': 'view-roster-button'
+         }
+       ]}
+-      footer={
++      footer={hasCollection ? (
++        <div className="grid w-full grid-cols-2 gap-2">
++          <Button
++            className="min-w-0 whitespace-normal"
++            onClick={() => navigate(`${addUnitsPath}?source=collection`)}
++            data-testid="add-from-collection-button"
++          >
++            Add from collection
++          </Button>
++          <Button
++            className="min-w-0 whitespace-normal"
++            variant="secondary"
++            onClick={addFromRules}
++            data-testid="add-from-rules-button"
++          >
++            Add from rules
++          </Button>
++        </div>
++      ) : (
+         <Button
+           fullWidth
+-          onClick={() => navigate(`/rosters/${roster.id}/add-units`)}
++          disabled={resolvingCollection}
++          onClick={addFromRules}
+           data-testid="add-units-button"
+         >
+-          <Plus size={16} />
+-          Add units
++          {!resolvingCollection && <Plus size={16} />}
++          {resolvingCollection ? 'Loading collection…' : 'Add units'}
+         </Button>
+-      }
++      )}
+     >
+       <div className="flex flex-col gap-3">
+         <div className="surface-card p-3 lg:sticky lg:top-0 lg:z-10">
+@@ -137,12 +176,16 @@ const RosterEdit: FC = () => {
+           <RosterEmptyState
+             title="No units in this roster"
+             dataTestId="empty-roster-state"
+-            action={{
+-              label: 'Add units',
+-              onClick: () => navigate(`/rosters/${roster.id}/add-units`),
+-              icon: <Plus size={14} />,
+-              testId: 'empty-roster-add-units'
+-            }}
++            action={
++              hasCollection || resolvingCollection
++                ? undefined
++                : {
++                    label: 'Add units',
++                    onClick: addFromRules,
++                    icon: <Plus size={14} />,
++                    testId: 'empty-roster-add-units'
++                  }
++            }
+           />
+         )}
+       </div>
+diff --git a/packages/web/src/routes/rosters/_components/roster-collection.ts b/packages/web/src/routes/rosters/_components/roster-collection.ts
+new file mode 100644
+index 0000000..e2380a0
+--- /dev/null
++++ b/packages/web/src/routes/rosters/_components/roster-collection.ts
+@@ -0,0 +1,15 @@
++import type { depot } from '@depot/core';
++
++type FactionIdentity = Pick<depot.Roster, 'faction' | 'factionId' | 'factionSlug'>;
++
++// Imported documents may use a faction slug where newer documents use an id.
++const factionKeys = ({ faction, factionId, factionSlug }: FactionIdentity) =>
++  [factionId, factionSlug, faction?.id, faction?.slug].filter(Boolean);
++
++export const isRosterCollectionCompatible = (
++  roster: FactionIdentity,
++  collection: FactionIdentity
++) => {
++  const rosterKeys = factionKeys(roster);
++  return factionKeys(collection).some((key) => rosterKeys.includes(key));
++};

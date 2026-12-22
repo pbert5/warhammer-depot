@@ -1,0 +1,463 @@
+diff --git a/packages/web/src/components/shared/selection-summary.tsx b/packages/web/src/components/shared/selection-summary.tsx
+index 4e276de8432a211330241431257f5630807682f5..95aa6745fb79c55864e013dc7383eacba314ae05 100644
+--- a/packages/web/src/components/shared/selection-summary.tsx
++++ b/packages/web/src/components/shared/selection-summary.tsx
+@@ -8,6 +8,7 @@ interface SelectionGroup {
+   count: number;
+   datasheet: depot.Datasheet;
+   modelCost: depot.ModelCost;
++  points?: number;
+ }
+ 
+ interface SelectionSummaryProps {
+@@ -16,6 +17,7 @@ interface SelectionSummaryProps {
+   totalPoints: number;
+   onClear: () => void;
+   onConfirm: () => void;
++  confirmLabel?: string;
+   onIncrement: (datasheet: depot.Datasheet, modelCost: depot.ModelCost) => void;
+   onDecrement: (datasheet: depot.Datasheet, modelCost: depot.ModelCost) => void;
+   isOpen: boolean;
+@@ -29,6 +31,7 @@ const SelectionSummary: FC<SelectionSummaryProps> = ({
+   totalPoints,
+   onClear,
+   onConfirm,
++  confirmLabel = 'Confirm',
+   onIncrement,
+   onDecrement,
+   isOpen,
+@@ -86,8 +89,10 @@ const SelectionSummary: FC<SelectionSummaryProps> = ({
+           </div>
+ 
+           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-2">
+-            {groups.map(({ datasheet, modelCost, count }) => {
+-              const subtitleParts = [`${modelCost.cost} pts`];
++            {groups.map(({ datasheet, modelCost, count, points }) => {
++              const subtitleParts = [
++                points === undefined ? `${modelCost.cost} pts` : `${points} pts${count > 1 ? ' total' : ''}`
++              ];
+               if (modelCost.description && modelCost.description !== datasheet.name) {
+                 subtitleParts.push(modelCost.description);
+               }
+@@ -122,7 +127,7 @@ const SelectionSummary: FC<SelectionSummaryProps> = ({
+                 Clear
+               </Button>
+               <Button size="sm" onClick={onConfirm}>
+-                Confirm
++                {confirmLabel}
+               </Button>
+             </div>
+           </div>
+diff --git a/packages/web/src/inventory/assembly-builder.tsx b/packages/web/src/inventory/assembly-builder.tsx
+index 61ef6903875ca7cde50417a260efbc7f35010b1e..a850ed41a35b13d8a669d24854a9a6048501266c 100644
+--- a/packages/web/src/inventory/assembly-builder.tsx
++++ b/packages/web/src/inventory/assembly-builder.tsx
+@@ -145,10 +145,14 @@ function BuildUnit({
+ export default function AssemblyBuilder({
+   lots,
+   configured,
++  existing = [],
++  confirmLabel = 'Create roster',
+   onCreate
+ }: {
+   lots: Lot[];
+   configured: depot.RosterUnit[];
++  existing?: depot.RosterUnit[];
++  confirmLabel?: string;
+   onCreate: (units: depot.RosterUnit[]) => void;
+ }) {
+   const [sheetId, setSheetId] = useState('');
+@@ -168,7 +172,10 @@ export default function AssemblyBuilder({
+     .filter((l) => l.datasheet.id === ref.id)
+     .map((l) => ({ ...l, quantity: l.quantity - (used.get(l.id) ?? 0) }));
+   const ordinals = new Map<string, number>();
+-  for (const u of configured) ordinals.set(u.datasheet.id, (ordinals.get(u.datasheet.id) ?? 0) + 1);
++  for (const unit of [...existing, ...configured]) {
++    const id = unit.datasheet.id;
++    ordinals.set(id, (ordinals.get(id) ?? 0) + 1);
++  }
+   const units = draft.map(({ unit }) => {
+     const id = unit.datasheet.id;
+     const ordinal = (ordinals.get(id) ?? 0) + 1;
+@@ -239,7 +246,7 @@ export default function AssemblyBuilder({
+             </div>
+           ))}
+           <Button data-testid="inventory-assembly-create" onClick={() => onCreate(units)}>
+-            Create roster
++            {confirmLabel}
+           </Button>
+         </div>
+       )}
+diff --git a/packages/web/src/routes/collections/[collectionId]/new-roster/index.tsx b/packages/web/src/routes/collections/[collectionId]/new-roster/index.tsx
+index 8fea8164c8b5731b40e39a3d087feed8a4e5d11a..8e64984165884a29967e8dd8cf9bca7b5f914149 100644
+--- a/packages/web/src/routes/collections/[collectionId]/new-roster/index.tsx
++++ b/packages/web/src/routes/collections/[collectionId]/new-roster/index.tsx
+@@ -14,51 +14,71 @@ import { useDocumentTitle } from '@/hooks/use-document-title';
+ import SelectionSummary from '@/components/shared/selection-summary';
+ import type { SelectionGroup } from '@/components/shared/selection-summary';
+ import { unitPoints } from '@depot/core/utils/model-costs';
+-import { calculateCollectionPoints } from '@depot/core/utils/collection';
++import { enforceCostBrackets } from '@depot/core/utils/roster-legality';
+ import { groupBy } from '@depot/core/utils/common';
+ import CollectionSelectionCard from './_components/collection-selection-card';
+ import AssemblyBuilder from '@/inventory/assembly-builder';
+ import { getCollectionModelCount } from '@/inventory/collection-summary';
+ import { useSettingsContext } from '@/contexts/settings/context';
+ import CreateRosterSheet from '@/routes/rosters/_components/create-roster-sheet';
++import { isRosterCollectionCompatible } from '@/routes/rosters/_components/roster-collection';
+ 
+ type CollectionDatasheetListItem = depot.Datasheet & {
+   collectionUnitId: string;
+   unit: depot.CollectionUnit;
+ };
+ 
+-const CollectionNewRoster: React.FC = () => {
+-  const { collectionId } = useParams<{ collectionId: string }>();
++interface CollectionRosterPickerProps {
++  collectionId?: string;
++  roster?: depot.Roster;
++  saving?: boolean;
++  onAdd?: (units: depot.RosterUnit[]) => void;
++}
++
++const NO_ROSTER_UNITS: depot.RosterUnit[] = [];
++
++export const CollectionRosterPicker: React.FC<CollectionRosterPickerProps> = ({
++  collectionId,
++  roster,
++  saving = false,
++  onAdd
++}) => {
+   const navigate = useNavigate();
+   const { settings } = useSettingsContext();
+   const { collection, loading, error } = useCollection(collectionId);
+-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
++  const [selection, setSelection] = useState<Map<string, string>>(() => new Map());
+   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+   const [isCreateOpen, setIsCreateOpen] = useState(false);
+-  const [assembled,setAssembled] = useState<depot.RosterUnit[]>([]);
+-  const hasInventory = Boolean(collection?.inventory?.length);
++  const [assembled, setAssembled] = useState<depot.RosterUnit[]>([]);
++  const inventory = collection?.inventory;
++  const hasInventory = Boolean(inventory?.length);
++  const rosterUnits = roster?.units ?? NO_ROSTER_UNITS;
++  const rosterBack = roster ? { to: `/rosters/${roster.id}/edit`, label: roster.name } : undefined;
++  const addLabel = roster ? (saving ? 'Adding units…' : 'Add to list') : undefined;
+ 
+   // Keep selected units across search/category transitions. Only discard an
+   // id when the backing collection itself changes and no longer contains it.
+   useEffect(() => {
+     if (!collection) return;
+     const availableIds = new Set(collection.items.map((item) => item.id));
+-    setSelectedIds((previous) => {
+-      const next = new Set([...previous].filter((id) => availableIds.has(id)));
++    setSelection((previous) => {
++      const next = new Map([...previous].filter(([id]) => availableIds.has(id)));
+       return next.size === previous.size ? previous : next;
+     });
+   }, [collection]);
+ 
+-  const pageTitle = collection
+-    ? `${collection.name} - Build Roster`
+-    : 'Build Roster from Collection';
++  const pageTitle = roster
++    ? `${roster.name} - Add from collection`
++    : collection
++      ? `${collection.name} - Build Roster`
++      : 'Build Roster from Collection';
+   useDocumentTitle(pageTitle);
+ 
+   useEffect(() => {
+-    if (selectedIds.size === 0) {
++    if (selection.size === 0) {
+       setIsSummaryOpen(false);
+     }
+-  }, [selectedIds.size]);
++  }, [selection.size]);
+ 
+   const collectionDatasheets = useMemo<CollectionDatasheetListItem[]>(() => {
+     if (!collection) return [];
+@@ -72,40 +92,39 @@ const CollectionNewRoster: React.FC = () => {
+   }, [collection]);
+ 
+   const selectedUnits = useMemo(
+-    () => collection?.items.filter((item) => selectedIds.has(item.id)) ?? [],
+-    [collection, selectedIds]
++    () => collection?.items.filter((item) => selection.has(item.id)) ?? [],
++    [collection, selection]
+   );
+ 
+-  const selectedRosterUnits: depot.RosterUnit[] = useMemo(
+-    () => selectedUnits.map((item) => ({ ...item, id: createId() })),
+-    [selectedUnits]
+-  );
+-
+-  const aggregatedSelection = useMemo<SelectionGroup[]>(
+-    () =>
+-      Array.from(
+-        groupBy(selectedUnits, (unit) => `${unit.datasheet.id}-${unit.modelCost.line}`).values(),
+-        (group) => ({
+-          count: group.length,
+-          datasheet: group[0].datasheet,
+-          modelCost: group[0].modelCost
+-        })
+-      ),
+-    [selectedUnits]
+-  );
++  const selectedRosterUnits = useMemo(() => {
++    const picked = selectedUnits.flatMap<depot.RosterUnit>((item) => {
++      const id = selection.get(item.id);
++      if (!id) return [];
++      const { state: _hobbyState, ...unit } = item;
++      return [{ ...unit, id }];
++    });
++    return roster
++      ? enforceCostBrackets([...rosterUnits, ...picked]).slice(rosterUnits.length)
++      : picked;
++  }, [roster, rosterUnits, selectedUnits, selection]);
+ 
+-  const totalSelectedPoints = useMemo(
+-    () =>
+-      selectedUnits.reduce(
+-        (total: number, unit) => total + unitPoints(unit),
+-        0
+-      ),
+-    [selectedUnits]
+-  );
++  const aggregatedSelection = useMemo<SelectionGroup[]>(() => {
++    const byPrice = new Map(selectedRosterUnits.map((unit) => [unit.id, unitPoints(unit)]));
++    return Array.from(
++      groupBy(selectedUnits, (unit) => `${unit.datasheet.id}-${unit.modelCost.line}`).values(),
++      (group) => ({
++        count: group.length,
++        datasheet: group[0].datasheet,
++        modelCost: group[0].modelCost,
++        points: roster
++          ? group.reduce((total, unit) => total + (byPrice.get(selection.get(unit.id) ?? '') ?? 0), 0)
++          : undefined
++      })
++    );
++  }, [roster, selectedRosterUnits, selectedUnits, selection]);
+ 
+-  const points = collection ? calculateCollectionPoints(collection) : 0;
+-  const selectedCount = selectedIds.size;
+-  const hasSelections = selectedCount > 0;
++  const totalSelectedPoints = selectedRosterUnits.reduce((total, unit) => total + unitPoints(unit), 0);
++  const hasSelections = selection.size > 0;
+ 
+   const datasheetFilters = useMemo(
+     () => ({
+@@ -115,33 +134,36 @@ const CollectionNewRoster: React.FC = () => {
+     [settings.showLegends, settings.showForgeWorld]
+   );
+ 
+-  const toggleSelect = (id: string) =>
+-    setSelectedIds((prev) => {
+-      const next = new Set(prev);
+-      if (!next.delete(id)) next.add(id);
++  const toggleSelect = (id: string) => {
++    if (saving) return;
++    const rosterUnitId = createId();
++    setSelection((previous) => {
++      const next = new Map(previous);
++      if (!next.delete(id)) next.set(id, rosterUnitId);
+       return next;
+     });
++  };
+ 
+-  const adjust = (datasheet: depot.Datasheet, modelCost: depot.ModelCost, delta: 1 | -1) =>
+-    setSelectedIds((prev) => {
+-      const candidates = (collection?.items ?? []).filter(
+-        (item) =>
+-          prev.has(item.id) === delta < 0 &&
+-          item.datasheet.id === datasheet.id &&
+-          item.modelCost.line === modelCost.line &&
+-          item.modelCost.description === modelCost.description
+-      );
+-      const target = delta > 0 ? candidates[0] : candidates.at(-1);
+-      if (!target) return prev;
+-      const next = new Set(prev);
+-      if (delta > 0) next.add(target.id);
+-      else next.delete(target.id);
+-      return next;
+-    });
++  const adjust = (datasheet: depot.Datasheet, modelCost: depot.ModelCost, delta: 1 | -1) => {
++    const candidates = (collection?.items ?? []).filter(
++      (item) =>
++        selection.has(item.id) === (delta < 0) &&
++        item.datasheet.id === datasheet.id &&
++        item.modelCost.line === modelCost.line &&
++        item.modelCost.description === modelCost.description
++    );
++    const target = delta > 0 ? candidates[0] : candidates.at(-1);
++    if (target) toggleSelect(target.id);
++  };
+ 
+-  const handleCreateRoster = () => {
+-    if (!collection || selectedRosterUnits.length === 0) return;
++  const handleConfirm = (units: depot.RosterUnit[] = []) => {
++    if (saving || selectedRosterUnits.length + units.length === 0) return;
+     setIsSummaryOpen(false);
++    if (onAdd) {
++      onAdd([...selectedRosterUnits, ...units]);
++      return;
++    }
++    setAssembled(units);
+     setIsCreateOpen(true);
+   };
+ 
+@@ -153,7 +175,7 @@ const CollectionNewRoster: React.FC = () => {
+ 
+   if (loading) {
+     return (
+-      <AppLayout title={pageTitle}>
++      <AppLayout title={pageTitle} back={rosterBack}>
+         <div className="flex flex-col gap-4">
+           <Loader />
+         </div>
+@@ -163,7 +185,7 @@ const CollectionNewRoster: React.FC = () => {
+ 
+   if (error || !collection) {
+     return (
+-      <AppLayout title={pageTitle}>
++      <AppLayout title={pageTitle} back={rosterBack}>
+         <Alert variant="error" title="Unable to load collection">
+           {error || 'Collection not found'}
+         </Alert>
+@@ -171,29 +193,48 @@ const CollectionNewRoster: React.FC = () => {
+     );
+   }
+ 
++  if (roster && !isRosterCollectionCompatible(roster, collection)) {
++    return (
++      <AppLayout title={pageTitle} back={rosterBack}>
++        <Alert variant="error" title="Collection unavailable">
++          This collection belongs to a different faction.
++        </Alert>
++      </AppLayout>
++    );
++  }
++
+   return (
+     <AppLayout
+       title={pageTitle}
+-      back={{ to: `/collections/${collection.id}`, label: collection.name }}
+-      heading={{ title: 'Build roster', subtitle: `${collection.name} · ${subtitle}` }}
++      back={rosterBack ?? { to: `/collections/${collection.id}`, label: collection.name }}
++      heading={{
++        title: roster ? 'Add from collection' : 'Build roster',
++        subtitle: `${collection.name} · ${subtitle}`
++      }}
+     >
+-      <div className="flex flex-col gap-3">
+-        {hasInventory && <AssemblyBuilder key={collection.id} lots={collection.inventory!}
+-          configured={selectedRosterUnits} onCreate={(units) => {
+-            setAssembled(units);
+-            setIsCreateOpen(true);
+-          }} />}
+-        {collection.items.length === 0 ? hasInventory ? null : (
++      <fieldset className="flex min-w-0 flex-col gap-3" disabled={saving} aria-busy={saving}>
++        {inventory && inventory.length > 0 && (
++          <AssemblyBuilder
++            key={collection.id}
++            lots={inventory}
++            configured={selectedRosterUnits}
++            existing={rosterUnits}
++            confirmLabel={addLabel}
++            onCreate={handleConfirm}
++          />
++        )}
++        {collection.items.length === 0 && !hasInventory && (
+           <RosterEmptyState
+             title="No units in this collection"
+             dataTestId="empty-collection-state"
+             action={{
+-              label: 'Add units',
++              label: roster ? 'Add units to collection' : 'Add units',
+               onClick: () => navigate(`/collections/${collection.id}/add-units`),
+               icon: <Plus size={14} />
+             }}
+           />
+-        ) : (
++        )}
++        {collection.items.length > 0 && (
+           <div className="flex flex-col gap-4">
+             {hasInventory && <h2 className="font-bold">Include configured units</h2>}
+             <DatasheetBrowser<CollectionDatasheetListItem>
+@@ -202,42 +243,52 @@ const CollectionNewRoster: React.FC = () => {
+               emptyStateMessage="No units match your filters."
+               filters={datasheetFilters}
+               showItemCount={false}
+-              resultsClassName={hasSelections ? 'pb-28 md:pb-24' : undefined}
++              resultsClassName={!hasInventory && hasSelections ? 'pb-28 md:pb-24' : undefined}
+               renderDatasheet={(datasheet) => (
+                 <CollectionSelectionCard
+                   unit={datasheet.unit}
+-                  selected={selectedIds.has(datasheet.collectionUnitId)}
++                  selected={selection.has(datasheet.collectionUnitId)}
+                   onToggle={toggleSelect}
+                 />
+               )}
+             />
+ 
+-            {!hasInventory && <SelectionSummary
+-              groups={aggregatedSelection}
+-              selectedUnitsCount={selectedUnits.length}
+-              totalPoints={totalSelectedPoints}
+-              onClear={() => setSelectedIds(new Set())}
+-              onConfirm={handleCreateRoster}
+-              onIncrement={(datasheet, modelCost) => adjust(datasheet, modelCost, 1)}
+-              onDecrement={(datasheet, modelCost) => adjust(datasheet, modelCost, -1)}
+-              isOpen={isSummaryOpen}
+-              onOpenChange={setIsSummaryOpen}
+-            />}
++            {!hasInventory && (
++              <SelectionSummary
++                groups={aggregatedSelection}
++                selectedUnitsCount={selectedUnits.length}
++                totalPoints={totalSelectedPoints}
++                onClear={() => setSelection(new Map())}
++                onConfirm={() => handleConfirm()}
++                onIncrement={(datasheet, modelCost) => adjust(datasheet, modelCost, 1)}
++                onDecrement={(datasheet, modelCost) => adjust(datasheet, modelCost, -1)}
++                isOpen={isSummaryOpen}
++                onOpenChange={setIsSummaryOpen}
++                confirmLabel={addLabel}
++              />
++            )}
+           </div>
+         )}
+-      </div>
+-      <CreateRosterSheet
+-        open={isCreateOpen}
+-        onClose={() => setIsCreateOpen(false)}
+-        prefill={{
+-          name: `${collection.name} roster`,
+-          factionSlug: collection.factionSlug ?? collection.factionId,
+-          units: [...selectedRosterUnits, ...assembled],
+-          collectionId: collection.id
+-        }}
+-      />
++      </fieldset>
++      {!roster && (
++        <CreateRosterSheet
++          open={isCreateOpen}
++          onClose={() => setIsCreateOpen(false)}
++          prefill={{
++            name: `${collection.name} roster`,
++            factionSlug: collection.factionSlug ?? collection.factionId,
++            units: [...selectedRosterUnits, ...assembled],
++            collectionId: collection.id
++          }}
++        />
++      )}
+     </AppLayout>
+   );
+ };
+ 
++const CollectionNewRoster: React.FC = () => {
++  const { collectionId } = useParams<{ collectionId: string }>();
++  return <CollectionRosterPicker collectionId={collectionId} />;
++};
++
+ export default CollectionNewRoster;
