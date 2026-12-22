@@ -3,6 +3,24 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { chromium, expect } from '@playwright/test';
 
+async function checkDarkPhoto(photo) {
+  const pixels = await photo.evaluate(async img => {
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 100;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, 100, 100);
+    return {
+      background: getComputedStyle(img).backgroundColor,
+      corner: ctx.getImageData(0, 0, 1, 1).data[3],
+      centre: ctx.getImageData(50, 50, 1, 1).data[3]
+    };
+  });
+  assert.notEqual(pixels.background, 'rgb(255, 255, 255)');
+  assert.equal(pixels.corner, 0);
+  assert.equal(pixels.centre, 255);
+}
+
 async function preview(page, scope, close = 'Escape') {
   const trigger = scope.getByRole('button', { name: 'Enlarge photo of Battlewagon' });
   await expect(trigger).toBeVisible();
@@ -12,6 +30,7 @@ async function preview(page, scope, close = 'Escape') {
   await expect(popup).toBeVisible();
   const photo = popup.getByAltText('Battlewagon');
   await expect.poll(() => photo.evaluate(img => img.naturalWidth)).toBeGreaterThan(600);
+  if (await page.locator('html.dark').count()) await checkDarkPhoto(photo);
   const box = await photo.boundingBox();
   assert.ok(box.width > 240 && box.x >= 0 && box.x + box.width <= page.viewportSize().width);
   if (close === 'Escape') await page.keyboard.press('Escape');
@@ -33,6 +52,15 @@ async function checkArmyViews(page) {
     if (request.method() === 'PUT') store.set(id, request.postDataJSON());
     return route.fulfill({ json: id ? store.get(id) ?? null : [...store.values()] });
   });
+  await page.goto('http://web/faction/orks/datasheet/battlewagon');
+  const bookmark = page.getByTestId('bookmark-datasheet-button');
+  await bookmark.click();
+  await expect(bookmark).toHaveAttribute('aria-label', 'Remove bookmark');
+  await page.goto('http://web/');
+  const saved = page.getByTestId('bookmark-card').filter({ hasText: 'Battlewagon' });
+  await expect(saved.locator('img')).toBeVisible();
+  await saved.locator('img').click();
+  await page.waitForURL('**/faction/orks/datasheet/battlewagon');
   await page.goto('http://web/collections');
   await page.getByTestId('create-collection-button').click();
   await page.getByLabel('Name', { exact: true }).fill('Photo test');
@@ -63,13 +91,14 @@ async function checkArmyViews(page) {
   await expect(card).toHaveAttribute('aria-checked', 'true');
   await page.getByTestId('cancel-selection').click();
   await page.getByTestId('create-roster-from-collection-button').click();
+  await page.waitForURL('**/new-roster');
   const add = page.getByRole('button', { name: /Select Battlewagon for roster/ });
   await preview(page, page);
   await expect(add).toHaveAttribute('aria-pressed', 'false');
   await add.click();
   await review.click();
   await summary.getByRole('button', { name: 'Confirm' }).click();
-  await page.getByTestId('detachment-field').getByLabel('Detachment').selectOption({ index: 1 });
+  await page.getByTestId('detachment-field').getByRole('switch').first().check();
   await page.getByTestId('submit-button').click();
   await page.waitForURL('**/rosters/*/edit');
   const edit = page.getByTestId('roster-unit-card-battlewagon');
@@ -86,7 +115,7 @@ async function checkArmyViews(page) {
 const browser = await chromium.launch();
 try {
   for (const width of [1366, 390, 360]) {
-    const page = await browser.newPage({ serviceWorkers: "block", viewport: { width, height: 844 } });
+    const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width, height: 844 } });
     page.setDefaultTimeout(10000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -116,8 +145,8 @@ try {
     await cards.nth(1).waitFor({ state: 'detached' });
     assert.equal(await cards.count(), 1);
     const src = await photos.getAttribute('src');
-    await preview(page, cards, "backdrop");
-    await cards.getByRole("link").click();
+    await preview(page, cards, 'backdrop');
+    await cards.getByRole('link').click();
     await page.waitForURL('**/faction/orks/datasheet/battlewagon');
     const detail = page.getByTestId('datasheet-fluff').locator('img');
     await detail.waitFor();
@@ -136,9 +165,17 @@ try {
   // Use a fresh browser profile so settings changes are confined to this run.
   const page = await browser.newPage({ viewport: { width: 1366, height: 844 } });
   await page.goto('http://web/settings');
+  await page.getByTestId('theme-dark').click();
+  await page.getByTestId('show-fluff-text-toggle').click();
   for (const toggle of ['forge-world-units', 'legends-units']) {
     await page.getByTestId(toggle + '-toggle').click();
   }
+  await page.goto('http://web/faction/orks/datasheet/battlewagon');
+  await page.getByTestId('unit-photo').waitFor();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await expect(page.getByTestId('datasheet-fluff')).toHaveCount(0);
+  await checkDarkPhoto(page.getByTestId('unit-photo').locator('img'));
+  await preview(page, page);
   const factions = await (await page.request.get('http://web/data/index.json')).json();
   const manifest = readFileSync(new URL('./photos.txt', import.meta.url), 'utf8').trim().split('\n');
   const expected = new Map(manifest.map(line => {
@@ -161,7 +198,7 @@ try {
         if (!img) return null;
         img.loading = 'eager';
         await img.decode();
-        return [new URL(link.querySelector("a").href).pathname.split('/').pop(), img.src];
+        return [new URL(link.querySelector('a').href).pathname.split('/').pop(), img.src];
       })));
       return results.filter(Boolean).length;
     }).toBe(keys.length);

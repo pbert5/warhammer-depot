@@ -44,12 +44,23 @@ integrate('selection-summary.tsx', [
 ]);
 
 integrate('unit-edit/unit-edit-shell.tsx', [
-  ['        <DatasheetComposition', `        <div className="flex items-start gap-3">
+  ['        {beforeModelCost}', `        <div className="flex items-start gap-3">
           <UnitArt sheet={unit.datasheet} variant="editor" />
-          <div className="min-w-0 flex-1">
-          <DatasheetComposition`],
-  ['          data-testid="unit-composition"\n        />', `          data-testid="unit-composition"
-          />
-          </div>
-        </div>`]
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
+            {beforeModelCost}`],
+  ['        {attachmentTargets?.length ? (', `          </div>
+        </div>
+        {attachmentTargets?.length ? (`]
+]);
+
+// A bookmark is a single navigation link. Keep its thumbnail inside that link.
+integrate('../../routes/home/_components/bookmark-card.tsx', [
+  ['    <div className="line-clamp-2', `    {bookmark.kind === 'datasheet' && bookmark.factionSlug && bookmark.datasheetSlug && (
+      <UnitArt
+        interactive={false}
+        variant="bookmark"
+        sheet={{ name: bookmark.name, factionSlug: bookmark.factionSlug, slug: bookmark.datasheetSlug }}
+      />
+    )}
+    <div className="line-clamp-2`]
 ]);

@@ -10,7 +10,7 @@ const portraits = import.meta.glob<string>('./*/*.{jpg,webp}', {
 
 type Props = {
   sheet: { factionSlug: string; slug: string; name: string };
-  variant?: 'catalogue' | 'detail' | 'compact' | 'editor' | 'summary';
+  variant?: 'catalogue' | 'detail' | 'compact' | 'editor' | 'summary' | 'bookmark';
   interactive?: boolean;
 };
 
@@ -19,7 +19,8 @@ const sizes = {
   detail: 'float-left mr-4 mb-2 size-28 sm:size-36',
   compact: 'size-12 sm:size-14',
   editor: 'size-20 sm:size-28',
-  summary: 'size-11'
+  summary: 'size-11',
+  bookmark: 'float-left mr-2 size-10'
 };
 
 function PhotoDialog({ name, path, thumbnail, dismiss }: {
@@ -45,7 +46,10 @@ function PhotoDialog({ name, path, thumbnail, dismiss }: {
       data-testid="unit-photo-dialog"
       aria-label={name}
       className="fixed inset-0 m-auto w-[min(92vw,80dvh,48rem)] max-w-none overflow-hidden rounded-lg border border-border-subtle bg-surface-elevated p-0 text-foreground shadow-xl backdrop:bg-black/75"
-      onClose={dismiss}
+      onClose={(event) => {
+        event.stopPropagation();
+        dismiss();
+      }}
       onClick={(event) => {
         event.stopPropagation();
         if (event.target === event.currentTarget) event.currentTarget.close();
@@ -65,7 +69,7 @@ function PhotoDialog({ name, path, thumbnail, dismiss }: {
       <img
         src={src}
         alt={name}
-        className="aspect-square max-h-[70dvh] w-full bg-white object-contain"
+        className="aspect-square max-h-[70dvh] w-full bg-white dark:bg-surface-soft object-contain"
         onError={() => setSrc(thumbnail)}
       />
     </dialog>,
@@ -77,6 +81,7 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
   const path = `${sheet.factionSlug}/${sheet.slug}`;
   const src = portraits[`./${path}.webp`] ?? portraits[`./${path}.jpg`];
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState<string>();
   if (!src || failed === src) return null;
 
@@ -86,7 +91,7 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
       alt=""
       loading={variant === 'detail' ? 'eager' : 'lazy'}
       decoding="async"
-      className="size-full rounded-md bg-white object-contain"
+      className="size-full rounded-md bg-white dark:bg-surface-soft object-contain"
       onError={() => setFailed(src)}
     />
   );
@@ -96,6 +101,7 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
     <>
       <button
         type="button"
+        ref={trigger}
         data-testid="unit-photo"
         aria-label={`Enlarge photo of ${sheet.name}`}
         aria-haspopup="dialog"
@@ -112,7 +118,17 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
           </span>
         </span>
       </button>
-      {open && <PhotoDialog name={sheet.name} path={path} thumbnail={src} dismiss={() => setOpen(false)} />}
+      {open && (
+        <PhotoDialog
+          name={sheet.name}
+          path={path}
+          thumbnail={src}
+          dismiss={() => {
+            setOpen(false);
+            trigger.current?.focus({ preventScroll: true });
+          }}
+        />
+      )}
     </>
   );
 }

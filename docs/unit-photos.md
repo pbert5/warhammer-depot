@@ -1,8 +1,12 @@
 # Depot miniature photos
 
-The parent build inserts a thumbnail into the default datasheet card and a larger photo beside the unit lore when that text is visible. Roster pickers with custom cards are unchanged. Photos are decorative. The name, points and tags remain readable if an image is unavailable.
+Depot shows real miniature photos in faction lists, datasheets (including when lore is hidden), datasheet bookmarks, unit pickers, selection summaries, collection and roster cards, and unit editors. Click a photo to enlarge it. Escape, the close button or a click outside the photo dialog returns focus to the thumbnail. Bookmark photos follow the link to the datasheet. During bulk selection, clicking the image selects the unit. Units without a photo still show their usual details.
 
 Most photos come from the [Adeptus Ars miniature catalogue](https://www.adeptusars.com/miniatures) and [Warhammer Community](https://www.warhammer-community.com/). A few come from specialist retailers and hobby sites. Some show a kit or group, including the shared Runtherd and Gretchin set. Photos illustrate models and do not specify legal loadouts. See [photos.txt](../integration/unit-art/photos.txt) for exact sources and SHA-256 digests. The image files stay out of Git. Check permissions before redistributing the cache or a built image.
+
+The browser loads the [larger photo index](../integration/unit-art/previews.txt) on the first enlargement and requests only the selected image. The thumbnail stays visible while loading and serves as the offline fallback. Three entries use their original full-sized file at both sizes.
+
+The Docker build uses Sharp to remove near-white studio backgrounds, including gaps between models in a squad. It follows gradual changes in shadow and softens edges around each miniature. The resulting WebP uses the current theme’s surface colour in dark mode and white in light mode. Photos with very little edge white or almost no foreground keep their original background. Only the disposable build copy changes.
 
 ## Build
 
@@ -22,7 +26,7 @@ To revert the standalone frontend, omit the override and run `up -d --no-build -
 
 ## Extend coverage
 
-Use the exact faction and datasheet slugs from Depot. Place a reviewed JPEG or WebP under `integration/unit-art/<faction>/<datasheet>.jpg` or `.webp` and rebuild. For repeatable downloads, add a line to the manifest containing the relative path, SHA-256 digest and HTTPS source separated by spaces. Prefer small, square photographs. Review the actual miniature before assigning it, especially for multi-build kits.
+Use the exact faction and datasheet slugs from Depot. Place a reviewed JPEG or WebP under `integration/unit-art/<faction>/<datasheet>.jpg` or `.webp` and rebuild. For repeatable downloads, add a line to the manifest containing the relative path, SHA-256 digest and HTTPS source separated by spaces. For a larger preview, use the same filename under `large/` and add its digest and source to `previews.txt`. Prefer small, square thumbnails. Review the actual miniature before assigning it, especially for multi-build kits.
 
 ## Coverage on the September 23, 2026 catalogue
 
