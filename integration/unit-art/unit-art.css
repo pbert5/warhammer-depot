@@ -51,3 +51,65 @@
   line-height: 1.25rem;
   overflow-wrap: anywhere;
 }
+
+/* The selected size can wrap beside Add. The native menu keeps the full
+   labels including prices, which are also shown in the points chip. */
+.unit-size-picker {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.unit-size-picker > span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.375rem 2rem 0.375rem 0.5rem;
+  pointer-events: none;
+  z-index: 1;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.unit-size-picker > div {
+  position: absolute;
+  inset: 0;
+}
+
+.unit-size-picker > div > div,
+.unit-size-picker select {
+  height: 100%;
+}
+
+.unit-size-picker select {
+  color: transparent;
+}
+
+.unit-size-picker option {
+  color: var(--fg);
+  background: var(--surface-muted);
+}
+
+.unit-picker-row {
+  container-type: inline-size;
+}
+
+@container (min-width: 42rem) {
+  .unit-picker-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1rem;
+  }
+
+  .unit-picker-details > :last-child {
+    grid-area: 1 / 2;
+  }
+
+  .unit-size-picker {
+    width: 12rem;
+    flex: none;
+  }
+}

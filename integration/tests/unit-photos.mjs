@@ -66,6 +66,22 @@ async function checkArmyViews(page) {
   await page.getByLabel('Faction').selectOption('orks');
   await page.getByTestId('create-collection-submit').click();
   await page.getByTestId('add-collection-units-button').click();
+  const boyz = page.getByTestId('datasheet-card-boyz');
+  const size = boyz.getByRole('combobox');
+  const addBoyz = boyz.getByRole('button', { name: 'Add', exact: true });
+  await size.selectOption({ index: 1 });
+  await expect(boyz.locator('.unit-size-picker > span')).toHaveText('20 models');
+  await expect(boyz.getByText('180 pts', { exact: true })).toBeVisible();
+  const [image, selector, button] = await Promise.all(
+    [boyz.locator('img'), size, addBoyz].map(control => control.boundingBox())
+  );
+  assert.ok(image.x + image.width <= selector.x && selector.x + selector.width <= button.x);
+  assert.ok(Math.abs(selector.y - button.y) < 2 && button.y + button.height <= image.y + image.height);
+  await addBoyz.click();
+  await expect(page.getByRole('button', { name: /Review Selection/i })).toContainText('180 pts');
+  await page.getByRole('button', { name: /Review Selection/i }).click();
+  await page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Clear' }).click();
+  await expect(page.getByTestId('unit-selection-summary')).toHaveCount(0);
   await page.getByTestId('datasheet-search').fill('Battlewagon');
   await page.waitForURL(/q=Battlewagon/i);
   const picker = page.getByTestId('datasheet-card-battlewagon');

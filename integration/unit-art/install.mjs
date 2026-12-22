@@ -30,12 +30,25 @@ integrate('datasheet/datasheet-profile.tsx', [
 ]);
 
 integrate('datasheet/datasheet-selection-card.tsx', [
-  ['<Card.Header className="gap-4">', `<Card.Header className="gap-3 items-center">
-          <UnitArt sheet={datasheet} />`],
-  ['<div className="min-w-0 flex-1">\n            <Card.Title className="truncate text-base">{datasheet.name}</Card.Title>\n          </div>',
-   `<div className="flex min-w-0 flex-1 flex-col gap-2">
-            <Card.Title className="text-lg [overflow-wrap:anywhere]">{datasheet.name}</Card.Title>`],
-  ['        </Card.Header>', '          </div>\n        </Card.Header>']
+  ['<div className="flex flex-1 flex-col gap-2">', `<div className="unit-picker-row flex flex-1 items-center gap-3">
+        <UnitArt sheet={datasheet} />
+        <div className="unit-picker-details flex min-w-0 flex-1 flex-col gap-2">`],
+  ['<Card.Header className="gap-4">', '<div className="flex flex-wrap items-center justify-between gap-2">'],
+  ['<div className="min-w-0 flex-1">\n            <Card.Title className="truncate text-base">',
+   '<div className="min-w-0 flex-auto basis-28">\n            <Card.Title className="text-base [overflow-wrap:anywhere]">'],
+  ['        </Card.Header>', '        </div>'],
+  ['<Card.Content className="flex flex-1 h-full flex-col gap-2 text-sm md:text-base">', ''],
+  ['<div className="flex min-w-0 flex-col gap-1">', '<div className="flex min-w-0 flex-col gap-1 empty:hidden">'],
+  ['<div className="mt-auto flex flex-wrap items-center gap-2">', '<div className="flex items-center gap-2">'],
+  ['<SelectField\n                fullWidth={false}\n                className="max-w-[14rem] md:max-w-[18rem]"',
+   `<div className="unit-size-picker">
+                <span aria-hidden="true">
+                  {modelCostOptions.find(({ value }) => value === selectedModelCost?.line)?.label.replace(/ [(][^()]+ pts[)]$/, '')}
+                </span>
+              <SelectField`],
+  ['aria-label={`Select ${datasheet.name} loadout`}\n              />', 'aria-label={`Select ${datasheet.name} loadout`}\n              />\n              </div>'],
+  ['size="sm"\n                variant="accent"', 'size="md"\n                variant="accent"'],
+  ['        </Card.Content>', '        </div>']
 ]);
 
 integrate('roster/roster-unit-card-compact.tsx', [
