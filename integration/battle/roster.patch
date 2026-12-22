@@ -262,3 +262,32 @@
  };
 
  export default ViewRosterUnitCard;
+--- a/packages/core/src/types/depot.ts
++++ b/packages/core/src/types/depot.ts
+@@ -212,3 +212,4 @@
+   useNativeShare?: boolean;
++  weaponRange?: 'bars' | 'inches';
+   theme?: Theme;
+ }
+--- a/packages/web/src/constants/settings.ts
++++ b/packages/web/src/constants/settings.ts
+@@ -9,3 +9,4 @@
+   useNativeShare: true,
++  weaponRange: 'bars',
+   theme: 'system'
+ };
+--- a/packages/web/src/routes/settings/index.tsx
++++ b/packages/web/src/routes/settings/index.tsx
+@@ -12,3 +12,4 @@
+ import ThemePicker from './_components/theme-picker';
++import { WeaponRangePicker } from '@/battle/attack-summary';
+ import BackupPanel from './_components/backup-panel';
+ import ProfileSelector from './_components/profile-selector';
+@@ -73,6 +74,7 @@
+             value={settings.theme ?? 'system'}
+             onChange={(theme) => handleSettingsChange('theme', theme)}
+           />
++          <WeaponRangePicker />
+         </section>
+
+         {installable && (

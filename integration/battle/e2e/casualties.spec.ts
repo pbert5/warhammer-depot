@@ -35,6 +35,46 @@ test.describe('Roster casualties and attack summary', () => {
     await resetClientState(page);
   });
 
+  test('remembers one range format across roster cards, the key and the unit sheet', async ({
+    page
+  }) => {
+    const { rosterBaseUrl } = await addBoyz(page);
+    const card = page.getByTestId('roster-unit-card-beast-snagga-boyz');
+    const range = card.getByRole('img', { name: '18 inches' });
+    await expect(range.locator('.range-bars path')).toHaveCount(1);
+    await expect(range).not.toContainText('18″');
+
+    await page.goto('/settings');
+    const bars = page.getByRole('radio', { name: 'Bars' });
+    const inches = page.getByRole('radio', { name: 'Inches' });
+    await expect(bars).toBeChecked();
+    await page.locator('label').filter({ has: inches }).click();
+    await expect(inches).toBeChecked();
+    await page.reload();
+    await expect(inches).toBeChecked();
+
+    await page.goto(rosterBaseUrl);
+    await expect(range).toHaveText('18″');
+    await expect(card.locator('.range-bars')).toHaveCount(0);
+    const key = page.getByTestId('weapon-key');
+    await key.locator('summary').click();
+    const rapid = key.getByRole('img', { name: /Rapid Fire 2/ });
+    await expect(rapid).toHaveText('18″+2');
+    await expect(rapid.locator('.range-effects path')).toHaveCount(1);
+    await expect(key.locator('.range-bars')).toHaveCount(0);
+    await card.getByRole('button', { name: /Unit sheet for/ }).click();
+    const sheet = page.getByTestId('unit-sheet').getByTestId('attack-summary');
+    await expect(sheet.getByRole('img', { name: '18 inches' })).toHaveText('18″');
+    await expect(sheet.locator('.range-bars')).toHaveCount(0);
+
+    await page.goto('/settings');
+    await page.locator('label').filter({ has: bars }).click();
+    await expect(bars).toBeChecked();
+    await page.goto(rosterBaseUrl);
+    await expect(range.locator('.range-bars path')).toHaveCount(1);
+    await expect(range).not.toContainText('18″');
+  });
+
   test('shows surviving sources, the weapon key and a deep-linked unit sheet in grid view', async ({
     page
   }) => {
