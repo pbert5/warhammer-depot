@@ -118,3 +118,17 @@ index c313012..3330331 100644
 -      testMatch: /.*(roster-add-units|roster-warlord-mobile)\.spec\.ts/,
 +      testMatch: /.*(roster-add-units|roster-warlord-mobile|loadout)\.spec\.ts/,
        use: { ...devices['Pixel 5'], viewport: { width: 360, height: 844 } }
+--- a/packages/web/e2e/roster-warlord-mobile.spec.ts
++++ b/packages/web/e2e/roster-warlord-mobile.spec.ts
+@@ -36,5 +36,11 @@
+     const statusBox = await status.boundingBox();
+     expect(statusBox).not.toBeNull();
++    const headerBottom = await page
++      .locator('header')
++      .filter({ has: page.getByTestId('page-header') })
++      .evaluate((header) => header.getBoundingClientRect().bottom);
++    expect(statusBox!.y).toBeGreaterThanOrEqual(headerBottom);
++    expect(statusBox!.y + statusBox!.height).toBeLessThan(await page.evaluate(() => innerHeight / 4));
+     expect(statusBox!.x).toBeGreaterThanOrEqual(0);
+     expect(statusBox!.x + statusBox!.width).toBeLessThanOrEqual(
+       await page.evaluate(() => innerWidth)

@@ -1,0 +1,82 @@
+diff --git a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx b/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
+--- a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
+@@ -1,6 +1,6 @@
+ import { useMemo, type FC } from 'react';
+ import { useParams } from 'react-router-dom';
+-import { useNavigate } from '@/lib/navigation';
+-import { Eye, Plus, Pencil } from 'lucide-react';
++import { Link, useNavigate } from '@/lib/navigation';
++import { ArrowLeft, Plus, Pencil } from 'lucide-react';
+ import type { depot } from '@depot/core';
+ 
+@@ -76,7 +76,23 @@
++  const rosterPath = `/rosters/${roster.id}`;
++
+   return (
+     <AppLayout
+       title={`${roster.name} - Manage Roster Units`}
+-      back={{ to: '/rosters', label: 'Rosters' }}
++      back={{ to: rosterPath, label: 'roster' }}
++      crumbs={[
++        { label: 'Armies', to: '/armies' },
++        { label: 'Rosters', to: '/rosters' }
++      ]}
+       heading={{ title: roster.name, subtitle: getRosterSubtitle(roster) }}
++      toolbar={
++        <Link
++          to={rosterPath}
++          className="hidden h-9 items-center gap-1.5 rounded-sm border border-border-strong px-2.5 text-xs font-semibold text-foreground hover:bg-surface-soft focus-ring-primary lg:inline-flex"
++          data-testid="view-roster-button"
++        >
++          <ArrowLeft size={16} aria-hidden="true" />
++          Back to roster
++        </Link>
++      }
+       actions={[
+         {
+@@ -84,10 +100,4 @@
+           onClick: () => navigate(`/rosters/${roster.id}/details`),
+           ariaLabel: 'Edit roster details'
+-        },
+-        {
+-          icon: <Eye size={16} />,
+-          onClick: () => navigate(`/rosters/${roster.id}`),
+-          ariaLabel: 'View roster',
+-          'data-testid': 'view-roster-button'
+         }
+       ]}
+diff --git a/packages/web/e2e/roster-add-units.spec.ts b/packages/web/e2e/roster-add-units.spec.ts
+--- a/packages/web/e2e/roster-add-units.spec.ts
++++ b/packages/web/e2e/roster-add-units.spec.ts
+@@ -18,4 +18,30 @@
+   });
+ 
++  test('returns from the editor to the same roster after direct entry', async ({ page }, testInfo) => {
++    const { rosterName, rosterBaseUrl, rosterEditUrl } = await createRoster(page, {
++      factionLabel: FACTION_NAME
++    });
++
++    await page.goto(rosterEditUrl);
++    const back = page.getByRole('link', { name: 'Back to roster' });
++    await expect(back).toHaveAttribute('href', new URL(rosterBaseUrl).pathname);
++
++    if (testInfo.project.name === 'chromium-desktop') {
++      const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
++      await expect(breadcrumb.getByRole('link', { name: 'Armies' })).toHaveAttribute(
++        'href',
++        '/armies'
++      );
++      await expect(breadcrumb.getByRole('link', { name: 'Rosters' })).toHaveAttribute(
++        'href',
++        '/rosters'
++      );
++    }
++
++    await back.click();
++    await expect(page).toHaveURL(rosterBaseUrl);
++    await expect(page.getByTestId('page-header')).toContainText(rosterName);
++  });
++
+   test('queues datasheets and adds them to the roster', async ({ page }) => {
+     const { rosterName, rosterEditUrl } = await createRosterAndOpenAddUnits(page);

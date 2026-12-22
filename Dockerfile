@@ -49,6 +49,9 @@ RUN for part in editor roster picker; do \
       patch --batch --forward --fuzz=0 -p1 -i "/tmp/roster-collection/$part.patch" || exit 1; \
     done
 
+COPY integration/depot-roster-navigation.patch /tmp/depot-roster-navigation.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-roster-navigation.patch
+
 FROM depot-source AS test
 COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
 RUN pnpm --filter @depot/core build

@@ -355,3 +355,12 @@
 +    <RosterProvider rosterId={rosterId} showSaveStatus={false}>
        <EditRosterUnitView />
      </RosterProvider>
+--- a/packages/web/src/components/shared/roster/roster-save-status.tsx
++++ b/packages/web/src/components/shared/roster/roster-save-status.tsx
+@@ -22,5 +22,5 @@
+   return (
+     <div
+-      className="pointer-events-none fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-20 flex min-w-0 items-center justify-between gap-2 rounded-sm border border-border-strong bg-surface-card px-3 py-2 text-xs text-subtle shadow-lg sm:left-auto sm:right-3 sm:max-w-[18rem]"
++      className="pointer-events-none fixed top-[calc(4rem+env(safe-area-inset-top))] left-3 right-3 z-20 flex min-w-0 items-center justify-between gap-2 rounded-sm border border-border-strong bg-surface-card px-3 py-2 text-xs text-subtle shadow-lg sm:left-auto sm:right-3 sm:max-w-[18rem] lg:top-[calc(5.75rem+env(safe-area-inset-top))]"
+       data-testid="roster-save-status"
+       aria-live="polite"
