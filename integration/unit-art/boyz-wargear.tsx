@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
+import { CollapsibleSection } from '@/components/ui';
+import { WeaponIcon } from '@/weapon-icons/weapon-icon';
 import { PortraitPhoto, type PortraitCrop } from './portrait-photo';
 
 const sources = import.meta.glob<string>('./large/orks/boyz-wargear-*.{jpg,webp}', {
@@ -109,31 +111,37 @@ export function BoyzWargear({ sheet }: { sheet: { factionSlug: string; slug: str
   }
 
   return (
-    <section
-      aria-label="Wargear portraits"
-      className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface-elevated p-3 sm:p-4"
-    >
-      <h2 className="text-base font-semibold">Wargear portraits</h2>
-      {groups.map(({ role, loadouts }) => (
-        <div key={role}>
-          <h3 className="mb-2 text-sm font-semibold">{role}</h3>
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-            {loadouts.map(({ gear, photos }) => (
-              <li key={gear} className="min-w-0 rounded-md border border-border-subtle p-1.5">
-                <div className={photos.length === 1 ? 'aspect-square' : 'grid aspect-square grid-cols-2 items-center gap-1'}>
-                  {photos.map((photo) => (
-                    <div key={photo.detail ?? photo.file} className="aspect-square min-w-0">
-                      <WargearPortrait photo={photo} name={`${role} with ${gear}`} />
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-1 break-words text-xs font-medium">{gear}</div>
-                {photos.length > 1 && <div className="text-xs text-muted">Two reference photos</div>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </section>
+    <CollapsibleSection title="Wargear portraits" dataTestId="wargear-portraits">
+      <div className="flex flex-col gap-3">
+        {groups.map(({ role, loadouts }) => (
+          <div key={role}>
+            <h4 className="mb-2 text-sm font-semibold">{role}</h4>
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-5">
+              {loadouts.map(({ gear, photos }) => (
+                <li key={gear} className="min-w-0 rounded-md border border-border-subtle p-1.5">
+                  <div className={photos.length === 1 ? 'aspect-square' : 'grid aspect-square grid-cols-2 items-center gap-1'}>
+                    {photos.map((photo) => (
+                      <div key={photo.detail ?? photo.file} className="aspect-square min-w-0">
+                        <WargearPortrait photo={photo} name={`${role} with ${gear}`} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-1 break-words text-xs font-medium">
+                    {gear.split(' + ').map((weapon, index) => (
+                      <Fragment key={weapon}>
+                        {index > 0 && ' + '}
+                        <WeaponIcon name={weapon} />
+                        {weapon}
+                      </Fragment>
+                    ))}
+                  </div>
+                  {photos.length > 1 && <div className="text-xs text-muted">Two reference photos</div>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </CollapsibleSection>
   );
 }

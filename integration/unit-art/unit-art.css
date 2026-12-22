@@ -31,6 +31,8 @@
 
 .unit-catalogue-card > .catalogue-photo {
   position: absolute;
+  /* Let the card's stretched link receive clicks outside the expand button. */
+  pointer-events: none;
   z-index: 1;
   left: 0.5rem;
   top: 50%;

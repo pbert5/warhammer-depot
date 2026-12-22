@@ -1,24 +1,8 @@
 import { useState } from 'react';
 import { PortraitPhoto } from './portrait-photo';
 import { factionGlyphs } from './faction-glyphs';
-
-// Cut-out eyes and jaws keep the faces readable in a single text colour.
-const orks = {
-  boy: 'M4 9 10 3 22 3 28 9 31 7 29 15 24 18 23 21 9 21 8 18 3 15 1 7Z M7 10 14 13 12 16 8 15Z M25 10 18 13 20 16 24 15Z M16 15 13 19H19Z M3 17 11 25 13 22 16 26 19 22 21 25 29 17 26 27 22 30H10L6 27Z',
-  nob: 'M1 1 9 9 7 16 2 12Z M31 1 23 9 25 16 30 12Z M8 16 11 5 21 5 24 16 21 20H11Z M11 11 15 13 14 16 10 15Z M21 11 17 13 18 16 22 15Z M3 16 10 23 12 21 16 25 20 21 22 23 29 16 28 28 24 31H8L4 28Z M8 26H11V29H8Z M21 26H24V29H21Z',
-  grot: 'M1 5 10 10 16 5 22 10 31 5 27 16 23 17 21 24 16 29 11 24 9 17 5 16Z M8 12 15 15 11 18Z M24 12 17 15 21 18Z M16 15 13 22 17 24Z',
-  mek: 'M2 8 6 8 6 4 11 4 11 7 14 7 14 2 20 2 20 7 23 7 23 4 28 4 28 10 31 10 31 17 26 20 23 27 19 27 19 22 13 22 13 27 9 27 6 20 2 18Z M5 11H14L12 17H7Z M18 14a5 5 0 1 0 10 0 5 5 0 1 0-10 0 M21 14a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
-  squig:
-    'M1 16Q3 2 17 3Q30 4 31 19L28 28 23 31H9L3 27Z M6 11 14 12 10 15Z M26 11 18 12 22 15Z M4 17 9 24 12 17 16 23 20 17 23 24 28 17 25 28 20 25 16 29 12 25 7 28Z'
-};
-
-function orkFace(role: string) {
-  if (/nob|boss|kaptin|runtherd|ghazghkull/i.test(role)) return 'nob';
-  if (/grot|gretchin/i.test(role)) return 'grot';
-  if (/mek|spanner/i.test(role)) return 'mek';
-  if (/squig/i.test(role)) return 'squig';
-  return 'boy';
-}
+import { orkIconFor, orkMarks } from './ork-glyph';
+import { orkGlyphPaths } from './ork-glyph-paths';
 
 type GlyphProps = {
   faction: string;
@@ -32,43 +16,50 @@ const leader =
 const generic = 'M16 2a8 8 0 1 1 0 16 8 8 0 1 1 0-16M2 30Q2 20 16 20T30 30Z';
 
 export function ModelGlyph({ faction, role, roles = [], size = 20 }: GlyphProps) {
-  const face = faction === 'orks' ? orkFace(role) : null;
-  const path = face
-    ? orks[face]
+  const ork = faction === 'orks' ? orkIconFor(role) : null;
+  const glyphId = ork ? 'ork-' + ork.glyph.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase()) : faction;
+  const path = ork
+    ? orkGlyphPaths[ork.glyph]
     : Object.hasOwn(factionGlyphs, faction)
       ? factionGlyphs[faction]
       : generic;
   // Derive distinctions from the whole unit, including casualties. Leaders
-  // wear a chevron. Mark additional roles sharing the same face.
-  const commander = !face && (roles.length ? roles : [role]).find((name) => leader.test(name));
+  // wear a chevron. Mark additional roles sharing the same glyph.
+  const commander = !ork && (roles.length ? roles : [role]).find((name) => leader.test(name));
   const command = role === commander;
   const index = roles
-    .filter((name) => (face ? orkFace(name) === face : name !== commander))
+    .filter((name) => {
+      if (!ork) return name !== commander;
+      const candidate = orkIconFor(name);
+      return candidate.glyph === ork.glyph && candidate.mark === ork.mark;
+    })
     .indexOf(role);
-  const marked = command || index > 0;
+  const mark = ork?.mark;
+  const transform = mark
+    ? 'translate(0 8) scale(.75)'
+    : command || index > 0
+      ? 'translate(3 7) scale(.8)'
+      : undefined;
   return (
     <svg
       className="model-glyph inline-block shrink-0 align-middle"
-      data-glyph={face ? 'ork-' + face : faction}
+      data-glyph={glyphId}
       width={size}
       height={size}
       viewBox="0 0 32 32"
       fill="currentColor"
       aria-hidden="true"
     >
-      <path
-        d={path}
-        fillRule="evenodd"
-        transform={marked ? 'translate(3 7) scale(.8)' : undefined}
-      />
+      <path d={path} fillRule="evenodd" transform={transform} />
+      {mark && <path d={orkMarks[mark]} data-glyph-mark={mark} />}
       {command ? (
         <path d="M3 5 16 0 29 5V10L16 5 3 10Z" />
       ) : (
         index > 0 && (
-          <g transform="translate(16 4)">
+          <g transform={mark ? 'translate(10 4)' : 'translate(16 4)'}>
             {index <= 3 ? (
               Array.from({ length: index }, (_, i) => (
-                <circle key={i} cx={(i - (index - 1) / 2) * 8} r="3" />
+                <circle key={i} cx={(i - (index - 1) / 2) * (mark ? 5 : 8)} r={mark ? 2 : 3} />
               ))
             ) : (
               <text y="5" textAnchor="middle" fontSize="12" fontWeight="bold">

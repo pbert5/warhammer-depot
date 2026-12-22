@@ -13,6 +13,7 @@ type Props = {
   sheet: { factionSlug: string; slug: string; name: string };
   variant?: 'catalogue' | 'detail' | 'compact' | 'editor' | 'summary' | 'bookmark' | 'cover';
   interactive?: boolean;
+  expandOnPhotoClick?: boolean;
 };
 
 const sizes = {
@@ -54,7 +55,7 @@ function UnitPhotoDialog({ name, path, thumbnail, dismiss }: {
   );
 }
 
-export default function UnitArt({ sheet, variant = 'compact', interactive = true }: Props) {
+export default function UnitArt({ sheet, variant = 'compact', interactive = true, expandOnPhotoClick = false }: Props) {
   const path = `${sheet.factionSlug}/${sheet.slug}`;
   const src = portraits[`./${path}.webp`] ?? portraits[`./${path}.jpg`];
   const [open, setOpen] = useState(false);
@@ -62,6 +63,7 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
   const [failed, setFailed] = useState<string>();
   if (!src || failed === src) return null;
 
+  const fullPhotoTrigger = interactive && expandOnPhotoClick;
   const photo = (
     <span className="unit-photo-frame block size-full overflow-hidden rounded-md">
       <img
@@ -74,30 +76,35 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
       />
     </span>
   );
-  if (!interactive) return <span className={`unit-thumbnail shrink-0 ${sizes[variant]}`}>{photo}</span>;
-
   return (
-    <>
-      <button
-        type="button"
-        ref={trigger}
-        data-testid="unit-photo"
-        aria-label={`Enlarge photo of ${sheet.name}`}
-        aria-haspopup="dialog"
-        className={`unit-thumbnail group/photo shrink-0 cursor-zoom-in rounded-md focus-ring-primary ${sizes[variant]}`}
-        onClick={(event) => {
-          event.stopPropagation();
-          setOpen(true);
-        }}
-      >
-        <span className="relative block size-full">
-          {photo}
-          <span className="absolute bottom-0 right-0 rounded-sm bg-black/60 p-1 text-white group-hover/photo:bg-black/85">
+    <span
+      className={`unit-thumbnail relative block shrink-0 ${sizes[variant]}`}
+      data-testid={interactive ? 'unit-photo' : undefined}
+    >
+      {!fullPhotoTrigger && photo}
+      {interactive && (
+        <button
+          type="button"
+          ref={trigger}
+          aria-label={`Enlarge photo of ${sheet.name}`}
+          aria-haspopup="dialog"
+          className={`group/photo pointer-events-auto absolute z-10 cursor-zoom-in focus-ring-primary ${
+            fullPhotoTrigger ? 'inset-0 rounded-md' : 'bottom-0 right-0 rounded-sm'
+          }`}
+          onClick={(event) => {
+            event.stopPropagation();
+            setOpen(true);
+          }}
+        >
+          {fullPhotoTrigger && photo}
+          <span className={`block rounded-sm bg-black/60 p-1.5 text-white group-hover/photo:bg-black/85 ${
+            fullPhotoTrigger ? 'absolute bottom-0 right-0' : ''
+          }`}>
             <Maximize2 size={16} aria-hidden />
           </span>
-        </span>
-      </button>
-      {open && (
+        </button>
+      )}
+      {interactive && open && (
         <UnitPhotoDialog
           name={sheet.name}
           path={path}
@@ -108,6 +115,6 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
           }}
         />
       )}
-    </>
+    </span>
   );
 }

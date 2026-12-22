@@ -40,10 +40,10 @@ integrate('datasheet/datasheet-list-item-card.tsx', [
 ]);
 
 integrate('datasheet/datasheet-profile.tsx', [
-  ['          {datasheet.legend}', `          <UnitArt sheet={datasheet} variant="detail" />
+  ['          {datasheet.legend}', `          <UnitArt sheet={datasheet} variant="detail" expandOnPhotoClick />
           {datasheet.legend}`],
   ['        </p>\n      ) : null}', `        </p>
-      ) : <UnitArt sheet={datasheet} variant="editor" />}`]
+      ) : <UnitArt sheet={datasheet} variant="editor" expandOnPhotoClick />}`]
 ]);
 
 integrate('datasheet/datasheet-selection-card.tsx', [
@@ -200,6 +200,12 @@ integrate('datasheet/datasheet-profile.tsx', [
         />`]
 ], "import { RulesModelTitle } from '@/unit-art/model-glyph';");
 
-integrate('datasheet/datasheet-profile.tsx', [
-  ['      {/* Desktop splits the body:', '      <BoyzWargear sheet={datasheet} />\n\n      {/* Desktop splits the body:']
+integrate('datasheet/datasheet-wargear.tsx', [
+  ['        {/* Wargear Tables */}', '        <BoyzWargear sheet={datasheet} />\n\n        {/* Wargear Tables */}']
 ], "import { BoyzWargear } from '@/unit-art/boyz-wargear';");
+
+// Each chevron follows its own disclosure when sections are nested.
+integrate('../ui/collapsible-section/index.tsx', [
+  ['className="text-subtle transition-transform duration-200 group-open:rotate-180"',
+   "className={cx('text-subtle transition-transform duration-200', open && 'rotate-180')}"]
+], '');

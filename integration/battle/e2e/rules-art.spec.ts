@@ -1,6 +1,55 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Rules unit art', () => {
+  for (const { width, view, hideLore } of [
+    { width: 1366, view: 'Grid', hideLore: false },
+    { width: 390, view: 'List', hideLore: true }
+  ]) {
+    test(`opens the datasheet and enlarges its photo from ${view} view`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      if (hideLore) {
+        await page.goto('/settings');
+        const lore = page.getByTestId('show-fluff-text-toggle');
+        await lore.click();
+        await expect(lore).toHaveAttribute('aria-checked', 'false');
+      }
+      await page.goto('/faction/orks?q=Painboy');
+      await page.getByRole('button', { name: `${view} view` }).click();
+
+      const card = page.getByTestId('unit-catalogue-card').filter({
+        has: page.getByRole('link', { name: 'Painboy', exact: true })
+      });
+      await expect(card).toBeVisible();
+      const expand = card.getByRole('button', { name: 'Enlarge photo of Painboy' });
+      test.skip((await expand.count()) === 0, 'Requires the optional miniature photo cache');
+
+      await expand.click();
+      const dialog = page.getByTestId('unit-photo-dialog');
+      await expect(dialog).toBeVisible();
+      await expect(page).toHaveURL(/\/faction\/orks\?q=Painboy$/);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(expand).toBeFocused();
+
+      const photo = card.locator('img');
+      await photo.scrollIntoViewIfNeeded();
+      const box = await photo.boundingBox();
+      expect(box).not.toBeNull();
+      await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+      await expect(page).toHaveURL(/\/faction\/orks\/datasheet\/painboy$/);
+      await expect(dialog).toHaveCount(0);
+
+      if (hideLore) await expect(page.getByTestId('datasheet-fluff')).toHaveCount(0);
+      const datasheetPhoto = page.getByTestId('datasheet-profile').getByTestId('unit-photo');
+      await datasheetPhoto.locator('img').click();
+      await expect(dialog.getByRole('img', { name: 'Painboy' })).toBeVisible();
+      await expect(page).toHaveURL(/\/faction\/orks\/datasheet\/painboy$/);
+      await dialog.getByRole('button', { name: 'Close photo' }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(datasheetPhoto.getByRole('button', { name: 'Enlarge photo of Painboy' })).toBeFocused();
+    });
+  }
+
   test('shows faction and model glyphs in the Ork rules catalogue', async ({ page }) => {
     await page.goto('/factions');
 
@@ -78,12 +127,46 @@ test.describe('Rules unit art', () => {
       .toBe(true);
   });
 
-  test('shows all Boyz loadouts and enlarges their reference photos', async ({ page }) => {
+  test('uses distinct Ork glyphs on catalogue cards and their model profiles', async ({ page }) => {
+    await page.goto('/faction/orks');
+
+    const units = [
+      ['nobz', 'ork-nob'],
+      ['meganobz', 'ork-meganob'],
+      ['dakkajet', 'ork-flya'],
+      ['weirdboy', 'ork-oddboy', 'warp'],
+      ['warboss-in-mega-armour', 'ork-meganob', 'boss']
+    ];
+    for (const [slug, glyph, mark] of units) {
+      const link = page.locator(`a[href="/faction/orks/datasheet/${slug}"]`);
+      const icon = `[data-glyph="${glyph}"]`;
+      await expect(link.locator(icon)).toBeVisible();
+      if (mark) await expect(link.locator(`${icon} [data-glyph-mark="${mark}"]`)).toBeVisible();
+
+      await link.click();
+      const profile = page.getByTestId('rules-model');
+      await expect(profile.locator(icon)).toBeVisible();
+      if (mark) await expect(profile.locator(`${icon} [data-glyph-mark="${mark}"]`)).toBeVisible();
+      await page.goBack();
+    }
+  });
+
+  test('shows Boyz loadout photos in a collapsed section inside Wargear & Options', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/faction/orks/datasheet/boyz');
     await expect(page.getByTestId('datasheet-profile')).toBeVisible();
-    const gallery = page.getByRole('region', { name: 'Wargear portraits' });
-    test.skip((await gallery.count()) === 0, 'Requires the optional miniature photo cache');
+    test.skip((await page.getByText('Wargear portraits', { exact: true }).count()) === 0,
+      'Requires the optional miniature photo cache');
+    const wargear = page.locator('summary').filter({ hasText: 'Wargear & Options' });
+    const gallery = wargear.locator('..').getByTestId('wargear-portraits');
+    await expect(gallery).toHaveCount(1);
+    await expect(wargear.locator('..')).not.toHaveAttribute('open');
+    await wargear.click();
+    const galleryToggle = gallery.locator('summary');
+    await expect(galleryToggle).toBeVisible();
+    await expect(gallery).not.toHaveAttribute('open');
+    await expect(gallery.locator('img').first()).toBeHidden();
+    await galleryToggle.click();
 
     await expect(gallery.getByRole('listitem')).toHaveCount(11);
     for (const gear of ['Shoota', 'Big Shoota', 'Rokkit Launcha', 'Burna']) {
@@ -101,7 +184,7 @@ test.describe('Rules unit art', () => {
       await expect(gallery.getByText(gear, { exact: true })).toBeVisible();
     }
     await expect(gallery.getByText('Two reference photos')).toHaveCount(3);
-    await expect(gallery.getByRole('button')).toHaveCount(14);
+    await expect(gallery.locator('ul').getByRole('button')).toHaveCount(14);
     await expect
       .poll(() => gallery.locator('img').evaluateAll((images) =>
         images.every((img) => img instanceof HTMLImageElement && img.naturalWidth >= 900)
@@ -124,6 +207,9 @@ test.describe('Rules unit art', () => {
     await page.mouse.click(3, 3);
     await expect(dialog).toHaveCount(0);
     await expect(trigger).toBeFocused();
+    await galleryToggle.click();
+    await expect(gallery).not.toHaveAttribute('open');
+    await expect(trigger).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
@@ -134,6 +220,6 @@ test.describe('Rules unit art', () => {
     const model = profile.getByTestId('rules-model').first();
     await expect(model.locator('[data-glyph="space-marines"]')).toBeVisible();
     await expect(model.locator('[data-glyph^="ork-"]')).toHaveCount(0);
-    await expect(page.getByRole('region', { name: 'Wargear portraits' })).toHaveCount(0);
+    await expect(page.getByTestId('wargear-portraits')).toHaveCount(0);
   });
 });

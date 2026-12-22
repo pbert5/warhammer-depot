@@ -2,19 +2,60 @@ import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { factionGlyphs } from './faction-glyphs';
 import { CatalogueModels, ModelGlyph, ModelPortrait, RulesModelTitle } from './model-glyph';
+import { orkGlyphPaths } from './ork-glyph-paths';
 
 describe('model art', () => {
   it.each([
     ['Boy', 'ork-boy'],
-    ['Beast Snagga Boy', 'ork-boy'],
+    ['Beast Snagga Boy', 'ork-snagga'],
     ['Nob', 'ork-nob'],
+    ['Biker Nob', 'ork-nob'],
+    ['Meganob', 'ork-meganob'],
     ['Nob on Smasha Squig', 'ork-nob'],
     ['Gretchin', 'ork-grot'],
-    ['Spanners', 'ork-mek']
+    ['Spanners', 'ork-mek'],
+    ['Big Mek', 'ork-mek'],
+    ['Dakkajet', 'ork-flya'],
+    ['Blitza-bommer', 'ork-bommer'],
+    ['Wazbom Blastajet', 'ork-blastajet'],
+    ['Deffkopta', 'ork-kopta'],
+    ['Odd Boy', 'ork-oddboy'],
+    ['Mad Dok Grotsnik', 'ork-painboy'],
+    ['Runtherd', 'ork-runtherd'],
+    ['Stormboy', 'ork-stormboy'],
+    ['Grot Mega-tank', 'ork-tank'],
+    ['Big ’Ed Bossbunka', 'ork-bunker'],
+    ['Rukkatrukk Squigbuggy', 'ork-buggy']
   ])('draws the %s role next to the text label', (role, glyph) => {
     const { container } = render(<ModelGlyph faction="orks" role={role} />);
     expect(container.firstChild).toHaveAttribute('data-glyph', glyph);
     expect(container.firstChild).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('[data-glyph-mark]')).toBeNull();
+  });
+
+  it.each([
+    ['Weirdboy', orkGlyphPaths.oddboy, 'warp'],
+    ['Weirdboy Boss', orkGlyphPaths.oddboy, 'boss'],
+    ['Warboss in Mega Armour', orkGlyphPaths.meganob, 'boss'],
+    ['Big Mek in Mega Armour', orkGlyphPaths.meganob, 'mek'],
+    ['Kaptin', orkGlyphPaths.flashGit, 'boss'],
+    ['Boss Zagstruk', orkGlyphPaths.stormboy, 'boss'],
+    ['Boss Snikrot', orkGlyphPaths.kommando, 'boss'],
+    ['Kill Rig', orkGlyphPaths.rig, 'warp']
+  ])('pairs the %s glyph with its second mark', (role, path, mark) => {
+    const { container } = render(<ModelGlyph faction="orks" role={role} />);
+    const [silhouette, modifier] = container.querySelectorAll('path');
+    expect(silhouette).toHaveAttribute('d', path);
+    expect(modifier).toHaveAttribute('data-glyph-mark', mark);
+    expect(modifier).toHaveAttribute('d');
+  });
+
+  it('keeps a combo mark and the role dot when two roles share the same icon', () => {
+    const { container } = render(
+      <ModelGlyph faction="orks" role="Wurrboy" roles={['Weirdboy', 'Wurrboy']} />
+    );
+    expect(container.querySelector('[data-glyph-mark="warp"]')).toBeInTheDocument();
+    expect(container.querySelector('circle')).toBeInTheDocument();
   });
 
   it('provides distinct artwork for the other catalogue factions', () => {

@@ -1,6 +1,6 @@
 # Depot miniature photos
 
-Depot shows real miniature photos in faction lists, datasheets (including when lore is hidden), datasheet bookmarks, unit pickers, selection summaries, collection and roster cards, and unit editors. Click a photo to enlarge it. Escape, the close button or a click outside the photo dialog returns focus to the thumbnail. Bookmark photos follow the link to the datasheet. During bulk selection, clicking the image selects the unit. Units without a photo still show their usual details.
+Depot shows real miniature photos in faction lists, datasheets (including when lore is hidden), datasheet bookmarks, unit pickers, selection summaries, collection and roster cards, and unit editors. Click the expand arrows to enlarge a unit photo. Clicking the photo itself on a catalogue card or bookmark opens the datasheet. On the datasheet, click anywhere on the photo to enlarge it. Escape, the close button or a click outside the photo dialog returns focus to the expand button. During bulk selection, clicking the image selects the unit. Units without a photo still show their usual details.
 
 Use the List and Grid buttons to switch card layouts. List keeps photos and controls side by side. Grid places the full miniature or squad above the name, with two tiles across on a typical phone and four on desktop. Long names and controls can increase the height. The choice is shared across Depot and remembered in this browser. If local storage is unavailable the choice lasts for the current visit. Switching layouts preserves filters, entered quantities, pending units and expanded details.
 
@@ -10,7 +10,7 @@ Most photos come from the [Adeptus Ars miniature catalogue](https://www.adeptusa
 
 The browser loads the [larger photo index](../integration/unit-art/previews.txt) on the first enlargement and requests only the selected image. The thumbnail stays visible while loading and serves as the offline fallback. Three entries use their original full-sized file at both sizes.
 
-On the Boyz datasheet, **Wargear portraits** shows the four Boy loadouts and seven Nob combinations. Click an individual portrait to enlarge it. Entries marked **Two reference photos** show each weapon separately. The photos come from Warhammer Community’s [Boyz kit guide](https://www.warhammer-community.com/en-gb/articles/yld1t2w1/mix-and-match-your-ork-bits-in-the-new-boyz-kit/) and [Armageddon unboxing](https://www.warhammer-community.com/en-gb/articles/dmmfaihb/warhammer-40000-armageddon-unboxing-the-orks/).
+On the Boyz datasheet, open **Wargear & Options**, then expand **Wargear portraits** to see four Boy loadouts and seven Nob combinations. Click an individual portrait to enlarge it. Entries marked **Two reference photos** show each weapon separately. The photos come from Warhammer Community’s [Boyz kit guide](https://www.warhammer-community.com/en-gb/articles/yld1t2w1/mix-and-match-your-ork-bits-in-the-new-boyz-kit/) and [Armageddon unboxing](https://www.warhammer-community.com/en-gb/articles/dmmfaihb/warhammer-40000-armageddon-unboxing-the-orks/).
 
 Depot serves the original photographs in both themes. Dark mode blends each image against a soft grey gradient within its own frame. Enlarged photos have a lighter centre to keep paint details visible. Light mode uses the original on white. There is no automatic cutout or background removal.
 
