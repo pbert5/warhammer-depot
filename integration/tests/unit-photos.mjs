@@ -166,9 +166,12 @@ try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 844 } });
   await page.goto('http://web/settings');
   await page.getByTestId('theme-dark').click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
   await page.getByTestId('show-fluff-text-toggle').click();
+  await expect(page.getByTestId('show-fluff-text-toggle')).toHaveAttribute('aria-checked', 'false');
   for (const toggle of ['forge-world-units', 'legends-units']) {
     await page.getByTestId(toggle + '-toggle').click();
+    await expect(page.getByTestId(toggle + '-toggle')).toHaveAttribute('aria-checked', 'true');
   }
   await page.goto('http://web/faction/orks/datasheet/battlewagon');
   await page.getByTestId('unit-photo').waitFor();
