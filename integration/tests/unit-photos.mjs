@@ -1,4 +1,5 @@
 // Run from the standalone depot-test service against its web neighbour.
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { chromium, expect } from '@playwright/test';
 
@@ -34,7 +35,11 @@ try {
     await cards.nth(1).waitFor({ state: 'detached' });
     assert.equal(await cards.count(), 1);
     const src = await photos.getAttribute('src');
-    await photos.click();
+    // A stretched link can receive the pointer event over the thumbnail.
+    await photos.scrollIntoViewIfNeeded();
+    const box = await photos.boundingBox();
+    assert.ok(box);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await page.waitForURL('**/faction/orks/datasheet/battlewagon');
     const detail = page.getByTestId('datasheet-fluff').locator('img');
     await detail.waitFor();
@@ -43,11 +48,59 @@ try {
     await cards.first().waitFor();
     await page.goto('http://web/faction/aeldari');
     await cards.first().waitFor();
-    assert.equal(await photos.count(), 0);
+    await photos.first().waitFor();
     assert.deepEqual(errors, []);
     await page.close();
     console.log(`Unit photos passed at ${width}px`);
   }
+  // Use a fresh browser profile so settings changes are confined to this run.
+  const page = await browser.newPage({ viewport: { width: 1366, height: 844 } });
+  await page.goto('http://web/settings');
+  for (const toggle of ['forge-world-units', 'legends-units']) {
+    await page.getByTestId(toggle + '-toggle').click();
+  }
+  const factions = await (await page.request.get('http://web/data/index.json')).json();
+  const manifest = readFileSync(new URL('./photos.txt', import.meta.url), 'utf8').trim().split('\n');
+  const expected = new Map(manifest.map(line => {
+    const [path, hash] = line.split(' ');
+    return [path.replace(/\.(jpg|webp)$/, ''), hash];
+  }));
+  assert.equal(expected.size, manifest.length);
+  const sources = new Map();
+  for (const { slug } of factions) {
+    const data = await (await page.request.get(`http://web/data/factions/${slug}/faction.json`)).json();
+    const keys = data.datasheets.map(sheet => slug + '/' + sheet.slug).filter(key => expected.has(key));
+    assert.ok(keys.length, `No coverage for ${slug}`);
+    await page.goto('http://web/faction/' + slug);
+    const cards = page.locator('#datasheet-results a');
+    await expect(cards).toHaveCount(data.datasheets.length);
+    let results;
+    await expect.poll(async () => {
+      results = await cards.evaluateAll(async links => Promise.all(links.map(async link => {
+        const img = link.querySelector('img');
+        if (!img) return null;
+        img.loading = 'eager';
+        await img.decode();
+        return [new URL(link.href).pathname.split('/').pop(), img.src];
+      })));
+      return results.filter(Boolean).length;
+    }).toBe(keys.length);
+    const actual = new Set();
+    for (const item of results.filter(Boolean)) {
+      const [unit, src] = item;
+      const key = slug + '/' + unit;
+      assert.equal(new URL(src).origin, 'http://web');
+      const hash = expected.get(key);
+      assert.ok(hash, key);
+      if (sources.has(hash)) assert.equal(sources.get(hash), src);
+      sources.set(hash, src);
+      actual.add(key);
+      expected.delete(key);
+    }
+    assert.deepEqual(actual, new Set(keys));
+    console.log(slug, actual.size, '/', data.datasheets.length);
+  }
+  assert.equal(expected.size, 0, 'No orphan photo entries');
 } finally {
   await browser.close();
 }
