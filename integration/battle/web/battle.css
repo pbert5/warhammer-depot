@@ -325,3 +325,50 @@
     padding-inline: 0.2rem;
   }
 }
+
+.attack-profiles {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  border-bottom: 1px solid var(--line-subtle);
+  padding-block: 0.35rem;
+}
+.attack-profile-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.125rem;
+}
+.attack-profiles .attack-row {
+  position: relative;
+  padding-block: 0.2rem;
+  border-bottom: 0;
+}
+.attack-profiles .attack-weapon {
+  padding-left: 1.75rem;
+}
+.attack-profiles .attack-name {
+  font-weight: 500;
+}
+.attack-profile-heading .attack-name {
+  font-weight: 700;
+}
+.attack-profiles .attack-row::before,
+.attack-profiles .attack-row:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 0.45rem;
+  top: 0;
+  height: 50%;
+  width: 0.875rem;
+  border-left: 2px solid var(--line-strong);
+  border-bottom: 2px solid var(--line-strong);
+  border-bottom-left-radius: 0.3rem;
+}
+.attack-profiles .attack-row:not(:last-child)::after {
+  top: 50%;
+  border-bottom: 0;
+  border-radius: 0;
+}

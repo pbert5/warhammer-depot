@@ -18,8 +18,8 @@ function RangeArrow({ range, blast, torrent, rapidFire }: ArrowProps) {
     <span className="weapon-range" role="img" aria-label={label} title={label}>
       <svg
         width="22"
-        height="28"
-        viewBox="0 0 24 30"
+        height="32"
+        viewBox="0 0 24 36"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.8"
@@ -27,13 +27,18 @@ function RangeArrow({ range, blast, torrent, rapidFire }: ArrowProps) {
         strokeLinejoin="round"
         aria-hidden
       >
-        <path d="M6 9 12 2l6 7" />
-        {torrent ? <path d="M7 10h10l-5 13z" fill="currentColor" /> : <path d="M12 2v21" />}
-        {rapidFire && <path d="M12 23 2 13m0 5v-5h5m5 10 10-10m0 5v-5h-5" />}
-        {ticks.map((limit, i) => (
-          <path key={limit} d={`M7 ${12 + i * 4}h10`} />
-        ))}
-        {blast ? <circle cx="12" cy="26" r="3" /> : <path d="M12 23v5" />}
+        <path d="M6 6 12 1.5l6 4.5M12 1.5V29" />
+        {/* Keep the last range bar above the midpoint and weapon marks below it. */}
+        <g className="range-bars">
+          {ticks.map((limit, i) => (
+            <path key={limit} d={`M7 ${10 + i * 3}h10`} />
+          ))}
+        </g>
+        <g className="range-effects">
+          {torrent && <path d="M7 20h10l-5 9z" fill="currentColor" />}
+          {rapidFire && <path d="M12 29 2 20m0 5v-5h5M12 29l10-9m0 5v-5h-5" />}
+        </g>
+        {blast ? <circle cx="12" cy="32" r="3" /> : <path d="M12 29v5" />}
       </svg>
       {Number.isFinite(inches) ? `${inches}″` : range}
       {rapidFire && <b>+{rapidFire}</b>}
@@ -72,7 +77,7 @@ export function WeaponKey() {
           <b className="weapon-choice">OR</b> Choose one weapon per model
         </span>
         <span>
-          <b className="weapon-choice">OR A</b> Pick one profile per letter
+          <b className="weapon-choice">Choose 1</b> One indented profile per weapon
         </span>
         <span>
           <b>+</b> Extra Attacks
@@ -122,6 +127,69 @@ function WeaponStats({ row }: { row: AttackRow }) {
   );
 }
 
+function profileLabel(row: AttackRow) {
+  if (row.profileName) return row.profileName;
+  // Older profiles can store only the full name. Keep hyphens in the name itself.
+  const suffix = row.name.startsWith(row.weaponName) ? row.name.slice(row.weaponName.length) : '';
+  return suffix.match(/^\s+[-–—]\s+(.+)$/)?.[1] ?? row.name;
+}
+
+function WeaponRows({
+  profiles,
+  marks
+}: {
+  profiles: AttackRow[];
+  marks: ReturnType<typeof roleMarks>;
+}) {
+  const [row] = profiles;
+  const source = (
+    <span className="attack-name">
+      {row.sources.map(({ role, count, copies }) => {
+        const mark = marks.find((m) => m.role === role);
+        const Mark = mark?.Icon;
+        const label = `${role} ×${count}${copies > count ? `, ${copies} weapons` : ''}`;
+        return (
+          <span className="attack-source" key={role} role="img" aria-label={label} title={label}>
+            {Mark ? <Mark size={15} aria-hidden /> : mark?.index}×{count}
+            {copies > count && <span> · {copies} weapons</span>}
+          </span>
+        );
+      })}
+
+      {row.alternate ? row.weaponName : row.name}
+    </span>
+  );
+  const rows = profiles.map((profile, index) => (
+    <div className="attack-row" key={index}>
+      <div className="attack-weapon">
+        {profile.alternate ? <span className="attack-name">{profileLabel(profile)}</span> : source}
+        <WeaponStats row={profile} />
+        {profile.choice && (profile.type === 'Melee' || profile.closeQuarters) && (
+          <b className="weapon-choice">OR</b>
+        )}
+        {profile.note && (
+          <span className="attack-note">
+            {profile.extra && '+ '}
+            {profile.note}
+          </span>
+        )}
+      </div>
+      <strong className="font-mono text-accent">{profile.attacks}</strong>
+      <span className="font-mono">{profile.skill}</span>
+    </div>
+  ));
+  if (!row.alternate) return rows;
+  return (
+    <div className="attack-profiles" role="group" aria-label={row.weaponName}>
+      <div className="attack-profile-heading">
+        {source}
+        <b className="weapon-choice">Choose 1</b>
+      </div>
+      {rows}
+    </div>
+  );
+}
+
 export function AttackSummary({ squad }: { squad: BattleUnit }) {
   const rows = attackRows(squad);
   if (!rows.length) return null;
@@ -141,9 +209,12 @@ export function AttackSummary({ squad }: { squad: BattleUnit }) {
         const group = rows.filter((row) => row.type === type);
         if (!group.length) return null;
         const Icon = type === 'Ranged' ? Crosshair : Swords;
-        const alternatives = [
-          ...new Set(group.filter((row) => row.alternate).map((row) => row.weaponId))
-        ];
+        const weapons = new Map<string, AttackRow[]>();
+        for (const row of group) {
+          const profiles = weapons.get(row.weaponId);
+          if (profiles) profiles.push(row);
+          else weapons.set(row.weaponId, [row]);
+        }
         return (
           <div key={type} className="attack-group">
             <div className="attack-row type-label">
@@ -153,48 +224,8 @@ export function AttackSummary({ squad }: { squad: BattleUnit }) {
               <span title="Base attacks">Dice</span>
               <span>Hit</span>
             </div>
-            {group.map((row, index) => (
-              <div key={index} className="attack-row">
-                <div className="attack-weapon">
-                  <span className="attack-name">
-                    {row.sources.map(({ role, count, copies }) => {
-                      const mark = marks.find((m) => m.role === role);
-                      const Mark = mark?.Icon;
-                      const label = `${role} ×${count}${copies > count ? `, ${copies} weapons` : ''}`;
-                      return (
-                        <span
-                          className="attack-source"
-                          key={role}
-                          role="img"
-                          aria-label={label}
-                          title={label}
-                        >
-                          {Mark ? <Mark size={15} aria-hidden /> : mark?.index}×{count}
-                          {copies > count && <span> · {copies} weapons</span>}
-                        </span>
-                      );
-                    })}
-                    {row.name}
-                  </span>
-                  <WeaponStats row={row} />
-                  {row.alternate && (
-                    <b className="weapon-choice" title="Choose one profile for this weapon">
-                      OR {String.fromCharCode(65 + alternatives.indexOf(row.weaponId))}
-                    </b>
-                  )}
-                  {row.choice && (row.type === 'Melee' || row.closeQuarters) && (
-                    <b className="weapon-choice">OR</b>
-                  )}
-                  {row.note && (
-                    <span className="attack-note">
-                      {row.extra && '+ '}
-                      {row.note}
-                    </span>
-                  )}
-                </div>
-                <strong className="font-mono text-accent">{row.attacks}</strong>
-                <span className="font-mono">{row.skill}</span>
-              </div>
+            {[...weapons.values()].map((profiles) => (
+              <WeaponRows key={profiles[0].weaponId} profiles={profiles} marks={marks} />
             ))}
             {group.some((row) => row.choice) && (
               <p>
@@ -202,9 +233,6 @@ export function AttackSummary({ squad }: { squad: BattleUnit }) {
                   ? 'Choose one regular melee weapon per model.'
                   : 'Per model, fire close-quarters weapons or all other ranged weapons.'}
               </p>
-            )}
-            {group.some((row) => row.alternate) && (
-              <p>Pick one profile per weapon. Matching letters are alternatives.</p>
             )}
           </div>
         );

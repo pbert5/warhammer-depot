@@ -14,6 +14,8 @@ export interface AttackRow {
   note: string;
   alternate: boolean;
   weaponId: string;
+  weaponName: string;
+  profileName?: string;
   extra: boolean;
   closeQuarters: boolean;
   range: string;
@@ -153,6 +155,8 @@ export function attackRows({ unit, weapons, models, dead }: BattleUnit): AttackR
       else if (!sources.length) notes.push(`×${copies} · bearer unknown`);
       rows.push({
         weaponId: weapon.id,
+        weaponName: weapon.name,
+        profileName: profile.profileName,
         name: profile.name || weapon.name,
         type: profile.type,
         attacks: total(perWeapon ? 1 : quantity, profile.a?.trim()),
