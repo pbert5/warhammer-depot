@@ -99,8 +99,35 @@ test.describe('Roster casualties and attack summary', () => {
       ).toBe(true);
     }
     await key.locator('summary').click();
-    await page.getByRole('button', { name: 'Grid view' }).click();
     const card = page.getByTestId('roster-unit-card-beast-snagga-boyz');
+    if (page.viewportSize()!.width >= 1000) {
+      await page.setViewportSize({ width: 1920, height: 900 });
+    }
+    for (const name of ['List view', 'Grid view']) {
+      await page.getByRole('button', { name }).click();
+      const rows = card.locator('.attack-row:not(.type-label)');
+      await expect(rows.first()).toBeVisible();
+      const spacing = await rows.evaluateAll((rows) =>
+        rows.map((row) => {
+          const header = row.closest('.attack-group')!.querySelector('.type-label')!;
+          const details = [...row.querySelectorAll('.attack-weapon > *')];
+          const end = Math.max(...details.map((detail) => detail.getBoundingClientRect().right));
+          const dice = row.children[1].getBoundingClientRect();
+          const hit = row.children[2].getBoundingClientRect();
+          return {
+            gap: dice.left - end,
+            diceOffset: dice.right - header.children[1].getBoundingClientRect().right,
+            hitOffset: hit.right - header.children[2].getBoundingClientRect().right
+          };
+        })
+      );
+      for (const { gap, diceOffset, hitOffset } of spacing) {
+        expect(gap, name).toBeGreaterThan(0);
+        expect(gap, name).toBeLessThan(200);
+        expect(Math.abs(diceOffset), name).toBeLessThan(2);
+        expect(Math.abs(hitOffset), name).toBeLessThan(2);
+      }
+    }
     const profiles = card.getByRole('group', { name: 'Choppa', exact: true });
     await expect(profiles.getByText('Choose 1')).toHaveCount(1);
     await expect(profiles.getByRole('img', { name: 'Beast Snagga Boy ×9' })).toHaveCount(1);
