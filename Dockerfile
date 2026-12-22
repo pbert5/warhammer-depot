@@ -44,10 +44,16 @@ COPY integration/battle/e2e/ packages/web/e2e/
 COPY integration/battle/roster.patch /tmp/battle.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/battle.patch
 
+COPY integration/roster-collection/*.patch /tmp/roster-collection/
+RUN for part in editor roster picker; do \
+      patch --batch --forward --fuzz=0 -p1 -i "/tmp/roster-collection/$part.patch" || exit 1; \
+    done
+
 FROM depot-source AS test
 COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
 RUN pnpm --filter @depot/core build
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
+COPY integration/roster-collection/*.spec.ts packages/web/e2e/
 CMD ["pnpm", "test"]
 
 FROM depot-source AS source
