@@ -8,7 +8,7 @@
   min-height: 2.75rem;
   padding-inline: 0.5rem;
   border-radius: 0.5rem;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-strong);
   background: var(--surface-muted);
   font-weight: 600;
   font-size: 0.875rem;
@@ -53,7 +53,7 @@
   gap: 0.25rem;
   width: min(100%, 8rem);
   padding: 0.375rem;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 0.5rem;
   background: var(--surface-card);
   font-size: 0.8125rem;
@@ -94,40 +94,6 @@
   color: white;
 }
 
-.attack-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: 0.5rem 1.25rem;
-  margin-top: 0.375rem;
-}
-.attack-group {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) fit-content(35%) auto;
-  align-content: start;
-  column-gap: 0.625rem;
-  font-size: 0.875rem;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-.attack-row {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-  align-items: baseline;
-  text-align: right;
-  padding-block: 0.3rem;
-  border-bottom: 1px solid var(--border-subtle);
-}
-.attack-row > :first-child {
-  text-align: left;
-}
-.attack-row > :last-child:nth-child(4) {
-  text-align: left;
-}
-[data-unit-view='grid'] [data-testid='units-tab'] .unit-group {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-}
-
 .battle-model {
   align-items: center;
 }
@@ -142,9 +108,220 @@
     padding: 0.5rem;
   }
 }
-.attack-group > p {
+
+/* Reserve the wider canvas for the roster's Units tab. */
+#app-content > div:has([data-testid='units-tab']) {
+  max-width: 100rem;
+}
+[data-unit-view='grid'] #app-content [data-testid='units-tab'] .unit-group {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+}
+#app-content .battle-card {
+  container-type: inline-size;
+  height: auto;
+  padding: 0.75rem;
+}
+#app-content .battle-card .unit-compact-head {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+#app-content .battle-card .unit-compact-head > .unit-thumbnail {
+  width: clamp(4rem, 22cqw, 6rem);
+  height: auto;
+  aspect-ratio: 1;
+}
+.battle-actions,
+.battle-open,
+.attack-roles,
+.attack-roles > span,
+.attack-weapon,
+.attack-source,
+.weapon-range,
+.weapon-key > div > span {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.battle-actions,
+.attack-roles,
+.attack-weapon {
+  flex-wrap: wrap;
+}
+.battle-actions {
   margin-top: 0.25rem;
 }
-.attack-row.type-label {
+.battle-actions .battle-trigger {
+  margin: 0;
+}
+.battle-open {
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--fg-accent);
+  cursor: pointer;
+  border-radius: 0.375rem;
+}
+.battle-open:hover,
+.weapon-key summary:hover {
+  background: var(--surface-soft);
+}
+@container (max-width: 23rem) {
+  #app-content .battle-card .unit-compact-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.5rem;
+  }
+  .battle-card .unit-compact-head > div {
+    display: contents;
+  }
+  .battle-card .unit-compact-head > div > * {
+    grid-column: 1 / -1;
+  }
+  .battle-card .unit-compact-head > div > :first-child {
+    grid-area: 1 / 2;
+    align-self: center;
+  }
+  .battle-card .unit-compact-head:not(:has(.unit-thumbnail)) > div > :first-child {
+    grid-column: 1 / 3;
+  }
+  .battle-card [data-testid='unit-points'] {
+    grid-area: 1 / 3;
+  }
+  .battle-card .battle-actions {
+    margin-top: 0;
+    justify-content: space-between;
+  }
+}
+.weapon-key {
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.weapon-key summary {
+  cursor: pointer;
+  padding: 0.75rem 0.5rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--fg);
+  width: fit-content;
+  border-radius: 0.375rem;
+}
+.weapon-key[open] {
+  width: 100%;
+  background: var(--surface-muted);
+  padding-inline: 0.5rem;
+  border-radius: 0.5rem;
+}
+.weapon-key > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.5rem;
+  padding: 0 0.5rem;
+}
+.weapon-key p {
+  padding: 0.75rem 0.5rem;
+}
+.attack-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(21rem, 46%)), 1fr));
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.375rem;
+  line-height: 1.3;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.attack-roles {
+  grid-column: 1 / -1;
+  gap: 0.375rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.attack-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(27%) auto;
+  align-content: start;
+  column-gap: 0.75rem;
+}
+.attack-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
   align-items: center;
+  text-align: right;
+  padding-block: 0.4rem;
+  border-bottom: 1px solid var(--line-subtle);
+}
+.attack-row > :first-child {
+  text-align: left;
+}
+.attack-row.type-label {
+  color: var(--fg-muted);
+  border-block: 1px solid var(--line-strong);
+}
+.attack-group:only-of-type,
+.attack-roles + .attack-group:last-child {
+  grid-column: 1 / -1;
+}
+.attack-row strong {
+  font-size: 1rem;
+}
+.attack-name {
+  font-weight: 600;
+}
+.attack-source,
+.weapon-range,
+.weapon-stat,
+.weapon-choice {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.attack-source {
+  margin-right: 0.375rem;
+  color: var(--fg-muted);
+}
+.weapon-stat,
+.weapon-choice {
+  background: var(--surface-muted);
+  border: 1px solid var(--line-subtle);
+  padding: 0.125rem 0.3rem;
+  border-radius: 0.3rem;
+}
+.weapon-choice {
+  background: var(--surface-accent);
+  color: var(--fg-accent);
+  border-color: var(--line-accent);
+}
+.attack-note,
+.attack-group > p {
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+}
+.attack-group > p {
+  grid-column: 1 / -1;
+  margin-top: 0.25rem;
+}
+@container (max-width: 23rem) {
+  .attack-group {
+    column-gap: 0.4rem;
+  }
+  .attack-weapon {
+    gap: 0.25rem;
+  }
+  .attack-name {
+    font-size: 0.8125rem;
+  }
+  .weapon-stat,
+  .weapon-choice {
+    padding-inline: 0.2rem;
+  }
 }

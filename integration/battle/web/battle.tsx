@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Crosshair, RotateCcw, Skull, Swords, UserRound } from 'lucide-react';
+import { RotateCcw, Skull, UserRound } from 'lucide-react';
 import type { depot } from '@depot/core';
 import { Button } from '@/components/ui';
 import UnitArt from '@/unit-art/unit-art';
 import { UnitViewSwitch } from '@/unit-art/unit-view';
-import { attackRows, battleLoadout, type BattleUnit } from './attacks';
+import { battleLoadout, type BattleUnit } from './attacks';
+import { WeaponKey } from './attack-summary';
 import './battle.css';
 
 export type { BattleUnit } from './attacks';
@@ -72,6 +73,7 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
           <RotateCcw size={16} aria-hidden /> Reset game
         </Button>
       )}
+      <WeaponKey />
       <UnitViewSwitch />
       {temporary && (
         <p role="alert" className="w-full text-sm text-danger-fg">
@@ -234,62 +236,5 @@ function CasualtyDialog({
         </Button>
       </div>
     </dialog>
-  );
-}
-
-export function AttackSummary({ squad }: { squad: BattleUnit }) {
-  const rows = attackRows(squad);
-  if (!rows.length) return null;
-  return (
-    <div className="attack-summary" data-testid="attack-summary">
-      {(['Ranged', 'Melee'] as const).map((type) => {
-        const group = rows.filter((row) => row.type === type);
-        if (!group.length) return null;
-        const Icon = type === 'Ranged' ? Crosshair : Swords;
-        const mixedShooting =
-          type === 'Ranged' &&
-          group.some((row) => row.closeQuarters) &&
-          group.some((row) => !row.closeQuarters) &&
-          !squad.unit.datasheet.keywords.some(({ keyword }) =>
-            /^(monster|vehicle)$/i.test(keyword)
-          );
-        const chooseMelee = type === 'Melee' && group.filter((row) => !row.extra).length > 1;
-        return (
-          <div key={type} className="attack-group">
-            <div className="attack-row type-label">
-              <span className="flex items-center gap-1">
-                <Icon size={14} aria-hidden />
-                {type}
-              </span>
-              <span>Base attacks</span>
-              <span>Hit</span>
-            </div>
-            {group.map(({ name, attacks, skill, note }, index) => (
-              <div key={index} className="attack-row">
-                <span>{name}</span>
-                <strong className="font-mono text-accent">{attacks}</strong>
-                <span className="font-mono">{skill}</span>
-                {note && <span className="col-span-full text-xs text-muted">{note}</span>}
-              </div>
-            ))}
-            {chooseMelee ? (
-              <p className="col-span-full text-xs text-muted">
-                Choose one melee weapon and profile per model
-                {group.some((row) => row.extra) ? ', plus Extra Attacks' : ''}.
-              </p>
-            ) : (
-              group.some((row) => row.alternate) && (
-                <p className="col-span-full text-xs text-muted">Choose one profile per weapon.</p>
-              )
-            )}
-            {mixedShooting && (
-              <p className="col-span-full text-xs text-muted">
-                Each model fires close-quarters or other ranged weapons.
-              </p>
-            )}
-          </div>
-        );
-      })}
-    </div>
   );
 }

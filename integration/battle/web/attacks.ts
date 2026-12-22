@@ -13,8 +13,22 @@ export interface AttackRow {
   skill: string;
   note: string;
   alternate: boolean;
+  weaponId: string;
   extra: boolean;
   closeQuarters: boolean;
+  range: string;
+  ap: string;
+  damage: string;
+  blast: boolean;
+  torrent: boolean;
+  rapidFire: string;
+  sources: Array<{ role: string; count: number; copies: number }>;
+  choice: boolean;
+}
+
+/** Stable unit-role label used when a model key has an ordinal suffix. */
+export function modelRole(key: string) {
+  return key.replace(/\s+\d+$/, '').trim() || key;
 }
 
 // Some brackets name the models (e.g. "3 Wolf Guard Headtakers, 3 Hunting Wolves").
@@ -74,10 +88,34 @@ function total(quantity: number, attacks: string) {
   return `${quantity} × ${/[+-]/.test(attacks) ? '(' + attacks + ')' : attacks}`;
 }
 
-export function attackRows({ weapons, models, dead }: BattleUnit): AttackRow[] {
+function rapidFireValue(description: string) {
+  const match = description.match(/\bRAPID\s+FIRE\s+([0-9]+|D[36](?:\s*\+\s*[0-9]+)?)\b/i);
+  return match?.[1]?.replace(/\s+/g, '').toUpperCase() ?? '';
+}
+
+function sourceGroups(owners: string[]) {
+  const groups = new Map<string, { role: string; count: number; copies: number }>();
+  const counted = new Set<string>();
+  for (const key of owners) {
+    const role = modelRole(key);
+    const group = groups.get(role) ?? { role, count: 0, copies: 0 };
+    group.copies++;
+    if (!counted.has(key)) group.count++;
+    counted.add(key);
+    groups.set(role, group);
+  }
+  return [...groups.values()];
+}
+
+export function attackRows({ unit, weapons, models, dead }: BattleUnit): AttackRow[] {
   const keys = new Set(models.map((m) => m.key));
+  const liveKeys = new Set(models.map((m) => m.key).filter((key) => !dead.has(key)));
+  const rangedChoiceAllowed = !unit.datasheet.keywords.some(({ keyword }) =>
+    /^(monster|vehicle)$/i.test(keyword)
+  );
   if (models.length === dead.size) return [];
   const rows: AttackRow[] = [];
+  const wielders: Set<string>[] = [];
   for (const weapon of weapons) {
     const owners = weapon.bearers ?? [];
     // Repeated entries are separate copies on one miniature. Unit-wide counts
@@ -86,24 +124,35 @@ export function attackRows({ weapons, models, dead }: BattleUnit): AttackRow[] {
     const live = owners.filter((key) => !dead.has(key));
     const copies = assigned ? live.length : owners.length || 1;
     if (!copies) continue;
+    const bearers = assigned ? new Set(live) : liveKeys;
+    const sources = assigned
+      ? sourceGroups(live)
+      : models.length === 1
+        ? [{ role: modelRole(models[0].key), count: 1, copies }]
+        : [];
     for (const profile of weapon.profiles ?? []) {
+      const description = (profile.description ?? '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ');
       const skill = profile.bsWs?.trim();
-      const torrent = /\bTORRENT\b/i.test(profile.description);
+      const torrent = /\bTORRENT\b/i.test(description);
       const alternate = weapon.profiles.filter((p) => p.type === profile.type).length > 1;
-      const extra = /\bEXTRA ATTACKS\b/i.test(profile.description);
-      const closeQuarters = /\b(CLOSE-QUARTERS|PISTOL)\b/i.test(profile.description);
+      const extra = /\bEXTRA ATTACKS\b/i.test(description);
+      const closeQuarters = /\b(CLOSE-QUARTERS|PISTOL)\b/i.test(description);
       // A model chooses one regular melee weapon even when it carries two copies.
       const regularMelee = profile.type === 'Melee' && !extra;
       const perWeapon =
         !assigned &&
         models.length > 1 &&
         (!owners.length || dead.size > 0 || (regularMelee && copies > 1));
-      const quantity = regularMelee ? (assigned ? new Set(live).size : 1) : copies;
+      const quantity = regularMelee ? (assigned ? bearers.size : 1) : copies;
       const notes = [];
       if (extra) notes.push('Extra Attacks');
       if (closeQuarters) notes.push('Close-quarters');
       if (perWeapon) notes.push('Per weapon · bearer unknown');
+      else if (!sources.length) notes.push(`×${copies} · bearer unknown`);
       rows.push({
+        weaponId: weapon.id,
         name: profile.name || weapon.name,
         type: profile.type,
         attacks: total(perWeapon ? 1 : quantity, profile.a?.trim()),
@@ -111,9 +160,34 @@ export function attackRows({ weapons, models, dead }: BattleUnit): AttackRow[] {
         alternate,
         extra,
         closeQuarters,
-        note: notes.join(' · ')
+        note: notes.join(' · '),
+        range: profile.range?.trim() ?? '',
+        ap: profile.ap?.trim() ?? '',
+        damage: profile.d?.trim() ?? '',
+        blast: /\bBLAST\b/i.test(description),
+        torrent,
+        rapidFire: rapidFireValue(description),
+        sources,
+        choice: false
       });
+      wielders.push(bearers);
     }
   }
+
+  // A model only has a choice if it carries both weapons. Unassigned weapons
+  // conservatively use all surviving models as their possible bearers.
+  rows.forEach((row, index) => {
+    if (row.extra) return;
+    row.choice = rows.some((other, i) => {
+      if (other.weaponId === row.weaponId || other.extra || other.type !== row.type) return false;
+      if (
+        row.type === 'Ranged' &&
+        (!rangedChoiceAllowed || row.closeQuarters === other.closeQuarters)
+      )
+        return false;
+      for (const key of wielders[index]) if (wielders[i].has(key)) return true;
+      return false;
+    });
+  });
   return rows;
 }

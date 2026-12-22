@@ -1,0 +1,219 @@
+.unit-sheet {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--surface-muted);
+  color: var(--fg);
+}
+.unit-sheet::backdrop {
+  background: rgb(4 8 14 / 72%);
+}
+.unit-sheet-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.unit-sheet-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: none;
+  min-height: 4.5rem;
+  padding: 0.75rem clamp(1rem, 3vw, 3rem);
+  border-bottom: 1px solid var(--line-subtle);
+  background: var(--surface-card);
+}
+.unit-sheet-title {
+  margin: 0;
+  font-size: clamp(1.1rem, 2.4vw, 1.65rem);
+  font-weight: 800;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.unit-sheet-subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--fg-muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.unit-sheet-crown {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--fg-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.unit-sheet-close {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  background: var(--surface-muted);
+  color: var(--fg);
+  cursor: pointer;
+}
+.unit-sheet-body {
+  width: min(100%, 110rem);
+  margin: 0 auto;
+  padding: clamp(1rem, 2vw, 1.75rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.unit-sheet-section {
+  margin: 0 auto 0.875rem;
+  padding: 1rem;
+  border: 1px solid var(--line-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface-card);
+}
+.unit-sheet-section > .unit-sheet-stats:not(:first-child) {
+  margin-block: 0.75rem;
+}
+.unit-sheet-stats > * {
+  min-width: 0;
+}
+.unit-sheet-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.unit-sheet-section-heading h3,
+.unit-sheet-section > h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.unit-sheet-datasheet-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--fg-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.unit-sheet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: -0.25rem 0 1rem;
+}
+.unit-sheet-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem 1.5rem;
+}
+.unit-sheet-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--fg-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.unit-sheet-model-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0.75rem;
+}
+.unit-sheet-model-group {
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--line-subtle);
+  border-radius: 0.6rem;
+  background: var(--surface-muted);
+}
+.unit-sheet-model-group-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+}
+.unit-sheet-role {
+  padding: 0.16rem 0.4rem;
+  border-radius: 0.3rem;
+  background: var(--surface-soft);
+  color: var(--fg-muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.unit-sheet-casualty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: auto;
+  color: var(--danger-fg);
+  font-size: 0.72rem;
+}
+.unit-sheet-model-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.6rem;
+}
+.unit-sheet-model-key {
+  padding: 0.22rem 0.4rem;
+  border: 1px solid var(--line-subtle);
+  border-radius: 0.3rem;
+  background: var(--surface-card);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+.unit-sheet-model-key.is-dead {
+  color: var(--fg-muted);
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.unit-sheet-equipment {
+  margin: 0.6rem 0 0;
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.unit-sheet-section [data-testid='attack-summary'] {
+  margin-top: 0;
+}
+@media (max-width: 38rem) {
+  .unit-sheet-header {
+    gap: 0.5rem;
+    min-height: 4rem;
+    padding: 0.6rem 0.75rem;
+  }
+  .unit-sheet-header .button {
+    padding-inline: 0.55rem;
+  }
+  .unit-sheet-body {
+    padding: 0.65rem;
+  }
+  .unit-sheet-section {
+    padding: 0.85rem;
+    margin-bottom: 0.65rem;
+  }
+  .unit-sheet-section-heading {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .unit-sheet-datasheet-link {
+    align-self: flex-start;
+  }
+}

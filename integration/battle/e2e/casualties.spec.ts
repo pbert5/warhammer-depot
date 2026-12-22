@@ -35,6 +35,79 @@ test.describe('Roster casualties and attack summary', () => {
     await resetClientState(page);
   });
 
+  test('shows surviving sources, the weapon key and a deep-linked unit sheet in grid view', async ({
+    page
+  }) => {
+    const { rosterBaseUrl } = await addBoyz(page);
+    const key = page.getByTestId('weapon-key');
+    await key.locator('summary').click();
+    await expect(key.getByRole('img', { name: /Rapid Fire 2/ })).toBeVisible();
+    await expect(key.getByRole('img', { name: /Blast/ })).toBeVisible();
+    await expect(key.getByRole('img', { name: /Torrent/ })).toBeVisible();
+    await key.locator('summary').click();
+    await page.getByRole('button', { name: 'Grid view' }).click();
+    const card = page.getByTestId('roster-unit-card-beast-snagga-boyz');
+    const choppa = card.locator('.attack-row').filter({ hasText: /Choppa - Standard/i });
+    await expect(choppa.getByRole('img', { name: 'Beast Snagga Boy ×9' })).toBeVisible();
+    await expect(choppa).toContainText('AP −1');
+    await expect(choppa).toContainText('OR');
+    await expect(choppa).not.toContainText('D 1');
+    const gun = card.locator('.attack-row').filter({ hasText: /Thump Gun/i });
+    await expect(gun.getByRole('img', { name: '18 inches' })).toBeVisible();
+    await expect(gun).toContainText('D 2');
+    await expect(gun).not.toContainText('AP 0');
+    await expect.poll(() => card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+    const open = card.getByRole('button', { name: /Unit sheet for/ });
+    await expect
+      .poll(() =>
+        card.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const photo = el.querySelector('[data-testid="unit-photo"]')?.getBoundingClientRect();
+          const actions = [...el.querySelectorAll('.battle-actions button')];
+          return (
+            (!photo || photo.width < box.width / 2) &&
+            actions.length === 2 &&
+            actions.every((button) => {
+              const bounds = button.getBoundingClientRect();
+              return bounds.left >= box.left && bounds.right <= box.right;
+            })
+          );
+        })
+      )
+      .toBe(true);
+    await open.press('Enter');
+    const sheet = page.getByTestId('unit-sheet');
+    await expect(sheet).toBeVisible();
+    await expect(page).toHaveURL(/\?unit=[a-z0-9-]+$/i);
+    const directLink = page.url();
+    await expect(sheet.getByTestId('roster-unit-profile')).toBeVisible();
+    await expect(sheet.getByTestId('roster-unit-selected-wargear')).toBeVisible();
+    await expect(sheet).toContainText('Beast Snagga Boy 4');
+    await expect
+      .poll(() => sheet.locator('main').evaluate((el) => el.scrollWidth <= el.clientWidth))
+      .toBe(true);
+    await page.goBack();
+    await expect(sheet).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await page.goForward();
+    await expect(sheet).toBeVisible();
+    await page.reload();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(rosterBaseUrl);
+    await expect(page.getByRole('button', { name: 'Grid view' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    await page.goto(directLink + '&view=game#roster');
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page).toHaveURL(/\?view=game#roster$/);
+    await expect(sheet).toHaveCount(0);
+    await expect(open).toBeVisible();
+  });
+
   test('toggles a model, persists it, and can reset all casualties', async ({ page }) => {
     const roster = await addBoyz(page);
     const card = page.getByTestId('roster-unit-card-beast-snagga-boyz').first();
@@ -59,6 +132,7 @@ test.describe('Roster casualties and attack summary', () => {
 
     await expect(card.getByTestId('casualties')).toContainText('9/10 alive');
     await expect(choppa.locator('strong')).toHaveText('24');
+    await expect(choppa.getByRole('img', { name: 'Beast Snagga Boy ×8' })).toBeVisible();
     await expect(card.getByTestId('roster-unit-profile')).toHaveCount(0);
     await expect(summary).not.toContainText('Thump Gun');
     await page.reload();

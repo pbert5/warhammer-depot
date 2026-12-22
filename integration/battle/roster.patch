@@ -129,12 +129,19 @@
  };
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
-@@ -3,8 +3,11 @@
+@@ -1,54 +1,93 @@
+-import React, { useState } from 'react';
+-import { Maximize2, Minimize2 } from 'lucide-react';
++import { useEffect, useRef } from 'react';
++import { useLocation, useNavigate } from 'react-router-dom';
++import { Maximize2 } from 'lucide-react';
  import type { depot } from '@depot/core';
- import { RosterUnitCardCompact, RosterUnitProfilePanel } from '@/components/shared/roster';
+-import { RosterUnitCardCompact, RosterUnitProfilePanel } from '@/components/shared/roster';
++import { RosterUnitCardCompact } from '@/components/shared/roster';
++import { CasualtyButton, type BattleUnit } from '@/battle/battle';
++import { AttackSummary, WeaponKey } from '@/battle/attack-summary';
++import UnitSheet from '@/battle/unit-sheet';
  
-+import { AttackSummary, CasualtyButton, type BattleUnit } from '@/battle/battle';
-+
  interface ViewRosterUnitCardProps {
 -  unit: depot.RosterUnit;
 +  squad: BattleUnit;
@@ -142,38 +149,116 @@
    isWarlord?: boolean;
    enhancement?: depot.Enhancement;
    attachedToUnitName?: string;
-@@ -12,12 +15,14 @@
+   issues?: string[];
  }
  
- const ViewRosterUnitCard: React.FC<ViewRosterUnitCardProps> = ({
+-const ViewRosterUnitCard: React.FC<ViewRosterUnitCardProps> = ({
 -  unit,
-+  squad,
-+  edit,
-   isWarlord,
-   enhancement,
-   attachedToUnitName,
-   issues
- }) => {
-+  const { unit, dead, models } = squad;
-   const [isExpanded, setIsExpanded] = useState(false);
+-  isWarlord,
+-  enhancement,
+-  attachedToUnitName,
+-  issues
+-}) => {
+-  const [isExpanded, setIsExpanded] = useState(false);
+-
+-  const actions = (
+-    <div className="text-hint cursor-pointer" aria-hidden="true">
+-      {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+-    </div>
+-  );
++const ViewRosterUnitCard = ({ squad, edit, ...metadata }: ViewRosterUnitCardProps) => {
++  const { unit, dead, models, weapons } = squad;
++  const { search, hash, state } = useLocation();
++  const navigate = useNavigate();
++  const params = new URLSearchParams(search);
++  const open = params.get('unit') === unit.id;
++  const trigger = useRef<HTMLButtonElement>(null);
++
++  useEffect(() => {
++    if (!open) return;
++    const button = trigger.current;
++    return () => button?.focus({ preventScroll: true });
++  }, [open]);
++
++  function showSheet() {
++    params.set('unit', unit.id);
++    navigate({ search: params.toString(), hash }, { state: { fromRoster: true } });
++  }
++
++  function dismiss() {
++    if (state?.fromRoster) navigate(-1);
++    else {
++      params.delete('unit');
++      navigate({ search: params.toString(), hash }, { replace: true });
++    }
++  }
  
-   const actions = (
-@@ -30,14 +35,17 @@
-     <RosterUnitCardCompact
-       id={`unit-${unit.id}`}
-       unit={unit}
-+      dataTestId={`roster-unit-card-${unit.datasheet.slug}`}
-+      headerControl={models.length > 0 && <CasualtyButton squad={squad} edit={edit} />}
-       isWarlord={isWarlord}
-       enhancement={enhancement}
-       attachedToUnitName={attachedToUnitName}
-       issues={issues}
-       actions={actions}
-       onClick={() => setIsExpanded((prev) => !prev)}
+   return (
+-    <RosterUnitCardCompact
+-      id={`unit-${unit.id}`}
+-      unit={unit}
+-      isWarlord={isWarlord}
+-      enhancement={enhancement}
+-      attachedToUnitName={attachedToUnitName}
+-      issues={issues}
+-      actions={actions}
+-      onClick={() => setIsExpanded((prev) => !prev)}
 -      showWargearSummary={!isExpanded}
-+      showWargearSummary={!isExpanded && !dead.size}
-     >
-+      {!isExpanded && <AttackSummary squad={squad} />}
-       {isExpanded ? (
-         <div
-           onClick={(event) => {
+-    >
+-      {isExpanded ? (
+-        <div
+-          onClick={(event) => {
+-            event.stopPropagation();
+-          }}
+-        >
+-          <RosterUnitProfilePanel unit={unit} showViewDatasheetLink />
+-        </div>
+-      ) : null}
+-    </RosterUnitCardCompact>
++    <>
++      <RosterUnitCardCompact
++        id={`unit-${unit.id}`}
++        unit={unit}
++        {...metadata}
++        dataTestId={`roster-unit-card-${unit.datasheet.slug}`}
++        className="battle-card"
++        headerControl={
++          <div className="battle-actions">
++            {models.length > 0 && <CasualtyButton squad={squad} edit={edit} />}
++            <button
++              ref={trigger}
++              type="button"
++              className="battle-open focus-ring-primary"
++              aria-haspopup="dialog"
++              aria-label={`Unit sheet for ${unit.datasheet.name}`}
++              onClick={(event) => {
++                event.stopPropagation();
++                showSheet();
++              }}
++            >
++              <Maximize2 size={15} aria-hidden /> Unit sheet
++            </button>
++          </div>
++        }
++        onClick={showSheet}
++        showWargearSummary={!dead.size && !weapons.some((weapon) => weapon.profiles?.length)}
++      >
++        <AttackSummary squad={squad} />
++      </RosterUnitCardCompact>
++      {open && (
++        <UnitSheet squad={squad} onDismiss={dismiss} {...metadata}>
++          {models.length && dead.size === models.length ? (
++            <p>Destroyed · no surviving attacks</p>
++          ) : (
++            <>
++              <WeaponKey />
++              <AttackSummary squad={squad} />
++            </>
++          )}
++        </UnitSheet>
++      )}
++    </>
+   );
+ };
+
+ export default ViewRosterUnitCard;
