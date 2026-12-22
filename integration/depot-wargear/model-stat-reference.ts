@@ -8,4 +8,4 @@ export const MODEL_STATS = [
 ] as const;
 
 export const INVULNERABLE_SAVE =
-  'You may roll this save instead of an armour save. Meet or beat the number shown to prevent the damage. Armour Penetration does not affect this roll.';
+  'A save also succeeds if the die meets this threshold before applying Armour Penetration. An unmodified 1 always fails.';

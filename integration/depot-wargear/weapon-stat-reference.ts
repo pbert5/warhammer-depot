@@ -22,7 +22,7 @@ export function weaponEffects(profile: WeaponReferenceProfile): string[] {
 }
 
 export function hasTorrent(keywords: readonly string[]) {
-  return keywords.some((keyword) => /^\[?torrent\]?$/i.test(keyword.trim()));
+  return keywords.some((keyword) => /\btorrent\b/i.test(keyword));
 }
 
 export function hitValue(value: string | undefined, keywords: readonly string[]) {

@@ -172,20 +172,7 @@ export function WeaponKey({ squad }: { squad?: BattleUnit }) {
           ×1 · models contributing, by type
         </span>
         <span>
-          <ReferenceButton
-            className="weapon-choice"
-            openReference={openReference}
-            details={{
-              type: 'explanation',
-              title: 'OR · Weapon choice',
-              subject: profile.name,
-              paragraphs: [profile.type === 'Melee'
-                ? 'Each model chooses one regular melee weapon. It can also use its Extra Attacks weapons.'
-                : 'Each model chooses between its close-quarters weapons and its other ranged weapons.']
-            }}
-          >
-            OR
-          </ReferenceButton> Choose one weapon per model
+          <b className="weapon-choice">OR</b> Choose one weapon per model
         </span>
         <span>
           <b className="weapon-choice">Choose 1</b> One indented profile per weapon
@@ -216,6 +203,9 @@ function WeaponStats({
   );
   const rangeReference = weaponStatReference('range', rangeLabel, row, [
     ...(range ? ['On the range glyph, each full bar represents 12 inches and each half bar represents 6 inches.'] : []),
+    ...(row.blast ? ['The circle marks Blast.'] : []),
+    ...(row.torrent ? ['The filled triangle marks Torrent.'] : []),
+    ...(row.rapidFire ? ['The split arrows mark Rapid Fire.'] : []),
     ...weaponEffects({ ...row, keywords: rangeEffects })
   ]);
   rangeReference.value = [rangeLabel, ...rangeEffects].filter(Boolean).join(' · ');

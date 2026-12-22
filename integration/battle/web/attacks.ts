@@ -144,8 +144,19 @@ export function attackRows({ unit, weapons, models, dead }: BattleUnit): AttackR
       const description = (profile.description ?? '')
         .replace(/<[^>]+>/g, ' ')
         .replace(/&nbsp;/gi, ' ');
+      const blast = /\bBLAST\b/i.test(description);
+      const rapidFire = rapidFireValue(description);
       const keywords = parseWargearKeywords(description);
       const torrent = hasTorrent(keywords);
+      if (blast && !keywords.some((keyword) => /^\[?BLAST(?: \d+)?\]?$/i.test(keyword))) {
+        keywords.push(description.match(/\bBLAST(?: \d+)?\b/i)![0]);
+      }
+      if (torrent && !keywords.some((keyword) => /^\[?TORRENT\]?$/i.test(keyword))) {
+        keywords.push('Torrent');
+      }
+      if (rapidFire && !keywords.some((keyword) => /^\[?RAPID FIRE [^ ]+\]?$/i.test(keyword))) {
+        keywords.push(`Rapid Fire ${rapidFire}`);
+      }
       const alternate = weapon.profiles.filter((p) => p.type === profile.type).length > 1;
       const extra = /\bEXTRA ATTACKS\b/i.test(description);
       const closeQuarters = /\b(CLOSE-QUARTERS|PISTOL)\b/i.test(description);
@@ -182,9 +193,9 @@ export function attackRows({ unit, weapons, models, dead }: BattleUnit): AttackR
         range: profile.range?.trim() ?? '',
         ap: profile.ap?.trim() ?? '',
         damage: profile.d?.trim() ?? '',
-        blast: /\bBLAST\b/i.test(description),
+        blast,
         torrent,
-        rapidFire: rapidFireValue(description),
+        rapidFire,
         sources,
         choice: false
       });
