@@ -13,11 +13,7 @@
   mix-blend-mode: multiply;
 }
 
-.dark dialog[data-testid="unit-photo-dialog"] .unit-photo-frame {
-  background: radial-gradient(ellipse, #e6e7e9 18%, #b1b7be 78%, #9199a5);
-}
-
-.dark dialog[data-testid="model-portrait-dialog"] .unit-photo-frame {
+.dark .miniature-photo-dialog .unit-photo-frame {
   background: radial-gradient(ellipse, #e6e7e9 18%, #b1b7be 78%, #9199a5);
 }
 
@@ -118,19 +114,19 @@
   }
 }
 
-.rules-portraits .unit-photo-frame {
+.rules-portraits :is(.model-portrait-trigger, .unit-photo-frame) {
   width: 3.5rem;
   height: 3.5rem;
   border-radius: 0.375rem;
 }
 
-.unit-catalogue-card .rules-portraits .unit-photo-frame {
+.unit-catalogue-card .rules-portraits :is(.model-portrait-trigger, .unit-photo-frame) {
   width: 2rem;
   height: 2rem;
 }
 
 @media (max-width: 40rem) {
-  .rules-portraits .unit-photo-frame {
+  .rules-portraits :is(.model-portrait-trigger, .unit-photo-frame) {
     width: 2.75rem;
     height: 2.75rem;
   }

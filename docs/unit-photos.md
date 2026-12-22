@@ -10,6 +10,8 @@ Most photos come from the [Adeptus Ars miniature catalogue](https://www.adeptusa
 
 The browser loads the [larger photo index](../integration/unit-art/previews.txt) on the first enlargement and requests only the selected image. The thumbnail stays visible while loading and serves as the offline fallback. Three entries use their original full-sized file at both sizes.
 
+On the Boyz datasheet, **Wargear portraits** shows the four Boy loadouts and seven Nob combinations. Click an individual portrait to enlarge it. Entries marked **Two reference photos** show each weapon separately. The photos come from Warhammer Community’s [Boyz kit guide](https://www.warhammer-community.com/en-gb/articles/yld1t2w1/mix-and-match-your-ork-bits-in-the-new-boyz-kit/) and [Armageddon unboxing](https://www.warhammer-community.com/en-gb/articles/dmmfaihb/warhammer-40000-armageddon-unboxing-the-orks/).
+
 Depot serves the original photographs in both themes. Dark mode blends each image against a soft grey gradient within its own frame. Enlarged photos have a lighter centre to keep paint details visible. Light mode uses the original on white. There is no automatic cutout or background removal.
 
 ## Build

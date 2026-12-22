@@ -182,3 +182,7 @@ integrate('datasheet/datasheet-profile.tsx', [
           heading={<RulesModelTitle sheet={datasheet} model={model} />}
         />`]
 ], "import { RulesModelTitle } from '@/unit-art/model-glyph';");
+
+integrate('datasheet/datasheet-profile.tsx', [
+  ['      {/* Desktop splits the body:', '      <BoyzWargear sheet={datasheet} />\n\n      {/* Desktop splits the body:']
+], "import { BoyzWargear } from '@/unit-art/boyz-wargear';");

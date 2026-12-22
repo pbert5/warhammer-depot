@@ -741,6 +741,11 @@ large/orks/blitza-bommer.jpg 5df3c8ebcb9acf7fe6f278f6800dc7ea28748ef4a2c6fca9dff
 large/orks/boss-snikrot.jpg 46cc20739e64b7ff8763676256e5f8d775c00560e825da7ec152efb11f9d7627 https://www.adeptusars.com/wp-content/uploads/2023/03/Boss-Snikrot.jpg
 large/orks/boss-zagstruk.webp 711ea512d14bb84eae0e0fcfca9cd1d67ee20df5c5ae05722abc0d5ce1165d5b https://assets.warhammer-community.com/img/articles/0-2026/september/wc14-09/sundaypraview-sep20-40k_mto6-lpdgje1xya.png?width=960&format=webp
 large/orks/boyz.jpg c6dc86edc3a32a236f7b08de7e12d58fb7135b63e0681d4430b6e27a3d4e9360 https://www.adeptusars.com/wp-content/uploads/2023/07/Boyz.jpg
+large/orks/boyz-wargear-kombi-rokkit.webp f2846a8d8626a8b210652985c8cd0570f2db40455f8f04a2f50f8200b73da90c https://assets.warhammer-community.com/img/carousela1-axse1l8nhi.png?format=webp&width=2560
+large/orks/boyz-wargear-kustom-shoota.webp 666d35f386f797074065a0972d265cb3d8e86705feb391182af84fc3f1c77d51 https://assets.warhammer-community.com/img/carousela4-usotuf9xzi.png?format=webp&width=2560
+large/orks/boyz-wargear-nob.jpg 160dbf6c501c84828b9bf728bbe03d990cb7fe65e5b499ff5636849f3df13bdb https://assets.warhammer-community.com/articles/0-2026/august/wc17-08/40k_boyzkitforcus-aug18-nob-9iy2kwxc9u.jpg
+large/orks/boyz-wargear-shoota.webp 3fa76ebb9d1a9a9c05a4e64279dae2c1b66624d987ac7778b14919f349b8c11c https://assets.warhammer-community.com/img/carousela3-v6bompd4sj.png?format=webp&width=2560
+large/orks/boyz-wargear-specials.jpg 87ddd181d33ab2ea441450f8f4fd72d8be6cac1c64b9cc7960df60ecd293e59a https://assets.warhammer-community.com/articles/0-2026/august/wc17-08/40k_boyzkitforcus-aug18-specweapons-2admwnecwe.jpg
 large/orks/breaka-boyz.jpg 0a0a58ae5240613a68e4d485da50b898f0eeec2b595344ca77caed35f30ce97e https://www.adeptusars.com/wp-content/uploads/2024/10/New-Kill-Team_-Wrecka-Krew.jpg
 large/orks/burna-bommer.jpg d99a5e9952de3eea1d2f2ea8f9602d70db6243e9e2d5b4cad8d9865eba721d20 https://www.adeptusars.com/wp-content/uploads/2023/07/Burna-Bommer.jpg
 large/orks/burna-boyz.jpg 26d81cf67c5d0f56a0a9491107178efc1d5934e403823d454dd177db2b9d33fd https://www.adeptusars.com/wp-content/uploads/2023/07/Ork-Burna-Boyz.jpg
