@@ -1,0 +1,137 @@
+--- a/packages/web/src/routes/collections/[collectionId]/index.tsx
++++ b/packages/web/src/routes/collections/[collectionId]/index.tsx
+@@ -29,5 +29,6 @@
+   getCollectionStateCounts
+ } from '@depot/core/utils/collection';
+-import { COLLECTION_STATE_META, getCollectionChartCopy } from '@/utils/collection';
++import { COLLECTION_STATE_META, collectionProgress, getCollectionChartCopy } from '@/utils/collection';
++import Stock from '@/inventory/stock';
+ import CollectionStateChart from '@/routes/collections/_components/collection-state-chart';
+ import BulkActionBar from '@/components/shared/bulk-action-bar';
+@@ -54,8 +55,11 @@
+     (value) => value === 'all' || COLLECTION_UNIT_STATES.includes(value)
+   );
+-  const stateCounts = useMemo(
+-    () => getCollectionStateCounts(collection?.items ?? []),
+-    [collection]
+-  );
++  const progress = useMemo(() => collection ? collectionProgress(collection) : [], [collection]);
++  const stateCounts = useMemo(() => {
++    const counts = getCollectionStateCounts([]);
++    for (const { state, quantity } of progress) counts[state] += quantity;
++    return counts;
++  }, [progress]);
++  const totalCount = progress.reduce((sum, item) => sum + item.quantity, 0);
+
+   const stateFilters = useMemo(
+@@ -63,5 +67,5 @@
+       collection
+         ? [
+-            { value: 'all' as const, label: 'All', count: collection.items.length },
++            { value: 'all' as const, label: 'All', count: totalCount },
+             ...COLLECTION_UNIT_STATES.map((state) => ({
+               value: state,
+@@ -72,5 +76,5 @@
+           ]
+         : [],
+-    [collection, stateCounts]
++    [collection, stateCounts, totalCount]
+   );
+
+@@ -234,4 +238,6 @@
+   const totalUnits = collection?.items.length ?? 0;
+   const hasUnits = totalUnits > 0;
++  const hasModels = Boolean(collection?.inventory?.length);
++  const hasContents = hasUnits || hasModels;
+   const addUnitsPath =
+     activeStateFilter === 'all'
+@@ -265,5 +271,7 @@
+
+   const factionLabel = collection.faction?.name || collection.factionSlug || 'Unknown faction';
+-  const subtitle = `${factionLabel} - ${points} point${points === 1 ? '' : 's'}`;
++  const subtitle = hasModels || !hasUnits
++    ? factionLabel
++    : `${factionLabel} - ${points} point${points === 1 ? '' : 's'}`;
+   return (
+     <AppLayout
+@@ -277,12 +285,12 @@
+       heading={{ title: collection.name, subtitle }}
+       actions={
+-        hasUnits
++        hasContents
+           ? [
+-              {
++              ...(hasUnits ? [{
+                 icon: <ListChecks size={16} />,
+                 onClick: selectionMode ? cancelSelection : () => setSelectionMode(true),
+                 ariaLabel: selectionMode ? 'Cancel selection' : 'Select units',
+                 'data-testid': 'toggle-selection-mode'
+-              },
++              }] : []),
+               {
+                 icon: <ClipboardPlus size={16} />,
+@@ -307,5 +315,5 @@
+         >
+           <Plus size={16} />
+-          Add units
++          Add models
+         </Button>
+       }
+@@ -350,11 +358,11 @@
+         ) : null}
+
+-        {hasUnits ? (
+-          <CollectionStateChart items={collection.items} heading={collectionHeading} />
++        {hasContents ? (
++          <CollectionStateChart progress={progress} heading={collectionHeading} />
+         ) : null}
+
+         <RosterSection
+-          title="Units"
+-          count={totalUnits}
++          title={hasModels || !hasUnits ? 'Models' : 'Units'}
++          count={hasModels ? totalCount : totalUnits}
+           data-testid="collection-units-section"
+           className="gap-4"
+@@ -364,11 +372,19 @@
+               active={activeStateFilter}
+               onChange={handleStateFilterChange}
+-              ariaLabel="Filter units by build state"
++              ariaLabel="Filter by build state"
+               testIdPrefix="collection-state-filter"
+             />
+           }
+         >
++          {hasModels && !selectionMode && (
++            <Stock collection={collection} save={save} filter={activeStateFilter} />
++          )}
+           {filteredItems.length > 0 ? (
+             <div className="flex flex-col gap-4" data-testid="collection-unit-cards">
++              {hasModels && (
++                <h2 className="mt-3 text-sm font-bold text-muted">
++                  Configured units · {points} pts total
++                </h2>
++              )}
+               {filteredItems.map((item) => (
+                 <CollectionUnitCard
+@@ -386,10 +402,10 @@
+               ))}
+             </div>
+-          ) : (
++          ) : !hasModels || selectionMode ? (
+             <RosterEmptyState
+-              title="No units in this collection"
++              title={hasContents ? 'No units in this state' : 'No models in this collection'}
+               dataTestId="empty-collection-state"
+               action={{
+-                label: 'Add units',
++                label: 'Add models',
+                 onClick: () => navigate(addUnitsPath),
+                 icon: <Plus size={14} />,
+@@ -397,5 +413,5 @@
+               }}
+             />
+-          )}
++          ) : null}
+         </RosterSection>
+       </div>

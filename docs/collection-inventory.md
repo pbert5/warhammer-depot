@@ -1,0 +1,23 @@
+# Collections and physical models
+
+Open a collection and choose **Add models**. Find the datasheet, tap **Add**, and enter the number you own. You can leave the model type and loadout unsorted. A thumbnail opens a larger [miniature photo](unit-photos.md) where one is available. It illustrates the datasheet and may show different equipment.
+
+Use **Sort models** to move a quantity into a model type, loadout or build state. For example, move one Boy with a Rokkit Launcha out of 23 unsorted Boyz. You now have 22 unsorted models and one specialist. Sorting preserves the total. **Remove…** reduces it after confirmation.
+
+Each loadout describes one complete model. A Nob with two upgrades counts once. Identical entries with the same build state combine when added. Choose **Other · describe manually** for conversions or options the catalogue cannot resolve.
+
+## Build a roster
+
+Choose **Create roster from collection**, select a datasheet and unit size, then choose specialists. Standard models fill the remaining places by type. The draft reserves only the models selected for that roster. Removing a draft unit releases them. Creating a roster leaves the collection unchanged.
+
+Guided assembly uses the same composition and equipment rules as the unit editor. It checks supported combinations and quantities. Check additional datasheet restrictions when finishing the roster. Unsorted and manually described models stay out of automatic selection. To use them, sort them into a listed type and loadout. For unsupported compositions, the configured unit editor remains available under **Add configured units**. A configured unit counts as additional models, so avoid entering the same miniatures twice.
+
+## Compatibility and verification
+
+Existing configured units stay intact. The optional inventory travels with the collection in saves and JSON exports. No database migration is required. Import creates fresh identifiers. Inventory totals and build progress count physical models. Configured units contribute their model count when the size specifies one, otherwise one model.
+
+The parent Dockerfile installs the inventory changes after the loadout editor. Run the following check against the pinned catalogue to exercise bulk entry, partial sorting and supported default assemblies for each faction.
+
+```sh
+docker compose --env-file .env.local --profile test run --build --rm --no-deps depot-test sh -ec 'pnpm regen-data && node check-catalogue.mjs'
+```

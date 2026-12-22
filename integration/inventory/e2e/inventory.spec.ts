@@ -1,0 +1,128 @@
+import { test, expect, type Page } from './fixtures';
+import { resetClientState } from './utils';
+
+async function fits(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+}
+
+test('sort loose models into kits, assemble two units, and retain the original inventory', async ({
+  page
+}) => {
+  await resetClientState(page);
+  await page.goto('/collections');
+  await page.getByTestId('create-collection-button').click();
+  await page.getByLabel('Name', { exact: true }).fill('Model inventory ' + Date.now());
+  await page.getByLabel('Faction').selectOption('orks');
+  await page.getByTestId('create-collection-submit').click();
+  await expect(page).toHaveURL(/\/collections\/[0-9a-f-]{36}$/i);
+  const url = page.url();
+  await page.getByTestId('add-collection-units-button').click();
+  await page.getByTestId('datasheet-search').fill('Boyz');
+  const card = page.getByTestId('inventory-card-boyz');
+  await expect(card).toBeVisible();
+  await expect(card).not.toContainText('pts');
+  await fits(page);
+  await card.getByRole('button', { name: 'Add Boyz', exact: true }).click();
+  const editor = page.getByTestId('inventory-editor');
+  await editor.getByLabel('Quantity').fill('23');
+  await editor.getByTestId('inventory-save').click();
+  await expect(page).toHaveURL(url);
+  const stock = page.getByTestId('inventory-boyz');
+  await expect(stock).toContainText('23 models');
+  await page.reload();
+  await expect(stock).toContainText('23 models');
+  await fits(page);
+  await page.getByTestId('create-roster-from-collection-button').click();
+  await expect(page.getByTestId('inventory-roster-guide')).toContainText('23 unsorted');
+  await expect(page.getByTestId('inventory-assembly-add')).toBeDisabled();
+  await page.goto(url);
+  const split = async (n: number, role: string, kit: string) => {
+    await stock
+      .getByTestId('inventory-lot')
+      .filter({ hasText: 'Unsorted loadout' })
+      .getByRole('button', { name: 'Sort models' })
+      .click();
+    await editor.getByLabel('Quantity').fill(String(n));
+    await editor.getByLabel('Model type').selectOption({ label: role });
+    await editor.getByLabel('Loadout', { exact: true }).selectOption({ label: kit });
+    await editor.getByTestId('inventory-save').click();
+    await expect(editor).toHaveCount(0);
+    await expect(stock).toContainText('23 models');
+  };
+  await split(1, 'Boy', 'Rokkit Launcha');
+  await split(1, 'Nob', 'Power Klaw + Kombi-rokkit');
+  await split(1, 'Nob', 'Standard');
+  await split(17, 'Boy', 'Standard');
+  await expect(
+    stock.getByTestId('inventory-lot').filter({ hasText: 'Unsorted loadout' })
+  ).toContainText('3×');
+  await page.reload();
+  await expect(stock).toContainText('Power Klaw + Kombi-rokkit');
+  await page.getByTestId('create-roster-from-collection-button').click();
+  const add = page.getByTestId('inventory-assembly-add');
+  await page.getByRole('button', { name: 'Include Rokkit Launcha' }).click();
+  await expect(add).toBeEnabled();
+  await add.click();
+  await expect(page.getByRole('button', { name: 'Include Rokkit Launcha' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Include Power Klaw + Kombi-rokkit' }).click();
+  await add.click();
+  await expect(page.getByTestId('inventory-assembly')).toContainText('3 available for this roster');
+  await expect(add).toBeDisabled();
+  await fits(page);
+  await page.getByTestId('inventory-assembly-create').click();
+  await expect(page.getByTestId('create-roster-sheet')).toContainText('Prefilling with 2 units');
+  await page.getByTestId('detachment-field').getByRole('switch').first().check();
+  await page.getByTestId('submit-button').click();
+  await expect(page).toHaveURL(/\/rosters\/[0-9a-f-]+\/edit$/);
+  await page.reload();
+  const units = page.getByTestId('roster-unit-card-boyz');
+  await expect(units).toHaveCount(2);
+  await expect(units.filter({ hasText: /rokkit launcha/i })).toHaveCount(1);
+  await expect(units.filter({ hasText: /power klaw/i })).toHaveCount(1);
+  await page.goto(url);
+  await expect(stock).toContainText('23 models');
+});
+
+test('keeps arbitrary counts, custom loadouts and hobby state through an export and import', async ({
+  page
+}) => {
+  await resetClientState(page);
+  await page.goto('/collections');
+  await page.getByTestId('create-collection-button').click();
+  const name = 'Inventory export ' + Date.now();
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByLabel('Faction').selectOption('necrons');
+  await page.getByTestId('create-collection-submit').click();
+  await page.getByTestId('collection-state-filter-built').click();
+  await page.getByTestId('add-collection-units-button').click();
+  await page.getByTestId('datasheet-search').fill('Necron Warriors');
+  await page.getByTestId('add-datasheet-necron-warriors').click();
+  const editor = page.getByTestId('inventory-editor');
+  await expect(editor.getByLabel('Build state')).toHaveValue('built');
+  await editor.getByLabel('Quantity').fill('0');
+  await expect(editor.getByTestId('inventory-save')).toBeDisabled();
+  await editor.getByLabel('Quantity').fill('13');
+  await editor
+    .getByLabel('Loadout', { exact: true })
+    .selectOption({ label: 'Other · describe manually' });
+  await editor.getByLabel('Custom loadout').fill('Converted weapons');
+  await editor.getByTestId('inventory-save').click();
+  const stock = page.getByTestId('inventory-necron-warriors');
+  await expect(stock).toContainText('13 models');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('export-collection-button').click()
+  ]);
+  const file = await download.path();
+  await resetClientState(page);
+  await page.goto('/collections');
+  await page.getByTestId('import-collection-input').setInputFiles(file!);
+  await page.getByText(name, { exact: true }).click();
+  await expect(stock).toContainText('Converted weapons');
+  await expect(stock).toContainText('Assembled');
+  await stock.getByRole('button', { name: 'Sort models' }).click();
+  await editor.getByLabel('Quantity').fill('4');
+  await editor.getByRole('button', { name: 'Remove…' }).click();
+  await editor.getByTestId('inventory-save').click();
+  await expect(stock).toContainText('9 models');
+});

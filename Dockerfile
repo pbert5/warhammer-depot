@@ -34,7 +34,12 @@ RUN for part in persistence editor e2e cost; do \
       patch --batch --forward --fuzz=0 -p1 -i "/tmp/loadout/$part.patch" || exit 1; \
     done
 
+COPY integration/inventory/ /tmp/inventory/
+RUN sh /tmp/inventory/apply.sh
+COPY integration/unit-art/*.ts integration/unit-art/*.tsx integration/unit-art/*.css packages/web/src/unit-art/
+
 FROM depot-source AS test
+COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
 RUN pnpm --filter @depot/core build
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 CMD ["pnpm", "test"]

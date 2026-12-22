@@ -1,0 +1,62 @@
+--- a/packages/web/src/routes/collections/[collectionId]/new-roster/index.tsx
++++ b/packages/web/src/routes/collections/[collectionId]/new-roster/index.tsx
+@@ -17,4 +17,6 @@
+ import { groupBy } from '@depot/core/utils/common';
+ import CollectionSelectionCard from './_components/collection-selection-card';
++import AssemblyBuilder from '@/inventory/assembly-builder';
++import { getCollectionModelCount } from '@/inventory/collection-summary';
+ import { useSettingsContext } from '@/contexts/settings/context';
+ import CreateRosterSheet from '@/routes/rosters/_components/create-roster-sheet';
+@@ -33,4 +35,6 @@
+   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+   const [isCreateOpen, setIsCreateOpen] = useState(false);
++  const [assembled,setAssembled] = useState<depot.RosterUnit[]>([]);
++  const hasInventory = Boolean(collection?.inventory?.length);
+
+   // Keep selected units across search/category transitions. Only discard an
+@@ -142,5 +146,5 @@
+
+   const subtitle = collection
+-    ? `${collection.items.length} units - ${
++    ? `${hasInventory ? getCollectionModelCount(collection) + ' models' : collection.items.length + ' units'} - ${
+         collection.faction?.name || collection.factionSlug || collection.factionId
+       }`
+@@ -174,5 +178,10 @@
+     >
+       <div className="flex flex-col gap-3">
+-        {collection.items.length === 0 ? (
++        {hasInventory && <AssemblyBuilder key={collection.id} lots={collection.inventory!}
++          configured={selectedRosterUnits} onCreate={(units) => {
++            setAssembled(units);
++            setIsCreateOpen(true);
++          }} />}
++        {collection.items.length === 0 ? hasInventory ? null : (
+           <RosterEmptyState
+             title="No units in this collection"
+@@ -186,4 +195,5 @@
+         ) : (
+           <div className="flex flex-col gap-4">
++            {hasInventory && <h2 className="font-bold">Include configured units</h2>}
+             <DatasheetBrowser<CollectionDatasheetListItem>
+               datasheets={collectionDatasheets}
+@@ -202,5 +212,5 @@
+             />
+
+-            <SelectionSummary
++            {!hasInventory && <SelectionSummary
+               groups={aggregatedSelection}
+               selectedUnitsCount={selectedUnits.length}
+@@ -212,5 +222,5 @@
+               isOpen={isSummaryOpen}
+               onOpenChange={setIsSummaryOpen}
+-            />
++            />}
+           </div>
+         )}
+@@ -222,5 +232,5 @@
+           name: `${collection.name} roster`,
+           factionSlug: collection.factionSlug ?? collection.factionId,
+-          units: selectedRosterUnits,
++          units: [...selectedRosterUnits, ...assembled],
+           collectionId: collection.id
+         }}

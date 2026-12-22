@@ -1,0 +1,128 @@
+--- a/packages/web/e2e/utils.ts
++++ b/packages/web/e2e/utils.ts
+@@ -52,6 +52,14 @@
+   }, profileId);
+ };
+
++/** Keep legacy collection-unit scenarios on the configured-unit editor. */
++export const openConfiguredCollectionUnits = async (page: Page) => {
++  await page.getByTestId('add-collection-units-button').click();
++  const configured = page.getByRole('button', { name: /Add configured units/i });
++  await expect(configured).toBeVisible();
++  await configured.click();
++};
++
+ export const selectFactionAndDetachment = async (
+   page: Page,
+   factionLabel: string = DEFAULT_FACTION
+--- a/packages/web/e2e/collections.spec.ts
++++ b/packages/web/e2e/collections.spec.ts
+@@ -1,5 +1,5 @@
+ import { test, expect } from './fixtures';
+-import { resetClientState } from './utils';
++import { openConfiguredCollectionUnits, resetClientState } from './utils';
+
+ test.describe('Collections', () => {
+   test.beforeEach(async ({ page }) => {
+@@ -79,7 +79,7 @@
+     const collectionUrl = page.url();
+     await expect(page.getByRole('heading', { name: uniqueName })).toBeVisible();
+
+-    await page.getByTestId('add-collection-units-button').click();
++    await openConfiguredCollectionUnits(page);
+     await expect(page).toHaveURL(`${collectionUrl}/add-units`);
+
+     const loadingLocator = page.locator('[data-testid="datasheet-loading"]');
+@@ -131,7 +131,7 @@
+     await expect(page).toHaveURL(/\/collections\/[0-9a-f-]{36}$/i);
+
+     const collectionUrl = page.url();
+-    await page.getByTestId('add-collection-units-button').click();
++    await openConfiguredCollectionUnits(page);
+     await expect(page.getByTestId('datasheet-search')).toBeVisible({ timeout: 60000 });
+     await page.getByTestId('datasheet-search').fill('Meganobz');
+     await page.getByTestId('add-datasheet-meganobz').click();
+@@ -192,7 +192,7 @@
+     await expect(page).toHaveURL(/\/collections\/[0-9a-f-]{36}$/i);
+     const sourceUrl = page.url();
+
+-    await page.getByTestId('add-collection-units-button').click();
++    await openConfiguredCollectionUnits(page);
+     await expect(page.getByTestId('datasheet-search')).toBeVisible({ timeout: 60000 });
+     await page.getByTestId('datasheet-search').fill('Cadian Heavy Weapons Squad');
+     await page.getByTestId('add-datasheet-cadian-heavy-weapons-squad').click();
+--- a/packages/web/e2e/roster-from-collection.spec.ts
++++ b/packages/web/e2e/roster-from-collection.spec.ts
+@@ -1,5 +1,5 @@
+ import { test, expect } from './fixtures';
+-import { resetClientState } from './utils';
++import { openConfiguredCollectionUnits, resetClientState } from './utils';
+
+ test.describe('Roster from Collection', () => {
+   test.beforeEach(async ({ page }) => {
+@@ -18,7 +18,7 @@
+
+     const collectionUrl = page.url();
+
+-    await page.getByTestId('add-collection-units-button').click();
++    await openConfiguredCollectionUnits(page);
+     await expect(page).toHaveURL(`${collectionUrl}/add-units`);
+
+     const loadingLocator = page.locator('[data-testid="datasheet-loading"]');
+@@ -92,7 +92,7 @@
+     await expect(page).toHaveURL(/\/collections\/[0-9a-f-]{36}$/i);
+     const collectionUrl = page.url();
+
+-    await page.getByTestId('add-collection-units-button').click();
++    await openConfiguredCollectionUnits(page);
+     await expect(page.getByTestId('datasheet-search')).toBeVisible({ timeout: 60000 });
+     await page.getByTestId('datasheet-search').fill('Cadian Heavy Weapons Squad');
+     await page.getByTestId('add-datasheet-cadian-heavy-weapons-squad').click();
+--- a/packages/web/e2e/export-import.spec.ts
++++ b/packages/web/e2e/export-import.spec.ts
+@@ -1,5 +1,5 @@
+ import { test, expect } from './fixtures';
+-import { createRoster, resetClientState } from './utils';
++import { createRoster, openConfiguredCollectionUnits, resetClientState } from './utils';
+
+ test.describe('Export/Import JSON', () => {
+   test.beforeEach(async ({ page }) => {
+@@ -43,7 +43,7 @@
+     const collectionUrl = page.url();
+
+     // Add at least one unit so export is available
+-    await page.getByTestId('add-collection-units-button').click();
++    await openConfiguredCollectionUnits(page);
+     await expect(page).toHaveURL(`${collectionUrl}/add-units`);
+
+     const loadingLocator = page.locator('[data-testid="datasheet-loading"]');
+--- a/packages/web/e2e/collection-bulk-management.spec.ts
++++ b/packages/web/e2e/collection-bulk-management.spec.ts
+@@ -1,5 +1,5 @@
+ import { test, expect } from './fixtures';
+-import { resetClientState } from './utils';
++import { openConfiguredCollectionUnits, resetClientState } from './utils';
+
+ test.describe('Collection bulk management', () => {
+   test.beforeEach(async ({ page }) => resetClientState(page));
+@@ -13,7 +13,7 @@
+     await expect(page).toHaveURL(/\/collections\/[0-9a-f-]{36}$/i);
+     const collectionUrl = page.url();
+
+-    await page.getByTestId('add-collection-units-button').click();
++    await openConfiguredCollectionUnits(page);
+     await page.getByTestId('datasheet-search').fill('Cadian Heavy Weapons Squad');
+     const add = page.getByTestId('add-datasheet-cadian-heavy-weapons-squad');
+     await add.click();
+--- a/packages/web/playwright.config.ts
++++ b/packages/web/playwright.config.ts
+@@ -28,3 +28,3 @@
+       name: 'chromium-mobile-390',
+-      testMatch: /.*(roster-add-units|roster-warlord-mobile|collections|loadout)\.spec\.ts/,
++      testMatch: /.*(roster-add-units|roster-warlord-mobile|collections|loadout|inventory)\.spec\.ts/,
+       use: { ...devices['Pixel 5'], viewport: { width: 390, height: 844 } }
+@@ -33,3 +33,3 @@
+       name: 'chromium-narrow-360',
+-      testMatch: /.*(roster-add-units|roster-warlord-mobile|loadout)\.spec\.ts/,
++      testMatch: /.*(roster-add-units|roster-warlord-mobile|loadout|inventory)\.spec\.ts/,
+       use: { ...devices['Pixel 5'], viewport: { width: 360, height: 844 } }

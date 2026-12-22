@@ -1,0 +1,228 @@
+--- a/packages/web/src/utils/collection.ts
++++ b/packages/web/src/utils/collection.ts
+@@ -1,5 +1,14 @@
+ import type { depot } from '@depot/core';
+ import { COLLECTION_UNIT_STATES, getCollectionStateCounts } from '@depot/core/utils/collection';
++import {
++  collectionProgress,
++  getCollectionInventoryCount,
++  getCollectionModelCount,
++  type CollectionProgress
++} from '@/inventory/collection-summary';
++
++export { collectionProgress, getCollectionInventoryCount, getCollectionModelCount } from '@/inventory/collection-summary';
++export type { CollectionProgress } from '@/inventory/collection-summary';
+
+ type TagVariant = 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger';
+
+@@ -17,29 +26,60 @@
+ export const getCollectionChartCopy = (
+   collection: depot.Collection,
+   points: number
+-): { heading: string; totalUnits: number } => {
++): { heading: string; totalUnits: number; totalModels: number; progress: CollectionProgress[] } => {
+   const totalUnits = collection.items.length;
++  const totalModels = getCollectionModelCount(collection);
++  const hasInventory = getCollectionInventoryCount(collection) > 0;
++  const unitSummary = totalUnits > 0 ? ` · ${totalUnits} unit${totalUnits === 1 ? '' : 's'}` : '';
+
+   return {
+-    heading: totalUnits > 0 ? `${totalUnits} unit${totalUnits === 1 ? '' : 's'}` : 'No units yet',
+-    totalUnits
++    heading: hasInventory
++      ? `${totalModels} model${totalModels === 1 ? '' : 's'}${unitSummary}`
++      : totalUnits > 0
++        ? `${totalUnits} unit${totalUnits === 1 ? '' : 's'}`
++        : 'No units yet',
++    totalUnits,
++    totalModels,
++    progress: collectionProgress(collection)
+   };
+ };
+
+ export const getCollectionsSnapshotCopy = (
+   collections: depot.Collection[]
+-): { heading: string; items: depot.CollectionUnit[]; totalUnits: number } => {
++): {
++  heading: string;
++  items: depot.CollectionUnit[];
++  totalUnits: number;
++  totalModels: number;
++  progress: CollectionProgress[];
++} => {
+   const items = collections.flatMap((c) => c.items ?? []);
+   const totalUnits = items.length;
++  const totalModels = collections.reduce((total, collection) => total + getCollectionModelCount(collection), 0);
++  const hasInventory = collections.some((collection) => getCollectionInventoryCount(collection) > 0);
++  const progressMap = new Map<depot.CollectionUnitState, number>();
++  collections.flatMap(collectionProgress).forEach(({ state, quantity }) => {
++    progressMap.set(state, (progressMap.get(state) ?? 0) + quantity);
++  });
+
+   const heading =
+-    totalUnits > 0
++    hasInventory
++      ? `${totalModels} model${totalModels === 1 ? '' : 's'} across ${collections.length} collection${
++          collections.length === 1 ? '' : 's'
++        }`
++      : totalUnits > 0
+       ? `${totalUnits} unit${totalUnits === 1 ? '' : 's'} across ${collections.length} collection${
+           collections.length === 1 ? '' : 's'
+         }`
+       : 'Start your collection';
+
+-  return { heading, items, totalUnits };
++  return {
++    heading,
++    items,
++    totalUnits,
++    totalModels,
++    progress: [...progressMap.entries()].map(([state, quantity]) => ({ state, quantity }))
++  };
+ };
+
+ const READY_STATES: depot.CollectionUnitState[] = ['battle-ready', 'parade-ready'];
+@@ -49,3 +89,15 @@
+   items.length === 0
+     ? 0
+     : Math.round((items.filter((i) => READY_STATES.includes(i.state)).length / items.length) * 100);
++
++export const getCollectionReadyPercent = (collection: depot.Collection): number => {
++  const progress = collectionProgress(collection);
++  const total = progress.reduce((sum, entry) => sum + entry.quantity, 0);
++  if (total === 0) return 0;
++  return Math.round(
++    (progress
++      .filter((entry) => READY_STATES.includes(entry.state))
++      .reduce((sum, entry) => sum + entry.quantity, 0) /
++      total) * 100
++  );
++};
+--- a/packages/web/src/routes/home/_components/collection-row.tsx
++++ b/packages/web/src/routes/home/_components/collection-row.tsx
+@@ -3,10 +3,18 @@
+ import type { depot } from '@depot/core';
+
+ import { calculateCollectionPoints } from '@depot/core/utils/collection';
+-import { getReadyPercent } from '@/utils/collection';
++import {
++  getCollectionInventoryCount,
++  getCollectionModelCount,
++  getCollectionReadyPercent
++} from '@/utils/collection';
+
+ const CollectionRow: FC<{ collection: depot.Collection }> = ({ collection }) => {
+-  const ready = getReadyPercent(collection.items);
++  const ready = getCollectionReadyPercent(collection);
++  const modelSummary =
++    getCollectionInventoryCount(collection) > 0
++      ? ` · ${getCollectionModelCount(collection)} MODELS`
++      : '';
+
+   return (
+     <Link
+@@ -25,7 +33,7 @@
+       <div className="shrink-0 text-right">
+         <div className="font-mono text-[13px] leading-none font-bold text-success-fg">{ready}%</div>
+         <div className="mt-0.5 font-mono text-[9px] font-medium text-subtle">
+-          READY · {calculateCollectionPoints(collection)} PTS
++          READY{modelSummary || ` · ${calculateCollectionPoints(collection)} PTS`}
+         </div>
+       </div>
+     </Link>
+--- a/packages/web/src/routes/collections/_components/collections-panel.tsx
++++ b/packages/web/src/routes/collections/_components/collections-panel.tsx
+@@ -11,7 +11,12 @@
+ import { offlineStorage } from '@/data/offline-storage';
+ import { calculateCollectionPoints } from '@depot/core/utils/collection';
+ import { createId } from '@/utils/id';
+-import { getCollectionsSnapshotCopy, getReadyPercent } from '@/utils/collection';
++import {
++  getCollectionModelCount,
++  getCollectionReadyPercent,
++  getCollectionInventoryCount,
++  getCollectionsSnapshotCopy
++} from '@/utils/collection';
+ import {
+   formatCollectionImportToast,
+   importCollectionsFromFiles
+@@ -27,7 +32,7 @@
+   const { dataVersion, getDatasheet, getFactionManifest } = useFactionsContext();
+   const { showToast } = useToast();
+   const snapshot = useMemo(() => getCollectionsSnapshotCopy(collections), [collections]);
+-  const hasSnapshotData = snapshot.items.length > 0;
++  const hasSnapshotData = snapshot.totalModels > 0;
+
+   const hasStaleCollections = Boolean(
+     dataVersion && collections.some((collection) => collection.dataVersion !== dataVersion)
+@@ -160,7 +165,7 @@
+       ) : (
+         <div className="flex flex-col gap-4">
+           {hasSnapshotData ? (
+-            <CollectionStateChart items={snapshot.items} heading={snapshot.heading} />
++            <CollectionStateChart progress={snapshot.progress} heading={snapshot.heading} />
+           ) : null}
+
+           <div
+@@ -168,17 +173,20 @@
+             className="grid grid-cols-1 gap-1 md:grid-cols-2 lg:grid-cols-3"
+           >
+             {collections.map((collection) => {
+-              const ready = getReadyPercent(collection.items);
++              const ready = getCollectionReadyPercent(collection);
++              const modelCount = getCollectionModelCount(collection);
+               return (
+                 <LibraryCard
+                   key={collection.id}
+                   name={collection.name}
+                   meta={[
+                     collection.faction?.name || collection.factionSlug || collection.factionId,
+-                    `${collection.items.length} ${collection.items.length === 1 ? 'unit' : 'units'}`
++                    getCollectionInventoryCount(collection) > 0
++                      ? "Physical inventory"
++                      : `${collection.items.length} ${collection.items.length === 1 ? 'unit' : 'units'}`
+                   ].join(' · ')}
+-                  points={calculateCollectionPoints(collection)}
+-                  pointsCaption="PTS"
++                  points={collection.inventory?.length ? modelCount : calculateCollectionPoints(collection)}
++                  pointsCaption={collection.inventory?.length ? "MODELS" : "PTS"}
+                   content={
+                     <div>
+                       <div className="h-1 overflow-hidden rounded-xs bg-surface-soft">
+--- a/packages/web/src/routes/collections/_components/collection-state-chart.tsx
++++ b/packages/web/src/routes/collections/_components/collection-state-chart.tsx
+@@ -2,16 +2,20 @@
+ import type { depot } from '@depot/core';
+
+ import { COLLECTION_UNIT_STATES, getCollectionStateCounts } from '@depot/core/utils/collection';
+-import { COLLECTION_STATE_META } from '@/utils/collection';
++import { COLLECTION_STATE_META, type CollectionProgress } from '@/utils/collection';
+
+ type CollectionStateChartProps = {
+-  items: depot.CollectionUnit[];
++  items?: depot.CollectionUnit[];
++  progress?: CollectionProgress[];
+   heading?: string;
+ };
+
+-const CollectionStateChart: React.FC<CollectionStateChartProps> = ({ items, heading }) => {
+-  const totals = getCollectionStateCounts(items);
+-  const totalUnits = items.length;
++const CollectionStateChart: React.FC<CollectionStateChartProps> = ({ items = [], progress, heading }) => {
++  const fallback = getCollectionStateCounts(items);
++  const totals = progress
++    ? { ...fallback, ...Object.fromEntries(progress.map(({ state, quantity }) => [state, quantity])) }
++    : fallback;
++  const totalUnits = progress ? progress.reduce((sum, entry) => sum + entry.quantity, 0) : items.length;
+
+   return (
+     <div className="surface-card flex flex-col gap-2 p-3">
+@@ -43,7 +47,7 @@
+         </div>
+       ) : (
+         <p className="py-4 text-center text-sm text-subtle">
+-          Add units to see a build-state breakdown.
++          Add models to see a build-state breakdown.
+         </p>
+       )}
+     </div>

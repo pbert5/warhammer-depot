@@ -1,0 +1,25 @@
+--- a/packages/web/src/utils/import-collections.ts
++++ b/packages/web/src/utils/import-collections.ts
+@@ -1,5 +1,5 @@
+ import type { depot } from '@depot/core';
+-import { calculateCollectionPoints } from '@depot/core/utils/collection';
++import { calculateCollectionPoints, normalizeInventoryLots } from '@depot/core/utils/collection';
+ import { createId } from '@/utils/id';
+
+ import { readJsonFile } from '@/utils/file';
+@@ -32,10 +32,15 @@
+     id: createId()
+   }));
+
++  const inventory = collection.inventory === undefined
++    ? undefined
++    : normalizeInventoryLots(collection.inventory).map((lot) => ({ ...lot, id: createId() }));
++
+   return {
+     ...collection,
+     id: createId(),
+     items,
++    ...(inventory === undefined ? {} : { inventory }),
+     dataVersion: collection.dataVersion ?? null,
+     points: { current: calculateCollectionPoints({ ...collection, items }) }
+   };

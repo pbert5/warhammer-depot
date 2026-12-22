@@ -1,0 +1,63 @@
+--- a/packages/core/src/types/depot.ts
++++ b/packages/core/src/types/depot.ts
+@@ -285,6 +285,17 @@
+   datasheetSlug?: string;
+ }
+
++/** A quantity of physical models grouped by model type and complete loadout. */
++export interface InventoryLot {
++  id: string;
++  datasheet: DatasheetRef;
++  quantity: number;
++  state: CollectionUnitState;
++  role: string;
++  loadout: string | null;
++  equipment: WargearRef[];
++}
++
+ export interface Collection {
+   id: string;
+   name: string;
+@@ -293,6 +304,8 @@
+   faction?: Index;
+   dataVersion?: string | null;
+   items: CollectionUnit[];
++  /** Physical inventory that has not necessarily been assembled into legal units. */
++  inventory?: InventoryLot[];
+   points: {
+     current: number;
+   };
+--- a/packages/core/src/utils/saved.ts
++++ b/packages/core/src/utils/saved.ts
+@@ -13,6 +13,7 @@
+   StoredRoster,
+   StoredUnit
+ } from '../types/depot.js';
++import { normalizeInventoryLots } from './inventory.js';
+
+ /**
+  * Saves keep ids, selections and points only — the catalog data is rehydrated
+@@ -72,7 +73,10 @@
+
+ export const toStoredCollection = (collection: Collection): StoredCollection => ({
+   ...collection,
+-  items: collection.items.map((item) => ({ ...toStoredUnit(item), state: item.state }))
++  items: collection.items.map((item) => ({ ...toStoredUnit(item), state: item.state })),
++  ...(collection.inventory !== undefined
++    ? { inventory: normalizeInventoryLots(collection.inventory) }
++    : {})
+ });
+
+ /** Stand-in for a datasheet the local catalog no longer has; keeps the UI renderable. */
+--- a/packages/core/src/utils/collection.ts
++++ b/packages/core/src/utils/collection.ts
+@@ -9,6 +9,9 @@
+ import { createId } from './id.js';
+ import { unitPoints } from './model-costs.js';
+
++export * from './inventory.js';
++export * from './inventory-options.js';
++
+ export const COLLECTION_UNIT_STATES: CollectionUnitState[] = [
+   'sprue',
+   'built',
