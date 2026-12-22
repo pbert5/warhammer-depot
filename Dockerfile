@@ -39,6 +39,7 @@ RUN sh /tmp/inventory/apply.sh
 COPY integration/depot-roster-export.patch /tmp/depot-roster-export.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-roster-export.patch
 COPY integration/unit-art/*.ts integration/unit-art/*.tsx integration/unit-art/*.css packages/web/src/unit-art/
+COPY integration/weapon-icons/ packages/web/src/weapon-icons/
 COPY integration/battle/web/ packages/web/src/battle/
 COPY integration/battle/e2e/ packages/web/e2e/
 COPY integration/battle/roster.patch /tmp/battle.patch

@@ -1,0 +1,9 @@
+.weapon-glyph {
+  display: inline-block;
+  flex: none;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.28em;
+  background-color: currentColor;
+}

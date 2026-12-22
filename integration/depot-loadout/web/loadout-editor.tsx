@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ModelGlyph } from '@/unit-art/model-glyph';
+import { WeaponIcon } from '@/weapon-icons/weapon-icon';
 import { eligibleBearers, equippedModels, separateWargearByType } from '@depot/core/utils/wargear';
 import { Button } from '@/components/ui';
 import QuantityStepper from '@/components/ui/quantity-stepper';
@@ -51,6 +52,12 @@ function ManualCounts({ catalogue, equipment, selected, setManual, price }: Edit
                         )}
                         onClick={() => setManual(weapon, count ? 0 : 1)}
                       >
+                        {'ability' in weapon ? null : (
+                          <WeaponIcon
+                            name={weapon.name}
+                            kind={title === 'Melee' ? 'melee' : title === 'Ranged' ? 'ranged' : undefined}
+                          />
+                        )}
                         {weapon.name}
                         {price(weapon.name) > 0 && (
                           <span className="ml-1 text-xs text-subtle">
@@ -81,19 +88,31 @@ function Guided({ faction, plan, catalogue, draft, setPicks, price }: Editor) {
   const picks = draft.picks!;
   const models = equippedModels(plan, picks);
   const roles = [...new Set(models.map((m) => m.role))];
-  const names = new Map(catalogue.map((w) => [w.id, w.name]));
-  const bundle = (ids: string[]) =>
-    [...new Set(ids)]
-      .map((id) => {
-        const count = ids.filter((i) => i === id).length;
-        return (count > 1 ? count + '× ' : '') + names.get(id);
-      })
-      .join(' + ');
-  const groups = new Map<string, { role: string; kit: string; count: number }>();
+  const items = new Map(catalogue.map((item) => [item.id, item]));
+  const bundle = (ids: string[]) => [...new Set(ids)].map((id) => {
+    const count = ids.filter((weaponId) => weaponId === id).length;
+    const item = items.get(id);
+    return { id, item, name: String(item?.name), prefix: count > 1 ? count + '× ' : '' };
+  });
+  const bundleText = (ids: string[]) =>
+    bundle(ids).map(({ prefix, name }) => prefix + name).join(' + ');
+  const bundleWithIcons = (ids: string[]) =>
+    bundle(ids).map(({ id, item, name, prefix }, index) => (
+      <Fragment key={id}>
+        {index > 0 && ' + '}
+        {item && !('ability' in item) && (
+          <WeaponIcon
+            name={name}
+            kind={item.type === 'Melee' ? 'melee' : item.type === 'Ranged' ? 'ranged' : undefined}
+          />
+        )}
+        {prefix}{name}
+      </Fragment>
+    ));
+  const groups = new Map<string, { role: string; weapons: string[]; count: number }>();
   for (const model of models) {
-    const kit = bundle(model.weapons);
-    const key = model.role + ':' + kit;
-    const group = groups.get(key) ?? { role: model.role, kit, count: 0 };
+    const key = model.role + ':' + bundleText(model.weapons);
+    const group = groups.get(key) ?? { role: model.role, weapons: model.weapons, count: 0 };
     group.count++;
     groups.set(key, group);
   }
@@ -113,7 +132,7 @@ function Guided({ faction, plan, catalogue, draft, setPicks, price }: Editor) {
                 <div className="font-bold text-foreground">
                   <ModelGlyph faction={faction} role={g.role} roles={roles} /> {g.role}
                 </div>
-                <div className="text-body">{g.kit}</div>
+                <div className="text-body">{bundleWithIcons(g.weapons)}</div>
               </div>
             </div>
           ))}
@@ -141,7 +160,7 @@ function Guided({ faction, plan, catalogue, draft, setPicks, price }: Editor) {
       )}
       {focus && (
         <p className="text-sm text-body">
-          <ModelGlyph faction={faction} role={focus.role} roles={roles} /> {focus.key} · {bundle(focus.weapons)}
+          <ModelGlyph faction={faction} role={focus.role} roles={roles} /> {focus.key} · {bundleWithIcons(focus.weapons)}
         </p>
       )}
       {plan.options.map((rule, option) => {
@@ -160,7 +179,7 @@ function Guided({ faction, plan, catalogue, draft, setPicks, price }: Editor) {
             <div className="flex items-start justify-between gap-2">
               <h4 className={label}>
                 {rule.role || (models.length === 1 ? models[0].role : 'Unit')} ·{' '}
-                {rule.from.length ? 'Replace ' + bundle(rule.from) : 'Add'}
+                {rule.from.length ? <>Replace {bundleWithIcons(rule.from)}</> : 'Add'}
                 {rule.choices.length > 1 ? ' · choose one' : ''}
               </h4>
               <span
@@ -176,10 +195,10 @@ function Guided({ faction, plan, catalogue, draft, setPicks, price }: Editor) {
             </div>
             <div className="divide-y divide-border-subtle">
               {rule.choices.map((ids, choice) => {
-                const name = bundle(ids);
+                const name = bundleText(ids);
                 const fee =
-                  ids.reduce((sum, id) => sum + price(names.get(id)!), 0) -
-                  rule.from.reduce((sum, id) => sum + price(names.get(id)!), 0);
+                  ids.reduce((sum, id) => sum + price(items.get(id)?.name ?? ''), 0) -
+                  rule.from.reduce((sum, id) => sum + price(items.get(id)?.name ?? ''), 0);
                 const matching = assigned.filter(
                   (p) => p.choice === choice && (!focus || p.bearer === focus.key)
                 );
@@ -188,7 +207,7 @@ function Guided({ faction, plan, catalogue, draft, setPicks, price }: Editor) {
                   <div key={choice} className={row}>
                     <div className="min-w-0 break-words">
                       <div className={cx('font-bold', last ? 'text-accent' : 'text-foreground')}>
-                        {name}
+                        {bundleWithIcons(ids)}
                         {fee !== 0 && (
                           <span className="ml-2 font-mono text-xs text-body">
                             {fee > 0 ? '+' : ''}
