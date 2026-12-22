@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Maximize2, X } from 'lucide-react';
 import { factionGlyphs } from './faction-glyphs';
 
 // Cut-out eyes and jaws keep the faces readable in a single text colour.
@@ -135,18 +137,118 @@ const frames: Record<string, Frame[]> = {
   ]
 };
 
+function PortraitPhoto({
+  src,
+  frame,
+  name,
+  interactive,
+  onError
+}: {
+  src: string;
+  frame: Frame;
+  name: string;
+  interactive: boolean;
+  onError?: () => void;
+}) {
+  const [left, top, side] = frame;
+  const [open, setOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const percent = (pixels: number) => (100 * pixels) / side + '%';
+  const crop = (large = false) => (
+    <span className="unit-photo-frame relative block size-full overflow-hidden">
+      <img
+        alt={large ? `${name} portrait` : ''}
+        src={src}
+        className="absolute max-w-none"
+        style={{
+          width: percent(900),
+          left: percent(-left),
+          top: percent(-top)
+        }}
+        onError={onError}
+      />
+    </span>
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    dialog.current?.showModal();
+  }, [open]);
+
+  const thumbnail = interactive ? (
+    <button
+      ref={trigger}
+      type="button"
+      className="group/portrait relative block size-full cursor-zoom-in rounded-md focus-ring-primary"
+      aria-label={`Enlarge ${name} portrait`}
+      aria-haspopup="dialog"
+      onClick={(event) => {
+        event.stopPropagation();
+        setOpen(true);
+      }}
+    >
+      {crop()}
+      <span className="absolute bottom-0 right-0 rounded-sm bg-black/60 p-1 text-white opacity-0 group-hover/portrait:opacity-100 group-focus/portrait:opacity-100">
+        <Maximize2 size={14} aria-hidden />
+      </span>
+    </button>
+  ) : crop();
+
+  return (
+    <>
+      {thumbnail}
+      {open && createPortal(
+        <dialog
+          ref={dialog}
+          data-testid="model-portrait-dialog"
+          aria-label={`${name} portrait`}
+          className="fixed inset-0 m-auto size-[min(92vw,80dvh,48rem)] max-w-none overflow-hidden rounded-lg border border-border-subtle bg-surface-elevated p-0 text-foreground shadow-xl backdrop:bg-black/75"
+          onClose={(event) => {
+            event.stopPropagation();
+            setOpen(false);
+            trigger.current?.focus({ preventScroll: true });
+          }}
+          onClick={(event) => {
+            event.stopPropagation();
+            if (event.target === event.currentTarget) dialog.current?.close();
+          }}
+        >
+          <div className="flex items-center justify-between gap-3 py-1 pl-4 pr-1">
+            <h2 className="min-w-0 text-base font-semibold leading-tight">{name}</h2>
+            <button
+              type="button"
+              aria-label="Close portrait"
+              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-surface-muted focus-ring-primary"
+              onClick={() => dialog.current?.close()}
+            >
+              <X size={22} aria-hidden />
+            </button>
+          </div>
+          <div className="unit-photo-frame aspect-square max-h-[70dvh] w-full">{crop(true)}</div>
+        </dialog>,
+        document.body
+      )}
+    </>
+  );
+}
+
 export function ModelPortrait({
   sheet,
   modelKey,
   role,
   roles,
-  hideFallback = false
+  hideFallback = false,
+  interactive = false,
+  name
 }: {
   sheet: { factionSlug: string; slug: string };
   modelKey: string;
   role: string;
   roles?: string[];
   hideFallback?: boolean;
+  interactive?: boolean;
+  name?: string;
 }) {
   const [failed, setFailed] = useState<string>();
   const src = sheet.factionSlug === 'orks' && photos['./large/orks/' + sheet.slug + '.jpg'];
@@ -157,21 +259,14 @@ export function ModelPortrait({
   }
   const number = Number(modelKey.match(/ (\d+)$/)?.[1]) || 1;
   const [left, top, side] = choices[(number - 1) % choices.length];
-  const percent = (pixels: number) => (100 * pixels) / side + '%';
   return (
-    <span className="unit-photo-frame relative block size-full overflow-hidden">
-      <img
-        alt=""
-        src={src}
-        className="absolute max-w-none"
-        style={{
-          width: percent(900),
-          left: percent(-left),
-          top: percent(-top)
-        }}
-        onError={() => setFailed(src)}
-      />
-    </span>
+    <PortraitPhoto
+      src={src}
+      frame={[left, top, side]}
+      name={name ?? `${sheet.slug} ${role}`}
+      interactive={interactive}
+      onError={() => setFailed(src)}
+    />
   );
 }
 
@@ -231,6 +326,7 @@ export function RulesModelTitle({
               role={role}
               modelKey={role + ' ' + (index + 1)}
               hideFallback
+              interactive
             />
           ))}
         </span>

@@ -17,6 +17,10 @@
   background: radial-gradient(ellipse, #e6e7e9 18%, #b1b7be 78%, #9199a5);
 }
 
+.dark dialog[data-testid="model-portrait-dialog"] .unit-photo-frame {
+  background: radial-gradient(ellipse, #e6e7e9 18%, #b1b7be 78%, #9199a5);
+}
+
 /* Keep enough width for a squad photo and a readable label side by side. */
 #datasheet-results:has(.unit-catalogue-card) {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
