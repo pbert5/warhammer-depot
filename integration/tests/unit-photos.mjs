@@ -70,6 +70,7 @@ async function checkArmyViews(page) {
   await page.waitForURL(/q=Battlewagon/i);
   const picker = page.getByTestId('datasheet-card-battlewagon');
   await preview(page, picker);
+  assert.ok((await picker.locator('img').boundingBox()).width >= 100);
   await page.getByTestId('add-datasheet-battlewagon').click();
   const review = page.getByRole('button', { name: /Review Selection/i });
   await review.click();
@@ -78,6 +79,7 @@ async function checkArmyViews(page) {
   await summary.getByRole('button', { name: 'Confirm' }).click();
   const card = page.getByTestId('collection-unit-card');
   await preview(page, card, 'close');
+  assert.ok((await card.locator('img').boundingBox()).width >= 100);
   await expect(page.getByTestId('roster-unit-profile')).toHaveCount(0);
   const collectionUrl = page.url();
   await card.getByText('Battlewagon', { exact: true }).click();
@@ -132,6 +134,13 @@ try {
         if (!img) return false;
         img.loading = 'eager';
         await img.decode();
+        const photo = img.getBoundingClientRect();
+        const card = link.getBoundingClientRect();
+        const labels = link.querySelectorAll('h2, button[data-testid^="datasheet-"]');
+        if (photo.width < (innerWidth >= 1300 ? 200 : 150) || Math.abs(photo.width - photo.height) > 1 ||
+            getComputedStyle(img).objectFit !== 'contain' ||
+            photo.top < card.top || photo.bottom > card.bottom ||
+            [...labels].some(label => label.getBoundingClientRect().left < photo.right)) return false;
         return link.isConnected && img.alt === '' && img.naturalWidth > 0 &&
           img.src.startsWith(location.origin + '/') && link.getBoundingClientRect().right <= innerWidth;
       }))).every(Boolean);
@@ -144,6 +153,11 @@ try {
     await cards.nth(1).waitFor({ state: 'detached' });
     assert.equal(await cards.count(), 1);
     const src = await photos.getAttribute('src');
+    await cards.getByTestId('datasheet-points-info').click();
+    const points = page.locator('dialog[data-testid^="datasheet-points-info-sheet-"]');
+    await expect(points).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(points).toBeHidden();
     await preview(page, cards, 'backdrop');
     await cards.getByRole('link').click();
     await page.waitForURL('**/faction/orks/datasheet/battlewagon');

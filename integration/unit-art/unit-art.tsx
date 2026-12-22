@@ -16,12 +16,12 @@ type Props = {
 };
 
 const sizes = {
-  catalogue: 'absolute left-4 top-4 z-10 size-[76px]',
-  detail: 'float-left mr-4 mb-2 size-28 sm:size-36',
-  compact: 'size-12 sm:size-14',
-  editor: 'size-20 sm:size-28',
-  summary: 'size-11',
-  bookmark: 'float-left mr-2 size-10'
+  catalogue: 'catalogue-photo',
+  detail: 'float-left mr-4 mb-2 size-36 sm:size-48',
+  compact: 'size-[104px] sm:size-28',
+  editor: 'size-24 sm:size-32',
+  summary: 'size-16',
+  bookmark: 'float-left mr-2 size-12'
 };
 
 function PhotoDialog({ name, path, thumbnail, dismiss }: {
@@ -119,7 +119,7 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
         <span className="relative block size-full">
           {photo}
           <span className="absolute bottom-0 right-0 rounded-sm bg-black/60 p-1 text-white group-hover/photo:bg-black/85">
-            <Maximize2 size={12} aria-hidden />
+            <Maximize2 size={16} aria-hidden />
           </span>
         </span>
       </button>

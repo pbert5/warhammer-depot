@@ -16,3 +16,38 @@
 .dark dialog[data-testid="unit-photo-dialog"] .unit-photo-frame {
   background: radial-gradient(ellipse, #e6e7e9 18%, #b1b7be 78%, #9199a5);
 }
+
+/* Keep enough width for a squad photo and a readable label side by side. */
+#datasheet-results:has(.unit-catalogue-card) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+}
+
+/* Size the photograph against the card, including when the grid changes
+   column count. Reserve the same space for both the title and the chips. */
+.unit-catalogue-card {
+  container-type: inline-size;
+  --photo-size: min(13rem, clamp(38cqw, 100cqw - 10rem, 49cqw));
+}
+
+.unit-catalogue-card > .catalogue-photo {
+  position: absolute;
+  z-index: 1;
+  left: 0.5rem;
+  top: 50%;
+  translate: 0 -50%;
+  width: var(--photo-size);
+  aspect-ratio: 1;
+}
+
+.unit-catalogue-card:has(> .catalogue-photo) .surface-card {
+  min-height: calc(var(--photo-size) + 1rem);
+  padding: 0.75rem 0.75rem 0.75rem calc(var(--photo-size) + 1.375rem);
+  justify-content: center;
+}
+
+.unit-catalogue-card button[data-testid^="datasheet-"] > span {
+  min-height: 2rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}

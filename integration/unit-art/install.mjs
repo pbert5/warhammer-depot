@@ -13,10 +13,12 @@ function integrate(file, replacements) {
 
 // The photo and the link are siblings so each remains a separate focus target.
 integrate('datasheet/datasheet-list-item-card.tsx', [
-  ['    <LinkCard', `    <div className="group/unit relative h-full" data-testid="unit-catalogue-card">
+  ['      showArrow\n', ''],
+  ['className="font-medium text-foreground group-hover/link:text-accent"', 'className="text-[clamp(1.125rem,5cqw,1.25rem)] font-semibold leading-tight text-foreground group-hover/link:text-accent"'],
+  ['    <LinkCard', `    <div className="unit-catalogue-card relative h-full" data-testid="unit-catalogue-card">
       <UnitArt sheet={datasheet} variant="catalogue" />
       <LinkCard`],
-  ['      <div className="flex flex-col gap-2">', `      <div className="flex flex-col justify-center gap-2 whitespace-normal group-has-[>button]/unit:min-h-[76px] group-has-[>button]/unit:pl-[88px]">`],
+  ['      <div className="flex flex-col gap-2">', `      <div className="flex flex-col gap-2 whitespace-normal [overflow-wrap:anywhere]">`],
   ['    </LinkCard>', '      </LinkCard>\n    </div>']
 ]);
 
@@ -28,14 +30,19 @@ integrate('datasheet/datasheet-profile.tsx', [
 ]);
 
 integrate('datasheet/datasheet-selection-card.tsx', [
-  ['<Card.Header className="gap-4">', `<Card.Header className="gap-2">
+  ['<Card.Header className="gap-4">', `<Card.Header className="gap-3 items-center">
           <UnitArt sheet={datasheet} />`],
-  ['className="truncate text-base">{datasheet.name}', 'className="break-words text-base">{datasheet.name}']
+  ['<div className="min-w-0 flex-1">\n            <Card.Title className="truncate text-base">{datasheet.name}</Card.Title>\n          </div>',
+   `<div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Card.Title className="text-lg [overflow-wrap:anywhere]">{datasheet.name}</Card.Title>`],
+  ['        </Card.Header>', '          </div>\n        </Card.Header>']
 ]);
 
 integrate('roster/roster-unit-card-compact.tsx', [
   ['<div className="flex items-start gap-2.5">', `<div className="flex items-start gap-2.5">
-        <UnitArt sheet={unit.datasheet} interactive={role !== 'checkbox'} />`]
+        <UnitArt sheet={unit.datasheet} interactive={role !== 'checkbox'} />`],
+  ['text-[13.5px] leading-tight', 'text-base leading-tight [overflow-wrap:anywhere]'],
+  ['text-[12.5px] leading-none', 'text-sm leading-none']
 ]);
 
 integrate('selection-summary.tsx', [

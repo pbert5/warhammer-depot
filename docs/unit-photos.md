@@ -2,6 +2,8 @@
 
 Depot shows real miniature photos in faction lists, datasheets (including when lore is hidden), datasheet bookmarks, unit pickers, selection summaries, collection and roster cards, and unit editors. Click a photo to enlarge it. Escape, the close button or a click outside the photo dialog returns focus to the thumbnail. Bookmark photos follow the link to the datasheet. During bulk selection, clicking the image selects the unit. Units without a photo still show their usual details.
 
+Catalogue cards give the full miniature or squad up to half the card width, with the name and interactive chips alongside it. The grid fits two columns on a typical desktop and one on phones. Selecting a photograph still opens the larger version.
+
 Most photos come from the [Adeptus Ars miniature catalogue](https://www.adeptusars.com/miniatures) and [Warhammer Community](https://www.warhammer-community.com/). A few come from specialist retailers and hobby sites. Some show a kit or group, including the shared Runtherd and Gretchin set. Photos illustrate models and do not specify legal loadouts. See [photos.txt](../integration/unit-art/photos.txt) for exact sources and SHA-256 digests. The image files stay out of Git. Check permissions before redistributing the cache or a built image.
 
 The browser loads the [larger photo index](../integration/unit-art/previews.txt) on the first enlargement and requests only the selected image. The thumbnail stays visible while loading and serves as the offline fallback. Three entries use their original full-sized file at both sizes.
