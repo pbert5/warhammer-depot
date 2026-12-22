@@ -1,0 +1,179 @@
+--- a/packages/web/playwright.config.ts
++++ b/packages/web/playwright.config.ts
+@@ -27,12 +27,12 @@
+     },
+     {
+       name: 'chromium-mobile-390',
+-      testMatch: /.*(roster-add-units|roster-warlord-mobile|collections|loadout|inventory)\.spec\.ts/,
++      testMatch: /.*(roster-add-units|roster-warlord-mobile|collections|loadout|inventory|casualties)\.spec\.ts/,
+       use: { ...devices['Pixel 5'], viewport: { width: 390, height: 844 } }
+     },
+     {
+       name: 'chromium-narrow-360',
+-      testMatch: /.*(roster-add-units|roster-warlord-mobile|loadout|inventory)\.spec\.ts/,
++      testMatch: /.*(roster-add-units|roster-warlord-mobile|loadout|inventory|casualties)\.spec\.ts/,
+       use: { ...devices['Pixel 5'], viewport: { width: 360, height: 844 } }
+     }
+   ],
+--- a/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
++++ b/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
+@@ -13,6 +13,7 @@
+ interface RosterUnitCardCompactProps {
+   id?: string;
+   unit: depot.RosterUnit;
++  headerControl?: ReactNode;
+   actions?: ReactNode;
+   children?: ReactNode;
+   onClick?: () => void;
+@@ -35,6 +36,7 @@
+ const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
+   id,
+   unit,
++  headerControl,
+   actions,
+   children,
+   onClick,
+@@ -167,6 +169,7 @@
+             ) : null}
+           </div>
+ 
++          {headerControl}
+           {showWargearSummary && loadout ? (
+             <p className="truncate text-[11px] leading-snug text-muted" data-testid="unit-loadout">
+               {loadout}
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
+@@ -4,6 +4,8 @@
+ import { BATTLEFIELD_ROLES, BATTLEFIELD_ROLE_LABELS } from '@depot/core/utils/datasheets';
+ import { unitPoints } from '@depot/core/utils/model-costs';
+ import { RosterEmptyState, RosterSection } from '@/components/shared';
++import { useProfileContext } from '@/contexts/profile/context';
++import { useBattle, type BattleUnit } from '@/battle/battle';
+ import ViewRosterUnitCard from './view-roster-unit-card';
+ 
+ interface UnitsTabProps {
+@@ -11,19 +13,28 @@
+ }
+ 
+ const UnitsTab: React.FC<UnitsTabProps> = ({ roster }) => {
++  const { profileId } = useProfileContext();
++  const storageKey = `depot:battle:${profileId}:${roster.id}`;
++  return <BattleRoster key={storageKey} storageKey={storageKey} roster={roster} />;
++};
++
++const BattleRoster = ({ roster, storageKey }: UnitsTabProps & { storageKey: string }) => {
+   const { units } = roster;
++  const { current, destroyed, controls, edit } = useBattle(storageKey, units);
+ 
+   const sections = useMemo(() => {
+-    const byRole = new Map<string, depot.RosterUnit[]>();
+-    for (const unit of units) {
++    const byRole = new Map<string, BattleUnit[]>();
++    for (const squad of current) {
++      if (destroyed.includes(squad)) continue;
++      const { unit } = squad;
+       const role = getRosterBattlefieldRole(unit, roster);
+-      byRole.set(role, [...(byRole.get(role) ?? []), unit]);
++      byRole.set(role, [...(byRole.get(role) ?? []), squad]);
+     }
+     return BATTLEFIELD_ROLES.filter((role) => byRole.has(role)).map((role) => {
+-      const grouped = [...byRole.get(role)!].sort((a, b) => a.datasheet.name.localeCompare(b.datasheet.name));
+-      return { role, units: grouped, points: grouped.reduce((sum, unit) => sum + unitPoints(unit), 0) };
++      const grouped = [...byRole.get(role)!].sort((a, b) => a.unit.datasheet.name.localeCompare(b.unit.datasheet.name));
++      return { role, units: grouped, points: grouped.reduce((sum, { unit }) => sum + unitPoints(unit), 0) };
+     });
+-  }, [roster, units]);
++  }, [roster, current, destroyed]);
+ 
+   // Legality issues carry an optional unitId — surface those on the unit itself
+   // rather than only in the roster-level summary.
+@@ -45,17 +56,34 @@
+     return <RosterEmptyState title="No units in this roster" dataTestId="empty-roster-message" />;
+   }
+ 
++  const renderUnit = (squad: BattleUnit) => {
++    const { unit } = squad;
++    return (
++      <ViewRosterUnitCard
++        key={unit.id}
++        squad={squad}
++        edit={() => edit(unit.id)}
++        isWarlord={roster.warlordUnitId === unit.id}
++        enhancement={enhancementsByUnit.get(unit.id)}
++        attachedToUnitName={units.find((target) => target.id === unit.attachedToUnitId)?.datasheet.name}
++        issues={issuesByUnit.get(unit.id)}
++      />
++    );
++  };
++
+   return (
+     <div className="flex flex-col gap-4" data-testid="units-tab">
++      {controls}
+       {sections.map(({ role, units: grouped, points }) => (
+         <RosterSection key={role} title={BATTLEFIELD_ROLE_LABELS[role]} count={`${grouped.length} · ${points} PTS`}>
+-          <div className="flex flex-col gap-4">
+-            {grouped.map((unit) => (
+-              <ViewRosterUnitCard key={unit.id} unit={unit} isWarlord={roster.warlordUnitId === unit.id} enhancement={enhancementsByUnit.get(unit.id)} attachedToUnitName={roster.units.find((target) => target.id === unit.attachedToUnitId)?.datasheet.name} issues={issuesByUnit.get(unit.id)} />
+-            ))}
+-          </div>
++          <div className="unit-group flex flex-col gap-4">{grouped.map(renderUnit)}</div>
+         </RosterSection>
+       ))}
++      {destroyed.length > 0 && (
++        <RosterSection title="Destroyed" count={destroyed.length} data-testid="destroyed-units">
++          <div className="unit-group flex flex-col gap-4">{destroyed.map(renderUnit)}</div>
++        </RosterSection>
++      )}
+     </div>
+   );
+ };
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
+@@ -3,8 +3,11 @@
+ import type { depot } from '@depot/core';
+ import { RosterUnitCardCompact, RosterUnitProfilePanel } from '@/components/shared/roster';
+ 
++import { AttackSummary, CasualtyButton, type BattleUnit } from '@/battle/battle';
++
+ interface ViewRosterUnitCardProps {
+-  unit: depot.RosterUnit;
++  squad: BattleUnit;
++  edit: () => void;
+   isWarlord?: boolean;
+   enhancement?: depot.Enhancement;
+   attachedToUnitName?: string;
+@@ -12,12 +15,14 @@
+ }
+ 
+ const ViewRosterUnitCard: React.FC<ViewRosterUnitCardProps> = ({
+-  unit,
++  squad,
++  edit,
+   isWarlord,
+   enhancement,
+   attachedToUnitName,
+   issues
+ }) => {
++  const { unit, dead, models } = squad;
+   const [isExpanded, setIsExpanded] = useState(false);
+ 
+   const actions = (
+@@ -30,14 +35,17 @@
+     <RosterUnitCardCompact
+       id={`unit-${unit.id}`}
+       unit={unit}
++      dataTestId={`roster-unit-card-${unit.datasheet.slug}`}
++      headerControl={models.length > 0 && <CasualtyButton squad={squad} edit={edit} />}
+       isWarlord={isWarlord}
+       enhancement={enhancement}
+       attachedToUnitName={attachedToUnitName}
+       issues={issues}
+       actions={actions}
+       onClick={() => setIsExpanded((prev) => !prev)}
+-      showWargearSummary={!isExpanded}
++      showWargearSummary={!isExpanded && !dead.size}
+     >
++      {!isExpanded && <AttackSummary squad={squad} />}
+       {isExpanded ? (
+         <div
+           onClick={(event) => {

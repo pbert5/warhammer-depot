@@ -108,10 +108,6 @@ layout('routes/rosters/[rosterId]/edit/index', [
   ['        {sections.length > 0 ? (', '        {sections.length > 0 && <UnitViewSwitch />}\n        {sections.length > 0 ? ('],
   ['className="grid gap-1 lg:grid-cols-2"', 'className="unit-group grid gap-1 lg:grid-cols-2"']
 ]);
-layout('routes/rosters/[rosterId]/_components/units-tab', [
-  ['data-testid="units-tab">', 'data-testid="units-tab">\n      <UnitViewSwitch />'],
-  ['<div className="flex flex-col gap-4">', '<div className="unit-group flex flex-col gap-4">']
-]);
 
 layout('components/shared/selection-summary', [
   ['          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-2">',
