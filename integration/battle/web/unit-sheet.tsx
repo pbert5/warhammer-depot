@@ -256,6 +256,7 @@ export default function UnitSheet({
                   abilities={unit.datasheet.abilities}
                   title="Selected Wargear"
                   type="Mixed"
+                  compact
                 />
               </div>
             ) : null}

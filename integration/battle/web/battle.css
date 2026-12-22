@@ -147,7 +147,8 @@
 .attack-weapon,
 .attack-source,
 .weapon-range,
-.weapon-key > div > span {
+.weapon-key > div > span,
+.weapon-key-ranges > span {
   display: flex;
   align-items: center;
   gap: 0.375rem;
@@ -229,6 +230,11 @@
   gap: 0.5rem;
   padding: 0 0.5rem;
 }
+.weapon-key > div > .weapon-key-ranges {
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+}
 .weapon-key p {
   padding: 0.75rem 0.5rem;
 }
@@ -253,7 +259,7 @@
   min-width: min(100%, 20rem);
   max-width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) fit-content(27%) auto;
+  grid-template-columns: minmax(0, 1fr) fit-content(27%) auto auto;
   align-content: start;
   column-gap: 0.75rem;
 }

@@ -61,6 +61,7 @@ COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
 RUN pnpm --filter @depot/core build
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/roster-collection/*.spec.ts packages/web/e2e/
+COPY integration/depot-context-popup/context-popup.spec.ts packages/web/e2e/
 CMD ["pnpm", "test"]
 
 FROM depot-source AS source

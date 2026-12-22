@@ -1,13 +1,24 @@
-import { useId } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import type { depot } from '@depot/core';
 
 import { Sheet, Tag } from '@/components/ui';
+import { getPopupAnchor, type PopupAnchor } from '@/components/ui/drawer/popup-anchor';
 import { cx } from '@/utils/cx';
 import { getProfileRule } from './get-profile-rule';
 import { getWeaponRule } from './weapon-rules';
+import { WeaponIcon } from '@/weapon-icons/weapon-icon';
 
-export type WargearReference =
+export interface Explanation {
+  type: 'explanation';
+  title: string;
+  subject?: string;
+  value?: string;
+  paragraphs: readonly string[];
+}
+
+type ReferenceDetails =
+  | Explanation
   | { type: 'stats' }
   | { type: 'profile'; keyword: string; weapon: string; ability: depot.Ability }
   | {
@@ -19,7 +30,49 @@ export type WargearReference =
       halfRange?: number;
     };
 
-type OpenReference = (details: WargearReference) => void;
+export type WargearReference = ReferenceDetails & { anchor: PopupAnchor };
+
+export type OpenReference = (details: WargearReference) => void;
+
+export function useWargearReference() {
+  const [reference, setReference] = useState<WargearReference | null>(null);
+  const [open, setOpen] = useState(false);
+
+  const openReference: OpenReference = (details) => {
+    setReference(details);
+    setOpen(true);
+  };
+
+  return { openReference, reference, open, onClose: () => setOpen(false) };
+}
+
+export function ReferenceButton({
+  details,
+  openReference,
+  className,
+  children
+}: {
+  details: Explanation;
+  openReference: OpenReference;
+  className?: string;
+  children: ReactNode;
+}) {
+  const label = [details.title, details.value, details.subject].filter(Boolean).join(', ');
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={label}
+      className={cx('min-w-0 cursor-pointer rounded-xs focus-ring-primary hover:text-accent', className)}
+      onClick={(event) => {
+        event.stopPropagation();
+        openReference({ ...details, anchor: getPopupAnchor(event) });
+      }}
+    >
+      {children}
+    </button>
+  );
+}
 
 const CHIP =
   'tag-keyword max-w-full wrap-anywhere border-border-accent bg-surface-accent text-accent';
@@ -52,8 +105,8 @@ export function WeaponKeyword({
   openReference
 }: WeaponKeywordProps) {
   const rule = getWeaponRule(keyword);
-  const numericRange = range.match(/^(\d+(?:\.\d+)?)"$/);
-  const details: WargearReference | undefined = rule
+  const numericRange = range.match(/^(\d+(?:\.\d+)?)\s*["″]?$/);
+  const details: ReferenceDetails | undefined = rule
     ? {
         type: 'keyword',
         keyword,
@@ -74,7 +127,7 @@ export function WeaponKeyword({
       className={cx(CHIP, 'cursor-pointer text-left hover:border-accent focus-ring-primary')}
       onClick={(event) => {
         event.stopPropagation();
-        openReference(reference);
+        openReference({ ...reference, anchor: getPopupAnchor(event) });
       }}
     >
       {keyword}
@@ -97,7 +150,7 @@ export function StatReferenceButton({
       className="inline-flex max-w-full items-center gap-1 rounded-xs text-left uppercase cursor-pointer hover:underline focus-ring-primary"
       onClick={(event) => {
         event.stopPropagation();
-        openReference({ type: 'stats' });
+        openReference({ type: 'stats', anchor: getPopupAnchor(event) });
       }}
     >
       {title}
@@ -116,56 +169,72 @@ export function WargearReferenceSheet({
   onClose: () => void;
 }) {
   const id = useId();
+  const title =
+    reference.type === 'explanation'
+      ? reference.title
+      : reference.type === 'stats'
+        ? 'Weapon stat key'
+        : reference.keyword;
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={reference.type === 'stats' ? 'Weapon stat key' : reference.keyword}
-      subtitle={
-        reference.type !== 'stats' ? (
-          <Tag variant="secondary" size="sm" className="self-start">
-            {reference.weapon}
-          </Tag>
-        ) : undefined
-      }
-      data-testid={`wargear-reference-${id}`}
-    >
-      {reference.type === 'profile' ? (
-        <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
-          {reference.ability.legend ? <p className="italic">{reference.ability.legend}</p> : null}
-          <div
-            className="ability-rich-text"
-            dangerouslySetInnerHTML={{ __html: reference.ability.description }}
-          />
-        </div>
-      ) : reference.type === 'keyword' ? (
-        <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
-          <p>{reference.description}</p>
-          {reference.restriction ? <p>{reference.restriction}</p> : null}
-          {reference.halfRange !== undefined ? (
-            <p>
-              {reference.weapon} reaches half range at {reference.halfRange}&Prime;.
-            </p>
-          ) : null}
-          <a
-            className="self-start text-accent underline"
-            href={CORE_RULES}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            11th edition core abilities (opens in a new tab)
-          </a>
-        </div>
-      ) : (
-        <dl className="grid gap-2 text-sm leading-relaxed text-body">
-          {WEAPON_STATS.map(([label, description]) => (
-            <div key={label}>
-              <dt className="font-semibold text-foreground">{label}</dt>
-              <dd>{description}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </Sheet>
+    <div className="contents" onClick={(event) => event.stopPropagation()}>
+      <Sheet
+        open={open}
+        onClose={onClose}
+        anchor={reference.anchor}
+        title={title}
+        subtitle={
+          reference.type === 'explanation' ? (
+            [reference.subject, reference.value].filter(Boolean).join(' · ')
+          ) : reference.type !== 'stats' ? (
+            <Tag variant="secondary" size="sm" className="self-start">
+              <WeaponIcon name={reference.weapon} />
+              {reference.weapon}
+            </Tag>
+          ) : undefined
+        }
+        data-testid={`wargear-reference-${id}`}
+      >
+        {reference.type === 'explanation' ? (
+          <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
+            {reference.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+          </div>
+        ) : reference.type === 'profile' ? (
+          <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
+            {reference.ability.legend ? <p className="italic">{reference.ability.legend}</p> : null}
+            <div
+              className="ability-rich-text"
+              dangerouslySetInnerHTML={{ __html: reference.ability.description }}
+            />
+          </div>
+        ) : reference.type === 'keyword' ? (
+          <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
+            <p>{reference.description}</p>
+            {reference.restriction ? <p>{reference.restriction}</p> : null}
+            {reference.halfRange !== undefined ? (
+              <p>
+                {reference.weapon} reaches half range at {reference.halfRange}&Prime;.
+              </p>
+            ) : null}
+            <a
+              className="self-start text-accent underline"
+              href={CORE_RULES}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              11th edition core abilities (opens in a new tab)
+            </a>
+          </div>
+        ) : (
+          <dl className="grid gap-2 text-sm leading-relaxed text-body">
+            {WEAPON_STATS.map(([label, description]) => (
+              <div key={label}>
+                <dt className="font-semibold text-foreground">{label}</dt>
+                <dd>{description}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </Sheet>
+    </div>
   );
 }

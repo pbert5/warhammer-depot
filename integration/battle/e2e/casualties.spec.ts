@@ -15,7 +15,7 @@ const addBoyz = async (page: Page) => {
   await expect(page.getByTestId('edit-unit-form')).toBeVisible();
   const equipped = page.getByTestId('equipped-models');
   await expect(equipped.locator('[data-glyph="ork-nob"]')).toBeVisible();
-  await expect(equipped.locator('[data-glyph="ork-boy"]')).toBeVisible();
+  await expect(equipped.locator('[data-glyph="ork-snagga"]')).toBeVisible();
   const assign = page.getByLabel('Assign to');
   await assign.selectOption({ label: 'Beast Snagga Boy 4' });
   await page.getByRole('button', { name: 'Increase Thump Gun' }).click();
@@ -47,8 +47,15 @@ test.describe('Roster casualties and attack summary', () => {
   }) => {
     const { rosterBaseUrl } = await addBoyz(page);
     const card = page.getByTestId('roster-unit-card-beast-snagga-boyz');
-    const range = card.getByRole('img', { name: '18 inches' });
-    await expect(range.locator('.range-bars path')).toHaveCount(1);
+    const gunRow = card.locator('.attack-row').filter({ hasText: /Thump Gun/i });
+    const choppaProfiles = card.getByRole('group', { name: 'Choppa', exact: true });
+    await expect(gunRow.locator(':scope > :last-child')).toHaveText('6');
+    await expect(choppaProfiles.locator('.attack-row > :last-child')).toHaveText(['5', '6']);
+    const range = card.getByRole('button', { name: /^Range.*18 inches/i });
+    const barPaths = range.locator('.range-bars path');
+    await expect(barPaths).toHaveCount(2);
+    await expect(barPaths.nth(0)).toHaveAttribute('d', /^M7 \d+h10$/);
+    await expect(barPaths.nth(1)).toHaveAttribute('d', /^M12 \d+h5$/);
     await expect(range).not.toContainText('18″');
 
     await page.goto('/settings');
@@ -71,15 +78,31 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(key.locator('.range-bars')).toHaveCount(0);
     await card.getByRole('button', { name: /Unit sheet for/ }).click();
     const sheet = page.getByTestId('unit-sheet').getByTestId('attack-summary');
-    await expect(sheet.getByRole('img', { name: '18 inches' })).toHaveText('18″');
+    await expect(sheet.getByRole('button', { name: /^Range.*18 inches/i })).toHaveText('18″');
     await expect(sheet.locator('.range-bars')).toHaveCount(0);
+    await expect(
+      sheet.getByRole('group', { name: 'Choppa', exact: true }).locator('.attack-row > :last-child')
+    ).toHaveText(['5', '6']);
 
     await page.goto('/settings');
     await page.locator('label').filter({ has: bars }).click();
     await expect(bars).toBeChecked();
     await page.goto(rosterBaseUrl);
-    await expect(range.locator('.range-bars path')).toHaveCount(1);
+    await expect(barPaths).toHaveCount(2);
     await expect(range).not.toContainText('18″');
+    await key.locator('summary').click();
+    const examples = [
+      { label: '6″', full: 0, half: 1 },
+      { label: '12″', full: 1, half: 0 },
+      { label: '18″', full: 1, half: 1 },
+      { label: '24″', full: 2, half: 0 }
+    ];
+    for (const { label, full, half } of examples) {
+      const example = key.locator('.weapon-key-ranges').getByText(label);
+      await expect(example).toBeVisible();
+      await expect(example.locator('.range-bars path[d^="M7 "][d$="h10"]')).toHaveCount(full);
+      await expect(example.locator('.range-bars path[d^="M12 "][d$="h5"]')).toHaveCount(half);
+    }
   });
 
   test('shows surviving sources, the weapon key and a deep-linked unit sheet in grid view', async ({
@@ -114,6 +137,7 @@ test.describe('Roster casualties and attack summary', () => {
       await page.getByRole('button', { name }).click();
       const rows = card.locator('.attack-row:not(.type-label)');
       await expect(rows.first()).toBeVisible();
+      await expect(card.getByTitle('Strength', { exact: true })).toHaveCount(2);
       const spacing = await rows.evaluateAll((rows) =>
         rows.map((row) => {
           const header = row.closest('.attack-group')!.querySelector('.type-label')!;
@@ -124,20 +148,28 @@ test.describe('Roster casualties and attack summary', () => {
           return {
             gap: dice.left - end,
             diceOffset: dice.right - header.children[1].getBoundingClientRect().right,
-            hitOffset: hit.right - header.children[2].getBoundingClientRect().right
+            hitOffset: hit.right - header.children[2].getBoundingClientRect().right,
+            strengthOffset:
+              row.children[3].getBoundingClientRect().right -
+              header.children[3].getBoundingClientRect().right
           };
         })
       );
-      for (const { gap, diceOffset, hitOffset } of spacing) {
+      for (const { gap, diceOffset, hitOffset, strengthOffset } of spacing) {
         expect(gap, name).toBeGreaterThan(0);
         expect(gap, name).toBeLessThan(200);
         expect(Math.abs(diceOffset), name).toBeLessThan(2);
         expect(Math.abs(hitOffset), name).toBeLessThan(2);
+        expect(Math.abs(strengthOffset), name).toBeLessThan(2);
       }
     }
     const profiles = card.getByRole('group', { name: 'Choppa', exact: true });
     await expect(profiles.getByText('Choose 1')).toHaveCount(1);
-    await expect(profiles.getByRole('img', { name: 'Beast Snagga Boy ×9' })).toHaveCount(1);
+    const glyph = profiles.locator('[data-weapon-glyph]');
+    await expect(glyph).toHaveCount(1);
+    await expect(profiles.locator('.attack-profile-heading [data-weapon-glyph]')).toBeVisible();
+    await expect(glyph).toHaveAttribute('aria-hidden', 'true');
+    await expect(profiles.getByRole('button', { name: /Beast Snagga Boy.*9/ })).toHaveCount(1);
     await expect(profiles.locator('.attack-row .attack-name')).toHaveText(['Standard', 'Hunter']);
     const choppa = profiles.locator('.attack-row').filter({ hasText: 'Standard' });
     await expect
@@ -154,7 +186,7 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(profiles).not.toContainText('OR A');
     await expect(choppa).not.toContainText('D 1');
     const gun = card.locator('.attack-row').filter({ hasText: /Thump Gun/i });
-    await expect(gun.getByRole('img', { name: '18 inches' })).toBeVisible();
+    await expect(gun.getByRole('button', { name: /^Range.*18 inches/i })).toBeVisible();
     await expect(gun).toContainText('D 2');
     await expect(gun).not.toContainText('AP 0');
     await expect.poll(() => card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -215,6 +247,64 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(open).toBeVisible();
   });
 
+  test('opens contextual references from the roster and nested unit sheet', async ({ page }) => {
+    const { rosterBaseUrl } = await addBoyz(page);
+    const card = page.getByTestId('roster-unit-card-beast-snagga-boyz');
+    const choppa = card
+      .getByRole('group', { name: 'Choppa', exact: true })
+      .locator('.attack-row')
+      .filter({ hasText: 'Standard' });
+    const dice = choppa.getByRole('button', { name: /^Attacks/ });
+    await dice.press('Enter');
+    const attacks = page.getByRole('dialog', { name: 'Attacks', exact: true });
+    await expect(attacks).toBeVisible();
+    await expect(attacks).toContainText(/9\s*×\s*3\s*=\s*27/);
+    await page.keyboard.press('Escape');
+    await expect(attacks).toBeHidden();
+    await expect(dice).toBeFocused();
+    await expect(page).toHaveURL(rosterBaseUrl);
+
+    await card.getByRole('button', { name: /Unit sheet for/ }).click();
+    const unit = page.getByTestId('unit-sheet');
+    const directLink = page.url();
+    const move = unit
+      .getByTestId('roster-unit-profile')
+      .getByRole('button', { name: /^Move.*Beast Snagga Boy/ });
+    await move.click();
+    const movement = page.getByRole('dialog', { name: 'Move', exact: true });
+    await expect(movement).toContainText(/6["″]/);
+    await movement.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(movement).toBeHidden();
+    await expect(move).toBeFocused();
+
+    const gun = unit
+      .getByTestId('attack-summary')
+      .locator('.attack-row')
+      .filter({ hasText: 'Thump Gun' });
+    await gun.getByRole('button', { name: /^Ballistic Skill/ }).click();
+    const hit = page.getByRole('dialog', { name: 'Ballistic Skill', exact: true });
+    await expect(hit).toContainText('5+');
+    await page.keyboard.press('Escape');
+    await expect(hit).toBeHidden();
+    await expect(unit).toBeVisible();
+    await expect(page).toHaveURL(directLink);
+  });
+
+  test('explains automatic hits and Blast from a ranged wargear profile', async ({ page }) => {
+    await page.goto('/faction/orks/datasheet/boyz');
+    const wargear = page.locator('summary').filter({ hasText: 'Wargear & Options' });
+    await expect(wargear).toBeVisible();
+    if ((await wargear.locator('..').getAttribute('open')) === null) await wargear.click();
+    const burna = page.getByRole('row').filter({ hasText: 'Burna' }).first();
+    await burna.getByRole('button', { name: /^Automatic hits/i }).click();
+    const automatic = page.getByRole('dialog', { name: 'Automatic hits', exact: true });
+    await expect(automatic).toContainText(/Torrent/i);
+    await expect(automatic).toContainText(/without a hit roll/i);
+    await automatic.getByRole('button', { name: 'Close', exact: true }).click();
+    await burna.getByRole('button', { name: /^Blast 1$/i }).click();
+    await expect(page.getByRole('dialog', { name: /^Blast 1$/i })).toContainText(/five models/i);
+  });
+
   test('toggles a model, persists it, and can reset all casualties', async ({ page }) => {
     const roster = await addBoyz(page);
     const card = page.getByTestId('roster-unit-card-beast-snagga-boyz').first();
@@ -223,7 +313,7 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(summary).toContainText('Thump Gun');
     const profiles = summary.getByRole('group', { name: 'Choppa', exact: true });
     const choppa = profiles.locator('.attack-row').filter({ hasText: 'Standard' });
-    await expect(choppa.locator('strong')).toHaveText('27');
+    await expect(choppa.getByRole('button', { name: /^Attacks/ })).toHaveText('27');
 
     await casualtyButton(page).click();
     const dialog = page.getByRole('dialog');
@@ -235,7 +325,7 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(boy4).toContainText('Thump Gun');
     const nob = dialog.getByRole('button', { name: /^Nob 1, alive/ });
     await expect(nob.locator('[data-glyph="ork-nob"]:visible')).toBeVisible();
-    await expect(boy4.locator('[data-glyph="ork-boy"]:visible')).toBeVisible();
+    await expect(boy4.locator('[data-glyph="ork-snagga"]:visible')).toBeVisible();
     await expect(models.locator('.unit-thumbnail')).toHaveCount(0);
     // Clean checkouts have no photo cache. With photos, every miniature in
     // this ten-model box must have its own view into the source photograph.
@@ -253,19 +343,19 @@ test.describe('Roster casualties and attack summary', () => {
       expect(new Set(windows).size).toBe(10);
     } else {
       await expect(nob.locator('.battle-photo [data-glyph="ork-nob"]')).toBeVisible();
-      await expect(boy4.locator('.battle-photo [data-glyph="ork-boy"]')).toBeVisible();
+      await expect(boy4.locator('.battle-photo [data-glyph="ork-snagga"]')).toBeVisible();
     }
     await boy4.click();
     await expect(boy4).toHaveAttribute('aria-pressed', 'true');
     await expect(boy4.locator('.battle-skull')).toBeVisible();
-    await expect(boy4.locator('[data-glyph="ork-boy"]:visible')).toBeVisible();
+    await expect(boy4.locator('[data-glyph="ork-snagga"]:visible')).toBeVisible();
     await expect(dialog).toContainText('9/10 alive');
     await dialog.getByRole('button', { name: 'Done', exact: true }).click();
 
     await expect(card.getByTestId('casualties')).toContainText('9/10 alive');
-    await expect(choppa.locator('strong')).toHaveText('24');
+    await expect(choppa.getByRole('button', { name: /^Attacks/ })).toHaveText('24');
     await expect(
-      profiles.getByRole('img', { name: 'Beast Snagga Boy ×8' }).locator('[data-glyph="ork-boy"]')
+      profiles.getByRole('button', { name: /Beast Snagga Boy.*8/ }).locator('[data-glyph="ork-snagga"]')
     ).toBeVisible();
     await expect(card.getByTestId('roster-unit-profile')).toHaveCount(0);
     await expect(summary).not.toContainText('Thump Gun');
@@ -304,7 +394,7 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(card.getByTestId('casualties')).toBeFocused();
     page.once('dialog', (prompt) => prompt.accept());
     await page.getByRole('button', { name: 'Reset game' }).click();
-    await expect(choppa.locator('strong')).toHaveText('27');
+    await expect(choppa.getByRole('button', { name: /^Attacks/ })).toHaveText('27');
     await expect(page).toHaveURL(roster.rosterBaseUrl);
   });
 
@@ -322,7 +412,7 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(boy4).toHaveCount(1);
     await boy4.click();
     await expect(boy4).toHaveAttribute('aria-pressed', 'true');
-    await expect(boy4.locator('[data-glyph="ork-boy"]')).toBeVisible();
+    await expect(boy4.locator('[data-glyph="ork-snagga"]')).toBeVisible();
     await expect(
       sheet.getByRole('button', { name: 'Nob 1, alive' }).locator('[data-glyph="ork-nob"]')
     ).toBeVisible();

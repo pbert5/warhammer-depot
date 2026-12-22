@@ -4,13 +4,13 @@ index 789d9be..2eb55e0 100644
 +++ b/packages/web/src/components/shared/datasheet/datasheet-wargear.tsx
 @@ -10,7 +10,7 @@ interface DatasheetWargearProps {
  }
- 
+
  const DatasheetWargear: React.FC<DatasheetWargearProps> = ({ datasheet }) => {
 -  const { wargear, options } = datasheet;
 +  const { wargear, options, abilities } = datasheet;
    // Desktop puts wargear in its own column — leaving it collapsed would strand it empty.
    const isDesktop = useMediaQuery('(min-width: 1024px)');
- 
+
 @@ -49,9 +49,9 @@ const DatasheetWargear: React.FC<DatasheetWargearProps> = ({ datasheet }) => {
          {/* Wargear Tables */}
          {hasWargear && (
@@ -24,12 +24,99 @@ index 789d9be..2eb55e0 100644
            </div>
          )}
        </div>
+diff --git a/packages/web/src/components/shared/model-stats-row.tsx b/packages/web/src/components/shared/model-stats-row.tsx
+index 94f848c..2f97b43 100644
+--- a/packages/web/src/components/shared/model-stats-row.tsx
++++ b/packages/web/src/components/shared/model-stats-row.tsx
+@@ -2,36 +2,61 @@ import React from 'react';
+ import type { depot } from '@depot/core';
+ import { Shield } from 'lucide-react';
+
+-import { StatCard, StatsRow } from '@/components/ui';
++import { StatsRow } from '@/components/ui';
++import { MODEL_STATS, INVULNERABLE_SAVE } from './wargear-table/model-stat-reference';
++import { ReferenceButton, WargearReferenceSheet, useWargearReference } from './wargear-table/wargear-reference';
+
+ interface ModelStatsRowProps {
+   model: depot.Model;
+ }
+
+ const ModelStatsRow: React.FC<ModelStatsRowProps> = ({ model }) => {
++  const { reference, open, onClose, openReference } = useWargearReference();
+   const normalizedInv = normalizeInvulnerable(model.invSv);
+   const showInvulnerable = Boolean(normalizedInv);
+
+   return (
+     <div className="flex flex-col gap-2">
+       <StatsRow title={model.name} subtitle={model.baseSize}>
+-        <StatCard label="M" value={model.m} />
+-        <StatCard label="T" value={model.t} />
+-        <StatCard label="Sv" value={model.sv} />
+-        <StatCard label="W" value={model.w} />
+-        <StatCard label="Ld" value={model.ld} />
+-        <StatCard label="OC" value={model.oc} />
++        {MODEL_STATS.map(([label, field, title, description]) => (
++          <ReferenceButton
++            key={label}
++            className="stat-cell"
++            openReference={openReference}
++            details={{
++              type: 'explanation',
++              title,
++              subject: model.name,
++              value: model[field],
++              paragraphs: [description]
++            }}
++          >
++            <span className="type-label">{label}</span>
++            <span className="type-stat">{model[field]}</span>
++          </ReferenceButton>
++        ))}
+       </StatsRow>
+
+       {showInvulnerable ? (
+         <div className="flex flex-col">
+           <div
+-            className="flex items-center gap-2 text-sm text-foreground"
+             data-testid="model-invulnerable-save"
+           >
+-            <Shield size={16} className="text-subtle" />
+-            <span className="font-medium">Invulnerable Save</span>{' '}
+-            <span className="font-bold text-accent-500">{normalizedInv}</span>
++            <ReferenceButton
++              className="flex items-center gap-2 text-sm text-foreground"
++              openReference={openReference}
++              details={{
++                type: 'explanation',
++                title: 'Invulnerable Save',
++                subject: model.name,
++                value: normalizedInv,
++                paragraphs: [INVULNERABLE_SAVE]
++              }}
++            >
++              <Shield size={16} className="text-subtle" aria-hidden />
++              <span className="font-medium">Invulnerable Save</span>
++              <span className="font-bold text-accent-500">{normalizedInv}</span>
++            </ReferenceButton>
+           </div>
+           {model.invSvDescr ? (
+             <span className="text-subtle text-xs" data-testid="model-invulnerable-save-description">
+@@ -40,6 +65,9 @@ const ModelStatsRow: React.FC<ModelStatsRowProps> = ({ model }) => {
+           ) : null}
+         </div>
+       ) : null}
++      {reference ? (
++        <WargearReferenceSheet reference={reference} open={open} onClose={onClose} />
++      ) : null}
+     </div>
+   );
+ };
 diff --git a/packages/web/src/components/shared/roster/roster-unit-profile-panel.tsx b/packages/web/src/components/shared/roster/roster-unit-profile-panel.tsx
-index e185fba..3acd336 100644
+index e185fba..044c84e 100644
 --- a/packages/web/src/components/shared/roster/roster-unit-profile-panel.tsx
 +++ b/packages/web/src/components/shared/roster/roster-unit-profile-panel.tsx
-@@ -45,7 +45,12 @@ const RosterUnitProfilePanel: FC<RosterUnitProfilePanelProps> = ({
- 
+@@ -45,7 +45,13 @@ const RosterUnitProfilePanel: FC<RosterUnitProfilePanelProps> = ({
+
            {selectedWargear.length > 0 && (
              <div className="flex flex-col gap-2" data-testid="roster-unit-selected-wargear">
 -              <WargearTable wargear={selectedWargear} title="Selected Wargear" type="Mixed" />
@@ -38,54 +125,98 @@ index e185fba..3acd336 100644
 +                abilities={datasheet.abilities}
 +                title="Selected Wargear"
 +                type="Mixed"
++                compact
 +              />
              </div>
            )}
          </div>
 diff --git a/packages/web/src/components/shared/wargear-table/index.tsx b/packages/web/src/components/shared/wargear-table/index.tsx
-index 1fe2b54..6760223 100644
+index 1fe2b54..f96cbaf 100644
 --- a/packages/web/src/components/shared/wargear-table/index.tsx
 +++ b/packages/web/src/components/shared/wargear-table/index.tsx
-@@ -2,9 +2,12 @@ import React, { useMemo } from 'react';
+@@ -2,23 +2,37 @@ import React, { useMemo } from 'react';
  import { cx } from '@/utils/cx';
  import type { depot } from '@depot/core';
  import { parseWargearKeywords } from '@depot/core/utils/wargear';
-+import { WargearReferenceSheet, StatReferenceButton, WeaponKeyword } from './wargear-reference';
-+import type { WargearReference } from './wargear-reference';
- 
++import {
++  ReferenceButton,
++  StatReferenceButton,
++  WargearReferenceSheet,
++  WeaponKeyword,
++  useWargearReference
++} from './wargear-reference';
++import {
++  hitValue,
++  weaponEffects,
++  weaponIconReference,
++  weaponStatReference,
++  type WeaponReferenceProfile
++} from './weapon-stat-reference';
++import { WeaponIcon } from '@/weapon-icons/weapon-icon';
+
  interface WargearTableProps {
    wargear: depot.Wargear[];
 +  abilities?: readonly depot.Ability[];
++  compact?: boolean;
    title: string;
    type: 'Ranged' | 'Melee' | 'Mixed';
  }
-@@ -53,7 +56,15 @@ const buildProfileLabel = (weapon: depot.Wargear, profile: depot.WargearProfile)
+
+-interface TableRow {
++interface TableRow extends WeaponReferenceProfile {
+   key: string;
+-  name: string;
+-  range: string;
+   attacks: string;
+   skill: string;
+   strength: string;
+   ap: string;
+   damage: string;
+-  keywords: string[];
+ }
+
+ /**
+@@ -53,7 +67,9 @@ const buildProfileLabel = (weapon: depot.Wargear, profile: depot.WargearProfile)
    return `${weapon.name} (${profile.type})`;
  };
- 
+
 -const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) => {
-+const WargearTable: React.FC<WargearTableProps> = ({ wargear, abilities = [], title, type }) => {
-+  const [reference, setReference] = React.useState<WargearReference | null>(null);
-+  const [referenceOpen, setReferenceOpen] = React.useState(false);
-+
-+  const openReference = (details: WargearReference) => {
-+    setReference(details);
-+    setReferenceOpen(true);
-+  };
++const WargearTable: React.FC<WargearTableProps> = ({ wargear, abilities = [], compact, title, type }) => {
++  const { reference, open, onClose, openReference } = useWargearReference();
 +
    const rows = useMemo<TableRow[]>(
      () =>
        wargear.flatMap((weapon) =>
-@@ -86,7 +97,7 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+@@ -66,9 +82,10 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+           return {
+             key: statsKey,
+             name,
+-            range: isMelee ? '–' : profile.range ? `${profile.range}"` : '–',
++            type: isMelee ? 'Melee' : 'Ranged',
++            range: isMelee ? '–' : profile.range ? profile.range.replace(/["″]$/, '') + '"' : '–',
+             attacks: profile.a || '–',
+-            skill: profile.bsWs === 'N/A' ? profile.bsWs : `${profile.bsWs}+`,
++            skill: hitValue(profile.bsWs, keywords),
+             strength: profile.s || '–',
+             ap: profile.ap || '–',
+             damage: profile.d || '–',
+@@ -86,8 +103,13 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
    const skillLabel = type === 'Ranged' ? 'BS' : type === 'Melee' ? 'WS' : 'BS/WS';
    const headers = ['Range', 'A', skillLabel, 'S', 'AP', 'D'];
- 
+
 -  return (
+-    <table className="w-full table-fixed border-collapse">
 +  const table = (
-     <table className="w-full table-fixed border-collapse">
++    <table
++      className={cx(
++        'w-full table-fixed border-collapse',
++        compact && 'max-w-[var(--selected-wargear-max-width,36rem)]'
++      )}
++    >
        <colgroup>
          <col />
-@@ -96,7 +107,9 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+         {STAT_COLUMNS.map((width, index) => (
+@@ -96,7 +118,9 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
        </colgroup>
        <thead>
          <tr className="border-b border-border-subtle">
@@ -96,7 +227,17 @@ index 1fe2b54..6760223 100644
            {headers.map((header) => (
              <th
                key={header}
-@@ -115,12 +128,14 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+@@ -111,30 +135,48 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+         {rows.map((row) => (
+           <tr key={row.key} className="border-b border-border-subtle align-top">
+             <td className="py-1.5 pr-2">
+-              <div className="text-xs font-bold capitalize text-foreground">{row.name}</div>
++              <div className="flex min-w-0 items-center gap-1 text-xs font-bold capitalize text-foreground">
++                <ReferenceButton details={weaponIconReference(row)} openReference={openReference}>
++                  <WeaponIcon name={row.name} kind={row.type === 'Melee' ? 'melee' : 'ranged'} />
++                </ReferenceButton>
++                <span className="min-w-0 break-words">{row.name}</span>
++              </div>
                {row.keywords.length > 0 ? (
                  <div className="mt-1 flex flex-wrap gap-0.5">
                    {row.keywords.map((keyword, keywordIndex) => (
@@ -116,7 +257,36 @@ index 1fe2b54..6760223 100644
                    ))}
                  </div>
                ) : null}
-@@ -143,6 +158,19 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+             </td>
+-            {[row.range, row.attacks, row.skill, row.strength, row.ap, row.damage].map(
+-              (value, index) => (
++            {(['range', 'attacks', 'skill', 'strength', 'ap', 'damage'] as const).map(
++              (stat) => (
+                 <td
+-                  key={`${row.key}-stat-${index}`}
++                  key={stat}
+                   className={cx(
+                     'py-1.5 text-center font-mono text-xs font-bold tabular-nums',
+                     'whitespace-nowrap text-foreground'
+                   )}
+                 >
+-                  {value}
++                  <ReferenceButton
++                    details={weaponStatReference(
++                      stat,
++                      row[stat],
++                      row,
++                      stat === 'range' || stat === 'attacks' ? weaponEffects(row) : []
++                    )}
++                    openReference={openReference}
++                    className="w-full"
++                  >
++                    {row[stat]}
++                  </ReferenceButton>
+                 </td>
+               )
+             )}
+@@ -143,6 +185,19 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
        </tbody>
      </table>
    );
@@ -127,12 +297,12 @@ index 1fe2b54..6760223 100644
 +      {reference ? (
 +        <WargearReferenceSheet
 +          reference={reference}
-+          open={referenceOpen}
-+          onClose={() => setReferenceOpen(false)}
++          open={open}
++          onClose={onClose}
 +        />
 +      ) : null}
 +    </>
 +  );
  };
- 
+
  export default WargearTable;

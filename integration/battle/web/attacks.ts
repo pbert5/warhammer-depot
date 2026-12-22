@@ -2,15 +2,21 @@ import type { depot } from '@depot/core';
 import {
   equippedWeapons,
   getDefaultWargearSelection,
-  loadoutPlan
+  loadoutPlan,
+  parseWargearKeywords
 } from '@depot/core/utils/wargear';
 import { formatAbilityName } from '@depot/core/utils/abilities';
+import { hitValue, hasTorrent } from '@/components/shared/wargear-table/weapon-stat-reference';
 
 export interface AttackRow {
   name: string;
   type: 'Melee' | 'Ranged';
   attacks: string;
+  baseAttacks: string;
+  attackCount: number;
+  keywords: string[];
   skill: string;
+  strength: string;
   note: string;
   alternate: boolean;
   weaponId: string;
@@ -138,8 +144,8 @@ export function attackRows({ unit, weapons, models, dead }: BattleUnit): AttackR
       const description = (profile.description ?? '')
         .replace(/<[^>]+>/g, ' ')
         .replace(/&nbsp;/gi, ' ');
-      const skill = profile.bsWs?.trim();
-      const torrent = /\bTORRENT\b/i.test(description);
+      const keywords = parseWargearKeywords(description);
+      const torrent = hasTorrent(keywords);
       const alternate = weapon.profiles.filter((p) => p.type === profile.type).length > 1;
       const extra = /\bEXTRA ATTACKS\b/i.test(description);
       const closeQuarters = /\b(CLOSE-QUARTERS|PISTOL)\b/i.test(description);
@@ -150,6 +156,8 @@ export function attackRows({ unit, weapons, models, dead }: BattleUnit): AttackR
         models.length > 1 &&
         (!owners.length || dead.size > 0 || (regularMelee && copies > 1));
       const quantity = regularMelee ? (assigned ? bearers.size : 1) : copies;
+      const attackCount = perWeapon ? 1 : quantity;
+      const baseAttacks = profile.a?.trim() || '—';
       const notes = [];
       if (extra) notes.push('Extra Attacks');
       if (closeQuarters) notes.push('Close-quarters');
@@ -161,8 +169,12 @@ export function attackRows({ unit, weapons, models, dead }: BattleUnit): AttackR
         profileName: profile.profileName,
         name: profile.name || weapon.name,
         type: profile.type,
-        attacks: total(perWeapon ? 1 : quantity, profile.a?.trim()),
-        skill: torrent ? 'Auto' : /^\d+$/.test(skill) ? skill + '+' : skill || '—',
+        attacks: total(attackCount, baseAttacks),
+        baseAttacks,
+        attackCount,
+        keywords,
+        skill: hitValue(profile.bsWs, keywords),
+        strength: profile.s?.trim() || '—',
         alternate,
         extra,
         closeQuarters,
