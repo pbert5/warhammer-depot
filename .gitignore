@@ -7,3 +7,7 @@ runtime/backups/
 *.log
 .worktrees/
 runtime/munda-supabase/
+
+# Local miniature photos
+integration/unit-art/*/*.jpg
+integration/unit-art/*/*.webp

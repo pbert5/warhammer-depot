@@ -1,0 +1,8 @@
+# For the standalone Depot project. Paths are relative to vendor/depot.
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      target: standalone
+    image: depot:unit-art

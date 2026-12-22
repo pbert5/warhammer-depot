@@ -1,5 +1,5 @@
 # Parent-owned production image for the pinned Depot submodule.
-FROM node:24-bookworm-slim AS build
+FROM node:24-bookworm-slim AS source
 
 WORKDIR /src
 
@@ -14,6 +14,17 @@ WORKDIR /src/vendor/depot
 
 RUN pnpm install --frozen-lockfile
 RUN node /tmp/depot-data-cache.mjs --validate /src/vendor/depot/packages/cli/dist/source_data
+COPY integration/unit-art/ packages/web/src/unit-art/
+RUN node packages/web/src/unit-art/install.mjs
+
+FROM source AS standalone-build
+RUN pnpm --filter @depot/core build && pnpm --filter @depot/web build
+
+# Preserve the standalone installation’s exact catalogue and proxy configuration.
+FROM depot:local AS standalone
+COPY --from=standalone-build /src/vendor/depot/packages/web/dist/ /usr/share/nginx/html/
+
+FROM source AS build
 RUN pnpm build
 
 FROM nginx:1.29-alpine AS production
