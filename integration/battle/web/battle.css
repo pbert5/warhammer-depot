@@ -127,3 +127,24 @@
 [data-unit-view='grid'] [data-testid='units-tab'] .unit-group {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
 }
+
+.battle-model {
+  align-items: center;
+}
+.battle-photo {
+  max-width: 5rem;
+}
+@media (max-width: 30rem) {
+  .battle-photo {
+    max-width: 3.75rem;
+  }
+  .battle-grid {
+    padding: 0.5rem;
+  }
+}
+.attack-group > p {
+  margin-top: 0.25rem;
+}
+.attack-row.type-label {
+  align-items: center;
+}

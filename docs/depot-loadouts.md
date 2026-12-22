@@ -29,3 +29,11 @@ docker compose --profile test run --rm --no-deps -T \
   -v "$PWD/integration/tests/depot-loadouts.mjs:/src/vendor/depot/check-loadouts.mjs:ro" \
   depot-test node check-loadouts.mjs
 ```
+
+## During a game
+
+Open the roster’s **Units** tab. Tap the skull beside a unit’s alive count, then tap each miniature removed from play. Tap it again to restore it. The tiles reuse the unit photo, with the model’s role, number and assigned equipment to distinguish it. **All dead** and **All alive** affect only that unit. **Done** and Escape close the grid. Changes take effect immediately.
+
+The collapsed card shows each ranged and melee profile’s base attacks and hit roll for surviving models. Choose the applicable weapons and profiles and apply situational modifiers separately. Variable attacks keep their dice expression. When the roster has only a manual quantity, the card flags per-weapon values wherever the surviving total is uncertain.
+
+Wiped-out units move to **Destroyed** at the bottom. Use their skull button to bring models back. **Reset game** restores the whole roster after confirmation. Casualties are saved in this browser for the current profile and roster. They stay out of army exports and do not sync to other devices.

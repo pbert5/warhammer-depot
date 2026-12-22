@@ -61,8 +61,8 @@ describe('surviving attacks', () => {
     gun.profiles[0].description = 'TORRENT';
     gun.profiles.push({ ...gun.profiles[0], name: 'Gun - focused', a: '2', description: '' });
     expect(attackRows(squad([gun]))).toMatchObject([
-      { attacks: '2 × (D6+1)', skill: 'Auto', note: 'Profile choice' },
-      { attacks: '4', skill: '3+', name: 'Gun - focused', note: 'Profile choice' }
+      { attacks: '2 × (D6+1)', skill: 'Auto', alternate: true },
+      { attacks: '4', skill: '3+', name: 'Gun - focused', alternate: true }
     ]);
   });
 
@@ -85,4 +85,17 @@ describe('surviving attacks', () => {
     expect(squad([], [], '3 Wolf Guard Headtakers, 3 Hunting Wolves').models).toHaveLength(6);
     expect(squad([], [], 'per Battle cannon').models).toEqual([]);
   });
+});
+
+it('counts regular melee once per wielder and keeps Extra Attacks separate', () => {
+  const sword = weapon('Sword', '3', ['Warrior 1', 'Warrior 1']);
+  const claws = weapon('Claws', '2', ['Warrior 1']);
+  const axe = weapon('Axe', '4', ['Warrior 1']);
+  for (const item of [sword, claws, axe]) item.profiles[0].type = 'Melee';
+  claws.profiles[0].description = 'Extra Attacks';
+  expect(attackRows(squad([sword, claws, axe]))).toMatchObject([
+    { name: 'Sword', attacks: '3', extra: false },
+    { name: 'Claws', attacks: '2', extra: true },
+    { name: 'Axe', attacks: '4', extra: false }
+  ]);
 });

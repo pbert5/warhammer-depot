@@ -15,8 +15,9 @@ function readLosses(storageKey: string): Losses {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
     return Object.fromEntries(
-      Object.entries(saved).filter((entry): entry is [string, string[]] =>
-        Array.isArray(entry[1]) && entry[1].every(key => typeof key === 'string')
+      Object.entries(saved).filter(
+        (entry): entry is [string, string[]] =>
+          Array.isArray(entry[1]) && entry[1].every((key) => typeof key === 'string')
       )
     );
   } catch {
@@ -53,7 +54,10 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
   }
 
   const selected = current.find(({ unit }) => unit.id === editing);
-  const destroyed = current.filter(({ models, dead }) => dead.size && dead.size === models.length);
+  const destroyed = useMemo(
+    () => current.filter(({ models, dead }) => dead.size && dead.size === models.length),
+    [current]
+  );
   const lost = current.reduce((sum, squad) => sum + squad.dead.size, 0);
   const controls = (
     <div className="flex flex-wrap items-center gap-2">
@@ -133,6 +137,11 @@ function CasualtyDialog({
 }) {
   const { unit, models, dead } = squad;
   const ref = useRef<HTMLDialogElement>(null);
+  const uncommon = new Set(
+    models
+      .flatMap((m) => m.equipment)
+      .filter((item) => models.filter((m) => m.equipment.includes(item)).length < models.length / 2)
+  );
   useEffect(() => {
     ref.current?.showModal();
   }, []);
@@ -188,7 +197,18 @@ function CasualtyDialog({
               </span>
               <strong>{key}</strong>
               {equipment.length > 0 && (
-                <span className="text-xs text-muted">{equipment.join(' · ')}</span>
+                <span className="text-xs text-muted">
+                  {equipment.map((item, i) => (
+                    <span key={i}>
+                      {i > 0 && ' · '}
+                      {uncommon.has(item) && !removed ? (
+                        <b className="text-accent">{item}</b>
+                      ) : (
+                        item
+                      )}
+                    </span>
+                  ))}
+                </span>
               )}
             </button>
           );
@@ -226,6 +246,14 @@ export function AttackSummary({ squad }: { squad: BattleUnit }) {
         const group = rows.filter((row) => row.type === type);
         if (!group.length) return null;
         const Icon = type === 'Ranged' ? Crosshair : Swords;
+        const mixedShooting =
+          type === 'Ranged' &&
+          group.some((row) => row.closeQuarters) &&
+          group.some((row) => !row.closeQuarters) &&
+          !squad.unit.datasheet.keywords.some(({ keyword }) =>
+            /^(monster|vehicle)$/i.test(keyword)
+          );
+        const chooseMelee = type === 'Melee' && group.filter((row) => !row.extra).length > 1;
         return (
           <div key={type} className="attack-group">
             <div className="attack-row type-label">
@@ -233,7 +261,7 @@ export function AttackSummary({ squad }: { squad: BattleUnit }) {
                 <Icon size={14} aria-hidden />
                 {type}
               </span>
-              <span>Attacks</span>
+              <span>Base attacks</span>
               <span>Hit</span>
             </div>
             {group.map(({ name, attacks, skill, note }, index) => (
@@ -244,6 +272,21 @@ export function AttackSummary({ squad }: { squad: BattleUnit }) {
                 {note && <span className="col-span-full text-xs text-muted">{note}</span>}
               </div>
             ))}
+            {chooseMelee ? (
+              <p className="col-span-full text-xs text-muted">
+                Choose one melee weapon and profile per model
+                {group.some((row) => row.extra) ? ', plus Extra Attacks' : ''}.
+              </p>
+            ) : (
+              group.some((row) => row.alternate) && (
+                <p className="col-span-full text-xs text-muted">Choose one profile per weapon.</p>
+              )
+            )}
+            {mixedShooting && (
+              <p className="col-span-full text-xs text-muted">
+                Each model fires close-quarters or other ranged weapons.
+              </p>
+            )}
           </div>
         );
       })}
