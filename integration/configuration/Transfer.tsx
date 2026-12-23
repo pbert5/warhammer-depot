@@ -30,7 +30,8 @@ const LEGACY = 'assignments.json';
 const MAX_ARCHIVE = 8 * 1024 * 1024;
 const MAX_ENTRIES = 64;
 const MAX_UNPACKED = 32 * 1024 * 1024;
-const bytes = (value: Uint8Array | string) => typeof value === 'string' ? Uint8Array.from(strToU8(value)) : Uint8Array.from(value);
+const bytes = (value: Uint8Array | string) =>
+  typeof value === 'string' ? Uint8Array.from(strToU8(value)) : Uint8Array.from(value);
 const json = (value: unknown) => bytes(`${JSON.stringify(value, null, 2)}\n`);
 const readJson = <T,>(bytes: Uint8Array, name: string): T => {
   try {
@@ -76,7 +77,7 @@ function checkMembers(files: Record<string, Uint8Array>): void {
         name.endsWith('/')
     )
   )
-      throw new Error(`Import: unsafe archive path (${names.join(', ')})`);
+    throw new Error(`Import: unsafe archive path (${names.join(', ')})`);
   if (names.reduce((n, name) => n + files[name].byteLength, 0) > MAX_UNPACKED)
     throw new Error('Import: uncompressed archive exceeds the 32 MiB limit');
 }
@@ -91,6 +92,27 @@ function legacy(book: Workbook) {
     if (key.startsWith('weapon:')) weapons[key.slice(7)] = value;
   }
   return { version: 1, models, weapons };
+}
+export function importLegacyJSON(text: string, current: Workbook): TransferResult {
+  const value = JSON.parse(text) as Record<string, unknown>;
+  if (value.version !== 1 || typeof value.models !== 'object' || typeof value.weapons !== 'object')
+    throw new Error('Import: invalid legacy assignments');
+  const base = { ...current.base };
+  for (const [key, entry] of Object.entries(value.models as Record<string, unknown>)) {
+    if (typeof entry !== 'string') throw new Error('Import: invalid legacy model');
+    base[`model:${key}`] = entry;
+  }
+  for (const [key, entry] of Object.entries(value.weapons as Record<string, unknown>)) {
+    if (typeof entry !== 'string') throw new Error('Import: invalid legacy weapon');
+    base[`weapon:${key}`] = entry;
+  }
+  const book = validateBook({ ...current, base });
+  return {
+    kind: 'legacy',
+    book,
+    ...diff(current, book),
+    warnings: ['Legacy assignments imported into shared defaults.']
+  };
 }
 
 export function exportArchive(
@@ -300,12 +322,14 @@ export default function Transfer({
         body = new Blob([exportCSVSheet(book, sheet)], { type: 'text/csv;charset=utf-8' });
         name = `depot-${sheet}.csv`;
       } else {
-        const bytes =
-          format === 'legacy'
-            ? exportArchive(book, { kind: 'legacy' })
-            : exportArchive(book, { kind, packId, sheet, personal });
-        body = new Blob([new Uint8Array(bytes)], { type: 'application/zip' });
-        name = `depot-${kind}.${format === 'legacy' ? 'zip' : 'zip'}`;
+        if (format === 'legacy') {
+          body = new Blob([JSON.stringify(legacy(book), null, 2)], { type: 'application/json' });
+          name = 'depot-assignments.json';
+        } else {
+          const bytes = exportArchive(book, { kind, packId, sheet, personal });
+          body = new Blob([new Uint8Array(bytes)], { type: 'application/zip' });
+          name = `depot-${kind}.zip`;
+        }
       }
       const url = URL.createObjectURL(body);
       const anchor = document.createElement('a');
@@ -324,8 +348,7 @@ export default function Transfer({
       const text = await file.text();
       let result: TransferResult;
       if (format === 'csv') result = importCSVSheet(text, book, sheet);
-      else if (format === 'legacy')
-        result = importArchive(new Uint8Array(await file.arrayBuffer()), book, personal);
+      else if (format === 'legacy') result = importLegacyJSON(text, book);
       else result = importArchive(new Uint8Array(await file.arrayBuffer()), book, personal);
       setPending(result);
       setError('');
@@ -394,7 +417,13 @@ export default function Transfer({
           Import file
           <input
             type="file"
-            accept={format === 'csv' ? '.csv,text/csv' : '.zip,application/zip'}
+            accept={
+              format === 'csv'
+                ? '.csv,text/csv'
+                : format === 'legacy'
+                  ? '.json,application/json'
+                  : '.zip,application/zip'
+            }
             onChange={onFile}
           />
         </label>
