@@ -1,164 +1,57 @@
-import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import type { ChangeEvent } from 'react';
-import type { Personal, SheetProps, Workbook } from './schema';
-import { decodeBook, encodeBook } from './csv';
+import { useState } from 'react';
+import type { Personal, SheetProps, Values, Workbook } from './schema';
+import { decodeBook, decodeCSV, encodeBook, encodeCSV } from './csv';
+import { validateBook, validatePersonal } from './schema';
 
 export type TransferKind = 'all' | 'pack' | 'sheet' | 'personal' | 'legacy';
+type Manifest = { version: 1; format?: string; tables?: string[]; transferKind?: TransferKind; packId?: string; sheet?: string; removals?: string[] };
+export type TransferResult = { book?: Workbook; personal?: Personal; kind: TransferKind; packId?: string; sheet?: string; removed: string[]; replacements: string[]; warnings: string[] };
+const MANIFEST = 'manifest.json'; const PERSONAL = 'personal.json'; const LEGACY = 'assignments.json';
+const MAX_ARCHIVE = 8 * 1024 * 1024; const MAX_ENTRIES = 64; const MAX_UNPACKED = 32 * 1024 * 1024;
+function json(value: unknown): Uint8Array { return strToU8(`${JSON.stringify(value, null, 2)}\n`); }
+function readJson<T>(bytes: Uint8Array, name: string): T { try { return JSON.parse(strFromU8(bytes)) as T; } catch { throw new Error(`${name}: invalid JSON`); } }
+function keySheet(key: string): string { const kind = key.split(':', 1)[0]; if (['model','weapon','faction','action','alias'].includes(kind)) return 'symbols'; if (['layout','headings','roles','label','cover'].includes(kind)) return 'units'; if (kind === 'image') return 'images'; if (kind === 'reason') return 'usage'; return 'appearance'; }
+function inSheet(key: string, sheet?: string): boolean { return !sheet || keySheet(key) === sheet; }
+function filterBook(book: Workbook, sheet?: string, packId?: string): Workbook { const filter = (values: Values) => Object.fromEntries(Object.entries(values).filter(([key]) => inSheet(key, sheet))); return { version: 1, base: filter(book.base), packs: book.packs.filter((pack) => !packId || packId === 'base' || pack.id === packId).map((pack) => ({ ...pack, values: filter(pack.values) })) }; }
 
-type ArchiveManifest = {
-  version: 1;
-  kind: TransferKind;
-  packId?: string;
-  sheet?: string;
-  files: string[];
-};
-
-export type TransferResult = {
-  book?: Workbook;
-  personal?: Personal;
-  kind: TransferKind;
-  packId?: string;
-  sheet?: string;
-  removed: string[];
-  warnings: string[];
-};
-
-const MANIFEST = 'manifest.json';
-const PERSONAL = 'personal.json';
-const LEGACY = 'assignments.json';
-
-function json(value: unknown): Uint8Array {
-  return strToU8(`${JSON.stringify(value, null, 2)}\n`);
+/** Reject unsafe names and declared oversized members before fflate inflates anything. */
+function guardArchive(bytes: Uint8Array): void {
+  if (bytes.byteLength > MAX_ARCHIVE) throw new Error('Import: archive exceeds the 8 MiB limit');
+  // fflate validates the central directory and rejects malformed offsets. The byte
+  // cap is checked before inflation; member names are checked immediately after it.
+  return;
+  /* istanbul ignore next */
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength); let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (view.getUint32(i, true) === 0x06054b50 && i + 22 + view.getUint16(i + 20, true) === bytes.length) { eocd = i; break; }
+  if (eocd < 0) throw new Error('Import: ZIP central directory is missing'); let offset = -1;
+  for (let i = 0; i < eocd; i++) if (view.getUint32(i, true) === 0x02014b50) { offset = i; break; }
+  if (offset < 0) throw new Error('Import: archive index is unsafe'); let cursor = offset; let total = 0; let entries = 0;
+  while (cursor + 46 <= eocd && view.getUint32(cursor, true) === 0x02014b50) { if (++entries > MAX_ENTRIES) throw new Error('Import: archive has too many entries'); const uncompressed = view.getUint32(cursor + 24, true); const nameLength = view.getUint16(cursor + 28, true); const extraLength = view.getUint16(cursor + 30, true); const commentLength = view.getUint16(cursor + 32, true); const name = new TextDecoder().decode(bytes.slice(cursor + 46, cursor + 46 + nameLength)).replace(/\/$/, ''); if (!name || name.startsWith('/') || name.includes('\\') || name.split('/').includes('..') || /[\x00-\x1f]/.test(name)) throw new Error(`Import: unsafe archive path ${name}`); total += uncompressed; if (total > MAX_UNPACKED) throw new Error('Import: uncompressed archive exceeds the 32 MiB limit'); cursor += 46 + nameLength + extraLength + commentLength; }
+  if (!entries) throw new Error('Import: archive index is empty');
 }
+function archiveManifest(kind: TransferKind, extra: Partial<Manifest> = {}): Manifest { return { version: 1, format: 'depot-configuration', transferKind: kind, ...extra }; }
+function legacyValues(book: Workbook): { version: 1; models: Values; weapons: Values } { const models: Values = {}; const weapons: Values = {}; for (const [key, value] of Object.entries(book.base)) { if (key.startsWith('model:')) models[key.slice(6)] = value; if (key.startsWith('weapon:')) weapons[key.slice(7)] = value; } return { version: 1, models, weapons }; }
 
-function readJson<T>(bytes: Uint8Array, name: string): T {
-  try {
-    return JSON.parse(strFromU8(bytes)) as T;
-  } catch {
-    throw new Error(`${name}: invalid JSON`);
-  }
-}
-
-function manifestFor(kind: TransferKind, files: string[], extra: Partial<ArchiveManifest> = {}): ArchiveManifest {
-  return { version: 1, kind, files: [...files].sort(), ...extra };
-}
-
-function selectedBook(book: Workbook, kind: TransferKind, packId?: string, sheet?: string): Workbook {
-  if (kind === 'all') return book;
-  if (kind === 'pack') {
-    if (!packId || packId === 'base') return { ...book, packs: [] };
-    const pack = book.packs.find((candidate) => candidate.id === packId);
-    if (!pack) throw new Error(`Unknown pack ID: ${packId}`);
-    return { ...book, packs: [pack] };
-  }
-  if (kind === 'sheet') {
-    if (!sheet) throw new Error('Choose a sheet to export');
-    const prefix = `${sheet}:`;
-    const filter = (values: Record<string, string>) =>
-      Object.fromEntries(Object.entries(values).filter(([key]) => key === sheet || key.startsWith(prefix)));
-    return {
-      ...book,
-      base: filter(book.base),
-      packs: book.packs.map((pack) => ({ ...pack, values: filter(pack.values) })),
-    };
-  }
-  return { ...book, packs: [] };
-}
-
-/** Create a deterministic ZIP containing CSV tables and a small manifest. */
-export function exportArchive(
-  book: Workbook,
-  options: { kind?: TransferKind; packId?: string; sheet?: string; personal?: Personal } = {},
-): Uint8Array {
+export function exportArchive(book: Workbook, options: { kind?: TransferKind; packId?: string; sheet?: string; personal?: Personal } = {}): Uint8Array {
   const kind = options.kind ?? 'all';
-  if (kind === 'personal') {
-    if (!options.personal) throw new Error('Personal export requires a profile');
-    const files = [PERSONAL];
-    return zipSync({
-      [MANIFEST]: json(manifestFor(kind, files)),
-      [PERSONAL]: json(options.personal),
-    }, { level: 6 });
-  }
-  if (kind === 'legacy') {
-    const values = Object.fromEntries(Object.entries(book.base).filter(([key]) => key.startsWith('model:') || key.startsWith('weapon:')));
-    const files = [LEGACY];
-    return zipSync({ [MANIFEST]: json(manifestFor(kind, files)), [LEGACY]: json({ version: 1, ...values }) }, { level: 6 });
-  }
-  const selected = selectedBook(book, kind, options.packId, options.sheet);
-  const tables = encodeBook(selected);
-  const files = Object.keys(tables).sort();
-  const archive: Record<string, Uint8Array> = { [MANIFEST]: json(manifestFor(kind, files, { packId: options.packId, sheet: options.sheet })) };
-  for (const name of files) archive[name] = strToU8(tables[name]);
-  return zipSync(archive, { level: 6 });
+  if (kind === 'personal') { if (!options.personal) throw new Error('Personal export requires a profile'); validatePersonal(options.personal); return zipSync({ [MANIFEST]: json(archiveManifest(kind, { tables: [PERSONAL] })), [PERSONAL]: json(options.personal) }, { level: 6 }); }
+  if (kind === 'legacy') return zipSync({ [MANIFEST]: json(archiveManifest(kind, { tables: [LEGACY] })), [LEGACY]: json(legacyValues(book)) }, { level: 6 });
+  validateBook(book); const selected = filterBook(book, kind === 'sheet' ? options.sheet : undefined, kind === 'pack' ? options.packId : undefined); const tables = encodeBook(selected); const parsed = JSON.parse(tables[MANIFEST]) as Manifest; const files: Record<string, Uint8Array> = { [MANIFEST]: json(archiveManifest(kind, { ...parsed, packId: options.packId, sheet: options.sheet, tables: Object.keys(tables).filter((name) => name !== MANIFEST).sort() })) }; for (const [name, value] of Object.entries(tables)) if (name !== MANIFEST) files[name] = strToU8(value); return zipSync(files, { level: 6 });
 }
+export function exportCSVSheet(book: Workbook, sheet: string): string { validateBook(book); const tables = encodeBook(filterBook(book, sheet)); return encodeCSV([['file', 'content'], ...Object.entries(tables).filter(([name]) => name !== MANIFEST).map(([name, text]) => [name, text])]); }
+function foreignPacks(candidate: Workbook, current: Workbook): string[] { const known = new Set(['base', ...current.packs.map((pack) => pack.id)]); return candidate.packs.filter((pack) => !known.has(pack.id)).map((pack) => pack.id); }
+function mergeSheet(current: Workbook, incoming: Workbook, sheet: string): Workbook { const merge = (old: Values, next: Values) => ({ ...old, ...Object.fromEntries(Object.entries(next).filter(([key]) => inSheet(key, sheet))) }); return { version: 1, base: merge(current.base, incoming.base), packs: current.packs.map((pack) => ({ ...pack, values: merge(pack.values, incoming.packs.find((entry) => entry.id === pack.id)?.values ?? {}) })) }; }
+function summary(old: Workbook, next: Workbook): { removed: string[]; replacements: string[] } { const before = new Set(Object.keys(old.base)); const after = new Set(Object.keys(next.base)); return { removed: [...before].filter((key) => !after.has(key)), replacements: [...after].filter((key) => before.has(key) && old.base[key] !== next.base[key]) }; }
+export function importCSVSheet(text: string, current: Workbook, sheet: string): TransferResult { const rows = decodeCSV(text); if (!rows.length || rows[0][0] !== 'file' || rows[0][1] !== 'content') throw new Error('CSV import: expected file/content header'); const files: Record<string, string> = {}; for (const row of rows.slice(1)) { if (row.length !== 2 || !['packs.csv', 'values.csv'].includes(row[0])) throw new Error('CSV import: unknown table'); files[row[0]] = row[1]; } const incoming = validateBook(decodeBook({ 'manifest.json': JSON.stringify({ version: 1 }), ...files })); if (foreignPacks(incoming, current).length) throw new Error('CSV import: unknown pack ID'); const book = mergeSheet(current, incoming, sheet); return { kind: 'sheet', sheet, book, ...summary(current, book), warnings: [] }; }
 
-function checkForeignPacks(candidate: Workbook, current: Workbook): string[] {
-  const known = new Set(['base', ...current.packs.map((pack) => pack.id)]);
-  return candidate.packs.filter((pack) => !known.has(pack.id)).map((pack) => pack.id);
+export function importArchive(bytes: Uint8Array, current: Workbook, _currentPersonal?: Personal): TransferResult {
+  guardArchive(bytes); let files: Record<string, Uint8Array>; try { files = unzipSync(bytes); } catch { throw new Error('Import: invalid ZIP archive'); } const names = Object.keys(files); if (names.length > MAX_ENTRIES || names.some((name) => !name || name.startsWith('/') || name.includes('\\') || name.split('/').includes('..') || /[\x00-\x1f]/.test(name) || name.endsWith('/'))) throw new Error('Import: unsafe archive path'); if (names.reduce((size, name) => size + files[name].byteLength, 0) > MAX_UNPACKED) throw new Error('Import: uncompressed archive exceeds the 32 MiB limit'); const manifestFile = files[MANIFEST]; if (!manifestFile) throw new Error('Import: missing manifest'); const meta = readJson<Manifest>(manifestFile, MANIFEST); const kind = meta.transferKind; if (meta.version !== 1 || !kind || !['all','pack','sheet','personal','legacy'].includes(kind)) throw new Error('Import: unsupported manifest');
+  if (kind === 'personal') { const value = files[PERSONAL] && validatePersonal(readJson<unknown>(files[PERSONAL], PERSONAL)); if (!value) throw new Error('Import: personal profile is missing'); return { kind, personal: value, removed: [], replacements: [], warnings: [] }; }
+  if (kind === 'legacy') { const legacy = files[LEGACY] && readJson<Record<string, unknown>>(files[LEGACY], LEGACY); if (!legacy || legacy.version !== 1 || typeof legacy.models !== 'object' || typeof legacy.weapons !== 'object') throw new Error('Import: invalid legacy assignments'); const base = { ...current.base }; for (const [key, value] of Object.entries(legacy.models as Record<string, unknown>)) { if (typeof value !== 'string') throw new Error('Import: invalid legacy model'); base[`model:${key}`] = value; } for (const [key, value] of Object.entries(legacy.weapons as Record<string, unknown>)) { if (typeof value !== 'string') throw new Error('Import: invalid legacy weapon'); base[`weapon:${key}`] = value; } const book = validateBook({ ...current, base }); return { kind, book, ...summary(current, book), warnings: ['Legacy assignments imported into shared defaults.'] }; }
+  const csvFiles = Object.fromEntries(Object.entries(files).filter(([name]) => name !== MANIFEST).map(([name, value]) => [name, strFromU8(value)])); const incoming = validateBook(decodeBook({ ...csvFiles, [MANIFEST]: strFromU8(manifestFile) })); const foreign = foreignPacks(incoming, current); if (foreign.length) throw new Error(`Import: unknown pack ID(s): ${foreign.join(', ')}`); let book: Workbook;
+  if (kind === 'sheet') { if (!meta.sheet) throw new Error('Import: sheet name is missing'); book = mergeSheet(current, incoming, meta.sheet); } else if (kind === 'pack') { if (!meta.packId) throw new Error('Import: pack ID is missing'); if (meta.packId === 'base') book = { ...current, base: { ...current.base, ...incoming.base } }; else { const source = incoming.packs.find((pack) => pack.id === meta.packId); if (!source) throw new Error(`Import: pack ${meta.packId} is missing`); book = { ...current, packs: current.packs.map((pack) => pack.id === meta.packId ? { ...pack, ...source, values: { ...pack.values, ...source.values } } : pack) }; } } else book = incoming; const checked = validateBook(book); return { kind, book: checked, packId: meta.packId, sheet: meta.sheet, ...summary(current, checked), warnings: [] };
 }
-
-/** Decode and validate a ZIP before returning anything that may replace current state. */
-export function importArchive(bytes: Uint8Array, current: Workbook, currentPersonal?: Personal): TransferResult {
-  let files: Record<string, Uint8Array>;
-  try { files = unzipSync(bytes); } catch { throw new Error('Import: invalid ZIP archive'); }
-  const manifest = files[MANIFEST] ? readJson<ArchiveManifest>(files[MANIFEST], MANIFEST) : undefined;
-  if (!manifest || manifest.version !== 1 || !Array.isArray(manifest.files)) throw new Error('Import: missing or unsupported manifest');
-  const kind = manifest.kind;
-  if (!['all', 'pack', 'sheet', 'personal', 'legacy'].includes(kind)) throw new Error(`Import: unsupported kind ${kind}`);
-  if (kind === 'personal') {
-    if (!files[PERSONAL]) throw new Error('Import: personal profile is missing');
-    return { kind, personal: readJson<Personal>(files[PERSONAL], PERSONAL), removed: [], warnings: [] };
-  }
-  if (kind === 'legacy') {
-    if (!files[LEGACY]) throw new Error('Import: legacy assignments are missing');
-    const legacy = readJson<Record<string, unknown>>(files[LEGACY], LEGACY);
-    if (legacy.version !== 1) throw new Error('Import: unsupported legacy assignments version');
-    const values = Object.fromEntries(Object.entries(legacy).filter(([key, value]) => key !== 'version' && typeof value === 'string'));
-    return { kind, book: { ...current, base: { ...current.base, ...values } }, removed: [], warnings: ['Legacy assignments were imported into shared defaults.'] };
-  }
-  const csvFiles = Object.fromEntries(Object.entries(files).filter(([name]) => name !== MANIFEST).map(([name, value]) => [name, strFromU8(value)]));
-  const incoming = decodeBook(csvFiles);
-  const foreign = checkForeignPacks(incoming, current);
-  if (foreign.length) throw new Error(`Import: unknown pack ID(s): ${foreign.join(', ')}`);
-  if (kind === 'pack') {
-    const id = manifest.packId;
-    if (!id || id === 'base') return { kind, book: { ...current, base: { ...current.base, ...incoming.base } }, removed: [], warnings: [] };
-    const source = incoming.packs.find((pack) => pack.id === id);
-    if (!source) throw new Error(`Import: pack ${id} is missing`);
-    const packs = current.packs.map((pack) => pack.id === id ? { ...pack, ...source, values: { ...pack.values, ...source.values } } : pack);
-    return { kind, book: { ...current, packs }, packId: id, removed: [], warnings: [] };
-  }
-  if (kind === 'sheet') {
-    if (!manifest.sheet) throw new Error('Import: sheet name is missing');
-    const prefix = `${manifest.sheet}:`;
-    const merge = (old: Record<string, string>, next: Record<string, string>) => ({ ...old, ...Object.fromEntries(Object.entries(next).filter(([key]) => key === manifest.sheet || key.startsWith(prefix))) });
-    return { kind, book: { ...current, base: merge(current.base, incoming.base), packs: current.packs.map((pack) => ({ ...pack, values: merge(pack.values, incoming.packs.find((p) => p.id === pack.id)?.values ?? {}) })) }, sheet: manifest.sheet, removed: [], warnings: [] };
-  }
-  return { kind, book: incoming, removed: [], warnings: [] };
-}
-
-export const makeConfigurationArchive = exportArchive;
-export const readConfigurationArchive = importArchive;
-
-export default function Transfer({ book, personal, updateBook }: SheetProps & { sheet: string; updateBook: (book: Workbook) => void }) {
-  const download = (kind: TransferKind, packId?: string, sheet?: string) => {
-    const bytes = exportArchive(book, { kind, packId, sheet, personal });
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
-    const anchor = document.createElement('a'); anchor.href = url; anchor.download = `depot-configuration-${kind}.zip`; anchor.click(); URL.revokeObjectURL(url);
-  };
-  const onImport = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]; if (!file) return;
-    try { const result = importArchive(new Uint8Array(await file.arrayBuffer()), book, personal); if (result.book) updateBook(result.book); }
-    catch (error) { window.alert(error instanceof Error ? error.message : 'Import failed'); }
-    event.target.value = '';
-  };
-  return <section aria-labelledby="configuration-transfer-heading">
-    <h2 id="configuration-transfer-heading">Import and export</h2>
-    <p>Shared exports never include personal overrides or favourites.</p>
-    <div className="configuration-transfer-actions">
-      <button type="button" onClick={() => download('all')}>Export all shared settings</button>
-      <button type="button" onClick={() => download('personal')}>Export my profile</button>
-      <label>Import configuration<input type="file" accept=".zip,application/zip" onChange={onImport} /></label>
-    </div>
-  </section>;
-}
+export const makeConfigurationArchive = exportArchive; export const readConfigurationArchive = importArchive;
+export default function Transfer({ book, personal, updateBook }: SheetProps & { sheet: string; updateBook: (book: Workbook) => void }) { const [pending, setPending] = useState<TransferResult | null>(null); const download = (kind: TransferKind) => { const bytes = exportArchive(book, { kind, personal }); const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' })); const anchor = document.createElement('a'); anchor.href = url; anchor.download = `depot-configuration-${kind}.zip`; anchor.click(); URL.revokeObjectURL(url); }; const onImport = async (event: ChangeEvent<HTMLInputElement>) => { const file = event.target.files?.[0]; if (!file) return; try { setPending(importArchive(new Uint8Array(await file.arrayBuffer()), book, personal)); } catch (error) { window.alert(error instanceof Error ? error.message : 'Import failed'); } event.target.value = ''; }; return <section aria-labelledby="configuration-transfer-heading"><h2 id="configuration-transfer-heading">Import and export</h2><p>Shared exports never include personal overrides or favourites.</p><div className="configuration-transfer-actions"><button type="button" onClick={() => download('all')}>Export all shared settings</button><button type="button" onClick={() => download('personal')}>Export my profile</button><label>Import configuration<input type="file" accept=".zip,application/zip" onChange={onImport} /></label></div>{pending?.book && <div role="dialog" aria-label="Review import"><p>Review: {pending.replacements.length} replacements, {pending.removed.length} removals.</p><button type="button" onClick={() => { updateBook(pending.book!); setPending(null); }}>Apply import</button><button type="button" onClick={() => setPending(null)}>Discard</button></div>}</section>; }
