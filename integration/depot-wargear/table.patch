@@ -95,7 +95,7 @@ index 94f848c..2f97b43 100644
 +              }}
 +            >
 +              <Shield size={16} className="text-subtle" aria-hidden />
-+              <span className="font-medium">Invulnerable Save</span>
++              <span className="font-medium">Invulnerable Save</span>{' '}
 +              <span className="font-bold text-accent-500">{normalizedInv}</span>
 +            </ReferenceButton>
            </div>
