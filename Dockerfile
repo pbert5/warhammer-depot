@@ -62,8 +62,9 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/symbol-settings.patch
 COPY data/symbols/assignments.json packages/web/src/weapon-icons/assignments.json
 RUN node packages/web/src/weapon-icons/catalogue.mjs
 
-COPY integration/profile-sharing/client/client.patch /tmp/profile-sharing-client.patch
-RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-client.patch
+COPY integration/profile-sharing/client/*.patch /tmp/profile-sharing-client/
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-client/client.patch \
+    && patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-client/roster-creation.patch
 COPY integration/profile-sharing/web/src/ packages/web/src/
 COPY integration/profile-sharing/web/ui.patch /tmp/profile-sharing-ui.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-ui.patch
