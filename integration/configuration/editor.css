@@ -1,0 +1,32 @@
+.configuration-editor { --config-border: color-mix(in srgb, currentColor 14%, transparent); display:flex; flex-direction:column; min-height:calc(100vh - 8rem); color:var(--foreground, inherit); }
+.configuration-toolbar { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; padding:1rem 0; border-bottom:1px solid var(--config-border); }
+.configuration-toolbar h1 { margin:0; font-size:1.55rem; }
+.configuration-toolbar p { margin:.2rem 0 0; color:var(--muted, #697386); font-size:.85rem; }
+.configuration-toolbar-actions,.configuration-pack-controls,.configuration-review-actions { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+.configuration-editor button,.configuration-editor select,.configuration-editor input { font:inherit; }
+.configuration-editor button { border:1px solid var(--config-border); border-radius:.45rem; background:var(--surface, transparent); color:inherit; padding:.5rem .75rem; cursor:pointer; }
+.configuration-editor button:hover { border-color:var(--accent, #cf4b29); }
+.configuration-editor button:disabled { opacity:.45; cursor:not-allowed; }
+.configuration-editor .configuration-primary { background:var(--accent, #cf4b29); border-color:var(--accent, #cf4b29); color:#fff; }
+.configuration-layout { display:grid; grid-template-columns:12rem minmax(0,1fr); flex:1; min-height:0; }
+.configuration-directory { border-right:1px solid var(--config-border); padding:1rem .75rem 1rem 0; }
+.configuration-directory h2 { margin:.2rem .65rem .8rem; font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted,#697386); }
+.configuration-directory nav { display:grid; gap:.2rem; }
+.configuration-directory button { border:0; text-align:left; width:100%; background:transparent; padding:.55rem .65rem; }
+.configuration-directory button[aria-current="page"] { background:color-mix(in srgb,var(--accent,#cf4b29) 13%,transparent); color:var(--accent,#cf4b29); font-weight:650; }
+.configuration-main { min-width:0; padding:1.25rem 0 3rem 1.5rem; }
+.configuration-sheet { max-width:66rem; }
+.configuration-sheet-intro { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; margin-bottom:1.25rem; }
+.configuration-sheet h2 { margin:0; font-size:1.25rem; }.configuration-sheet-intro p { margin:.3rem 0; color:var(--muted,#697386); font-size:.88rem; }
+.configuration-layer-badge { border:1px solid var(--config-border); border-radius:99px; padding:.3rem .6rem; font-size:.75rem; white-space:nowrap; }
+.configuration-group { border-top:1px solid var(--config-border); padding:1rem 0; }.configuration-group h3 { margin:0 0 .7rem; font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted,#697386); }
+.configuration-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(18rem,1fr)); gap:.7rem 1rem; }
+.configuration-field { display:grid; grid-template-columns:1.1rem minmax(0,1fr) minmax(7rem,10rem) auto; align-items:center; gap:.5rem; min-height:2.6rem; }.configuration-field-label { display:flex; flex-direction:column; font-size:.88rem; }.configuration-field-label small { color:var(--muted,#697386); font-size:.7rem; margin-top:.15rem; }
+.configuration-field input,.configuration-field select { width:100%; min-width:0; padding:.42rem .5rem; border:1px solid var(--config-border); border-radius:.35rem; background:var(--surface,#fff); color:inherit; }.configuration-input-wrap { display:flex; align-items:center; gap:.3rem; }.configuration-input-wrap span { color:var(--muted,#697386); font-size:.75rem; }
+.configuration-reset-cell { padding:.25rem .35rem !important; border:0 !important; color:var(--muted,#697386) !important; font-size:.7rem; }
+.configuration-overview-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); gap:.7rem; margin:1rem 0 1.5rem; }.configuration-stat { border:1px solid var(--config-border); border-radius:.55rem; padding:.8rem; }.configuration-stat strong { display:block; font-size:1.5rem; }.configuration-stat span { color:var(--muted,#697386); font-size:.75rem; }
+.configuration-table { width:100%; border-collapse:collapse; font-size:.84rem; }.configuration-table th,.configuration-table td { border-bottom:1px solid var(--config-border); padding:.65rem .5rem; text-align:left; }.configuration-table th { color:var(--muted,#697386); font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; }
+.configuration-review { margin-top:.75rem; padding:.8rem; border:1px solid color-mix(in srgb,var(--accent,#cf4b29) 35%,transparent); border-radius:.5rem; background:color-mix(in srgb,var(--accent,#cf4b29) 6%,transparent); }.configuration-review strong { display:block; }.configuration-review p { margin:.3rem 0 .7rem; color:var(--muted,#697386); font-size:.82rem; }
+.configuration-dialog-backdrop { position:fixed; inset:0; z-index:10; display:grid; place-items:center; padding:1rem; background:#0008; }.configuration-dialog { max-width:27rem; padding:1.25rem; border-radius:.65rem; background:var(--surface,#fff); box-shadow:0 1rem 3rem #0004; }.configuration-dialog h2 { margin:0; }.configuration-dialog p { color:var(--muted,#697386); font-size:.88rem; }.configuration-dialog-actions { display:flex; justify-content:flex-end; gap:.5rem; }
+@media (max-width:700px) { .configuration-layout { display:block; }.configuration-directory { border-right:0; border-bottom:1px solid var(--config-border); padding:.65rem 0; overflow:auto; }.configuration-directory h2 { display:none; }.configuration-directory nav { display:flex; gap:.25rem; width:max-content; }.configuration-directory button { width:auto; white-space:nowrap; }.configuration-main { padding:1rem 0 2rem; }.configuration-toolbar { align-items:flex-start; }.configuration-toolbar-actions { width:100%; }.configuration-toolbar-actions button { flex:1; }.configuration-sheet-intro { display:block; }.configuration-layer-badge { display:inline-block; margin-top:.5rem; }.configuration-fields { display:block; }.configuration-field { grid-template-columns:1.1rem minmax(0,1fr) minmax(7rem,9rem) auto; margin:.65rem 0; }.configuration-field-label { font-size:.8rem; } }
+@media (max-width:380px) { .configuration-field { grid-template-columns:1.1rem 1fr; gap:.25rem; }.configuration-field > :nth-child(3) { grid-column:2; }.configuration-reset-cell { justify-self:start; grid-column:2; }.configuration-toolbar h1 { font-size:1.3rem; } }
