@@ -10,7 +10,9 @@ const output = join(here, 'asset-index.json');
 const files = readdirSync(modelDir)
   .filter((file) => file.endsWith('.json'))
   .sort();
-const published = join(here, 'model-photo-public');
+const published =
+  process.argv.slice(2).find((dir) => existsSync(join(dir, 'published-model-photos.json'))) ??
+  join(here, 'model-photo-public');
 const indexFile = join(published, 'published-model-photos.json');
 const gallery = existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, 'utf8')) : {};
 const assets = [];

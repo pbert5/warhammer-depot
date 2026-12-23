@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Rules unit art', () => {
   for (const { width, view, hideLore } of [
@@ -9,8 +9,9 @@ test.describe('Rules unit art', () => {
       await page.setViewportSize({ width, height: 844 });
       if (hideLore) {
         await page.goto('/settings');
+        await expect(page.getByRole('combobox', { name: 'Configuration pack' })).toBeVisible();
         const lore = page.getByTestId('show-fluff-text-toggle');
-        await lore.click();
+        if (await lore.isChecked()) await lore.click();
         await expect(lore).toHaveAttribute('aria-checked', 'false');
       }
       await page.goto('/faction/orks?q=Painboy');

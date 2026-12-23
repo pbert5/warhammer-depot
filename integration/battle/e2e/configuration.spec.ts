@@ -24,6 +24,23 @@ async function readPersonal(request: APIRequestContext, profileId: string) {
   };
 }
 
+// The fixture reuses a worker profile across files. These tests change persisted
+// preferences, so restore its original state before the next scenario runs.
+let beforeTest: Personal;
+test.beforeEach(async ({ request, e2eProfileId }) => {
+  beforeTest = (await readPersonal(request, e2eProfileId)).value;
+});
+test.afterEach(async ({ request, e2eProfileId }) => {
+  if (!beforeTest) return;
+  const current = await readPersonal(request, e2eProfileId);
+  if (JSON.stringify(current.value) === JSON.stringify(beforeTest)) return;
+  const restored = await request.put('/api/profile-configuration', {
+    headers: profileHeaders(e2eProfileId, { 'if-match': current.etag }),
+    data: beforeTest
+  });
+  expect(restored.status()).toBe(200);
+});
+
 test.describe('Depot configuration', () => {
   test('switches packs and persists profile-local overrides, including reset', async ({
     page,

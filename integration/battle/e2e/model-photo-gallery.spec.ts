@@ -14,7 +14,15 @@ test('loads the full-size portrait on demand and restores focus at phone width',
   await page.goto('/faction/space-marines/datasheet/intercessor-squad');
   const gallery = page.getByTestId('published-model-portraits');
   await expect(gallery).toBeVisible();
-  expect(photoRequests).toHaveLength(0);
+  // The profile heading can now request its own thumbnails while the gallery is closed.
+  const headingPhotos = await page.getByTestId('rules-model').locator('img')
+    .evaluateAll(images => images.map(image => (image as HTMLImageElement).src));
+  expect(headingPhotos.length).toBeGreaterThan(0);
+  for (const request of photoRequests) {
+    expect(request).toContain('/thumbnails/');
+    expect(headingPhotos).toContain(request);
+  }
+  expect(fullRequests).toHaveLength(0);
   await gallery.locator('summary').click();
   const thumbnails = gallery.getByRole('button', { name: /enlarge/i });
   const trigger = thumbnails.nth(1);
