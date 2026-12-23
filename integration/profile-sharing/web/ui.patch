@@ -1,0 +1,587 @@
+diff --git a/packages/web/src/components/shared/library-card.tsx b/packages/web/src/components/shared/library-card.tsx
+index 358a650..abe1a7a 100644
+--- a/packages/web/src/components/shared/library-card.tsx
++++ b/packages/web/src/components/shared/library-card.tsx
+@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
+ import { useNavigate } from '@/lib/navigation';
+ import { Trash2, Pencil, Copy } from 'lucide-react';
+ import { Card, ActionGroup } from '@/components/ui';
++import type { Action } from '@/components/ui/action-group';
+ 
+ interface LibraryCardProps {
+   name: string;
+@@ -20,6 +21,9 @@ interface LibraryCardProps {
+   noun: string;
+   onDelete: () => Promise<void>;
+   onDuplicate: () => Promise<void>;
++  readOnly?: boolean;
++  canDelete?: boolean;
++  sharedLabel?: string;
+   'data-testid'?: string;
+ }
+ 
+@@ -35,6 +39,9 @@ const LibraryCard: React.FC<LibraryCardProps> = ({
+   noun,
+   onDelete,
+   onDuplicate,
++  readOnly = false,
++  canDelete = true,
++  sharedLabel,
+   'data-testid': testId
+ }) => {
+   const navigate = useNavigate();
+@@ -81,6 +88,7 @@ const LibraryCard: React.FC<LibraryCardProps> = ({
+           <span className="truncate font-mono text-[9.5px] font-medium uppercase text-muted">
+             {meta}
+           </span>
++          {sharedLabel ? <span className="text-xs text-muted">{sharedLabel}</span> : null}
+         </div>
+         <div className="shrink-0 text-right">
+           <div className="font-mono text-[15px] leading-none font-bold text-foreground">
+@@ -100,7 +108,7 @@ const LibraryCard: React.FC<LibraryCardProps> = ({
+         <ActionGroup
+           spacing="tight"
+           actions={[
+-            {
++            ...(!readOnly ? [{
+               icon: <Copy size={16} />,
+               onClick: (event) => {
+                 event?.stopPropagation();
+@@ -110,8 +118,8 @@ const LibraryCard: React.FC<LibraryCardProps> = ({
+               variant: 'secondary',
+               disabled: isDuplicating,
+               'data-testid': `duplicate-${noun}-button`
+-            },
+-            {
++            }] satisfies Action[] : []),
++            ...(!readOnly ? [{
+               icon: <Pencil size={16} />,
+               onClick: (event) => {
+                 event?.stopPropagation();
+@@ -119,8 +127,8 @@ const LibraryCard: React.FC<LibraryCardProps> = ({
+               },
+               ariaLabel: noun === 'roster' ? 'Edit roster details' : `Edit ${noun}`,
+               variant: 'primary'
+-            },
+-            {
++            }] satisfies Action[] : []),
++            ...(!readOnly && canDelete ? [{
+               icon: <Trash2 size={16} />,
+               onClick: (event) => {
+                 event?.stopPropagation();
+@@ -130,7 +138,7 @@ const LibraryCard: React.FC<LibraryCardProps> = ({
+               variant: 'danger',
+               disabled: isDeleting,
+               'data-testid': `delete-${noun}-button`
+-            }
++            }] satisfies Action[] : [])
+           ]}
+         />
+       </div>
+diff --git a/packages/web/src/inventory/stock.tsx b/packages/web/src/inventory/stock.tsx
+index 84671e5..d82780b 100644
+--- a/packages/web/src/inventory/stock.tsx
++++ b/packages/web/src/inventory/stock.tsx
+@@ -401,7 +401,10 @@ function SortEditor({
+   );
+ }
+ 
+-export default function Stock({ filter, ...props }: InventoryProps & { filter: State | 'all' }) {
++export default function Stock({ filter, readOnly = false, ...props }: InventoryProps & {
++  filter: State | 'all';
++  readOnly?: boolean;
++}) {
+   const [source, setSource] = useState<Lot>();
+   const lots = (props.collection.inventory ?? []).filter(
+     (l) => filter === 'all' || filter === l.state
+@@ -461,9 +464,11 @@ export default function Stock({ filter, ...props }: InventoryProps & { filter: S
+                         </p>
+                       </div>
+                     </div>
+-                    <Button variant="secondary" onClick={() => setSource(lot)}>
+-                      Sort models
+-                    </Button>
++                    {!readOnly && (
++                      <Button variant="secondary" onClick={() => setSource(lot)}>
++                        Sort models
++                      </Button>
++                    )}
+                   </div>
+                 ))}
+               </div>
+@@ -471,7 +476,7 @@ export default function Stock({ filter, ...props }: InventoryProps & { filter: S
+           </article>
+         );
+       })}
+-      {source && <SortEditor {...props} source={source} onClose={() => setSource(undefined)} />}
++      {!readOnly && source && <SortEditor {...props} source={source} onClose={() => setSource(undefined)} />}
+     </section>
+   );
+ }
+diff --git a/packages/web/src/routes/collections/[collectionId]/add-units/index.tsx b/packages/web/src/routes/collections/[collectionId]/add-units/index.tsx
+index ce6af26..1a2bc22 100644
+--- a/packages/web/src/routes/collections/[collectionId]/add-units/index.tsx
++++ b/packages/web/src/routes/collections/[collectionId]/add-units/index.tsx
+@@ -46,6 +46,10 @@ const AddCollectionUnitsView: FC<{ collectionId?: string }> = ({ collectionId })
+       </AppLayout>
+     );
+   }
++  const sharing = collection._sharing;
++  if (sharing?.access === 'view') {
++    return <AppLayout title={`${collection.name} - View only`} back={back}><div className="surface-card p-4 text-sm text-muted">This collection is view only.</div></AppLayout>;
++  }
+ 
+   const points = calculateCollectionPoints(collection);
+   const factionLabel = collection.faction?.name || collection.factionSlug || 'Unknown faction';
+diff --git a/packages/web/src/routes/collections/[collectionId]/index.tsx b/packages/web/src/routes/collections/[collectionId]/index.tsx
+index dc09a4d..231788b 100644
+--- a/packages/web/src/routes/collections/[collectionId]/index.tsx
++++ b/packages/web/src/routes/collections/[collectionId]/index.tsx
+@@ -34,12 +34,15 @@ import CollectionStateChart from '@/routes/collections/_components/collection-st
+ import BulkActionBar from '@/components/shared/bulk-action-bar';
+ import { persistSelectedMutation } from '@/data/bulk-mutations';
+ import Drawer from '@/components/ui/drawer';
++import ShareSheet, { portableDocument } from '@/components/shared/profile-sharing/profile-sharing';
+ 
+ const COLLECTION_STATE_FILTER_KEY = 'collection-state-filter';
+ 
+ const CollectionPageContent: React.FC<{ collectionId?: string }> = ({ collectionId }) => {
+   const navigate = useNavigate();
+-  const { collection, loading, error, save } = useCollection(collectionId);
++  const { collection, loading, error, save, refresh } = useCollection(collectionId);
++  const sharing = collection?._sharing;
++  const canEdit = !sharing || sharing.access !== 'view';
+   const { getDatasheet, getFactionManifest, dataVersion } = useFactionsContext();
+   const { showToast } = useToast();
+   const [refreshing, setRefreshing] = useState(false);
+@@ -225,7 +228,7 @@ const CollectionPageContent: React.FC<{ collectionId?: string }> = ({ collection
+       version: 1,
+       dataVersion: collection.dataVersion ?? currentDataVersion ?? null,
+       edition: CURRENT_GAME_EDITION,
+-      collection
++      collection: portableDocument(collection)
+     };
+ 
+     downloadFile(
+@@ -286,19 +289,18 @@ const CollectionPageContent: React.FC<{ collectionId?: string }> = ({ collection
+       actions={
+         hasContents
+           ? [
+-              ...(hasUnits ? [{
++              ...(canEdit && hasUnits ? [{
+                 icon: <ListChecks size={16} />,
+                 onClick: selectionMode ? cancelSelection : () => setSelectionMode(true),
+                 ariaLabel: selectionMode ? 'Cancel selection' : 'Select units',
+                 'data-testid': 'toggle-selection-mode'
+               }] : []),
+-              {
++              ...(canEdit ? [{
+                 icon: <ClipboardPlus size={16} />,
+                 onClick: () => navigate(`/collections/${collection.id}/new-roster`),
+                 ariaLabel: 'Create roster from collection',
+                 'data-testid': 'create-roster-from-collection-button'
+-              },
+-              {
++              }] : []), {
+                 icon: <Download size={16} />,
+                 onClick: handleExportCollection,
+                 ariaLabel: 'Export collection',
+@@ -308,17 +310,14 @@ const CollectionPageContent: React.FC<{ collectionId?: string }> = ({ collection
+           : undefined
+       }
+       footer={
+-        <Button
+-          fullWidth
+-          onClick={() => navigate(addUnitsPath)}
+-          data-testid="add-collection-units-button"
+-        >
+-          <Plus size={16} />
+-          Add models
+-        </Button>
++        <div className="flex flex-col gap-2">
++          {canEdit ? <Button fullWidth onClick={() => navigate(addUnitsPath)} data-testid="add-collection-units-button"><Plus size={16} /> Add models</Button> : null}
++        </div>
+       }
+     >
+       <div className="flex flex-col gap-3">
++        {sharing && sharing.access !== 'owner' ? <p className="text-center text-xs text-muted">Shared by {sharing.ownerName ?? 'another profile'} · {sharing.access === 'view' ? 'View only' : 'can edit'}</p> : null}
++        <ShareSheet kind="collections" documentId={collection.id} documentName={collection.name} sharing={sharing} onSaved={refresh} />
+         {selectionMode ? (
+           <div className="flex flex-wrap items-center justify-between gap-2" data-testid="selection-toolbar">
+             <Button type="button" size="sm" variant="secondary" onClick={() => setSelectedIds(new Set(filteredItems.map((item) => item.id)))} data-testid="select-visible-units">
+@@ -335,7 +334,7 @@ const CollectionPageContent: React.FC<{ collectionId?: string }> = ({ collection
+           onRemove={handleBulkRemove}
+           busy={bulkBusy}
+         />
+-        {isStale ? (
++        {isStale && canEdit ? (
+           <Alert variant="warning" title="Collection uses older data">
+             <div className="flex flex-col gap-2">
+               <span className="text-sm text-muted">
+@@ -377,7 +376,7 @@ const CollectionPageContent: React.FC<{ collectionId?: string }> = ({ collection
+           }
+         >
+           {hasModels && !selectionMode && (
+-            <Stock collection={collection} save={save} filter={activeStateFilter} />
++            <Stock collection={collection} save={save} filter={activeStateFilter} readOnly={!canEdit} />
+           )}
+           {filteredItems.length > 0 ? (
+             <div className="flex flex-col gap-4" data-testid="collection-unit-cards">
+@@ -397,6 +396,7 @@ const CollectionPageContent: React.FC<{ collectionId?: string }> = ({ collection
+                   selectionMode={selectionMode}
+                   selected={selectedIds.has(item.id)}
+                   onToggleSelection={toggleSelection}
++                  readOnly={!canEdit}
+                   dataTestId="collection-unit-card"
+                 />
+               ))}
+@@ -405,12 +405,12 @@ const CollectionPageContent: React.FC<{ collectionId?: string }> = ({ collection
+             <RosterEmptyState
+               title={hasContents ? 'No units in this state' : 'No models in this collection'}
+               dataTestId="empty-collection-state"
+-              action={{
++              action={canEdit ? {
+                 label: 'Add models',
+                 onClick: () => navigate(addUnitsPath),
+                 icon: <Plus size={14} />,
+                 testId: 'empty-collection-add-units'
+-              }}
++              } : undefined}
+             />
+           ) : null}
+         </RosterSection>
+diff --git a/packages/web/src/routes/collections/[collectionId]/units/[unitId]/edit/index.tsx b/packages/web/src/routes/collections/[collectionId]/units/[unitId]/edit/index.tsx
+index 14ac5f8..9259b5a 100644
+--- a/packages/web/src/routes/collections/[collectionId]/units/[unitId]/edit/index.tsx
++++ b/packages/web/src/routes/collections/[collectionId]/units/[unitId]/edit/index.tsx
+@@ -135,6 +135,10 @@ const CollectionUnitEditView: React.FC = () => {
+       </AppLayout>
+     );
+   }
++  const sharing = collection._sharing;
++  if (sharing?.access === 'view') {
++    return <AppLayout title="Collection view only" back={back}><div className="surface-card p-4 text-sm text-muted">This collection is view only.</div></AppLayout>;
++  }
+ 
+   return <CollectionUnitEditForm key={unit.id} collection={collection} unit={unit} save={save} />;
+ };
+diff --git a/packages/web/src/routes/collections/_components/collection-unit-card.tsx b/packages/web/src/routes/collections/_components/collection-unit-card.tsx
+index 32235b4..cf95c32 100644
+--- a/packages/web/src/routes/collections/_components/collection-unit-card.tsx
++++ b/packages/web/src/routes/collections/_components/collection-unit-card.tsx
+@@ -17,6 +17,7 @@ interface CollectionUnitCardProps {
+   selectionMode?: boolean;
+   selected?: boolean;
+   onToggleSelection?: (unitId: string) => void;
++  readOnly?: boolean;
+ }
+ 
+ const CollectionUnitCard: React.FC<CollectionUnitCardProps> = ({
+@@ -28,7 +29,8 @@ const CollectionUnitCard: React.FC<CollectionUnitCardProps> = ({
+   dataTestId,
+   selectionMode = false,
+   selected = false,
+-  onToggleSelection
++  onToggleSelection,
++  readOnly = false
+ }) => {
+   const navigate = useNavigate();
+   const [isExpanded, setIsExpanded] = useState(false);
+@@ -38,7 +40,7 @@ const CollectionUnitCard: React.FC<CollectionUnitCardProps> = ({
+       onToggleSelection?.(unit.id);
+       return;
+     }
+-    navigate(`/collections/${collectionId}/units/${unit.id}/edit`);
++    if (!readOnly) navigate(`/collections/${collectionId}/units/${unit.id}/edit`);
+   };
+ 
+   const handleCardKeyDown = (event: React.KeyboardEvent) => {
+@@ -95,8 +97,8 @@ const CollectionUnitCard: React.FC<CollectionUnitCardProps> = ({
+     <RosterUnitCardCompact
+       id={`collection-unit-${unit.id}`}
+       unit={unit}
+-      actions={selectionMode ? undefined : actions}
+-      onClick={handleCardClick}
++      actions={selectionMode || readOnly ? undefined : actions}
++      onClick={readOnly ? undefined : handleCardClick}
+       onKeyDown={handleCardKeyDown}
+       role={selectionMode ? 'checkbox' : undefined}
+       tabIndex={selectionMode ? 0 : undefined}
+diff --git a/packages/web/src/routes/collections/_components/collections-panel.tsx b/packages/web/src/routes/collections/_components/collections-panel.tsx
+index b2ad5f3..9dd0ded 100644
+--- a/packages/web/src/routes/collections/_components/collections-panel.tsx
++++ b/packages/web/src/routes/collections/_components/collections-panel.tsx
+@@ -61,9 +61,10 @@ const CollectionsPanel: React.FC<{ children: (slots: Slots) => ReactNode }> = ({
+ 
+   const handleDuplicate = async (collection: depot.Collection) => {
+     try {
++      const { _sharing: _ignoredSharing, ...source } = collection;
+       const currentDataVersion = dataVersion ?? null;
+       const duplicated: depot.Collection = {
+-        ...collection,
++        ...source,
+         id: createId(),
+         name: `${collection.name} Copy`,
+         items: collection.items.map((item) => ({ ...item, id: createId() })),
+@@ -173,6 +174,7 @@ const CollectionsPanel: React.FC<{ children: (slots: Slots) => ReactNode }> = ({
+             className="grid grid-cols-1 gap-1 md:grid-cols-2 lg:grid-cols-3"
+           >
+             {collections.map((collection) => {
++              const sharing = collection._sharing;
+               const ready = getCollectionReadyPercent(collection);
+               const modelCount = getCollectionModelCount(collection);
+               return (
+@@ -200,6 +202,9 @@ const CollectionsPanel: React.FC<{ children: (slots: Slots) => ReactNode }> = ({
+                   viewPath={`/collections/${collection.id}`}
+                   editPath={`/collections/${collection.id}`}
+                   noun="collection"
++                  readOnly={sharing?.access === 'view'}
++                  canDelete={!sharing || sharing.access === 'owner'}
++                  sharedLabel={sharing && sharing.access !== 'owner' ? `Shared by ${sharing.ownerName ?? 'another profile'} · ${sharing.access === 'view' ? 'view only' : 'can edit'}` : undefined}
+                   onDelete={() => handleDelete(collection.id)}
+                   onDuplicate={() => handleDuplicate(collection)}
+                   data-testid={`collection-card-${collection.id}`}
+diff --git a/packages/web/src/routes/rosters/[rosterId]/add-units/index.tsx b/packages/web/src/routes/rosters/[rosterId]/add-units/index.tsx
+index 8eb67bc..4aa0aed 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/add-units/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/add-units/index.tsx
+@@ -16,7 +16,7 @@ import { CollectionRosterPicker } from '@/routes/collections/[collectionId]/new-
+ import { getRosterDetachments, getRosterSubtitle } from '@depot/core/utils/roster';
+ 
+ const AddRosterUnitsView: FC = () => {
+-  const { state: roster, addUnitsAndPersist } = useRoster();
++  const { state: roster, loadError, addUnitsAndPersist } = useRoster();
+   const { showToast } = useToast();
+   const navigate = useNavigate();
+   const rosterFactionSlug = roster.faction?.slug ?? roster.factionSlug ?? undefined;
+@@ -26,10 +26,14 @@ const AddRosterUnitsView: FC = () => {
+   if (!roster.id) {
+     return (
+       <AppLayout title={pageTitle} back={{ to: '/rosters', label: 'Rosters' }}>
+-        <Loader />
++        {loadError ? <p role="alert" className="text-sm text-muted">{loadError}</p> : <Loader />}
+       </AppLayout>
+     );
+   }
++  const sharing = roster._sharing;
++  if (sharing?.access === 'view') {
++    return <AppLayout title={`${roster.name} - View only`} back={{ to: `/rosters/${roster.id}`, label: roster.name }}><div className="surface-card p-4 text-sm text-muted">This roster is view only.</div></AppLayout>;
++  }
+ 
+   const handleAddSelectedUnits = async (selectedUnits: SelectedUnit[]) => {
+     try {
+@@ -70,7 +74,7 @@ const AddRosterUnitsView: FC = () => {
+ };
+ 
+ const AddRosterCollectionUnits: FC = () => {
+-  const { state: roster, addCollectionUnitsAndPersist } = useRoster();
++  const { state: roster, loadError, addCollectionUnitsAndPersist } = useRoster();
+   const { showToast } = useToast();
+   const navigate = useNavigate();
+   const [saving, setSaving] = useState(false);
+@@ -79,7 +83,15 @@ const AddRosterCollectionUnits: FC = () => {
+   if (!roster.id) {
+     return (
+       <AppLayout title="Add from collection" back={{ to: '/rosters', label: 'Rosters' }}>
+-        <Loader />
++        {loadError ? <p role="alert" className="text-sm text-muted">{loadError}</p> : <Loader />}
++      </AppLayout>
++    );
++  }
++
++  if (roster._sharing?.access === 'view') {
++    return (
++      <AppLayout title="Add from collection" back={{ to: `/rosters/${roster.id}`, label: roster.name }}>
++        <p className="surface-card p-4 text-sm text-muted">This roster is view only.</p>
+       </AppLayout>
+     );
+   }
+diff --git a/packages/web/src/routes/rosters/[rosterId]/details/index.tsx b/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
+index d97beae..83d8c21 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
+@@ -20,7 +20,7 @@ import DetachmentPicker from '@/routes/rosters/_components/detachment-picker';
+ import { isRosterCollectionCompatible } from '@/routes/rosters/_components/roster-collection';
+ 
+ const RosterDetailsContent: FC = () => {
+-  const { state: roster, updateRosterDetailsAndPersist } = useRoster();
++  const { state: roster, loadError, updateRosterDetailsAndPersist } = useRoster();
+   const { showToast } = useToast();
+   const navigate = useNavigate();
+ 
+@@ -55,10 +55,14 @@ const RosterDetailsContent: FC = () => {
+   if (isLoading) {
+     return (
+       <AppLayout title={pageTitle} back={{ to: '/rosters', label: 'Rosters' }}>
+-        <Loader />
++        {loadError ? <p role="alert" className="text-sm text-muted">{loadError}</p> : <Loader />}
+       </AppLayout>
+     );
+   }
++  const sharing = roster._sharing;
++  if (sharing?.access === 'view') {
++    return <AppLayout title={`${roster.name} - View only`} back={{ to: `/rosters/${roster.id}`, label: roster.name }}><div className="surface-card p-4 text-sm text-muted">This roster is view only.</div></AppLayout>;
++  }
+ 
+   const detachments = factionDetachments.filter((item) => selectedDetachments.includes(item.slug));
+   const collectionId =
+@@ -172,7 +176,7 @@ const RosterDetailsContent: FC = () => {
+                 data-testid="roster-collection-field"
+                 options={collectionOptions}
+                 value={collectionId ?? ''}
+-                disabled={collectionsLoading}
++                disabled={collectionsLoading || (sharing?.access === 'edit')}
+                 error={collectionFieldError}
+                 onChange={(event) => setSelectedCollectionId(event.target.value || null)}
+               />
+diff --git a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx b/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
+index 2eff24a..651a63b 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
+@@ -30,7 +30,7 @@ import RosterIssues from '@/routes/rosters/_components/roster-issues';
+ import { isRosterCollectionCompatible } from '@/routes/rosters/_components/roster-collection';
+ 
+ const RosterEdit: FC = () => {
+-  const { state: roster, duplicateUnit, removeUnit } = useRoster();
++  const { state: roster, loadError, duplicateUnit, removeUnit } = useRoster();
+   const navigate = useNavigate();
+   const { collectionId } = roster;
+   const { data: collectionResult, error: collectionError } = useAsync(
+@@ -84,10 +84,14 @@ const RosterEdit: FC = () => {
+   if (!roster.id) {
+     return (
+       <AppLayout title="Manage Roster Units" back={{ to: '/rosters', label: 'Rosters' }}>
+-        <Loader />
++        {loadError ? <p role="alert" className="text-sm text-muted">{loadError}</p> : <Loader />}
+       </AppLayout>
+     );
+   }
++  const sharing = roster._sharing;
++  if (sharing?.access === 'view') {
++    return <AppLayout title={`${roster.name} - View only`} back={{ to: `/rosters/${roster.id}`, label: roster.name }}><div className="surface-card p-4 text-sm text-muted">This roster is view only.</div></AppLayout>;
++  }
+ 
+   const addUnitsPath = `/rosters/${roster.id}/add-units`;
+   const addFromRules = () => navigate(addUnitsPath);
+diff --git a/packages/web/src/routes/rosters/[rosterId]/index.tsx b/packages/web/src/routes/rosters/[rosterId]/index.tsx
+index 0f076f6..a41dee4 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/index.tsx
+@@ -30,9 +30,12 @@ import UnitsTab from './_components/units-tab';
+ import DetachmentTab from './_components/detachment-overview';
+ import StratagemsTab from './_components/stratagems-tab';
+ import { useScrollToHash } from '@/hooks/use-scroll-to-hash';
++import ShareSheet, { portableDocument } from '@/components/shared/profile-sharing/profile-sharing';
+ 
+ const RosterView: FC = () => {
+-  const { state: roster, setRoster } = useRoster();
++  const { state: roster, loadError, setRoster, reloadRoster } = useRoster();
++  const sharing = roster._sharing;
++  const canEdit = !sharing || sharing.access !== 'view';
+   const { showToast } = useToast();
+   const navigate = useNavigate();
+   const { settings } = useSettingsContext();
+@@ -64,7 +67,7 @@ const RosterView: FC = () => {
+       version: 1,
+       dataVersion,
+       edition: CURRENT_GAME_EDITION,
+-      roster
++      roster: portableDocument(roster)
+     };
+ 
+     downloadFile(
+@@ -157,7 +160,7 @@ const RosterView: FC = () => {
+   if (!roster.id) {
+     return (
+       <AppLayout title="Roster Overview" back={{ to: '/rosters', label: 'Rosters' }}>
+-        <Loader />
++        {loadError ? <p role="alert" className="text-sm text-muted">{loadError}</p> : <Loader />}
+       </AppLayout>
+     );
+   }
+@@ -234,12 +237,12 @@ const RosterView: FC = () => {
+         ) : undefined
+       }}
+       actions={[
+-        {
++        ...(canEdit ? [{
+           icon: <Pencil size={16} />,
+           onClick: () => navigate(`/rosters/${roster.id}/edit`),
+           ariaLabel: 'Edit roster units',
+           'data-testid': 'manage-units-button'
+-        },
++        }] : []),
+         {
+           icon: shareAction.icon,
+           onClick: () => shareAction.onClick(),
+@@ -256,11 +259,13 @@ const RosterView: FC = () => {
+       ]}
+     >
+       <div className="flex flex-col gap-3">
++        {sharing && sharing.access !== 'owner' ? <p className="text-center text-xs text-muted">Shared by {sharing.ownerName ?? 'another profile'} · {sharing.access === 'view' ? 'View only' : 'can edit'}</p> : null}
++        <ShareSheet kind="rosters" documentId={roster.id} documentName={roster.name} sharing={sharing} onSaved={reloadRoster} />
+         <div className="surface-card p-3">
+           <RosterHeader roster={roster} />
+         </div>
+ 
+-        {isRosterStale ? (
++        {isRosterStale && canEdit ? (
+           <Alert variant="warning" title="Roster uses older data" className="gap-2">
+             <div className="flex flex-wrap items-center gap-3">
+               <span className="text-sm text-muted">
+diff --git a/packages/web/src/routes/rosters/[rosterId]/units/[unitId]/edit/index.tsx b/packages/web/src/routes/rosters/[rosterId]/units/[unitId]/edit/index.tsx
+index fc5732c..44c018d 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/units/[unitId]/edit/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/units/[unitId]/edit/index.tsx
+@@ -168,7 +168,7 @@ const EditRosterUnitForm: React.FC<{ unit: depot.RosterUnit }> = ({ unit }) => {
+ };
+ 
+ const EditRosterUnitView: React.FC = () => {
+-  const { state: roster } = useRoster();
++  const { state: roster, loadError } = useRoster();
+   const { rosterId, unitId } = useParams<{ rosterId: string; unitId: string }>();
+   const unit = roster.units.find((u) => u.id === unitId);
+ 
+@@ -179,14 +179,20 @@ const EditRosterUnitView: React.FC = () => {
+         title="Edit Roster Unit"
+         back={{ to: `/rosters/${rosterId}/edit`, label: 'Roster' }}
+       >
++        {loadError ? <p role="alert" className="text-sm text-muted">{loadError}</p> : (<>
+         <div className="flex flex-col gap-4" data-testid="edit-unit-loading">
+           <PageHeaderSkeleton />
+           <SkeletonCard />
+           <SkeletonCard />
+         </div>
++        </>)}
+       </AppLayout>
+     );
+   }
++  const sharing = roster._sharing;
++  if (sharing?.access === 'view') {
++    return <AppLayout title={`${roster.name} - View only`} back={{ to: `/rosters/${roster.id}`, label: roster.name }}><div className="surface-card p-4 text-sm text-muted">This roster is view only.</div></AppLayout>;
++  }
+ 
+   // Error state if unit not found
+   if (!unit) {
+diff --git a/packages/web/src/routes/rosters/_components/lists-panel.tsx b/packages/web/src/routes/rosters/_components/lists-panel.tsx
+index 297c073..ec4f7ac 100644
+--- a/packages/web/src/routes/rosters/_components/lists-panel.tsx
++++ b/packages/web/src/routes/rosters/_components/lists-panel.tsx
+@@ -168,6 +168,7 @@ const ListsPanel: React.FC<Props> = ({ children }) => {
+           className="grid grid-cols-1 gap-1 md:grid-cols-2 lg:grid-cols-3"
+         >
+           {rosters.map((roster) => {
++            const sharing = roster._sharing;
+             const detachments = getRosterDetachments(roster);
+             const invalid = validateRoster(roster).length > 0;
+             const collectionName = roster.collectionId
+@@ -199,6 +200,9 @@ const ListsPanel: React.FC<Props> = ({ children }) => {
+                 viewPath={`/rosters/${roster.id}`}
+                 editPath={`/rosters/${roster.id}/details`}
+                 noun="roster"
++                readOnly={sharing?.access === 'view'}
++                canDelete={!sharing || sharing.access === 'owner'}
++                sharedLabel={sharing && sharing.access !== 'owner' ? `Shared by ${sharing.ownerName ?? 'another profile'} · ${sharing.access === 'view' ? 'view only' : 'can edit'}` : undefined}
+                 onDelete={() => handleDeleteRoster(roster.id)}
+                 onDuplicate={() => handleDuplicateRoster(roster)}
+                 data-testid="roster-card"

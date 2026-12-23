@@ -1,0 +1,998 @@
+diff --git a/packages/core/src/types/depot.ts b/packages/core/src/types/depot.ts
+index 7537530..693a54e 100644
+--- a/packages/core/src/types/depot.ts
++++ b/packages/core/src/types/depot.ts
+@@ -249,9 +249,18 @@ export interface RosterUnit {
+   datasheetSlug?: string;
+ }
+ 
++/** Access to a server-managed roster or collection from the active profile. */
++export interface DocumentSharing {
++  ownerId: string;
++  ownerName: string;
++  access: 'owner' | 'edit' | 'view';
++  revision: string;
++}
++
+ // The main roster object that represents a user's army list.
+ export interface Roster {
+   id: string; // A unique ID for this roster
++  _sharing?: DocumentSharing;
+   name: string;
+   factionId: string;
+   factionSlug?: string;
+@@ -304,6 +313,7 @@ export interface InventoryLot {
+ 
+ export interface Collection {
+   id: string;
++  _sharing?: DocumentSharing;
+   name: string;
+   factionId: string;
+   factionSlug?: string;
+diff --git a/packages/core/src/utils/roster.ts b/packages/core/src/utils/roster.ts
+index 17316e1..cdaf1ac 100644
+--- a/packages/core/src/utils/roster.ts
++++ b/packages/core/src/utils/roster.ts
+@@ -71,6 +71,7 @@ export const createRosterDuplicate = (
+   options: { dataVersion?: string | null } = {}
+ ): Roster => {
+   const copy = remapRosterIds(structuredClone(roster));
++  delete copy._sharing;
+   copy.name = `${roster.name} (Copy)`;
+   copy.dataVersion = options.dataVersion ?? roster.dataVersion ?? null;
+   copy.points.current = calculateTotalPoints(copy);
+diff --git a/packages/core/src/utils/saved.ts b/packages/core/src/utils/saved.ts
+index 4fadf9f..de33973 100644
+--- a/packages/core/src/utils/saved.ts
++++ b/packages/core/src/utils/saved.ts
+@@ -59,7 +59,7 @@ const toEnhancementRef = ({
+ }: Enhancement | EnhancementRef): EnhancementRef => ({ id, name, cost, detachment });
+ 
+ export const toStoredRoster = (roster: Roster): StoredRoster => {
+-  const { detachment: _legacyDetachment, ...rest } = roster;
++  const { detachment: _legacyDetachment, _sharing, ...rest } = roster;
+   return {
+     ...rest,
+     detachments: roster.detachments.map(toDetachmentRef),
+@@ -71,13 +71,16 @@ export const toStoredRoster = (roster: Roster): StoredRoster => {
+   };
+ };
+ 
+-export const toStoredCollection = (collection: Collection): StoredCollection => ({
+-  ...collection,
+-  items: collection.items.map((item) => ({ ...toStoredUnit(item), state: item.state })),
+-  ...(collection.inventory !== undefined
+-    ? { inventory: normalizeInventoryLots(collection.inventory) }
+-    : {})
+-});
++export const toStoredCollection = (collection: Collection): StoredCollection => {
++  const { _sharing, ...rest } = collection;
++  return {
++    ...rest,
++    items: collection.items.map((item) => ({ ...toStoredUnit(item), state: item.state })),
++    ...(collection.inventory !== undefined
++      ? { inventory: normalizeInventoryLots(collection.inventory) }
++      : {})
++  };
++};
+ 
+ /** Stand-in for a datasheet the local catalog no longer has; keeps the UI renderable. */
+ export const placeholderDatasheet = (ref: DatasheetRef): Datasheet => ({
+diff --git a/packages/web/src/components/shared/roster/roster-save-status.tsx b/packages/web/src/components/shared/roster/roster-save-status.tsx
+index 09b8436..9dd229a 100644
+--- a/packages/web/src/components/shared/roster/roster-save-status.tsx
++++ b/packages/web/src/components/shared/roster/roster-save-status.tsx
+@@ -5,6 +5,7 @@ import { useRosterSaveStatusVisibility } from './use-roster-save-status-visibili
+ interface RosterSaveStatusProps {
+   saveState: RosterSaveState;
+   onRetry: () => void;
++  errorMessage?: string | null;
+ }
+ 
+ const labels: Record<RosterSaveState, string> = {
+@@ -14,7 +15,7 @@ const labels: Record<RosterSaveState, string> = {
+   failed: 'Save failed'
+ };
+ 
+-const RosterSaveStatus: FC<RosterSaveStatusProps> = ({ saveState, onRetry }) => {
++const RosterSaveStatus: FC<RosterSaveStatusProps> = ({ saveState, onRetry, errorMessage }) => {
+   const isVisible = useRosterSaveStatusVisibility(saveState);
+ 
+   if (!isVisible) return null;
+@@ -25,8 +26,8 @@ const RosterSaveStatus: FC<RosterSaveStatusProps> = ({ saveState, onRetry }) =>
+       data-testid="roster-save-status"
+       aria-live="polite"
+     >
+-      <span className="min-w-0 truncate">{labels[saveState]}</span>
+-      {saveState === 'failed' ? (
++      <span className="min-w-0">{errorMessage ?? labels[saveState]}</span>
++      {saveState === 'failed' && !errorMessage ? (
+         <button
+           type="button"
+           className="pointer-events-auto shrink-0 font-bold text-accent-600 underline"
+diff --git a/packages/web/src/contexts/roster/context.test.tsx b/packages/web/src/contexts/roster/context.test.tsx
+index 68ae46e..bd5f620 100644
+--- a/packages/web/src/contexts/roster/context.test.tsx
++++ b/packages/web/src/contexts/roster/context.test.tsx
+@@ -1,11 +1,13 @@
+ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+ import { render, screen, waitFor, act } from '@testing-library/react';
+ import type { ReactNode } from 'react';
++import type { depot } from '@depot/core';
+ import { RosterProvider, useRoster } from './context';
+ import { createMockRoster, mockDatasheet } from '@/test/mock-data';
+ 
+ // Mock offline storage using vi.hoisted for proper scoping
+ const mockOfflineStorage = vi.hoisted(() => ({
++  getProfileId: vi.fn(() => 'test-profile'),
+   getRoster: vi.fn(),
+   saveRoster: vi.fn(),
+   saveRosterToServer: vi.fn(),
+@@ -17,7 +19,8 @@ const mockToastContext = vi.hoisted(() => ({
+   removeToast: vi.fn()
+ }));
+ 
+-vi.mock('../../data/offline-storage', () => ({
++vi.mock('../../data/offline-storage', async (importOriginal) => ({
++  ...(await importOriginal<typeof import('../../data/offline-storage')>()),
+   offlineStorage: mockOfflineStorage
+ }));
+ 
+@@ -436,6 +439,34 @@ describe('RosterProvider', () => {
+     });
+     expect(screen.getByTestId('roster-save-status')).toHaveTextContent('Saved');
+   });
++
++  it('queues shared autosaves behind their own previous revision', async () => {
++    const sharing: depot.DocumentSharing = {
++      ownerId: 'owner', ownerName: 'Owner', access: 'edit', revision: 'initial'
++    };
++    const first = deferred<depot.DocumentSharing>();
++    mockOfflineStorage.getRoster.mockResolvedValue(createMockRoster({ id: 'shared', _sharing: sharing }));
++    mockOfflineStorage.saveRosterToServer.mockReturnValueOnce(first.promise);
++
++    render(<TestWrapper rosterId="shared"><TestComponent /></TestWrapper>);
++    await waitFor(() => expect(screen.getByTestId('roster-id')).toHaveTextContent('shared'));
++    vi.useFakeTimers();
++
++    act(() => screen.getByTestId('rename-roster').click());
++    await act(() => vi.advanceTimersByTimeAsync(750));
++    expect(mockOfflineStorage.saveRosterToServer).toHaveBeenCalledTimes(1);
++
++    act(() => screen.getByTestId('add-unit').click());
++    await act(() => vi.advanceTimersByTimeAsync(750));
++    expect(mockOfflineStorage.saveRosterToServer).toHaveBeenCalledTimes(1);
++
++    await act(async () => first.resolve({ ...sharing, revision: 'after-first-edit' }));
++    expect(mockOfflineStorage.saveRosterToServer).toHaveBeenCalledTimes(2);
++    expect(mockOfflineStorage.saveRosterToServer).toHaveBeenLastCalledWith(expect.objectContaining({
++      _sharing: { ...sharing, revision: 'after-first-edit' }
++    }));
++    expect(mockOfflineStorage.saveRosterLocally).not.toHaveBeenCalled();
++  });
+ });
+ 
+ function deferred<T>() {
+diff --git a/packages/web/src/contexts/roster/context.tsx b/packages/web/src/contexts/roster/context.tsx
+index 2e4205c..9b74f99 100644
+--- a/packages/web/src/contexts/roster/context.tsx
++++ b/packages/web/src/contexts/roster/context.tsx
+@@ -1,6 +1,7 @@
+ import type { FC, ReactNode } from 'react';
+-import { createContext, useContext, useReducer, useEffect, useMemo, useRef, useState } from 'react';
+-import { offlineStorage } from '@/data/offline-storage';
++import { createContext, useContext, useReducer, useEffect, useMemo, useRef, useState, useCallback } from 'react';
++import type { depot } from '@depot/core';
++import { apiErrorStatus, offlineStorage } from '@/data/offline-storage';
+ import { useFactionsContext } from '@/contexts/factions/context';
+ import { hydrateRoster } from '@/utils/refresh-user-data';
+ import type { RosterAction, RosterContextValue, RosterSaveState } from './types';
+@@ -11,6 +12,20 @@ import RosterSaveStatus from '@/components/shared/roster/roster-save-status';
+ 
+ export const RosterContext = createContext<RosterContextValue | undefined>(undefined);
+ 
++const rejectedSaveMessage = (error: unknown): string | null => {
++  switch (apiErrorStatus(error)) {
++    case 403:
++    case 404:
++      return 'Your access changed. Reopen this roster.';
++    case 409:
++    case 412:
++    case 428:
++      return 'This roster changed. Reopen it before editing.';
++    default:
++      return null;
++  }
++};
++
+ interface RosterProviderProps {
+   children: ReactNode;
+   rosterId?: string;
+@@ -21,6 +36,10 @@ interface RosterProviderProps {
+ export const RosterProvider: FC<RosterProviderProps> = ({ children, rosterId, showSaveStatus = true }) => {
+   const [state, dispatch] = useReducer(rosterReducer, initialState);
+   const [saveState, setSaveState] = useState<RosterSaveState>('saved');
++  const [saveError, setSaveError] = useState<string | null>(null);
++  const [loadError, setLoadError] = useState<string | null>(null);
++  const [profileId, setProfileId] = useState(() => offlineStorage.getProfileId());
++  const [loadVersion, setLoadVersion] = useState(0);
+   const { getDatasheet, getFactionManifest } = useFactionsContext();
+   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+@@ -28,33 +47,94 @@ export const RosterProvider: FC<RosterProviderProps> = ({ children, rosterId, sh
+   const retryCountRef = useRef(0);
+   const latestStateRef = useRef(state);
+   const skipNextSaveRef = useRef(Boolean(rosterId));
++  const saveQueue = useRef(Promise.resolve());
++  const acceptedShares = useRef(new WeakMap<depot.DocumentSharing, depot.DocumentSharing>());
+ 
+   latestStateRef.current = state;
+ 
++  const saveSnapshot = useCallback((roster: depot.Roster) => {
++    const sharing = roster._sharing;
++    const checkProfile = () => {
++      if (profileId !== offlineStorage.getProfileId()) {
++        throw new Error('The active profile changed. Reopen the roster.');
++      }
++    };
++
++    if (!sharing) {
++      if (profileId !== offlineStorage.getProfileId()) {
++        return Promise.reject(new Error('The active profile changed. Reopen the roster.'));
++      }
++      return offlineStorage.saveRosterToServer(roster);
++    }
++
++    // Only edits based on this loaded snapshot can reuse a revision this
++    // provider just saved. A separate fetch or editor keeps its own revision.
++    const pending = saveQueue.current.then(async () => {
++      checkProfile();
++      const known = acceptedShares.current.get(sharing) ?? sharing;
++      const saved = await offlineStorage.saveRosterToServer({ ...roster, _sharing: known });
++      if (saved) acceptedShares.current.set(sharing, saved);
++    });
++    saveQueue.current = pending.catch(() => {});
++    return pending;
++  }, [profileId]);
++
++  const reloadRoster = () => {
++    generationRef.current += 1;
++    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
++    if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
++    skipNextSaveRef.current = true;
++    setLoadError(null);
++    dispatch({ type: 'SET_ROSTER', payload: initialState });
++    setLoadVersion((version) => version + 1);
++  };
++
++  useEffect(() => {
++    const handleChange = () => {
++      const next = offlineStorage.getProfileId();
++      if (next === profileId) return;
++      reloadRoster();
++      saveQueue.current = Promise.resolve();
++      setProfileId(next);
++    };
++    window.addEventListener('depot:user-data-changed', handleChange);
++    return () => window.removeEventListener('depot:user-data-changed', handleChange);
++  }, [profileId]);
++
+   // Load roster on mount if rosterId is provided
+   useEffect(() => {
++    let active = true;
+     if (rosterId) {
++      setLoadError(null);
++      const isCurrent = () => active && profileId === offlineStorage.getProfileId();
+       const loadRoster = async () => {
+         try {
+           const stored = await offlineStorage.getRoster(rosterId);
+-          if (stored) {
+-            const roster = await hydrateRoster(stored, { getDatasheet, getFactionManifest });
+-            skipNextSaveRef.current = true;
+-            setSaveState('saved');
+-            dispatch({ type: 'SET_ROSTER', payload: roster });
++          if (!isCurrent()) return;
++          if (!stored) {
++            setLoadError('This roster is unavailable to the active profile.');
++            return;
+           }
++          const roster = await hydrateRoster(stored, { getDatasheet, getFactionManifest });
++          if (!isCurrent()) return;
++          skipNextSaveRef.current = true;
++          setSaveState('saved');
++          setSaveError(null);
++          dispatch({ type: 'SET_ROSTER', payload: roster });
+         } catch (err) {
+           console.error('Failed to load roster:', err);
++          if (isCurrent()) setLoadError('Could not load this roster. Check your connection and try again.');
+         }
+       };
+-      loadRoster();
++      void loadRoster();
+     }
+-  }, [rosterId, getDatasheet, getFactionManifest]);
++    return () => { active = false; };
++  }, [rosterId, getDatasheet, getFactionManifest, profileId, loadVersion]);
+ 
+   // Debounced, coalesced server save. The generation check prevents an older
+   // response from acknowledging a newer edit.
+   useEffect(() => {
+-    if (!state.id) return;
++    if (!state.id || state._sharing?.access === 'view') return;
+ 
+     if (skipNextSaveRef.current) {
+       skipNextSaveRef.current = false;
+@@ -64,6 +144,7 @@ export const RosterProvider: FC<RosterProviderProps> = ({ children, rosterId, sh
+     generationRef.current += 1;
+     retryCountRef.current = 0;
+     setSaveState('unsaved');
++    setSaveError(null);
+     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+     if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+ 
+@@ -72,14 +153,15 @@ export const RosterProvider: FC<RosterProviderProps> = ({ children, rosterId, sh
+       saveTimerRef.current = setTimeout(() => {
+         if (generation !== generationRef.current) return;
+         setSaveState('saving');
+-        void offlineStorage.saveRosterToServer(latestStateRef.current).then(
++        void saveSnapshot(latestStateRef.current).then(
+           () => {
+             if (generation === generationRef.current) setSaveState('saved');
+           },
+           (error: unknown) => {
+             console.error(`Failed to auto-save roster ${latestStateRef.current.id}:`, error);
+             if (generation !== generationRef.current) return;
+-            void offlineStorage
++            const rejection = rejectedSaveMessage(error);
++            if (!rejection && !latestStateRef.current._sharing) void offlineStorage
+               .saveRosterLocally(latestStateRef.current)
+               .catch((localError: unknown) => {
+                 console.error(
+@@ -88,7 +170,8 @@ export const RosterProvider: FC<RosterProviderProps> = ({ children, rosterId, sh
+                 );
+               });
+             setSaveState('failed');
+-            if (retryCountRef.current < 3) {
++            setSaveError(rejection);
++            if (!rejection && retryCountRef.current < 3) {
+               retryCountRef.current += 1;
+               retryTimerRef.current = setTimeout(
+                 () => scheduleSave(0),
+@@ -105,7 +188,7 @@ export const RosterProvider: FC<RosterProviderProps> = ({ children, rosterId, sh
+       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+       if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+     };
+-  }, [state]);
++  }, [state, saveSnapshot]);
+ 
+   useEffect(
+     () => () => {
+@@ -116,7 +199,7 @@ export const RosterProvider: FC<RosterProviderProps> = ({ children, rosterId, sh
+   );
+ 
+   const retrySave = () => {
+-    if (!state.id) return;
++    if (!state.id || state._sharing?.access === 'view' || saveError) return;
+     generationRef.current += 1;
+     retryCountRef.current = 0;
+     setSaveState('unsaved');
+@@ -124,14 +207,17 @@ export const RosterProvider: FC<RosterProviderProps> = ({ children, rosterId, sh
+     if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+     const generation = generationRef.current;
+     setSaveState('saving');
+-    void offlineStorage.saveRosterToServer(latestStateRef.current).then(
++    void saveSnapshot(latestStateRef.current).then(
+       () => {
+         if (generation === generationRef.current) setSaveState('saved');
+       },
+       (error: unknown) => {
+         console.error(`Failed to retry roster save ${latestStateRef.current.id}:`, error);
+-        if (generation === generationRef.current) setSaveState('failed');
+-        void offlineStorage
++        if (generation !== generationRef.current) return;
++        setSaveState('failed');
++        const rejection = rejectedSaveMessage(error);
++        setSaveError(rejection);
++        if (!rejection && !latestStateRef.current._sharing) void offlineStorage
+           .saveRosterLocally(latestStateRef.current)
+           .catch((localError: unknown) => {
+             console.error(
+@@ -144,12 +230,13 @@ export const RosterProvider: FC<RosterProviderProps> = ({ children, rosterId, sh
+   };
+ 
+   // `dispatch` is stable, so the action set is created once.
+-  const actions = useMemo<Omit<RosterContextValue, 'state' | 'saveState' | 'retrySave'>>(() => {
++  const actions = useMemo<Omit<RosterContextValue, 'state' | 'saveState' | 'retrySave' | 'reloadRoster' | 'loadError'>>(() => {
+     const stageRosterChange = (action: RosterAction) => {
++      if (latestStateRef.current._sharing?.access === 'view' || profileId !== offlineStorage.getProfileId()) return;
+       const nextRoster = rosterReducer(latestStateRef.current, action);
+       latestStateRef.current = nextRoster;
+       dispatch(action);
+-      if (nextRoster.id) {
++      if (nextRoster.id && !nextRoster._sharing) {
+         void offlineStorage.saveRosterLocally(nextRoster).catch((error: unknown) => {
+           console.error(`Failed to keep roster draft ${nextRoster.id}:`, error);
+         });
+@@ -168,20 +255,28 @@ export const RosterProvider: FC<RosterProviderProps> = ({ children, rosterId, sh
+       { keepLocalDraft = true } = {}
+     ) => {
+       if (!nextRoster.id) throw new Error('Roster is not loaded');
++      if (nextRoster._sharing?.access === 'view') throw new Error('This roster is view only.');
++      if (profileId !== offlineStorage.getProfileId()) throw new Error('The active profile changed. Reopen the roster.');
++      const stageLocally = keepLocalDraft && !nextRoster._sharing;
+       generationRef.current += 1;
+       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+       if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+       setSaveState('saving');
++      setSaveError(null);
+       try {
+-        if (keepLocalDraft) {
++        if (stageLocally) {
+           publishRoster(nextRoster);
+           await offlineStorage.saveRosterLocally(nextRoster);
+         }
+-        await offlineStorage.saveRosterToServer(nextRoster);
+-        if (!keepLocalDraft) publishRoster(nextRoster);
++        await saveSnapshot(nextRoster);
++        if (profileId !== offlineStorage.getProfileId()) return;
++        if (!stageLocally) publishRoster(nextRoster);
+         setSaveState('saved');
+       } catch (error) {
+-        setSaveState('failed');
++        if (profileId === offlineStorage.getProfileId()) {
++          setSaveState('failed');
++          setSaveError(rejectedSaveMessage(error));
++        }
+         throw error;
+       }
+     };
+@@ -245,12 +340,15 @@ export const RosterProvider: FC<RosterProviderProps> = ({ children, rosterId, sh
+         stageRosterChange({ type: 'REMOVE_ENHANCEMENT', payload: { enhancementId } }),
+       setWarlord: (unitId) => stageRosterChange({ type: 'SET_WARLORD', payload: { unitId } })
+     };
+-  }, []);
++  }, [profileId, saveSnapshot]);
+ 
++  const visibleState = rosterId && state.id !== rosterId ? initialState : state;
+   return (
+-    <RosterContext.Provider value={{ state, saveState, retrySave, ...actions }}>
++    <RosterContext.Provider value={{ state: visibleState, saveState, retrySave, reloadRoster, loadError, ...actions }}>
+       {children}
+-      {showSaveStatus && state.id && <RosterSaveStatus saveState={saveState} onRetry={retrySave} />}
++      {showSaveStatus && visibleState.id && visibleState._sharing?.access !== 'view' && (
++        <RosterSaveStatus saveState={saveState} onRetry={retrySave} errorMessage={saveError} />
++      )}
+     </RosterContext.Provider>
+   );
+ };
+diff --git a/packages/web/src/contexts/roster/types.ts b/packages/web/src/contexts/roster/types.ts
+index 35ee548..f5944e0 100644
+--- a/packages/web/src/contexts/roster/types.ts
++++ b/packages/web/src/contexts/roster/types.ts
+@@ -61,6 +61,8 @@ export interface RosterContextValue {
+   state: RosterState;
+   saveState: RosterSaveState;
+   retrySave: () => void;
++  reloadRoster?: () => void;
++  loadError?: string | null;
+   /** Returns the generated roster id. */
+   createRoster: (payload: Omit<Payload<'CREATE_ROSTER'>, 'id'>) => string;
+   updateRosterDetails: (payload: Payload<'UPDATE_DETAILS'>) => void;
+diff --git a/packages/web/src/data/offline-storage.test.ts b/packages/web/src/data/offline-storage.test.ts
+index 6ea8265..e22917e 100644
+--- a/packages/web/src/data/offline-storage.test.ts
++++ b/packages/web/src/data/offline-storage.test.ts
+@@ -661,6 +661,67 @@ describe('OfflineStorage', () => {
+       fetchSpy.mockRestore();
+     });
+ 
++    it('sends the loaded share revision without saving its metadata as document content', async () => {
++      const sharing: depot.DocumentSharing = {
++        ownerId: LOCAL_PROFILE_ID,
++        ownerName: 'Owner',
++        access: 'edit',
++        revision: 'before'
++      };
++      const roster = { ...mockRoster, id: `shared~${LOCAL_PROFILE_ID}~original`, _sharing: sharing };
++      const saved = { ...sharing, revision: 'after' };
++      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
++        ok: true,
++        status: 200,
++        json: async () => ({ ...roster, _sharing: saved })
++      } as Response);
++      try {
++        await expect(offlineStorage.saveRosterToServer(roster)).resolves.toEqual(saved);
++        const [url, request] = fetchSpy.mock.calls[0];
++        expect(url).toBe(`/api/rosters/${roster.id}`);
++        expect(request?.headers).toMatchObject({ 'If-Match': sharing.revision });
++        expect(JSON.parse(String(request?.body))).not.toHaveProperty('_sharing');
++        await offlineStorage.saveRosterLocally(roster);
++        expect(mockObjectStore.put).not.toHaveBeenCalled();
++      } finally {
++        fetchSpy.mockRestore();
++      }
++    });
++
++    it('does not use IndexedDB for an incoming share after access is revoked', async () => {
++      const sharedId = `shared~${LOCAL_PROFILE_ID}~original`;
++      const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async () => Response.json(
++        { error: 'This roster is unavailable' }, { status: 404 }
++      ));
++      try {
++        await expect(offlineStorage.getRoster(sharedId)).resolves.toBeNull();
++        await expect(offlineStorage.deleteRoster(sharedId)).rejects.toMatchObject({ status: 404 });
++        expect(mockObjectStore.get).not.toHaveBeenCalled();
++        expect(mockObjectStore.delete).not.toHaveBeenCalled();
++      } finally {
++        fetchSpy.mockRestore();
++      }
++    });
++
++    it('does not save an owned shared collection offline', async () => {
++      const collection = {
++        ...mockCollection,
++        _sharing: {
++          access: 'owner' as const,
++          ownerId: LOCAL_PROFILE_ID,
++          ownerName: 'Owner',
++          revision: 'before'
++        }
++      };
++      const fetchSpy = vi.spyOn(global, 'fetch').mockRejectedValue(new Error('Offline'));
++      try {
++        await expect(offlineStorage.saveCollection(collection)).rejects.toThrow('Offline');
++        expect(mockObjectStore.put).not.toHaveBeenCalled();
++      } finally {
++        fetchSpy.mockRestore();
++      }
++    });
++
+     it('stores unit ids and selections instead of the datasheet', async () => {
+       mockObjectStore.put.mockImplementation(() => {
+         const request = { ...mockRequest };
+diff --git a/packages/web/src/data/offline-storage.ts b/packages/web/src/data/offline-storage.ts
+index 0ad9fd7..70d9d84 100644
+--- a/packages/web/src/data/offline-storage.ts
++++ b/packages/web/src/data/offline-storage.ts
+@@ -44,10 +44,11 @@ const apiRequest = async <T>(path: string, init?: RequestInit): Promise<T> => {
+     const error = new Error(`Depot API ${response.status}`) as Error & { status?: number; detail?: string };
+     error.status = response.status;
+     try {
+-      const body = (await response.json()) as { detail?: unknown };
+-      if (typeof body?.detail === 'string' && body.detail) {
+-        error.detail = body.detail;
+-        error.message = body.detail;
++      const body = (await response.json()) as { detail?: unknown; error?: unknown };
++      const detail = body?.detail ?? body?.error;
++      if (typeof detail === 'string' && detail) {
++        error.detail = detail;
++        error.message = detail;
+       }
+     } catch {
+       // Keep the status-based error when the response body is not JSON.
+@@ -59,6 +60,21 @@ const apiRequest = async <T>(path: string, init?: RequestInit): Promise<T> => {
+ 
+ const scopedKey = (profileId: string, id: string) => `${profileId}:${id}`;
+ 
++const documentStores = { rosters: STORES.SCOPED_ROSTERS, collections: STORES.SCOPED_COLLECTIONS };
++type DocumentKind = keyof typeof documentStores;
++type Shareable = { id: string; _sharing?: depot.DocumentSharing };
++const isIncomingShare = (id: string) => /^shared~[\da-f-]{36}~/i.test(id);
++
++export const apiErrorStatus = (error: unknown) =>
++  error && typeof error === 'object' && 'status' in error && typeof error.status === 'number'
++    ? error.status
++    : undefined;
++
++const isRequestRejection = (error: unknown) => {
++  const status = apiErrorStatus(error);
++  return status !== undefined && status >= 400 && status < 500;
++};
++
+ const stampTimestamps = <T extends { createdAt?: string; updatedAt?: string }>(
+   entity: T
+ ): T & { createdAt: string; updatedAt: string } => {
+@@ -117,6 +133,7 @@ const normalizeCollection = (collection: depot.Collection): depot.Collection =>
+ class OfflineStorage {
+   private dbPromise: Promise<IDBDatabase> | null = null;
+   private profileId = LOCAL_PROFILE_ID;
++  private serverDocuments = new Set<string>();
+ 
+   setProfileId(profileId: string): void {
+     if (profileId && profileId !== this.profileId) {
+@@ -218,6 +235,93 @@ class OfflineStorage {
+     return this.store(storeName, mode);
+   }
+ 
++  private isServerDocument(kind: DocumentKind, profileId: string, document: Shareable) {
++    return Boolean(document._sharing) || isIncomingShare(document.id) ||
++      this.serverDocuments.has(this.shareMarker(kind, profileId, document.id));
++  }
++
++  private shareMarker(kind: DocumentKind, profileId: string, id: string) {
++    return scopedKey(profileId, `sharing:${kind}:${id}`);
++  }
++
++  private async excludesDraft(kind: DocumentKind, profileId: string, document: Shareable) {
++    if (this.isServerDocument(kind, profileId, document)) return true;
++    const store = await this.scopedStore(STORES.SCOPED_USER_DATA);
++    return (await req(store.get(this.shareMarker(kind, profileId, document.id)))) === 'shared';
++  }
++
++  private async rememberShare(kind: DocumentKind, profileId: string, id: string) {
++    const key = this.shareMarker(kind, profileId, id);
++    if (this.serverDocuments.has(key)) return;
++
++    this.serverDocuments.add(key);
++    try {
++      // Preserve any pre-sharing draft for recovery, without showing it while shared.
++      const store = await this.scopedStore(STORES.SCOPED_USER_DATA, 'readwrite');
++      await req(store.put('shared', key));
++    } catch (error) {
++      console.warn(`Could not record sharing for ${kind}/${id}:`, error);
++    }
++  }
++
++  private async rememberPrivate(kind: DocumentKind, profileId: string, id: string) {
++    try {
++      if (!(await this.excludesDraft(kind, profileId, { id }))) return;
++      const key = this.shareMarker(kind, profileId, id);
++      this.serverDocuments.delete(key);
++      const store = await this.scopedStore(STORES.SCOPED_USER_DATA, 'readwrite');
++      await req(store.delete(key));
++    } catch (error) {
++      console.warn(`Could not clear sharing for ${kind}/${id}:`, error);
++    }
++  }
++
++  private trackDocument<T extends Shareable>(kind: DocumentKind, profileId: string, document: T): T {
++    if (document._sharing?.access === 'owner') {
++      void this.rememberShare(kind, profileId, document.id);
++    }
++    return document;
++  }
++
++  private async putDocument(
++    kind: DocumentKind,
++    profileId: string,
++    document: Shareable,
++    sharing: depot.DocumentSharing | undefined
++  ): Promise<depot.DocumentSharing | undefined> {
++    try {
++      const saved = await apiRequest<Shareable>(`/${kind}/${encodeURIComponent(document.id)}`, {
++        method: 'PUT',
++        body: JSON.stringify(document),
++        headers: {
++          'x-depot-profile-id': profileId,
++          ...(sharing ? { 'If-Match': sharing.revision } : {})
++        }
++      });
++      return saved && this.trackDocument(kind, profileId, saved)._sharing;
++    } catch (error) {
++      const status = apiErrorStatus(error);
++      if (!isIncomingShare(document.id) && (status === 412 || status === 428)) {
++        void this.rememberShare(kind, profileId, document.id);
++      }
++      throw error;
++    }
++  }
++
++  private async deleteDocument(kind: DocumentKind, id: string): Promise<void> {
++    const profileId = this.profileId;
++    try {
++      await apiRequest(`/${kind}/${encodeURIComponent(id)}`, {
++        method: 'DELETE', headers: { 'x-depot-profile-id': profileId }
++      });
++    } catch (error) {
++      if (isRequestRejection(error) || await this.excludesDraft(kind, profileId, { id })) throw error;
++      // An owned private draft can still be removed while offline.
++      const store = await this.scopedStore(documentStores[kind], 'readwrite');
++      await req(store.delete(scopedKey(profileId, id)));
++    }
++  }
++
+   // Faction Index Operations
+   async getFactionIndex(): Promise<depot.Index[] | null> {
+     try {
+@@ -268,75 +372,61 @@ class OfflineStorage {
+   }
+ 
+   // Collections
+-  async getCollections(): Promise<depot.StoredCollection[]> {
+-    try {
+-      return await apiRequest<depot.StoredCollection[]>('/collections', { headers: { 'x-depot-profile-id': this.profileId } });
+-    } catch {
+-      // Before the one-time migration completes, the old store remains a recovery source.
+-    }
+-    try {
+-      const store = await this.scopedStore(STORES.SCOPED_COLLECTIONS);
+-      return ((await req(store.getAll())) as Array<depot.StoredCollection & { profileId?: string }> | undefined)
+-        ?.filter((item) => item.profileId === this.profileId)
+-        .map(({ profileId: _profileId, ...collection }) => collection) ?? [];
+-    } catch (error) {
+-      console.error('Failed to get collections from IndexedDB:', error);
+-      return [];
+-    }
++  getCollections(): Promise<depot.StoredCollection[]> {
++    return this.listDocuments<depot.StoredCollection>('collections');
+   }
+ 
+   async getCollection(id: string): Promise<depot.StoredCollection | null> {
++    const profileId = this.profileId;
+     try {
+-      return await apiRequest<depot.StoredCollection | null>(
+-        `/collections/${encodeURIComponent(id)}`, { headers: { 'x-depot-profile-id': this.profileId } }
++      const collection = await apiRequest<depot.StoredCollection | null>(
++        `/collections/${encodeURIComponent(id)}`, { headers: { 'x-depot-profile-id': profileId } }
+       );
+-    } catch {
+-      // Recovery fallback; normal writes go to the API whenever it is reachable.
++      if (!collection) return null;
++      if (!collection._sharing) void this.rememberPrivate('collections', profileId, id);
++      return this.trackDocument('collections', profileId, collection);
++    } catch (error) {
++      if (apiErrorStatus(error) === 404) return null;
++      if (isRequestRejection(error) || this.isServerDocument('collections', profileId, { id })) throw error;
+     }
+     try {
++      if (await this.excludesDraft('collections', profileId, { id })) return null;
+       const store = await this.scopedStore(STORES.SCOPED_COLLECTIONS);
+-      return ((await req(store.get(scopedKey(this.profileId, id))) as (depot.StoredCollection & { profileId?: string }) | undefined) ?? null);
++      const collection = (await req(store.get(scopedKey(profileId, id)))) as depot.StoredCollection | undefined;
++      return collection && !collection._sharing ? collection : null;
+     } catch (error) {
+       console.error(`Failed to get collection ${id} from IndexedDB:`, error);
+       return null;
+     }
+   }
+ 
+-  async saveCollection(
++  async saveCollection(collection: depot.Collection): Promise<void> {
++    await this.saveCollectionWithAccess(collection);
++  }
++
++  async saveCollectionWithAccess(
+     collection: depot.Collection,
+     options: { fallbackOnHttpError?: boolean } = {}
+-  ): Promise<void> {
++  ): Promise<depot.DocumentSharing | undefined> {
++    const profileId = this.profileId;
+     const document = stampTimestamps(toStoredCollection(normalizeCollection(collection)));
+     try {
+-      await apiRequest(`/collections/${encodeURIComponent(document.id)}`, {
+-        method: 'PUT',
+-        body: JSON.stringify(document), headers: { 'x-depot-profile-id': this.profileId }
+-      });
+-      return;
++      return await this.putDocument('collections', profileId, document, collection._sharing);
+     } catch (error) {
+       if (
+-        error &&
+-        typeof error === 'object' &&
+-        'status' in error &&
+-        options.fallbackOnHttpError === false
++        isRequestRejection(error) ||
++        (options.fallbackOnHttpError === false && apiErrorStatus(error) !== undefined) ||
++        await this.excludesDraft('collections', profileId, collection)
+       ) {
+         throw error;
+       }
+-      // Keep a local draft if the server is temporarily unavailable.
++      await this.putScopedCollection(profileId, document);
++      return undefined;
+     }
+-    const store = await this.scopedStore(STORES.SCOPED_COLLECTIONS, 'readwrite');
+-    await req(store.put({ ...document, profileId: this.profileId }, scopedKey(this.profileId, document.id)));
+   }
+ 
+-  async deleteCollection(id: string): Promise<void> {
+-    try {
+-      await apiRequest(`/collections/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'x-depot-profile-id': this.profileId } });
+-      return;
+-    } catch {
+-      // A local draft may still be removed while offline.
+-    }
+-    const store = await this.scopedStore(STORES.SCOPED_COLLECTIONS, 'readwrite');
+-    await req(store.delete(scopedKey(this.profileId, id)));
++  deleteCollection(id: string): Promise<void> {
++    return this.deleteDocument('collections', id);
+   }
+ 
+   async getAllCachedFactions(): Promise<CachedFaction[]> {
+@@ -437,51 +527,52 @@ class OfflineStorage {
+ 
+   // Roster Operations
+   async saveRoster(roster: depot.Roster): Promise<void> {
+-    const document = stampTimestamps(toStoredRoster(normalizeRoster(roster)));
++    const profileId = this.profileId;
+     try {
+-      await apiRequest(`/rosters/${encodeURIComponent(document.id)}`, {
+-        method: 'PUT',
+-        body: JSON.stringify(document), headers: { 'x-depot-profile-id': this.profileId }
+-      });
+-      return;
+-    } catch {
+-      // Keep a local draft if the server is temporarily unavailable.
++      await this.saveRosterToServer(roster, profileId);
++    } catch (error) {
++      if (isRequestRejection(error) || await this.excludesDraft('rosters', profileId, roster)) throw error;
++      await this.saveRosterLocally(roster, profileId);
+     }
+-    const store = await this.scopedStore(STORES.SCOPED_ROSTERS, 'readwrite');
+-    await req(store.put({ ...document, profileId: this.profileId }, scopedKey(this.profileId, document.id)));
+   }
+ 
+   /** Persist a roster to the server without silently converting an API failure into success. */
+-  async saveRosterToServer(roster: depot.Roster): Promise<void> {
++  saveRosterToServer(
++    roster: depot.Roster,
++    profileId = this.profileId
++  ): Promise<depot.DocumentSharing | undefined> {
+     const document = stampTimestamps(toStoredRoster(normalizeRoster(roster)));
+-    await apiRequest(`/rosters/${encodeURIComponent(document.id)}`, {
+-      method: 'PUT',
+-      body: JSON.stringify(document), headers: { 'x-depot-profile-id': this.profileId }
+-    });
++    return this.putDocument('rosters', profileId, document, roster._sharing);
+   }
+ 
+-  /** Keep a recoverable local draft without contacting the API. */
+-  async saveRosterLocally(roster: depot.Roster): Promise<void> {
++  /** Keep a recoverable private roster draft without contacting the API. */
++  async saveRosterLocally(roster: depot.Roster, profileId = this.profileId): Promise<void> {
++    if (await this.excludesDraft('rosters', profileId, roster)) return;
+     const document = stampTimestamps(toStoredRoster(normalizeRoster(roster)));
+-    const store = await this.scopedStore(STORES.SCOPED_ROSTERS, 'readwrite');
+-    await req(store.put({ ...document, profileId: this.profileId }, scopedKey(this.profileId, document.id)));
++    await this.putScopedRoster(profileId, document);
+   }
+ 
+   async getRoster(rosterId: string): Promise<depot.StoredRoster | null> {
++    const profileId = this.profileId;
+     let remote: depot.StoredRoster | null = null;
+     try {
+       remote = await apiRequest<depot.StoredRoster | null>(
+-        `/rosters/${encodeURIComponent(rosterId)}`, { headers: { 'x-depot-profile-id': this.profileId } }
++        `/rosters/${encodeURIComponent(rosterId)}`, { headers: { 'x-depot-profile-id': profileId } }
+       );
+-    } catch {
+-      // Recovery fallback; the server is authoritative when available.
++      if (remote?._sharing) return this.trackDocument('rosters', profileId, remote);
++      if (isIncomingShare(rosterId)) return null;
++      if (remote) void this.rememberPrivate('rosters', profileId, rosterId);
++    } catch (error) {
++      if (apiErrorStatus(error) === 404) return null;
++      if (isRequestRejection(error) || this.isServerDocument('rosters', profileId, { id: rosterId })) throw error;
+     }
+     try {
++      if (!remote && await this.excludesDraft('rosters', profileId, { id: rosterId })) return null;
+       for (let attempt = 0; attempt < 10; attempt += 1) {
+         // A transaction from a prior attempt expires while the retry timer runs.
+         const store = await this.scopedStore(STORES.SCOPED_ROSTERS);
+-        const stored = (await req(store.get(scopedKey(this.profileId, rosterId)))) as depot.StoredRoster | undefined;
+-        if (stored) {
++        const stored = (await req(store.get(scopedKey(profileId, rosterId)))) as depot.StoredRoster | undefined;
++        if (stored && !stored._sharing) {
+           const storedUpdatedAt = stored.updatedAt ?? '';
+           const remoteUpdatedAt = remote?.updatedAt ?? '';
+           return !remote || storedUpdatedAt > remoteUpdatedAt ? stored : remote;
+@@ -499,34 +590,37 @@ class OfflineStorage {
+     }
+   }
+ 
+-  async getAllRosters(): Promise<depot.StoredRoster[]> {
++  getAllRosters(): Promise<depot.StoredRoster[]> {
++    return this.listDocuments<depot.StoredRoster>('rosters');
++  }
++
++  deleteRoster(id: string): Promise<void> {
++    return this.deleteDocument('rosters', id);
++  }
++
++  private async listDocuments<T extends Shareable>(kind: DocumentKind): Promise<T[]> {
++    const profileId = this.profileId;
+     try {
+-      return await apiRequest<depot.StoredRoster[]>('/rosters', { headers: { 'x-depot-profile-id': this.profileId } });
+-    } catch {
+-      // Recovery fallback; the server is authoritative when available.
++      const documents = await apiRequest<T[]>(`/${kind}`, { headers: { 'x-depot-profile-id': profileId } });
++      return documents.map((document) => this.trackDocument(kind, profileId, document));
++    } catch (error) {
++      if (isRequestRejection(error)) throw error;
+     }
+     try {
+-      const store = await this.scopedStore(STORES.SCOPED_ROSTERS);
+-      return ((await req(store.getAll())) as Array<depot.StoredRoster & { profileId?: string }> | undefined)
+-        ?.filter((item) => item.profileId === this.profileId)
+-        .map(({ profileId: _profileId, ...roster }) => roster) ?? [];
++      const store = await this.scopedStore(documentStores[kind]);
++      const drafts = (await req(store.getAll())) as Array<T & { profileId?: string }> | undefined;
++      const scopedDrafts = drafts?.filter((draft) => draft.profileId === profileId) ?? [];
++      const excluded = await Promise.all(scopedDrafts.map((draft) => this.excludesDraft(kind, profileId, draft)));
++      return scopedDrafts
++        .filter((_, index) => !excluded[index])
++        .map(({ profileId: _profileId, ...draft }) => draft as T);
+     } catch (error) {
+-      console.error('Failed to get all rosters from IndexedDB:', error);
++      const subject = kind === 'rosters' ? 'all rosters' : kind;
++      console.error(`Failed to get ${subject} from IndexedDB:`, error);
+       return [];
+     }
+   }
+ 
+-  async deleteRoster(rosterId: string): Promise<void> {
+-    try {
+-      await apiRequest(`/rosters/${encodeURIComponent(rosterId)}`, { method: 'DELETE', headers: { 'x-depot-profile-id': this.profileId } });
+-      return;
+-    } catch {
+-      // A local draft may still be removed while offline.
+-    }
+-    const store = await this.scopedStore(STORES.SCOPED_ROSTERS, 'readwrite');
+-    await req(store.delete(scopedKey(this.profileId, rosterId)));
+-  }
+-
+   async migrateLegacyUserData(): Promise<{
+     migrated: boolean;
+     rosters: number;
+diff --git a/packages/web/src/hooks/use-collection.ts b/packages/web/src/hooks/use-collection.ts
+index 3a77918..6808dda 100644
+--- a/packages/web/src/hooks/use-collection.ts
++++ b/packages/web/src/hooks/use-collection.ts
+@@ -1,4 +1,4 @@
+-import { useCallback } from 'react';
++import { useCallback, useEffect, useState } from 'react';
+ import type { depot } from '@depot/core';
+ import { offlineStorage } from '@/data/offline-storage';
+ import { calculateCollectionPoints } from '@depot/core/utils/collection';
+@@ -8,13 +8,28 @@ import useAsync from './use-async';
+ 
+ export const useCollection = (collectionId?: string) => {
+   const { getDatasheet, getFactionManifest } = useFactionsContext();
+-  const { data, setData, loading, error } = useAsync(async () => {
++  const [profileId, setProfileId] = useState(() => offlineStorage.getProfileId());
++  const { data, setData, loading, error, refresh } = useAsync(async () => {
+     const stored = collectionId ? await offlineStorage.getCollection(collectionId) : null;
+-    return stored ? hydrateCollection(stored, { getDatasheet, getFactionManifest }) : null;
+-  }, [collectionId, getDatasheet, getFactionManifest]);
++    const collection = stored ? await hydrateCollection(stored, { getDatasheet, getFactionManifest }) : null;
++    return profileId === offlineStorage.getProfileId() ? collection : null;
++  }, [collectionId, getDatasheet, getFactionManifest, profileId]);
++
++  useEffect(() => {
++    const handleChange = () => {
++      const next = offlineStorage.getProfileId();
++      if (next !== profileId) {
++        setData(null);
++        setProfileId(next);
++      }
++    };
++    window.addEventListener('depot:user-data-changed', handleChange);
++    return () => window.removeEventListener('depot:user-data-changed', handleChange);
++  }, [profileId, setData]);
+ 
+   const save = useCallback(
+     async (updated: depot.Collection) => {
++      if (profileId !== offlineStorage.getProfileId()) throw new Error('The active profile changed. Reopen the collection.');
+       const withPoints = {
+         ...updated,
+         dataVersion: updated.dataVersion ?? null,
+@@ -22,13 +37,15 @@ export const useCollection = (collectionId?: string) => {
+       };
+       // A rejected online write must not make a bulk action appear successful.
+       // Network failures still retain the existing local-draft fallback.
+-      await offlineStorage.saveCollection(withPoints, { fallbackOnHttpError: false });
+-      setData(withPoints);
++      const sharing = await offlineStorage.saveCollectionWithAccess(withPoints, { fallbackOnHttpError: false });
++      if (profileId === offlineStorage.getProfileId()) {
++        setData(sharing ? { ...withPoints, _sharing: sharing } : withPoints);
++      }
+     },
+-    [setData]
++    [profileId, setData]
+   );
+ 
+-  return { collection: data ?? null, loading, error, save };
++  return { collection: data ?? null, loading, error, save, refresh };
+ };
+ 
+ export default useCollection;

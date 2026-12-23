@@ -20,10 +20,10 @@ With access to the art repository, run `git submodule update --init data/unit-ar
 
 Run `./scripts/cache-unit-photos.sh` to verify cached files, reuse shared photos by digest, and download missing ones. The script writes to the initialized submodule or to the local cache under `integration/unit-art` when the submodule is unavailable. A changed or unreachable photo produces a nonzero exit after the remaining downloads finish. A build without the cache still works with text cards. The browser only requests bundled assets from Depot.
 
-For the parent stack, use the normal Depot web build. For an existing standalone installation with its original `depot:local` image available, run the following from the parent root. The override reuses that image’s data and nginx settings. Keep the override on subsequent standalone web recreations.
+For the parent stack, use the normal Depot build. For an existing standalone installation with its original `depot:local` image available, run the following from the parent root. The override reuses that image’s catalogue data and builds the API and frontend together for profile sharing. Keep the override on subsequent standalone recreations.
 
 ```sh
-docker compose --env-file vendor/depot/.env -f vendor/depot/compose.yaml -f compose.unit-art.yaml up -d --build --no-deps --wait web
+docker compose --env-file vendor/depot/.env -f vendor/depot/compose.yaml -f compose.unit-art.yaml up -d --build --wait api web
 docker compose --env-file vendor/depot/.env -f vendor/depot/compose.yaml run --rm --no-deps -T \
   -v "$PWD/integration/unit-art/photos.txt:/app/packages/web/photos.txt:ro" \
   -v "$PWD/integration/unit-art/previews.txt:/app/packages/web/previews.txt:ro" \

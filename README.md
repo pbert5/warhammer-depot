@@ -4,6 +4,12 @@ Private self-hosted deployment of Ash's [Depot fork](https://github.com/pbert5/d
 
 This repository is the deployment layer. See `AGENTS.md` for project boundaries and the deployment documentation for the Docker workflow.
 
+## Profile sharing
+
+Open a roster or collection and choose **Manage access**. Choose **All profiles** to include current and future regular profiles, or **Selected profiles** to choose recipients individually. New grants default to **Can edit**. Choose **View only** to allow browsing without editing. Choose **Only me** to revoke access. The owner manages access and can delete the original.
+
+Shared items appear in the recipient’s regular library and use the same server copy. Profiles are selectable within this installation. PostgreSQL backups preserve sharing permissions along with documents. Depot’s JSON and YAML exports are portable documents and omit permissions.
+
 ## Clone and update
 
 Clone all pinned dependencies with:

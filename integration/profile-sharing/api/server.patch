@@ -1,0 +1,428 @@
+diff --git a/packages/api/src/server.ts b/packages/api/src/server.ts
+index 8fabd83..59b5d9d 100644
+--- a/packages/api/src/server.ts
++++ b/packages/api/src/server.ts
+@@ -18,7 +18,9 @@ const format = 'depot-user-data';
+ 
+ type Kind = 'rosters' | 'collections';
+ type Document = Record<string, unknown> & { id: string; name: string; factionId: string };
++type SharingAccess = 'owner' | 'edit' | 'view';
+ const profileCookie = 'depot_profile_id';
++const reservedFixtureId = '00000000-0000-0000-0000-000000000002';
+ // Accept legacy/bootstrap UUIDs too (the local default is all zeroes); the
+ // database existence check is the authority for whether the profile exists.
+ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+@@ -137,43 +139,246 @@ const bundle = (rosters: Document[], collections: Document[]) => ({
+   metadata: { schemaVersion }
+ });
+ 
+-async function rows(kind: Kind, userId: string): Promise<Document[]> {
+-  const result = await pool.query(
+-    `SELECT document FROM ${kind} WHERE user_id = $1 ORDER BY updated_at DESC`,
+-    [userId]
++const virtualId = (ownerId: string, id: string) => `shared~${ownerId}~${id}`;
++const parseVirtualId = (id: string) => {
++  const match = id.match(/^shared~([^~]+)~([\s\S]+)$/);
++  return match && uuidPattern.test(match[1])
++    ? { ownerId: match[1].toLowerCase(), documentId: match[2] }
++    : null;
++};
++
++const noStore = { 'cache-control': 'no-store' };
++const httpError = (status: number, message: string) => Object.assign(new Error(message), { status });
++
++type DocumentRow = {
++  id: string;
++  owner_id: string;
++  owner_name: string;
++  document: Document;
++  access: SharingAccess;
++  revision: string | null;
++  shared: boolean;
++};
++
++async function transaction<T>(work: (client: PoolClient) => Promise<T>) {
++  const client = await pool.connect();
++  try {
++    await client.query('BEGIN');
++    const result = await work(client);
++    await client.query('COMMIT');
++    return result;
++  } catch (error) {
++    await client.query('ROLLBACK');
++    throw error;
++  } finally {
++    client.release();
++  }
++}
++
++async function documentRows(
++  connection: Pool | PoolClient,
++  kind: Kind,
++  userId: string,
++  ownerId: string | null = null,
++  id: string | null = null
++) {
++  const { rows } = await connection.query<DocumentRow>(
++    `SELECT d.id, d.user_id AS owner_id, owner.display_name AS owner_name, d.document,
++            CASE WHEN d.user_id = $1 THEN 'owner' WHEN s.scope = 'all' THEN s.access ELSE m.access END AS access,
++            s.revision::text, COALESCE(s.scope IN ('all', 'selected'), false) AS shared
++       FROM ${kind} d
++       JOIN users owner ON owner.id = d.user_id
++       JOIN users recipient ON recipient.id = $1
++       LEFT JOIN document_shares s
++         ON s.owner_profile_id = d.user_id AND s.kind = $2 AND s.document_id = d.id
++       LEFT JOIN document_share_members m
++         ON m.owner_profile_id = s.owner_profile_id AND m.kind = s.kind
++        AND m.document_id = s.document_id AND m.grantee_profile_id = $1
++      WHERE ($3::uuid IS NULL OR d.user_id = $3) AND ($4::text IS NULL OR d.id = $4)
++        AND (d.user_id = $1 OR (
++          owner.kind = 'main' AND recipient.kind = 'main'
++          AND owner.id <> $5 AND recipient.id <> $5
++          AND (s.scope = 'all' OR (s.scope = 'selected' AND m.grantee_profile_id IS NOT NULL))
++        ))
++      ORDER BY d.updated_at DESC, d.user_id, d.id`,
++    [userId, kind, ownerId, id, reservedFixtureId]
++  );
++  return rows;
++}
++
++async function ownedRows(kind: Kind, userId: string): Promise<Document[]> {
++  const { rows } = await pool.query<{ document: Document }>(
++    `SELECT document FROM ${kind} WHERE user_id = $1 ORDER BY updated_at DESC`, [userId]
+   );
+-  return result.rows.map((row) => row.document as Document);
++  return rows.map(({ document }) => canonicalDocument(document));
+ }
+ 
+-async function one(kind: Kind, id: string, userId: string): Promise<Document | null> {
+-  const result = await pool.query(`SELECT document FROM ${kind} WHERE user_id = $1 AND id = $2`, [
+-    userId,
+-    id
+-  ]);
+-  return (result.rows[0]?.document as Document | undefined) ?? null;
++function canonicalDocument(document: Document, id = document.id): Document {
++  const { _sharing, ...content } = document;
++  return { ...content, id };
+ }
+ 
+-async function put(
++async function visibleDocument(
++  connection: Pool | PoolClient,
++  kind: Kind,
++  row: DocumentRow,
++  userId: string
++) {
++  const incoming = row.access !== 'owner';
++  const document = canonicalDocument(row.document, incoming ? virtualId(row.owner_id, row.id) : row.id);
++  if (incoming && kind === 'rosters' && typeof document.collectionId === 'string') {
++    const reference = parseVirtualId(document.collectionId);
++    const [collection] = await documentRows(
++      connection, 'collections', userId, reference?.ownerId ?? row.owner_id,
++      reference?.documentId ?? document.collectionId
++    );
++    if (collection) {
++      document.collectionId = collection.access === 'owner'
++        ? collection.id
++        : virtualId(collection.owner_id, collection.id);
++    } else {
++      delete document.collectionId;
++    }
++  }
++  if (row.shared && row.revision !== null) {
++    document._sharing = {
++      ownerId: row.owner_id, ownerName: row.owner_name, access: row.access, revision: row.revision
++    };
++  }
++  return document;
++}
++
++async function one(kind: Kind, id: string, userId: string) {
++  const reference = parseVirtualId(id);
++  if (reference?.ownerId === userId) return null;
++  const [row] = await documentRows(pool, kind, userId, reference?.ownerId ?? userId, reference?.documentId ?? id);
++  return row ? visibleDocument(pool, kind, row, userId) : null;
++}
++
++async function lockDocument(client: PoolClient, kind: Kind, ownerId: string, id: string) {
++  const { rowCount } = await client.query(
++    `SELECT 1 FROM ${kind} WHERE user_id = $1 AND id = $2 FOR UPDATE`, [ownerId, id]
++  );
++  return Boolean(rowCount);
++}
++
++async function saveDocument(
+   client: PoolClient,
+   kind: Kind,
+-  doc: Document,
++  input: Document,
+   userId: string,
+-  conflict: 'replace' | 'create' = 'replace'
++  reference: ReturnType<typeof parseVirtualId>,
++  options: { conflict?: 'replace' | 'create'; expected?: string; importing?: boolean } = {}
+ ) {
+-  const table = kind;
+-  if (conflict === 'create') {
+-    const existing = await client.query(`SELECT 1 FROM ${table} WHERE user_id = $1 AND id = $2`, [
+-      userId,
+-      doc.id
+-    ]);
+-    if (existing.rowCount) throw Object.assign(new Error('id already exists'), { status: 409 });
++  const ownerId = reference?.ownerId ?? userId;
++  const id = reference?.documentId ?? input.id;
++  const doc = canonicalDocument(input, id);
++  if (!await lockDocument(client, kind, ownerId, id)) {
++    if (reference || options.expected !== undefined) throw httpError(404, 'document not found');
++    const inserted = await client.query(
++      `INSERT INTO ${kind}(id, user_id, name, faction_id, schema_version, document)
++       VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, id) DO NOTHING`,
++      [id, ownerId, doc.name, doc.factionId, schemaVersion, doc]
++    );
++    if (inserted.rowCount) return doc;
++    if (!await lockDocument(client, kind, ownerId, id))
++      throw httpError(409, 'document changed while it was being saved');
+   }
++  const [existing] = await documentRows(client, kind, userId, ownerId, id);
++  if (!existing || (reference && existing.access === 'owner')) throw httpError(404, 'document not found');
++  if (existing.access === 'view') throw httpError(403, 'this document is view only');
++  if (options.conflict === 'create') throw httpError(409, 'id already exists');
++  if (!options.importing && (existing.shared || options.expected !== undefined) &&
++      options.expected !== existing.revision)
++    throw httpError(412, 'document changed since it was loaded');
++
++  if (reference && kind === 'rosters') doc.collectionId = existing.document.collectionId;
+   await client.query(
+-    `INSERT INTO ${table}(id,user_id,name,faction_id,schema_version,document) VALUES($1,$2,$3,$4,$5,$6)
+-     ON CONFLICT (user_id, id) DO UPDATE SET name=EXCLUDED.name,faction_id=EXCLUDED.faction_id,schema_version=EXCLUDED.schema_version,document=EXCLUDED.document,updated_at=now()
+-     WHERE ${table}.user_id = $2`,
+-    [doc.id, userId, doc.name, doc.factionId, schemaVersion, doc]
++    `UPDATE ${kind} SET name = $3, faction_id = $4, schema_version = $5, document = $6, updated_at = now()
++      WHERE user_id = $1 AND id = $2`,
++    [ownerId, id, doc.name, doc.factionId, schemaVersion, doc]
++  );
++  if (existing.revision !== null) {
++    const { rows } = await client.query<{ revision: string }>(
++      `UPDATE document_shares SET revision = revision + 1
++        WHERE owner_profile_id = $1 AND kind = $2 AND document_id = $3 RETURNING revision::text`,
++      [ownerId, kind, id]
++    );
++    existing.revision = rows[0].revision;
++  }
++  return visibleDocument(client, kind, { ...existing, document: doc }, userId);
++}
++
++const sharingPayload = async (kind: Kind, documentId: string, ownerId: string) => {
++  const result = await pool.query(
++    `SELECT s.scope, s.access, s.revision,
++            COALESCE(json_agg(json_build_object('profileId', m.grantee_profile_id, 'access', m.access))
++              FILTER (WHERE m.grantee_profile_id IS NOT NULL), '[]') AS profiles
++       FROM document_shares s LEFT JOIN document_share_members m
++         ON m.owner_profile_id = s.owner_profile_id AND m.kind = s.kind AND m.document_id = s.document_id
++      WHERE s.owner_profile_id = $1 AND s.kind = $2 AND s.document_id = $3
++      GROUP BY s.scope, s.access, s.revision`,
++    [ownerId, kind, documentId]
+   );
++  const row = result.rows[0];
++  return row
++    ? { scope: row.scope, access: row.access, profiles: row.profiles, revision: String(row.revision) }
++    : { scope: 'private', access: 'edit', profiles: [], revision: '0' };
++};
++
++async function writeSharing(kind: Kind, id: string, ownerId: string, body: unknown) {
++  const values = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
++  const scope = values.scope;
++  const access = values.access ?? 'edit';
++  if (scope !== 'private' && scope !== 'all' && scope !== 'selected')
++    throw new Error('scope must be private, all, or selected');
++  if (access !== 'edit' && access !== 'view') throw new Error('access must be edit or view');
++  const profiles = values.profiles ?? [];
++  if (!Array.isArray(profiles)) throw new Error('profiles must be an array');
++
++  const members = new Map<string, 'edit' | 'view'>();
++  for (const entry of profiles) {
++    if (!entry || typeof entry !== 'object' || typeof entry.profileId !== 'string' ||
++        !uuidPattern.test(entry.profileId)) throw new Error('invalid shared profile');
++    const profileId = entry.profileId.toLowerCase();
++    const memberAccess = entry.access ?? access;
++    if (memberAccess !== 'edit' && memberAccess !== 'view') throw new Error('invalid shared profile access');
++    if (profileId === ownerId || members.has(profileId)) throw new Error('invalid or duplicate shared profile');
++    members.set(profileId, memberAccess);
++  }
++  if ((scope === 'selected') !== (members.size > 0))
++    throw new Error('selected sharing requires one or more profiles');
++
++  return transaction(async (client) => {
++    if (!await lockDocument(client, kind, ownerId, id)) throw httpError(404, 'document not found');
++    if (members.size > 0) {
++      const { rowCount } = await client.query(
++        "SELECT id FROM users WHERE id = ANY($1::uuid[]) AND kind = 'main' AND id <> $2",
++        [[...members.keys()], reservedFixtureId]
++      );
++      if (rowCount !== members.size) throw new Error('shared profile not found');
++    }
++    await client.query(
++      `INSERT INTO document_shares (owner_profile_id, kind, document_id, scope, access)
++       VALUES ($1, $2, $3, $4, $5)
++       ON CONFLICT (owner_profile_id, kind, document_id) DO UPDATE
++         SET scope = EXCLUDED.scope, access = EXCLUDED.access, revision = document_shares.revision + 1,
++             updated_at = now()`,
++      [ownerId, kind, id, scope, access]
++    );
++    await client.query(
++      'DELETE FROM document_share_members WHERE owner_profile_id = $1 AND kind = $2 AND document_id = $3',
++      [ownerId, kind, id]
++    );
++    for (const [profileId, memberAccess] of members) {
++      await client.query(
++        `INSERT INTO document_share_members (owner_profile_id, kind, document_id, grantee_profile_id, access)
++         VALUES ($1, $2, $3, $4, $5)`,
++        [ownerId, kind, id, profileId, memberAccess]
++      );
++    }
++    return { scope, access, profiles: [...members].map(([profileId, memberAccess]) => ({ profileId, access: memberAccess })) };
++  });
+ }
+ 
+ async function handle(req: IncomingMessage, res: ServerResponse) {
+@@ -185,7 +390,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
+         ? { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true' }
+         : {}),
+       'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
+-      'access-control-allow-headers': 'content-type, x-depot-profile-id'
++      'access-control-allow-headers': 'content-type, x-depot-profile-id, if-match'
+     });
+   }
+   if (
+@@ -273,52 +478,68 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
+       return json(res, 200, await profile(id), { 'cache-control': 'no-store' });
+     }
+   }
+-  const userId = await requestProfile(req);
++  const userId = (await requestProfile(req)).toLowerCase();
++  const sharingMatch = url.pathname.match(/^\/api\/(rosters|collections)\/([^/]+)\/sharing$/);
++  if (sharingMatch && (req.method === 'GET' || req.method === 'PUT')) {
++    const kind = sharingMatch[1] as Kind;
++    const id = decodeURIComponent(sharingMatch[2]);
++    if (parseVirtualId(id)) throw httpError(403, 'only the owner may manage access');
++    const profileResult = await pool.query("SELECT 1 FROM users WHERE id = $1 AND kind = 'main'", [userId]);
++    if (userId === reservedFixtureId || !profileResult.rowCount) throw httpError(403, 'sharing is available to regular profiles');
++    if (req.method === 'PUT') return json(res, 200, await writeSharing(kind, id, userId, await readBody(req)), noStore);
++    const [row] = await documentRows(pool, kind, userId, userId, id);
++    if (!row) throw httpError(404, 'document not found');
++    return json(res, 200, await sharingPayload(kind, id, userId), noStore);
++  }
+   const match = url.pathname.match(/^\/api\/(rosters|collections)(?:\/([^/]+))?$/);
+   if (match) {
+     const kind = match[1] as Kind;
+-    const id = match[2];
+-    if (req.method === 'GET')
+-      return json(res, 200, id ? await one(kind, id, userId) : await rows(kind, userId));
++    const id = match[2] === undefined ? undefined : decodeURIComponent(match[2]);
++    const reference = id ? parseVirtualId(id) : null;
++    if (req.method === 'GET') {
++      if (!id) {
++        const rows = await documentRows(pool, kind, userId);
++        return json(res, 200, await Promise.all(rows.map((row) => visibleDocument(pool, kind, row, userId))), noStore);
++      }
++      const document = await one(kind, id, userId);
++      if (!document && reference) return json(res, 404, { error: 'not found' }, noStore);
++      return json(res, 200, document, noStore);
++    }
+     if (req.method === 'DELETE' && id) {
+-      await pool.query(`DELETE FROM ${kind} WHERE user_id=$1 AND id=$2`, [userId, id]);
++      if (reference) throw httpError(403, 'only the owner may delete this document');
++      await transaction(async (client) => {
++        if (!await lockDocument(client, kind, userId, id)) return;
++        await client.query(
++          'DELETE FROM document_shares WHERE owner_profile_id = $1 AND kind = $2 AND document_id = $3',
++          [userId, kind, id]
++        );
++        await client.query(`DELETE FROM ${kind} WHERE user_id = $1 AND id = $2`, [userId, id]);
++      });
+       return json(res, 204, null);
+     }
+-    if ((req.method === 'POST' && !id) || (req.method === 'PUT' && !!id)) {
++    if ((req.method === 'POST' && !id) || (req.method === 'PUT' && id)) {
+       const doc = validateDocument(await readBody(req));
+-      if (id && id !== doc.id) throw new Error('path and document ids differ');
+-      const client = await pool.connect();
+-      try {
+-        await client.query('BEGIN');
+-        await put(
+-          client,
+-          kind,
+-          doc,
+-          userId,
+-          req.method === 'POST'
+-            ? ((url.searchParams.get('conflict') as 'replace' | 'create') ?? 'replace')
+-            : 'replace'
+-        );
+-        await client.query('COMMIT');
+-        return json(res, 200, doc);
+-      } catch (error) {
+-        await client.query('ROLLBACK');
+-        throw error;
+-      } finally {
+-        client.release();
+-      }
++      if (id && doc.id !== id && doc.id !== reference?.documentId) throw new Error('path and document ids differ');
++      if (!id && parseVirtualId(doc.id)) throw new Error('shared ids cannot be created');
++      const conflict = req.method === 'POST' ? url.searchParams.get('conflict') ?? 'replace' : 'replace';
++      if (conflict !== 'create' && conflict !== 'replace') throw new Error('invalid conflict policy');
++      const expected = req.headers['if-match']?.replace(/^"(.*)"$/, '$1');
++      const saved = await transaction((client) => saveDocument(client, kind, doc, userId, reference, { conflict, expected }));
++      return json(res, 200, saved, noStore);
+     }
+   }
+   if (url.pathname === '/api/export' && req.method === 'GET')
+-    return json(res, 200, bundle(await rows('rosters', userId), await rows('collections', userId)));
++    return json(res, 200, bundle(await ownedRows('rosters', userId), await ownedRows('collections', userId)));
+   const singleExport = url.pathname.match(
+     /^\/api\/(rosters|collections)\/([^/]+)\/export(?:\.yaml)?$/
+   );
+   if (singleExport && req.method === 'GET') {
+     const kind = singleExport[1] as Kind;
+-    const document = await one(kind, singleExport[2], userId);
++    const id = decodeURIComponent(singleExport[2]);
++    const document = await one(kind, id, userId);
+     if (!document) return json(res, 404, { error: 'not found' });
+-    const payload = kind === 'rosters' ? bundle([document], []) : bundle([], [document]);
++    const portable = canonicalDocument(document, parseVirtualId(id)?.documentId ?? id);
++    const payload = kind === 'rosters' ? bundle([portable], []) : bundle([], [portable]);
+     if (url.pathname.endsWith('.yaml'))
+       return text(res, 200, stringifyYaml(payload), {
+         'content-type': 'application/yaml; charset=utf-8'
+@@ -361,25 +582,19 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
+     if (requestedPolicy !== 'create' && requestedPolicy !== 'replace')
+       throw new Error('conflict policy must be create or replace');
+     const policy = requestedPolicy;
+-    const client = await pool.connect();
+-    try {
+-      await client.query('BEGIN');
+-      for (const doc of rosters) await put(client, 'rosters', doc, userId, policy);
+-      for (const doc of collections) await put(client, 'collections', doc, userId, policy);
+-      await client.query('COMMIT');
+-      return json(res, 200, { rosters: rosters.length, collections: collections.length });
+-    } catch (error) {
+-      await client.query('ROLLBACK');
+-      throw error;
+-    } finally {
+-      client.release();
+-    }
++    if ([...rosters, ...collections].some((doc) => parseVirtualId(doc.id)))
++      throw new Error('shared ids cannot be imported');
++    await transaction(async (client) => {
++      for (const doc of rosters) await saveDocument(client, 'rosters', doc, userId, null, { conflict: policy, importing: true });
++      for (const doc of collections) await saveDocument(client, 'collections', doc, userId, null, { conflict: policy, importing: true });
++    });
++    return json(res, 200, { rosters: rosters.length, collections: collections.length });
+   }
+   if (url.pathname === '/api/export.yaml' && req.method === 'GET')
+     return text(
+       res,
+       200,
+-      stringifyYaml(bundle(await rows('rosters', userId), await rows('collections', userId))),
++      stringifyYaml(bundle(await ownedRows('rosters', userId), await ownedRows('collections', userId))),
+       { 'content-type': 'application/yaml; charset=utf-8' }
+     );
+   return json(res, 404, { error: 'not found' });

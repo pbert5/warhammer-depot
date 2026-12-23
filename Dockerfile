@@ -62,13 +62,24 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/symbol-settings.patch
 COPY data/symbols/assignments.json packages/web/src/weapon-icons/assignments.json
 RUN node packages/web/src/weapon-icons/catalogue.mjs
 
+COPY integration/profile-sharing/client/client.patch /tmp/profile-sharing-client.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-client.patch
+COPY integration/profile-sharing/web/src/ packages/web/src/
+COPY integration/profile-sharing/web/ui.patch /tmp/profile-sharing-ui.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-ui.patch
+
 FROM depot-source AS test
+COPY integration/profile-sharing/api/*.sql packages/api/migrations/
+COPY integration/profile-sharing/api/*.patch /tmp/profile-sharing-api/
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-api/server.patch \
+    && patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-api/migration-contract.patch
 COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
 COPY integration/ork-symbol-guide/faction.test.tsx packages/web/src/routes/factions/[factionSlug]/index.test.tsx
-RUN pnpm --filter @depot/core build
+RUN pnpm --filter @depot/core build && pnpm --filter @depot/api build
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/roster-collection/*.spec.ts packages/web/e2e/
 COPY integration/depot-context-popup/context-popup.spec.ts packages/web/e2e/
+COPY integration/profile-sharing/e2e/*.spec.ts packages/web/e2e/
 CMD ["pnpm", "test"]
 
 FROM depot-source AS source

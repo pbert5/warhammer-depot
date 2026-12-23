@@ -1,5 +1,11 @@
 # For the standalone Depot project. Paths are relative to vendor/depot.
 services:
+  api:
+    build:
+      context: ../..
+      dockerfile: Dockerfile.api
+    image: depot-api:integrated
+
   symbols:
     build:
       context: ../..
