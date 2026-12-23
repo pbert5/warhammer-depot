@@ -96,7 +96,9 @@ export default function UnitSheet({
       className="unit-sheet"
       aria-labelledby="unit-sheet-heading"
       data-testid="unit-sheet"
-      onClose={onDismiss}
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onDismiss();
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) dialogRef.current?.close();
       }}
