@@ -7,8 +7,8 @@ import { getPopupAnchor, type PopupAnchor } from '@/components/ui/drawer/popup-a
 const movementKeywords = /^(scouts|infiltrators|deep strike)$/i;
 const movementEffect = /\b(?:heroic intervention|(?:make|perform) (?:a |an )?(?:normal|advance|fall back|charge|surge|ingress|pile.in|consolidation) move|can move (?:up to|through|over)|(?:can|eligible to) (?:advance|fall back|declare a charge|charge)\b|(?:re-roll|reroll|[+-]\d+ to)\s+(?:the )?(?:advance|charge) rolls?|place your unit in strategic reserves)|[+-]\d+["″]\s+(?:to\s+)?M\b/i;
 
-const plainText = (description: string) =>
-  description.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '');
+const plainText = (description?: string | null) =>
+  (description ?? '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '');
 
 function movementAbilities(unit: depot.RosterUnit) {
   const { abilities = [] } = unit.datasheet;
@@ -16,7 +16,7 @@ function movementAbilities(unit: depot.RosterUnit) {
     ...abilities.filter((ability) => ability.type.toLowerCase() !== 'wargear'),
     ...normalizeSelectedWargearAbilities(unit.selectedWargearAbilities, abilities)
   ].filter((ability) =>
-    movementKeywords.test(ability.name) || movementEffect.test(plainText(ability.description ?? ''))
+    movementKeywords.test(ability.name) || movementEffect.test(plainText(ability.description))
   );
 }
 

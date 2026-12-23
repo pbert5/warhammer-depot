@@ -331,7 +331,7 @@ index 7bc2291..82a5b93 100644
 --- a/packages/web/src/constants/settings.ts
 +++ b/packages/web/src/constants/settings.ts
 @@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS: Required<depot.Settings> = {
-   attackDiceFirst: true,
+   attackDiceFirst: false,
    useNativeShare: true,
    weaponRange: 'bars',
 +  contextPopupPlacement: 'near-click',

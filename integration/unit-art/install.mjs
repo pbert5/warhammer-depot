@@ -183,7 +183,7 @@ integrate('datasheet/datasheet-list-item-card.tsx', [
 ], "import { CatalogueModels } from '@/unit-art/model-glyph';");
 
 integrate('../../routes/factions/_components/faction-card.tsx', [
-  ['{faction.name}</h3>', '<ModelGlyph faction={faction.slug} role={faction.name} size={18} /> {faction.name}</h3>']
+  ['{faction.name}</h3>', '<ModelGlyph faction={faction.slug} role={faction.name} size={22} /> {faction.name}</h3>']
 ], "import { ModelGlyph } from '@/unit-art/model-glyph';");
 
 integrate('../ui/stats-row/index.tsx', [['  title: string;', '  title: ReactNode;']], '');

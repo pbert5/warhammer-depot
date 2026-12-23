@@ -334,7 +334,7 @@
 +++ b/packages/web/src/constants/settings.ts
 @@ -9,3 +9,6 @@
 +  hideSingleWoundLabels: false,
-+  attackDiceFirst: true,
++  attackDiceFirst: false,
    useNativeShare: true,
 +  weaponRange: 'bars',
    theme: 'system'
@@ -359,7 +359,7 @@
 +          <SettingToggleItem
 +            title="Dice first"
 +            description="Show Dice, Hit, and Strength before weapon names and details on roster cards and unit sheets."
-+            enabled={settings.attackDiceFirst ?? true}
++            enabled={settings.attackDiceFirst ?? false}
 +            onChange={(value) => handleSettingsChange('attackDiceFirst', value)}
 +          />
 +          <WeaponRangePicker />

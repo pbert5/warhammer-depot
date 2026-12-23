@@ -168,6 +168,17 @@ test.describe('Roster casualties and attack summary', () => {
     const { rosterBaseUrl } = await addBoyz(page);
     const card = page.getByTestId('roster-unit-card-beast-snagga-boyz');
     const headers = card.locator('.attack-row.type-label');
+    await expect(headers.first().locator(':scope > *')).toHaveText(['Ranged', 'Dice', 'Hit', 'S']);
+
+    await page.goto('/settings');
+    const toggle = page.getByRole('switch', { name: 'Dice first' });
+    await expect(toggle).not.toBeChecked();
+    await toggle.press('Space');
+    await expect(toggle).toBeChecked();
+    await page.reload();
+    await expect(toggle).toBeChecked();
+
+    await page.goto(rosterBaseUrl);
     await expect(headers.first().locator(':scope > *')).toHaveText(['Dice', 'Hit', 'S', 'Ranged']);
     await card.getByRole('button', { name: /Unit sheet for/ }).click();
     const sheet = page.getByTestId('unit-sheet').getByTestId('attack-summary');
@@ -200,19 +211,10 @@ test.describe('Roster casualties and attack summary', () => {
     }
 
     await page.goto('/settings');
-    const toggle = page.getByRole('switch', { name: 'Dice first' });
-    await expect(toggle).toBeChecked();
     await toggle.press('Space');
-    await expect(toggle).not.toBeChecked();
-    await page.reload();
     await expect(toggle).not.toBeChecked();
     await page.goto(rosterBaseUrl);
     await expect(headers.first().locator(':scope > *')).toHaveText(['Ranged', 'Dice', 'Hit', 'S']);
-    await page.goto('/settings');
-    await toggle.press('Space');
-    await expect(toggle).toBeChecked();
-    await page.goto(rosterBaseUrl);
-    await expect(headers.first().locator(':scope > *')).toHaveText(['Dice', 'Hit', 'S', 'Ranged']);
   });
 
   test('remembers one range format across roster cards, the key and the unit sheet', async ({
@@ -311,10 +313,6 @@ test.describe('Roster casualties and attack summary', () => {
   test('shows surviving sources, the weapon key and a deep-linked unit sheet in grid view', async ({
     page
   }) => {
-    await page.goto('/settings');
-    const toggle = page.getByRole('switch', { name: 'Dice first' });
-    await toggle.press('Space');
-    await expect(toggle).not.toBeChecked();
     const { rosterBaseUrl } = await addBoyz(page);
     const key = page.getByTestId('weapon-key');
     await key.locator('summary').click();
