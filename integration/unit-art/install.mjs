@@ -139,7 +139,9 @@ layout('routes/home/index', [
   ['        <InstallBanner />', '        <InstallBanner />\n        {(bookmarks.length + rosters.length + collections.length > 0) && <UnitViewSwitch />}']
 ]);
 layout('routes/armies/index', [
-  ['        {loading ? (', '        {(collections.length + rosters.length > 0) && <UnitViewSwitch />}\n        {loading ? (']
+  ['        {loading ? (', '        {(collections.length + rosters.length > 0) && <UnitViewSwitch />}\n        {loading ? ('],
+  ['collection={collection} />', 'collection={collection} showUnitPreview />'],
+  ['roster={roster}\n', 'roster={roster}\n                  showUnitPreview\n']
 ]);
 
 for (const noun of ['collection', 'roster']) {
@@ -152,6 +154,19 @@ for (const noun of ['collection', 'roster']) {
     [`{${noun}s.map((${noun}) => {`, `<UnitViewSwitch />\n          {${noun}s.map((${noun}) => {`],
     [`key={${noun}.id}\n`, `key={${noun}.id}\n                cover={<UnitCover sheet={${source}} />}\n`]
   ], 'UnitCover, UnitViewSwitch');
+integrate('../../routes/home/_components/collection-row.tsx', [
+  ['FC<{ collection: depot.Collection }> = ({ collection })',
+    'FC<{ collection: depot.Collection; showUnitPreview?: boolean }> = ({ collection, showUnitPreview })'],
+  ['        <div className="mt-2 h-1',
+    '        {showUnitPreview && <UnitPreview entries={[...(collection.inventory ?? []), ...collection.items]} />}\n        <div className="mt-2 h-1']
+], "import { UnitPreview } from '@/unit-art/unit-preview';");
+
+integrate('../../routes/home/_components/roster-row.tsx', [
+  ['  invalid: boolean;', '  invalid: boolean;\n  showUnitPreview?: boolean;'],
+  ['({ roster, invalid })', '({ roster, invalid, showUnitPreview })'],
+  ["            .join(' · ')}\n        </div>", "            .join(' · ')}\n        </div>\n        {showUnitPreview && <UnitPreview entries={roster.units} />}"]
+], "import { UnitPreview } from '@/unit-art/unit-preview';");
+
   layout(`routes/home/_components/${noun}-row`, [
     ['      <div className="min-w-0 flex-1">', `      <UnitCover sheet={${source}} />\n      <div className="min-w-0 flex-1">`]
   ], 'UnitCover');
