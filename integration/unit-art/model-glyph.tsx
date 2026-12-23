@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { slugify } from '@depot/core/utils/slug';
 import { useAssignments } from '@/weapon-icons/assignments';
 import { useConfiguration } from '@/configuration/Provider';
@@ -8,7 +8,8 @@ import { PortraitPhoto, type CroppedPortrait } from './portrait-photo';
 import { factionGlyphs } from './faction-glyphs';
 import { orkIconFor, orkMarks } from './ork-glyph';
 import { orkGlyphPaths } from './ork-glyph-paths';
-import { assetsForRole, unitAssetIndex } from './unit-assets';
+import units from '@/configuration/units.json';
+import { assetsForRole, assetsById } from './unit-assets';
 
 type GlyphProps = {
   faction: string;
@@ -20,6 +21,7 @@ type GlyphProps = {
 const leader =
   /\b(sergeant|champion|captain|leader|commander|superior|exarch|sybarite|alpha|shas[’']ui)\b/i;
 const generic = 'M16 2a8 8 0 1 1 0 16 8 8 0 1 1 0-16M2 30Q2 20 16 20T30 30Z';
+const catalogueUnits = new Map(units.map(unit => [unit.faction + "/" + unit.unit, unit]));
 const multiModelUnits = new Set((catalogue as { multiModelUnits?: string[] }).multiModelUnits ?? []);
 type SymbolAssignment = string | [string, string];
 
@@ -37,7 +39,9 @@ export function ModelGlyph(props: GlyphProps) {
   const configuredSize = Number(values[props.faction === 'orks' ? 'orkSize' : 'modelSize']);
   const size = props.size ?? (configuredSize || (props.faction === 'orks' ? 26 : 24));
   if (value) return <AssignedSymbols value={value} size={size} />;
-  return <DefaultModelGlyph {...props} />;
+  const faction = values['faction:' + props.faction];
+  if (faction) return <AssignedSymbols value={faction.includes('|') ? faction.split('|') as [string,string] : faction} size={size} />;
+  return <DefaultModelGlyph {...props} size={size} />;
 }
 
 export function GroupModelGlyph({ faction, role, size = 22 }: GlyphProps) {
@@ -158,7 +162,7 @@ export function DefaultModelGlyph({ faction, role, roles = [], size }: GlyphProp
 
 // Square portrait windows in the verified 900px previews. Only use known
 // sheet/role pairs. The optional local photo cache is absent in clean builds.
-const photos = import.meta.glob<string>('./{large,model-sources}/orks/*.{jpg,webp}', {
+const photos = import.meta.glob<string>('./large/orks/{boyz,beast-snagga-boyz,nobz,gretchin}.jpg', {
   eager: true,
   query: '?url',
   import: 'default'
@@ -217,8 +221,7 @@ export function ModelPortrait({
   roles,
   hideFallback = false,
   interactive = false,
-  alt,
-  style
+  alt
 }: {
   sheet: { factionSlug: string; slug: string };
   modelKey: string;
@@ -227,43 +230,31 @@ export function ModelPortrait({
   hideFallback?: boolean;
   interactive?: boolean;
   alt?: string;
-  style?: CSSProperties;
 }) {
   const { values } = useConfiguration();
   const [failed, setFailed] = useState<string>();
   const configuredId = values[`image:${sheet.factionSlug}/${sheet.slug}/${role}`];
-  const indexed = configuredId
-    ? unitAssetIndex.assets.find(asset => asset.id === configuredId)
-    : assetsForRole(sheet.factionSlug, sheet.slug, role)[0];
-  const src = sheet.factionSlug === 'orks' && (
-    (indexed?.photo && (photos[`./${indexed.photo}`] ?? photos[`./large/orks/${sheet.slug}.jpg`])) ||
-    photos['./large/orks/' + sheet.slug + '.jpg']
-  );
-  const choices = frames[sheet.slug + '/' + role] ??
-    (indexed?.box ? [indexed.box.slice(0, 3) as Frame] : undefined);
-  if (!src || failed === src || !choices) {
-    if (hideFallback) return null;
-    return <span style={style}><ModelGlyph faction={sheet.factionSlug} role={role} roles={roles} size="80%" /></span>;
-  }
+  const preferred = configuredId ? assetsById.get(configuredId) : undefined;
+  const src = sheet.factionSlug === 'orks' && photos['./large/orks/' + sheet.slug + '.jpg'];
+  const choices = frames[sheet.slug + '/' + role];
+  const series: CroppedPortrait[] = !preferred && src && choices
+    ? choices.map(([left, top, side], index) => ({
+        src, imageWidth: 900, crop: [left, top, side, side], name: role + ' ' + (index + 1)
+      }))
+    : (preferred ? [preferred] : assetsForRole(sheet.factionSlug, sheet.slug, role))
+        .flatMap(asset => asset.thumbnail && asset.file ? [{
+          src: asset.file, thumbnail: asset.thumbnail, imageWidth: 1,
+          crop: [0,0,1,1] as CroppedPortrait['crop'],
+          name: [role, asset.wargear || asset.ordinal].join(' ')
+        }] : []);
   const number = Number(modelKey.match(/ (\d+)$/)?.[1]) || 1;
-  const series = choices.map(([left, top, side], index): CroppedPortrait => ({
-    src,
-    imageWidth: 900,
-    crop: [left, top, side, side],
-    name: `${role} ${index + 1}`
-  }));
   const portrait = series[(number - 1) % series.length];
-  return (
-    <span style={style} className="block">
-      <PortraitPhoto
-        portrait={portrait}
-        series={series}
-        alt={alt}
-        interactive={interactive}
-        onError={() => setFailed(src)}
-      />
-    </span>
-  );
+  if (!portrait || failed === portrait.src) {
+    if (hideFallback) return null;
+    return <ModelGlyph faction={sheet.factionSlug} role={role} roles={roles} size="80%" />;
+  }
+  return <PortraitPhoto portrait={portrait} series={series} alt={alt}
+    interactive={interactive} onError={() => setFailed(portrait.src)} />;
 }
 
 // Catalogue summaries omit unit composition and model profiles. The build
@@ -272,17 +263,18 @@ type ArtSheet = { factionSlug: string; slug: string; name: string };
 
 export function CatalogueModels({ sheet }: { sheet: ArtSheet & { id: string } }) {
   const { values } = useConfiguration();
-  const grouped = values.groupUnitSymbols === 'true' && multiModelUnits.has(sheet.id);
+  const key = sheet.factionSlug + '/' + sheet.slug;
+  const unit = catalogueUnits.get(key);
+  const layout = values['layout:' + key] ?? 'auto';
+  const multi = layout === 'grouped' || (layout === 'auto' && ((unit?.compositionCount ?? 1) > 1 || multiModelUnits.has(sheet.id)));
+  const grouped = values.groupUnitSymbols === 'true' && multi;
   const catalogueSize = Number(values.catalogueSize) || 22;
-  const prefix = sheet.slug + '/';
-  const roles =
-    sheet.factionSlug === 'orks'
-      ? [...Object.keys(frames).filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length)),
-        ...Object.keys(unitAssetIndex.roles)
-          .filter(key => key.startsWith(`${sheet.factionSlug}/${sheet.slug}/`))
-          .map(key => key.split('/').pop()!)]
-          .filter((role, index, all) => all.indexOf(role) === index)
-      : [];
+  const names = values['roles:' + key]?.split('|') ?? unit?.roles.map(r=>r.name) ?? [];
+  const roles = !multi || values['headings:' + key] === 'hide' ? [] : names.filter(role =>
+    values['headings:' + key] === 'show' || layout === 'grouped' ||
+    (sheet.factionSlug === 'orks' && frames[sheet.slug + '/' + role]) ||
+    assetsForRole(sheet.factionSlug, sheet.slug, role).length || values['image:' + key + '/' + role]
+  );
   if (!roles.length && !grouped) {
     return <ModelGlyph faction={sheet.factionSlug} role={sheet.name} size={catalogueSize} />;
   }
@@ -290,7 +282,7 @@ export function CatalogueModels({ sheet }: { sheet: ArtSheet & { id: string } })
     <span className="inline-flex flex-wrap items-center gap-2 align-middle">
       {grouped && <GroupModelGlyph faction={sheet.factionSlug} role={sheet.name} size={catalogueSize} />}
       {roles.map((role) => (
-        <span key={role} title={role} className="rules-portraits inline-flex items-center gap-1 empty:hidden">
+        <span key={role} title={values['label:' + key + '/' + role] ?? role} className="rules-portraits inline-flex items-center gap-1 empty:hidden">
           {!grouped && <ModelGlyph faction={sheet.factionSlug} role={role} roles={roles} size={catalogueSize} />}
           <ModelPortrait sheet={sheet} role={role} modelKey={role} hideFallback />
         </span>
@@ -308,9 +300,12 @@ export function RulesModelTitle({
 }) {
   const { values } = useConfiguration();
   const role = model.name;
-  const portraits = sheet.factionSlug === 'orks' &&
-    (frames[sheet.slug + '/' + role] ?? assetsForRole(sheet.factionSlug, sheet.slug, role));
-  const portraitSize = Number(values.portraitSize) || 56;
+  const key = sheet.factionSlug + '/' + sheet.slug;
+  const visible = values['headings:' + key] !== 'hide' && values['layout:' + key] !== 'single' &&
+    (!values['roles:' + key] || values['roles:' + key].split('|').includes(role));
+  const portraits = !visible ? [] : values['image:' + key + '/' + role] ? [0] :
+    (sheet.factionSlug === 'orks' ? frames[sheet.slug + '/' + role] : undefined) ??
+    assetsForRole(sheet.factionSlug, sheet.slug, role);
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-2" data-testid="rules-model">
       <span className="flex min-w-0 items-center gap-2 [overflow-wrap:anywhere]">
@@ -319,12 +314,12 @@ export function RulesModelTitle({
           role={role}
           roles={sheet.models.map((m) => m.name)}
         />
-        {role}
+        {values['label:' + key + '/' + role] ?? role}
         {model.baseSize && (
           <span className="text-xs text-subtle capitalize">[{model.baseSize}]</span>
         )}
       </span>
-      {portraits && (
+      {portraits.length > 0 && (
         <span className="rules-portraits flex flex-wrap gap-1 empty:hidden">
           {portraits.map((_, index) => (
             <ModelPortrait
@@ -334,7 +329,6 @@ export function RulesModelTitle({
               modelKey={role + ' ' + (index + 1)}
               hideFallback
               interactive
-              style={{ width: portraitSize, height: portraitSize }}
             />
           ))}
         </span>

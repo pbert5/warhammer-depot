@@ -70,15 +70,12 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
   const { values } = useConfiguration();
   const path = `${sheet.factionSlug}/${sheet.slug}`;
   const configuredId = assetId ?? values[`cover:${path}`];
-  const asset = configuredId && unitAssetIndex.assets.find(candidate => candidate.id === configuredId);
-  const src = (asset?.photo && (portraits[`./${asset.photo}`] ?? portraits[`./${path}.webp`] ?? portraits[`./${path}.jpg`])) ||
-    (portraits[`./${path}.webp`] ?? portraits[`./${path}.jpg`]);
+  const asset = configuredId ? unitAssetIndex.assets.find(candidate => candidate.id === configuredId) : undefined;
+  const src = asset?.thumbnail ?? portraits[`./${path}.webp`] ?? portraits[`./${path}.jpg`];
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState<string>();
   if (!src || failed === src) return null;
-  const configuredSize = Number(values[variant === 'catalogue' ? 'cardPortraitSize' : 'portraitSize']);
-  const sizeStyle = variant === 'cover' || !configuredSize ? undefined : { width: configuredSize, height: configuredSize };
 
   const fullPhotoTrigger = interactive && expandOnPhotoClick;
   const photo = (
@@ -96,7 +93,6 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
   return (
     <span
       className={`unit-thumbnail relative block shrink-0 ${sizes[variant]}`}
-      style={sizeStyle}
       data-testid={interactive ? 'unit-photo' : undefined}
     >
       {!fullPhotoTrigger && photo}
@@ -125,8 +121,8 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
       {interactive && open && (
         <UnitPhotoDialog
           name={sheet.name}
-          path={path}
-          thumbnail={src}
+          path={asset?.file ? asset.id : path}
+          thumbnail={asset?.file ?? src}
           dismiss={() => {
             setOpen(false);
             trigger.current?.focus({ preventScroll: true });

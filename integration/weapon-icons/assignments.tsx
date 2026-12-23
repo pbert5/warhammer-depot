@@ -36,7 +36,7 @@ export function assignmentValues(value: string): string[] {
 }
 
 export function isAssignmentValue(value: unknown): value is string {
-  return typeof value === 'string' && assignmentValues(value).length > 0 &&
+  return typeof value === 'string' && value.split('|').length <= 2 && !value.split('|').includes('') &&
     assignmentValues(value).every((part) => byValue.has(part));
 }
 
@@ -75,10 +75,10 @@ export function useAssignments() {
     if (key.startsWith('model:')) models[key.slice(6)] = value;
     else if (key.startsWith('weapon:')) weapons[key.slice(7)] = value;
   }
-  const configured = Object.keys(models).length > 0 || Object.keys(weapons).length > 0;
+  const configured = Boolean(configuration.profileId || configuration.loading || configuration.error);
   return {
     ...legacy,
-    data: configured ? { version: 1 as const, models: { ...bundled.models, ...models }, weapons: { ...bundled.weapons, ...weapons } } : legacy.data,
+    data: configured ? { version: 1 as const, models, weapons } : legacy.data,
     loading: legacy.loading || configuration.loading
   };
 }

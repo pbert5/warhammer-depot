@@ -226,7 +226,7 @@ export default function Units(props: SheetProps) {
                         <input aria-label={`${row.name} ${role} label`} placeholder="Display label" value={label}
                           onChange={event => update(labelKey, event.target.value || null)} />
                         {label && <button type="button" aria-label={`Reset ${row.name} ${role} label`} onClick={() => update(labelKey, null)}>Reset</button>}
-                      </label>)}
+                      </label>; })}
                     </div>
                   </td>
                   <td>

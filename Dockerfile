@@ -41,6 +41,7 @@ COPY integration/depot-roster-export.patch /tmp/depot-roster-export.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-roster-export.patch
 COPY integration/configuration/catalogue.mjs packages/web/src/configuration/catalogue.mjs
 RUN pnpm regen-data && node packages/web/src/configuration/catalogue.mjs
+COPY data/unit-art/model-photo-public/ packages/web/src/unit-art/model-photo-public/
 COPY integration/unit-art/models/ packages/web/src/unit-art/models/
 COPY integration/unit-art/asset-index.mjs packages/web/src/unit-art/asset-index.mjs
 RUN node packages/web/src/unit-art/asset-index.mjs

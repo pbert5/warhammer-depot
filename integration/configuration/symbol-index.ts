@@ -1,8 +1,11 @@
 import { orkGlyphRoles } from '@/unit-art/ork-glyph';
-import { orkGlyphs } from '@/weapon-icons/ork-glyph';
-import { byValue, symbolGroups, type Assignments } from '@/weapon-icons/assignments';
+import { byValue, symbolGroups } from '@/weapon-icons/assignments';
 import { weaponGlyphs } from '@/weapon-icons/weapon-glyph';
-import catalogue from '@/weapon-icons/catalogue.json';
+import weapons from './weapons.json';
+import units from './units.json';
+import { slugify } from '@depot/core/utils/slug';
+import { orkIconFor } from '@/unit-art/ork-glyph';
+import type { Values } from './schema';
 
 export type SymbolIndexEntry = {
   id: string;
@@ -56,43 +59,52 @@ export function fuzzyScore(query: string, entry: Pick<SymbolIndexEntry, 'label'|
   return best;
 }
 
-export function symbolUsage(assignments: Assignments): Map<string, string[]> {
-  const usage = new Map<string, string[]>();
-  for (const [kind, rows] of Object.entries(assignments)) {
-    if (kind === 'version') continue;
-    for (const [target, value] of Object.entries(rows as Record<string, string>)) {
-      for (const part of value.split('|')) {
-        if (!part) continue;
-        usage.set(part, [...(usage.get(part) ?? []), `${kind}:${target}`]);
-      }
+export type Target = { name: string; kind: string; fallback: string; uses: Set<string> };
+export const targets = new Map<string, Target>();
+function add(key: string, name: string, kind: string, fallback: string, source: string) {
+  if (!targets.has(key)) targets.set(key, { name, kind, fallback, uses: new Set() });
+  targets.get(key)!.uses.add(source);
+}
+function model(name: string, source: string) {
+  const icon = orkIconFor(name);
+  const role = orkGlyphRoles.find(([glyph,,mark]) => glyph === icon.glyph && mark === icon.mark);
+  add('model:' + slugify(name), name, 'Models', 'model:' + (role?.[1][0] ?? 'boy'), source);
+}
+for (const u of units) {
+  const unit = u.faction + '/' + u.unit;
+  if (u.faction === 'orks') {
+    model(u.name, unit);
+    for (const role of u.roles) model(role.name, unit);
+  }
+  add('faction:' + u.faction, title(u.faction), 'Factions', '', unit);
+}
+for (const [name, kind, source] of weapons) {
+  const fallback = weaponGlyphs(name, kind === 'melee' ? 'melee' : 'ranged')
+    .map(({id, variant}) => 'glyph:' + id + ':' + variant).join('|');
+  add('weapon:' + name.trim().toLowerCase(), name, 'Weapons', fallback, source);
+}
+for (const name of ['Home', 'Rules', 'Armies', 'Settings']) {
+  add('action:' + name.toLowerCase(), name, 'Navigation', '', 'Navigation bar');
+}
+
+export function indexUsage(values: Values) {
+  const usage = new Map<string,string[]>();
+  for (const [key, target] of targets) {
+    for (const part of (values[key] ?? target.fallback).split('|')) {
+      if (!part) continue;
+      if (!usage.has(part)) usage.set(part, []);
+      usage.get(part)!.push(key);
     }
   }
   return usage;
 }
 
-/** Reverse index from the production catalogue, including fallback weapon
- * inference. It intentionally starts from catalogue rows so an empty workbook
- * still explains every symbol currently in use. */
-export function catalogueUsage(values: Record<string, string> = {}): Map<string, string[]> {
-  const usage = new Map<string, string[]>();
-  const add = (symbol: string, target: string) => usage.set(symbol, [...(usage.get(symbol) ?? []), target]);
-  for (const name of catalogue.models) {
-    const key = `model:${name.toLocaleLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
-    add(values[key] ?? key, `model:${name}`);
-  }
-  for (const [name, kind] of Object.entries(catalogue.weapons)) {
-    const key = `weapon:${name.toLocaleLowerCase()}`;
-    const configured = values[key];
-    if (configured) configured.split('|').forEach(symbol => add(symbol, `weapon:${name}`));
-    else weaponGlyphs(name, kind as 'melee' | 'ranged').forEach(({ id, variant }) => add(`glyph:${id}:${variant}`, `weapon:${name}`));
-  }
-  return usage;
-}
-
-export function symbolEntries(query = '', category = ''): SymbolIndexEntry[] {
+export function symbolEntries(query: string, category = '', values: Values = {}): SymbolIndexEntry[] {
   return symbolIndex
-    .filter((entry) => !category || entry.category === category)
-    .map((entry, order) => ({ entry, score: fuzzyScore(query, entry), order }))
+    .filter(entry => !category || entry.category === category)
+    .map((entry, order) => ({ entry, score: fuzzyScore(query, {
+      ...entry, aliases: [...entry.aliases, entry.category, values['alias:' + entry.id] ?? '']
+    }), order }))
     .filter(({ score }) => !query.trim() || score >= 0)
     .sort((a, b) => b.score - a.score || a.order - b.order)
     .map(({ entry }) => entry);

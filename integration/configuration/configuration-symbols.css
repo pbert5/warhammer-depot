@@ -7,3 +7,23 @@
 .configuration-symbol-variants button[aria-pressed="true"] { border-color: currentColor; background: color-mix(in srgb, currentColor 10%, transparent); }
 .configuration-symbol-target-row { display: flex; align-items: center; gap: .35rem; }
 .configuration-symbol-target-row > button { flex: 1; display: flex; justify-content: space-between; gap: .5rem; padding: .5rem; text-align: start; }
+.configuration-symbol-sheet h2, .configuration-symbol-sheet h3 { font-size: 1.1rem; font-weight: 700; }
+.configuration-symbol-sheet input:not([type=checkbox]), .configuration-symbol-sheet select, .configuration-pack-controls input, .configuration-editor select { padding: .5rem; border: 1px solid var(--line-strong); background: var(--surface-card); border-radius: .375rem; max-width: 100%; min-width: 0; }
+.configuration-symbol-layout { display: grid; gap: 1rem; grid-template-columns: minmax(12rem, 33%) minmax(0,1fr); margin-block: .75rem; }
+.configuration-symbol-targets,.configuration-symbol-editor { min-width: 0; display:flex; flex-direction:column; gap:.4rem; }
+.configuration-symbol-targets { max-height: 68vh; overflow:auto; }
+.configuration-symbol-targets button,.cfg-tools button { display:flex; align-items:center; gap:.45rem; text-align:left; }
+.configuration-symbol-targets button { overflow-wrap:anywhere; }
+.configuration-symbol-targets small, .configuration-symbol-family small, .configuration-symbol-variants small { display:block; color:var(--fg-muted); }
+.configuration-symbol-targets button > small { margin-left:auto; }
+.configuration-symbol-family {border-color:var(--line-subtle); background:var(--surface-card)}
+.configuration-symbol-family header {align-items:center; flex-wrap:wrap;}
+.configuration-symbol-family header button {margin-left:auto;}
+.configuration-editor .configuration-symbol-sheet button[aria-pressed=true] { border-color:var(--line-accent); background:var(--surface-accent); color:var(--fg-accent); }
+.cfg-tools { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-block:.25rem; }
+.cfg-flat { grid-template-columns:repeat(auto-fill,minmax(7rem,1fr)); }
+.cfg-flat button { display:grid; justify-items:center; align-content:center; gap:.25rem; font-size:.85rem; }
+@media (max-width: 850px) {
+  .configuration-symbol-layout { grid-template-columns:minmax(0,1fr); }
+  .configuration-symbol-layout > .configuration-symbol-targets { max-height: 12rem; }
+}

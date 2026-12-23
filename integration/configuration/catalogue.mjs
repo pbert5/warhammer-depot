@@ -3,6 +3,7 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 const folder = process.argv[2] || 'packages/cli/dist/data';
 const units = [];
+const uses = [];
 for (const path of globSync(folder + '/factions/*/datasheets/*.json').sort()) {
   const sheet = JSON.parse(readFileSync(path, 'utf8'));
   const roles = new Map(sheet.models.map(m => [m.name, {name: m.name, profile: m.name}]));
@@ -21,6 +22,10 @@ for (const path of globSync(folder + '/factions/*/datasheets/*.json').sort()) {
     const priced = description.match(/^\s*(\d+)\s+models?\b/i);
     if (priced) max = Math.max(max, Number(priced[1]));
   }
+  for (const weapon of sheet.wargear) for (const profile of weapon.profiles) {
+    const name = weapon.profiles.length === 1 ? weapon.name : profile.profileName ? weapon.name + " – " + profile.profileName : profile.name && profile.name !== weapon.name ? profile.name : weapon.name + " (" + profile.type + ")";
+    uses.push([name,profile.type === "Melee" ? "melee" : "ranged",sheet.factionSlug + "/" + sheet.slug]);
+  }
   units.push({id:sheet.id, faction:sheet.factionSlug, unit:sheet.slug, name:sheet.name,
     roles: [...roles.values()], compositionCount:max,
     composition:sheet.unitComposition.map(c=>c.description).join(' · ')});
@@ -28,3 +33,4 @@ for (const path of globSync(folder + '/factions/*/datasheets/*.json').sort()) {
 if (!units.length) throw new Error('Cannot build the configuration index without catalogue data');
 writeFileSync(new URL('./units.json', import.meta.url),JSON.stringify(units));
 console.log('Indexed', units.length, 'datasheets for configuration');
+writeFileSync(new URL('./weapons.json', import.meta.url), JSON.stringify(uses));

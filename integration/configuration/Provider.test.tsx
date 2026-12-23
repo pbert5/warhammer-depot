@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ConfigurationProvider, useConfiguration } from './Provider';
+import { clearConfigurationCache, ConfigurationProvider, useConfiguration } from './Provider';
 import { initialBook, initialPersonal } from './schema';
 
 const profile = vi.hoisted(() => ({ id: 'profile-a' }));
@@ -23,6 +23,7 @@ const json = (value: unknown, etag: string) =>
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  clearConfigurationCache();
   profile.id = 'profile-a';
 });
 
@@ -85,6 +86,6 @@ describe('ConfigurationProvider', () => {
     render(<ConfigurationProvider><Editor /></ConfigurationProvider>);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     await expect(save?.({ ...initialPersonal, values: { showFluff: 'false' } })).rejects.toThrow('stale revision');
-    expect(screen.getByTestId('state')).toHaveTextContent('"error":"stale revision"');
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('"error":"stale revision"'));
   });
 });

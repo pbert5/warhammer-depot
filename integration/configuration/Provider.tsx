@@ -49,6 +49,29 @@ const defaultContext: ConfigurationContextValue = {
 const ConfigurationContext = createContext<ConfigurationContextValue>(defaultContext);
 const bookCache = new Map<string, { book: Workbook; etag: string | null }>();
 const personalCache = new Map<string, { personal: Personal; etag: string | null }>();
+const storageKey = (scope: string, profile = '') => `depot:configuration:${scope}:${profile}`;
+const readStored = <T,>(key: string): T | undefined => {
+  try {
+    const value = window.localStorage.getItem(key);
+    return value ? JSON.parse(value) as T : undefined;
+  } catch {
+    return undefined;
+  }
+};
+const writeStored = (key: string, value: unknown): void => {
+  try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* offline/private mode */ }
+};
+
+export const clearConfigurationCache = (): void => {
+  bookCache.clear();
+  personalCache.clear();
+  try {
+    for (let index = window.localStorage.length - 1; index >= 0; index -= 1) {
+      const key = window.localStorage.key(index);
+      if (key?.startsWith('depot:configuration:')) window.localStorage.removeItem(key);
+    }
+  } catch { /* unavailable storage */ }
+};
 
 const responseError = async (response: Response): Promise<Error> => {
   let message = `${response.status} ${response.statusText}`.trim();
@@ -84,7 +107,11 @@ const putJson = async <T,>(url: string, value: T, etag: string | null, headers: 
 };
 
 export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const { profileId } = useProfileContext();
+  const profileContext = useProfileContext() as ReturnType<typeof useProfileContext> & {
+    loading?: boolean;
+    profile?: { id?: string } | null;
+  };
+  const { profileId } = profileContext;
   const [book, setBook] = useState<Workbook>(initialBook);
   const [personal, setPersonal] = useState<Personal>(initialPersonal);
   const [loading, setLoading] = useState(true);
@@ -92,6 +119,9 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
   const [revision, setRevision] = useState(0);
   const generation = useRef(0);
   const activeProfile = profileId || '';
+  const profileConfirmed = profileContext.loading === undefined
+    ? Boolean(activeProfile)
+    : !profileContext.loading && Boolean(profileContext.profile?.id || activeProfile);
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
 
@@ -100,8 +130,10 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
     // Clear effective state synchronously. A response from the previous
     // identity must never remain visible while the new identity is loading.
     const force = revision > 0;
-    const cachedBook = bookCache.get('shared');
-    const cachedPersonal = activeProfile ? personalCache.get(activeProfile) : undefined;
+    const cachedBook = bookCache.get('shared') ?? readStored<{ book: Workbook; etag: string | null }>(storageKey('book'));
+    const cachedPersonal = profileConfirmed && activeProfile
+      ? personalCache.get(activeProfile) ?? readStored<{ personal: Personal; etag: string | null }>(storageKey('personal', activeProfile))
+      : undefined;
     setBook(cachedBook?.book ?? initialBook);
     setPersonal(cachedPersonal?.personal ?? initialPersonal);
     setError('');
@@ -111,20 +143,25 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
       try {
         const bookResult = !force && cachedBook ? cachedBook : await getJson<Workbook>('/api/configuration');
         const nextBook = validateBook('book' in bookResult ? bookResult.book : bookResult.value);
-        if (force || !cachedBook) bookCache.set('shared', { book: nextBook, etag: bookResult.etag });
         if (requestGeneration !== generation.current) return;
+        if (force || !cachedBook) {
+          const snapshot = { book: nextBook, etag: bookResult.etag };
+          bookCache.set('shared', snapshot);
+          writeStored(storageKey('book'), snapshot);
+        }
         setBook(nextBook);
 
-        if (!activeProfile) return;
+        if (!profileConfirmed || !activeProfile) return;
         const personalResult = !force && cachedPersonal ? cachedPersonal : await getJson<Personal>('/api/profile-configuration', {
           'x-depot-profile-id': activeProfile
         });
         const nextPersonal = validatePersonal('personal' in personalResult ? personalResult.personal : personalResult.value);
-        if (force || !cachedPersonal) personalCache.set(activeProfile, {
-          personal: nextPersonal,
-          etag: personalResult.etag
-        });
         if (requestGeneration !== generation.current) return;
+        if (force || !cachedPersonal) {
+          const snapshot = { personal: nextPersonal, etag: personalResult.etag };
+          personalCache.set(activeProfile, snapshot);
+          writeStored(storageKey('personal', activeProfile), snapshot);
+        }
         setPersonal(nextPersonal);
       } catch (cause) {
         if (requestGeneration !== generation.current) return;
@@ -133,7 +170,13 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
         if (requestGeneration === generation.current) setLoading(false);
       }
     })();
-  }, [activeProfile, revision]);
+  }, [activeProfile, profileConfirmed, revision]);
+
+  useEffect(() => {
+    const onFocus = () => reload();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [reload]);
 
   const saveBook = useCallback(async (next: Workbook) => {
     const requestGeneration = generation.current;
@@ -141,17 +184,21 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
     try {
       const result = await putJson('/api/configuration', next, current?.etag ?? null);
       const saved = validateBook(result.value);
-      bookCache.set('shared', { book: saved, etag: result.etag });
+      const snapshot = { book: saved, etag: result.etag };
+      bookCache.set('shared', snapshot);
+      writeStored(storageKey('book'), snapshot);
       if (requestGeneration === generation.current) setBook(saved);
-      setError('');
+      if (requestGeneration === generation.current) setError('');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to save configuration');
+      if (requestGeneration === generation.current) {
+        setError(cause instanceof Error ? cause.message : 'Unable to save configuration');
+      }
       throw cause;
     }
   }, []);
 
   const savePersonal = useCallback(async (next: Personal) => {
-    if (!activeProfile) throw new Error('A profile is required to save personal configuration');
+    if (!profileConfirmed || !activeProfile) throw new Error('A confirmed profile is required to save personal configuration');
     const current = personalCache.get(activeProfile);
     const requestGeneration = generation.current;
     try {
@@ -159,15 +206,19 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
         'x-depot-profile-id': activeProfile
       });
       const saved = validatePersonal(result.value);
-      personalCache.set(activeProfile, { personal: saved, etag: result.etag });
+      const snapshot = { personal: saved, etag: result.etag };
+      personalCache.set(activeProfile, snapshot);
+      writeStored(storageKey('personal', activeProfile), snapshot);
       // Do not update state if the profile switched during the write.
       if (requestGeneration === generation.current && activeProfile === profileId) setPersonal(saved);
-      setError('');
+      if (requestGeneration === generation.current && activeProfile === profileId) setError('');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to save personal configuration');
+      if (requestGeneration === generation.current && activeProfile === profileId) {
+        setError(cause instanceof Error ? cause.message : 'Unable to save personal configuration');
+      }
       throw cause;
     }
-  }, [activeProfile, profileId]);
+  }, [activeProfile, profileConfirmed, profileId]);
 
   const value = useMemo(() => ({
     book,

@@ -9,7 +9,7 @@ export function WeaponIcon({ name, kind }: { name: string; kind?: WeaponKind }) 
   const key = name.trim().toLowerCase();
   if (Object.hasOwn(data.weapons, key)) {
     const symbols = assignmentValues(data.weapons[key]);
-    const rendered = symbols.map((symbol, index) => <AssignedSymbol key={`${symbol}-${index}`} value={symbol} size="1.25em" weapon />);
+    const rendered = symbols.map((symbol, index) => <AssignedSymbol key={`${symbol}-${index}`} value={symbol} size="var(--depot-weapon, 1.5em)" weapon />);
     return rendered.length === 1 ? rendered[0] : <span className="weapon-glyph-pair" data-weapon-glyph-pair={data.weapons[key]}>{rendered}</span>;
   }
   return <DefaultWeaponIcon name={name} kind={kind} />;
