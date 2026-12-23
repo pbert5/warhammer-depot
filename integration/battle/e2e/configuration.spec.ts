@@ -94,19 +94,21 @@ test.describe('Depot configuration', () => {
   });
 
   test('exports shared configuration and the profile separately', async ({ page }) => {
-    await page.goto('/settings/configuration?sheet=usage');
+    await page.goto('/settings/configuration?sheet=transfer');
     await expect(page.getByTestId('configuration-editor')).toBeVisible();
 
     const shared = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export all shared settings' }).click();
+    await page.getByLabel('Contents').selectOption('all');
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
     const sharedDownload = await shared;
-    expect(sharedDownload.suggestedFilename()).toBe('depot-configuration-all.zip');
+    expect(sharedDownload.suggestedFilename()).toBe('depot-all.zip');
     expect((await sharedDownload.createReadStream())?.readable).toBe(true);
 
     const personal = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export my profile' }).click();
+    await page.getByLabel('Contents').selectOption('personal');
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
     const personalDownload = await personal;
-    expect(personalDownload.suggestedFilename()).toBe('depot-configuration-personal.zip');
+    expect(personalDownload.suggestedFilename()).toBe('depot-personal.zip');
     expect((await personalDownload.createReadStream())?.readable).toBe(true);
   });
 
