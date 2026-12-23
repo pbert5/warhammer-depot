@@ -45,7 +45,7 @@ COPY data/unit-art/model-photo-public/ packages/web/src/unit-art/model-photo-pub
 COPY integration/unit-art/models/ packages/web/src/unit-art/models/
 COPY integration/unit-art/asset-index.mjs packages/web/src/unit-art/asset-index.mjs
 RUN node packages/web/src/unit-art/asset-index.mjs
-COPY integration/unit-art/*.ts integration/unit-art/*.tsx integration/unit-art/*.css packages/web/src/unit-art/
+COPY integration/unit-art/asset-index.test.mjs integration/unit-art/*.ts integration/unit-art/*.tsx integration/unit-art/*.css packages/web/src/unit-art/
 COPY integration/weapon-icons/ packages/web/src/weapon-icons/
 COPY integration/ork-symbol-guide/faction.patch /tmp/ork-symbol-guide.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/ork-symbol-guide.patch

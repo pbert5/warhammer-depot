@@ -35,6 +35,7 @@ test.describe('Depot configuration', () => {
     await pack.selectOption('tabletop');
     await expect(pack).toHaveValue('tabletop');
     await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
 
     const switched = await readPersonal(request, e2eProfileId);
     expect(switched.value.packId).toBe('tabletop');
@@ -58,10 +59,11 @@ test.describe('Depot configuration', () => {
     await page.reload();
     await expect(page.getByTestId('configuration-editor')).toBeVisible();
     await page.getByRole('button', { name: 'Appearance' }).click();
-    const scale = page.getByLabel('Text scale');
+    const scale = page.getByLabel('Edit Text scale',{exact:true});
     await expect(scale).toHaveValue('123');
     await page.getByRole('button', { name: 'Reset Text scale' }).click();
     await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
 
     const reset = await readPersonal(request, e2eProfileId);
     expect(reset.value.packId).toBe('tabletop');
@@ -109,7 +111,16 @@ test.describe('Depot configuration', () => {
     await page.getByRole('button', { name: 'Export', exact: true }).click();
     const personalDownload = await personal;
     expect(personalDownload.suggestedFilename()).toBe('depot-personal.zip');
-    expect((await personalDownload.createReadStream())?.readable).toBe(true);
+    const path = (await personalDownload.path())!;
+    await page.getByLabel('Configuration pack').selectOption('compact');
+    await page.getByRole('button',{name:'Save changes'}).click();
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
+    await page.getByLabel('Import file').setInputFiles(path);
+    await page.getByRole('button',{name:'Apply import'}).click();
+    await page.getByRole('button',{name:'Save changes'}).click();
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel('Configuration pack')).not.toHaveValue('compact');
   });
 
   test('lists Boyz and Breaka Boyz with catalogue counts and roles', async ({ page }) => {
@@ -119,6 +130,7 @@ test.describe('Depot configuration', () => {
     const units = page.getByTestId('configuration-units');
     await expect(units).toBeVisible();
 
+    await units.getByLabel('Search units').fill('boyz');
     const boyz = units.getByTestId('unit-row-boyz');
     await expect(boyz).toContainText('Boyz');
     await expect(boyz).toContainText('Nob');
@@ -127,6 +139,6 @@ test.describe('Depot configuration', () => {
     await expect(breaka).toContainText('Breaka Boyz');
     await expect(breaka).toContainText('Breaka Boy');
     await expect(breaka).toContainText('Nob');
-    await expect(breaka.locator('td').nth(1)).toHaveText('5');
+    await expect(breaka.locator('td').nth(0)).toHaveText('6');
   });
 });

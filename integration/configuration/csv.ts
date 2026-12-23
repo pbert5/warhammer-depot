@@ -4,7 +4,7 @@ const CSV_FILES = ['manifest.json', 'packs.csv', 'values.csv'] as const;
 
 function field(value: string): string {
   const raw = String(value);
-  const text = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  const text = /^['=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
@@ -33,7 +33,8 @@ export function decodeCSV(text: string): string[][] {
     else if (char === '"' && value === '') {
       quoted = true;
       closedQuote = false;
-    } else if (char === ',') {
+    } else if(char==='"') throw new Error('Unexpected quote inside CSV field');
+    else if (char === ',') {
       row.push(value);
       value = '';
       closedQuote = false;
@@ -52,7 +53,7 @@ export function decodeCSV(text: string): string[][] {
   }
   return rows
     .filter((entry) => entry.length !== 1 || entry[0] !== '')
-    .map((entry) => entry.map((cell) => (/^'[=+\-@]/.test(cell) ? cell.slice(1) : cell)));
+    .map((entry) => entry.map((cell) => (/^'['=+\-@\t\r]/.test(cell) ? cell.slice(1) : cell)));
 }
 
 function orderedEntries(values: Record<string, string>): string[][] {
@@ -116,7 +117,7 @@ export function decodeBook(files: Record<string, string>): Workbook {
     if (
       row.length !== 4 ||
       !['base', 'pack'].includes(row[0]) ||
-      !row[2] ||
+      !row[2] || row[2] in Object.prototype ||
       seen.has(`${row[0]}:${row[1]}:${row[2]}`)
     )
       throw new Error('Invalid value row');

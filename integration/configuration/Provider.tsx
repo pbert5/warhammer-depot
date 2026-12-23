@@ -121,15 +121,15 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
   };
   const { profileId } = profileContext;
   const [book, setBook] = useState<Workbook>(initialBook);
-  const [personal, setPersonal] = useState<Personal>(initialPersonal);
+  const [loaded, setLoaded] = useState({id:'', data: initialPersonal});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const generation = useRef(0);
-  const activeProfile = profileId || '';
-  const profileConfirmed = profileContext.loading === undefined
-    ? Boolean(activeProfile)
-    : !profileContext.loading && Boolean(profileContext.profile?.id || activeProfile);
+  const profileConfirmed = !profileContext.loading && !!profileId && profileContext.profile?.id === profileId;
+  const activeProfile = profileConfirmed ? profileId : '';
+  const personal = loaded.id === activeProfile ? loaded.data : initialPersonal;
+  const setPersonal = (data:Personal) => setLoaded({id:activeProfile,data});
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
 
@@ -137,7 +137,6 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
     const requestGeneration = ++generation.current;
     // Clear effective state synchronously. A response from the previous
     // identity must never remain visible while the new identity is loading.
-    const force = revision > 0;
     const cachedBook = validBook(bookCache.get('shared') ?? readStored<{ book: Workbook; etag: string | null }>(storageKey('book')));
     const cachedPersonal = profileConfirmed && activeProfile
       ? validPersonal(personalCache.get(activeProfile) ?? readStored<{ personal: Personal; etag: string | null }>(storageKey('personal', activeProfile)))
@@ -161,7 +160,7 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
           bookEtag = cachedBook.etag;
         }
         if (requestGeneration !== generation.current) return;
-        if (force || !cachedBook || bookEtag !== cachedBook.etag) {
+        {
           const snapshot = { book: nextBook, etag: bookEtag };
           bookCache.set('shared', snapshot);
           writeStored(storageKey('book'), snapshot);
@@ -183,7 +182,7 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
           personalEtag = cachedPersonal.etag;
         }
         if (requestGeneration !== generation.current) return;
-        if (force || !cachedPersonal || personalEtag !== cachedPersonal.etag) {
+        {
           const snapshot = { personal: nextPersonal, etag: personalEtag };
           personalCache.set(activeProfile, snapshot);
           writeStored(storageKey('personal', activeProfile), snapshot);
@@ -200,7 +199,7 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
 
   useEffect(() => {
     const onFocus = () => {
-      if (document.documentElement.dataset.configurationDirty === 'true') return;
+      if (document.querySelector('[data-configuration-dirty="true"]')) return;
       reload();
     };
     window.addEventListener('focus', onFocus);
@@ -253,13 +252,13 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
     book,
     personal,
     values: resolve(book, personal),
-    loading,
+    loading: loading || !!profileContext.loading || loaded.id !== activeProfile,
     error,
     profileId: activeProfile,
     saveBook,
     savePersonal,
     reload
-  }), [book, personal, loading, error, activeProfile, saveBook, savePersonal, reload]);
+  }), [book, personal, loading, profileContext.loading, loaded.id, error, activeProfile, saveBook, savePersonal, reload]);
 
   return <ConfigurationContext.Provider value={value}>{children}</ConfigurationContext.Provider>;
 };

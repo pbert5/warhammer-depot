@@ -18,9 +18,10 @@ describe('Appearance spreadsheet', () => {
   });
 
   it('edits and resets a cell without confusing inheritance with an empty value', () => {
-    const set = vi.fn(); render(<Appearance {...props(set)} />);
+    const set = vi.fn(); const view=render(<Appearance {...props(set)} />);
     fireEvent.change(screen.getByLabelText('Edit Model glyph'), { target: { value: '30' } });
     expect(set).toHaveBeenCalledWith({ modelSize: '30' });
+    view.rerender(<Appearance {...props(set)} layer={{modelSize:'30'}}/>);
     fireEvent.click(screen.getByLabelText('Reset Model glyph'));
     expect(set).toHaveBeenLastCalledWith({ modelSize: null });
   });

@@ -5,7 +5,7 @@ import { initialBook, initialPersonal } from './schema';
 
 const profile = vi.hoisted(() => ({ id: 'profile-a' }));
 vi.mock('@/contexts/profile/context', () => ({
-  useProfileContext: () => ({ profileId: profile.id })
+  useProfileContext: () => ({ profileId: profile.id, profile:{id:profile.id},loading:false })
 }));
 
 const Consumer = () => {
@@ -85,7 +85,7 @@ describe('ConfigurationProvider', () => {
     };
     render(<ConfigurationProvider><Editor /></ConfigurationProvider>);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    await expect(save?.({ ...initialPersonal, values: { showFluff: 'false' } })).rejects.toThrow('stale revision');
+    await act(async()=>{await expect(save?.({ ...initialPersonal, values: { showFluff: 'false' } })).rejects.toThrow('stale revision');});
     await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('"error":"stale revision"'));
   });
 });

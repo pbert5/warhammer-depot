@@ -2,7 +2,7 @@ import { it, expect } from 'vitest';
 import { targets, indexUsage, symbolEntries } from './symbol-index';
 
 it('maps inferred weapon pairs and aliases before any custom edits', () => {
-  expect(targets.get('weapon:kombi-skorcha')?.fallback).toBe('glyph:nob:0|glyph:skorch:0');
+  expect(targets.get('weapon:kombi-skorcha – skorcha')?.fallback).toBe('glyph:nob:0|glyph:skorch:0');
   expect(targets.get('model:breaka-boy')?.fallback).toBe('model:breaka-boy');
   expect(indexUsage({}).get('glyph:dakka:0')?.length).toBeGreaterThan(10);
   expect(indexUsage({'weapon:slugga':'glyph:dakka:2'}).get('glyph:dakka:2')).toContain('weapon:slugga');

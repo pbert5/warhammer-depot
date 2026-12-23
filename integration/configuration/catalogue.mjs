@@ -34,3 +34,6 @@ if (!units.length) throw new Error('Cannot build the configuration index without
 writeFileSync(new URL('./units.json', import.meta.url),JSON.stringify(units));
 console.log('Indexed', units.length, 'datasheets for configuration');
 writeFileSync(new URL('./weapons.json', import.meta.url), JSON.stringify(uses));
+// The main catalogue needs only grouped unit roles. Keep full datasheets in the lazy editor.
+writeFileSync(new URL('./groups.json', import.meta.url),JSON.stringify(
+  Object.fromEntries(units.filter(u=>u.compositionCount>1).map(u=>[u.faction+'/'+u.unit,u.roles.map(r=>r.name)]))));

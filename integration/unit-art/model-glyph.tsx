@@ -8,7 +8,7 @@ import { PortraitPhoto, type CroppedPortrait } from './portrait-photo';
 import { factionGlyphs } from './faction-glyphs';
 import { orkIconFor, orkMarks } from './ork-glyph';
 import { orkGlyphPaths } from './ork-glyph-paths';
-import units from '@/configuration/units.json';
+import groups from '@/configuration/groups.json';
 import { assetsForRole, assetsById } from './unit-assets';
 
 type GlyphProps = {
@@ -21,7 +21,7 @@ type GlyphProps = {
 const leader =
   /\b(sergeant|champion|captain|leader|commander|superior|exarch|sybarite|alpha|shas[’']ui)\b/i;
 const generic = 'M16 2a8 8 0 1 1 0 16 8 8 0 1 1 0-16M2 30Q2 20 16 20T30 30Z';
-const catalogueUnits = new Map(units.map(unit => [unit.faction + "/" + unit.unit, unit]));
+const catalogueUnits = new Map<string,string[]>(Object.entries(groups));
 const multiModelUnits = new Set((catalogue as { multiModelUnits?: string[] }).multiModelUnits ?? []);
 type SymbolAssignment = string | [string, string];
 
@@ -266,10 +266,10 @@ export function CatalogueModels({ sheet }: { sheet: ArtSheet & { id: string } })
   const key = sheet.factionSlug + '/' + sheet.slug;
   const unit = catalogueUnits.get(key);
   const layout = values['layout:' + key] ?? 'auto';
-  const multi = layout === 'grouped' || (layout === 'auto' && ((unit?.compositionCount ?? 1) > 1 || multiModelUnits.has(sheet.id)));
+  const multi = layout === 'grouped' || (layout === 'auto' && (!!unit || multiModelUnits.has(sheet.id)));
   const grouped = values.groupUnitSymbols === 'true' && multi;
   const catalogueSize = Number(values.catalogueSize) || 22;
-  const names = values['roles:' + key]?.split('|') ?? unit?.roles.map(r=>r.name) ?? [];
+  const names = values['roles:' + key]?.split('|') ?? unit ?? [];
   const roles = !multi || values['headings:' + key] === 'hide' ? [] : names.filter(role =>
     values['headings:' + key] === 'show' || layout === 'grouped' ||
     (sheet.factionSlug === 'orks' && frames[sheet.slug + '/' + role]) ||
