@@ -64,6 +64,8 @@ export function battleLoadout(unit: depot.RosterUnit) {
     ? plan.models.map((m) => m.key)
     : Array.from({ length: size }, (_, i) => 'Model ' + (i + 1));
   let weapons = unit.selectedWargear ?? [];
+  const defaults = equippedWeapons(datasheet.wargear, plan, []);
+  let restoredStartingWargear = false;
 
   // Match the editor's exact legacy defaults. A custom or empty selection stays manual.
   if (
@@ -75,11 +77,25 @@ export function battleLoadout(unit: depot.RosterUnit) {
     const legacy = getDefaultWargearSelection(datasheet);
     if (
       legacy.length === weapons.length &&
-      weapons.every((w) => legacy.some((old) => old.id === w.id))
+      legacy.every((old) => weapons.some((w) => old.id === w.id))
     ) {
-      weapons = equippedWeapons(datasheet.wargear, plan, []);
+      restoredStartingWargear = defaults.some((item) => !weapons.some((w) => w.id === item.id));
+      weapons = defaults;
     }
   }
+
+  // Only flag shortfalls when all rules were understood and no option can
+  // replace the weapon. Old entries without counts can only prove absence.
+  const missingRequiredWeapons = plan.unparsed.length
+    ? []
+    : defaults.flatMap((item) => {
+        if (plan.options.some((option) => option.from.includes(item.id))) return [];
+        const selected = weapons.find((w) => w.id === item.id);
+        const count = selected ? selected.bearers?.length : 0;
+        return count !== undefined && count < item.bearers.length
+          ? [`${item.name} ×${item.bearers.length - count}`]
+          : [];
+      });
 
   const gear = [
     ...weapons,
@@ -96,7 +112,7 @@ export function battleLoadout(unit: depot.RosterUnit) {
   }));
   // Keep the same glyphs for each role as casualties change.
   const roles = [...new Set(keys.map(modelRole))];
-  return { unit, models, weapons, roles };
+  return { unit, models, weapons, roles, restoredStartingWargear, missingRequiredWeapons };
 }
 
 export type BattleUnit = ReturnType<typeof battleLoadout> & { dead: Set<string> };

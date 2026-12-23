@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { depot } from '@depot/core';
+import { getDefaultWargearSelection } from '@depot/core/utils/wargear';
 import { createMockDatasheet, createMockRosterUnit, mockDatasheet } from '@/test/mock-data';
 import { attackRows, battleLoadout, modelRole } from './attacks';
 
@@ -95,6 +96,68 @@ describe('surviving attacks', () => {
   it('counts named brackets without mistaking cost modifiers for miniatures', () => {
     expect(squad([], [], '3 Wolf Guard Headtakers, 3 Hunting Wolves').models).toHaveLength(6);
     expect(squad([], [], 'per Battle cannon').models).toEqual([]);
+  });
+});
+
+describe('Burna Boyz starting wargear', () => {
+  const datasheet = createMockDatasheet({
+    wargear: [
+      profileWeapon('Big shoota', { a: '3', type: 'Ranged' }),
+      profileWeapon('Burna', { a: 'D6', type: 'Ranged', description: 'Torrent' }),
+      profileWeapon('Close combat weapon', { a: '3', type: 'Melee' }),
+      profileWeapon('Cuttin’ flames', { a: '2', type: 'Melee' }),
+      profileWeapon('Rokkit launcha', { a: 'D3', type: 'Ranged' })
+    ],
+    unitComposition: ['1-2 Spanners', '4-8 Burna Boyz'].map((description, i) => ({
+      datasheetId: 'd', line: String(i + 1), description
+    })),
+    loadout: '<b>Every Spanner is equipped with:</b> close combat weapon; big shoota. <br><br><b>Every Burna Boy is equipped with:</b> burna; cuttin’ flames.',
+    options: [{
+      datasheetId: 'd', line: '1', button: '',
+      description: 'Any number of Spanners can each have their big shoota replaced with 1 rokkit launcha.'
+    }]
+  });
+  const unit = (size: number, selectedWargear?: depot.Wargear[]) => {
+    const modelCost = { ...datasheet.modelCosts[0], description: `${size} models` };
+    return createMockRosterUnit({
+      datasheet, modelCost, selectedWargear: selectedWargear ?? getDefaultWargearSelection(datasheet, modelCost)
+    });
+  };
+
+  it.each([[5, 4], [10, 8]])('assigns each Burna Boy both weapons in a %i-model unit', (size, boys) => {
+    const squad = battleLoadout(unit(size));
+    expect(squad.weapons.map(({ name, bearers }) => [name, bearers?.length])).toEqual([
+      ['Big shoota', size - boys], ['Burna', boys],
+      ['Close combat weapon', size - boys], ['Cuttin’ flames', boys]
+    ]);
+    expect(squad.models.at(-1)?.equipment).toEqual(['Burna', 'Cuttin’ flames']);
+    expect(squad.missingRequiredWeapons).toEqual([]);
+    expect(squad.restoredStartingWargear).toBe(false);
+  });
+
+  it('flags and restores incomplete legacy defaults, then counts only surviving Burnas', () => {
+    const legacy = getDefaultWargearSelection(datasheet);
+    expect(legacy.map(({ name }) => name)).toEqual(['Big shoota', 'Close combat weapon']);
+    const squad = battleLoadout(unit(5, legacy));
+    expect(squad.restoredStartingWargear).toBe(true);
+    expect(attackRows({ ...squad, dead: new Set(['Burna Boyz 1']) }).find((r) => r.name === 'Burna'))
+      .toMatchObject({ attacks: '3 × D6', skill: 'Auto' });
+    expect(legacy).toHaveLength(2);
+  });
+
+  it('flags omitted or short manual defaults and allows the Spanner’s replacement', () => {
+    const selected = unit(5).selectedWargear;
+    const replacement = { ...datasheet.wargear[4], bearers: ['Spanners 1'] };
+    const custom = [...selected.filter(({ name }) => name !== 'Big shoota'), replacement];
+    expect(battleLoadout(unit(5, custom)).missingRequiredWeapons).toEqual([]);
+    const incomplete = custom.filter(({ name }) => name !== 'Cuttin’ flames').map((item) =>
+      item.name === 'Burna' ? { ...item, bearers: ['Unit', 'Unit', 'Unit'] } : item
+    );
+    expect(battleLoadout(unit(5, incomplete))).toMatchObject({
+      weapons: incomplete,
+      restoredStartingWargear: false,
+      missingRequiredWeapons: ['Burna ×1', 'Cuttin’ flames ×4']
+    });
   });
 });
 

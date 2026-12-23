@@ -478,19 +478,29 @@ export function AttackSummary({
   const { settings } = useSettingsContext();
   const diceFirst = settings.attackDiceFirst ?? false;
   const rows = attackRows(squad);
-  const { roles, unit } = squad;
+  const { roles, unit, restoredStartingWargear, missingRequiredWeapons } = squad;
   const profiles = unit.datasheet.models ?? [];
   const modelRoles = showModelWounds && profiles.length && (!roles.length || (roles.length === 1 && roles[0] === 'Model'))
     ? [...new Set(profiles.map(({ name }) => name))]
     : roles;
   const showRoles = showModelWounds ? modelRoles.length > 0 : rows.length > 0 && roles.length > 1;
-  if (!rows.length && !showRoles) return null;
+  const warning = restoredStartingWargear
+    ? 'Saved starting wargear was incomplete. Showing the datasheet defaults.'
+    : missingRequiredWeapons.length
+      ? `Missing required wargear ${missingRequiredWeapons.join(', ')}. Check this unit’s loadout.`
+      : '';
+  if (!rows.length && !showRoles && !warning) return null;
   const faction = unit.datasheet.factionSlug;
   return (
     <div
       className={diceFirst ? 'attack-summary attack-summary-dice-first' : 'attack-summary'}
       data-testid={rows.length > 0 ? 'attack-summary' : undefined}
     >
+      {warning && (
+        <p className="mb-2 text-sm text-warning-fg" data-testid="loadout-warning">
+          {warning}
+        </p>
+      )}
       {showRoles && (
         <div className="attack-roles" data-testid="attack-model-roles">
           {modelRoles.map((role) => {

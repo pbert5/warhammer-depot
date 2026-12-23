@@ -28,6 +28,12 @@ const plain = (html: string) =>
 
 const norm = (s: string) => plain(s).toLowerCase();
 
+function matchesRole(role: string, subject: string) {
+  const name = norm(role);
+  const target = norm(subject);
+  return name === target || name === target + 's' || (target.endsWith('boy') && name === target + 'z');
+}
+
 // Only infer a composition if the total fixes all role counts uniquely.
 function composition(sheet: Datasheet, size: number) {
   const roles = [];
@@ -107,7 +113,7 @@ function parseOption(
   const raw = scope[2].replace(/ models?$/i, '');
   const role = /^models?$/i.test(raw)
     ? ''
-    : models.find((m) => norm(m.role) === norm(raw) || norm(m.role) + 's' === norm(raw))?.role;
+    : models.find((m) => matchesRole(m.role, raw) || matchesRole(raw, m.role))?.role;
   if (role === undefined) return null;
   const eligible = models.filter((m) => !role || role === m.role).length;
   if (/^this /i.test(subject) && eligible !== 1) return null;
@@ -162,9 +168,7 @@ export function loadoutPlan(
     const weapons = resolve(match[2]);
     if (!weapons) return unsupported;
     const target = norm(match[1]).replace(/ model$/, '');
-    const matches = roles.filter(
-      (r) => target === 'model' || norm(r.role) === target || norm(r.role) === target + 's'
-    );
+    const matches = roles.filter((r) => target === 'model' || matchesRole(r.role, target));
     if (!matches.length) return unsupported;
     for (const { role } of matches) {
       if (defaults.has(role)) return unsupported;
