@@ -43,12 +43,27 @@ test('sort loose models into kits, assemble two units, and retain the original i
       .getByRole('button', { name: 'Sort models' })
       .click();
     await editor.getByLabel('Quantity').fill(String(n));
-    await editor.getByLabel('Model type').selectOption({ label: role });
-    await editor.getByLabel('Loadout', { exact: true }).selectOption({ label: kit });
+    await editor.getByRole('radio', { name: role, exact: true }).click();
+    await editor.getByRole('radio', { name: kit, exact: true }).click();
     await editor.getByTestId('inventory-save').click();
     await expect(editor).toHaveCount(0);
     await expect(stock).toContainText('23 models');
   };
+  // Changing model type clears the previous model's loadout.
+  await stock
+    .getByTestId('inventory-lot')
+    .filter({ hasText: 'Unsorted loadout' })
+    .getByRole('button', { name: 'Sort models' })
+    .click();
+  await editor.getByLabel('Quantity').fill('1');
+  await editor.getByRole('radio', { name: 'Boy', exact: true }).click();
+  await editor.getByRole('radio', { name: 'Rokkit Launcha', exact: true }).click();
+  await editor.getByRole('radio', { name: 'Nob', exact: true }).click();
+  await expect(editor.getByRole('radio', { name: 'Rokkit Launcha', exact: true })).toHaveCount(0);
+  await editor.getByRole('radio', { name: 'Standard', exact: true }).click();
+  await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(editor).toHaveCount(0);
+
   await split(1, 'Boy', 'Rokkit Launcha');
   await split(1, 'Nob', 'Power Klaw + Kombi-rokkit');
   await split(1, 'Nob', 'Standard');
@@ -111,10 +126,10 @@ test('keeps arbitrary counts, custom loadouts and hobby state through an export 
   await editor.getByLabel('Quantity').fill('0');
   await expect(editor.getByTestId('inventory-save')).toBeDisabled();
   await editor.getByLabel('Quantity').fill('13');
+  await editor.getByRole('radio', { name: 'Custom loadout', exact: true }).click();
   await editor
-    .getByLabel('Loadout', { exact: true })
-    .selectOption({ label: 'Other · describe manually' });
-  await editor.getByLabel('Custom loadout').fill('Converted weapons');
+    .getByRole('textbox', { name: 'Custom loadout', exact: true })
+    .fill('Converted weapons');
   await editor.getByTestId('inventory-save').click();
   const stock = page.getByTestId('inventory-necron-warriors');
   await expect(stock).toContainText('13 models');
@@ -134,4 +149,23 @@ test('keeps arbitrary counts, custom loadouts and hobby state through an export 
   await editor.getByRole('button', { name: 'Remove…' }).click();
   await editor.getByTestId('inventory-save').click();
   await expect(stock).toContainText('9 models');
+});
+
+test('offers Bannernob standard equipment as an explicit loadout', async ({ page }) => {
+  await resetClientState(page);
+  await page.goto('/collections');
+  await page.getByTestId('create-collection-button').click();
+  await page.getByLabel('Name', { exact: true }).fill('Bannernob loadout ' + Date.now());
+  await page.getByLabel('Faction').selectOption('orks');
+  await page.getByTestId('create-collection-submit').click();
+  await page.getByTestId('add-collection-units-button').click();
+  await page.getByTestId('datasheet-search').fill('Bannernob');
+  await page.getByTestId('add-datasheet-bannernob').click();
+
+  const editor = page.getByTestId('inventory-editor');
+  await expect(editor.getByRole('radio', { name: 'Standard', exact: true })).toBeVisible();
+  await editor.getByRole('radio', { name: 'Standard', exact: true }).click();
+  await editor.getByTestId('inventory-save').click();
+
+  await expect(page.getByTestId('inventory-bannernob')).toContainText('Standard');
 });
