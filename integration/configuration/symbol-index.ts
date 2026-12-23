@@ -1,6 +1,8 @@
 import { orkGlyphRoles } from '@/unit-art/ork-glyph';
 import { orkGlyphs } from '@/weapon-icons/ork-glyph';
 import { byValue, symbolGroups, type Assignments } from '@/weapon-icons/assignments';
+import { weaponGlyphs } from '@/weapon-icons/weapon-glyph';
+import catalogue from '@/weapon-icons/catalogue.json';
 
 export type SymbolIndexEntry = {
   id: string;
@@ -64,6 +66,25 @@ export function symbolUsage(assignments: Assignments): Map<string, string[]> {
         usage.set(part, [...(usage.get(part) ?? []), `${kind}:${target}`]);
       }
     }
+  }
+  return usage;
+}
+
+/** Reverse index from the production catalogue, including fallback weapon
+ * inference. It intentionally starts from catalogue rows so an empty workbook
+ * still explains every symbol currently in use. */
+export function catalogueUsage(values: Record<string, string> = {}): Map<string, string[]> {
+  const usage = new Map<string, string[]>();
+  const add = (symbol: string, target: string) => usage.set(symbol, [...(usage.get(symbol) ?? []), target]);
+  for (const name of catalogue.models) {
+    const key = `model:${name.toLocaleLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+    add(values[key] ?? key, `model:${name}`);
+  }
+  for (const [name, kind] of Object.entries(catalogue.weapons)) {
+    const key = `weapon:${name.toLocaleLowerCase()}`;
+    const configured = values[key];
+    if (configured) configured.split('|').forEach(symbol => add(symbol, `weapon:${name}`));
+    else weaponGlyphs(name, kind as 'melee' | 'ranged').forEach(({ id, variant }) => add(`glyph:${id}:${variant}`, `weapon:${name}`));
   }
   return usage;
 }
