@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Vitest rewrites import.meta.url to a non-file browser URL. The Compose test
@@ -9,7 +9,13 @@ const index = JSON.parse(readFileSync(join(process.cwd(), 'src/unit-art/asset-in
 
 test('asset index has deterministic logical IDs and role reverse index', () => {
   assert.equal(index.version, 1);
-  assert.equal(index.assets.length, 1531);
+  const manifests = join(process.cwd(), 'src/unit-art/models');
+  const sourcePhotos = readdirSync(manifests)
+    .filter((file) => file.endsWith('.json'))
+    .flatMap((file) => Object.values(JSON.parse(readFileSync(join(manifests, file))).units).flat())
+    .map((entry) => entry.photo);
+  assert.ok(sourcePhotos.length > 0);
+  assert.deepEqual(index.assets.map((asset) => asset.photo).sort(), sourcePhotos.sort());
   assert.equal(new Set(index.assets.map((asset) => asset.id)).size, index.assets.length);
   for (const asset of index.assets) {
     assert.match(asset.id, /^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+(?:-[0-9]+)?$/);
