@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getUnitRows, resolveUnitPresentation, type CatalogueUnit } from './Units';
+import { getUnitRows, orderedRoles, resolveUnitPresentation, roleOrderValue, type CatalogueUnit } from './Units';
 
 const boyz: CatalogueUnit = {
   faction: 'orks',
@@ -28,6 +28,16 @@ describe('unit configuration sheet', () => {
     const rows = getUnitRows([boyz]);
     expect(rows[0]).toMatchObject({ key: 'orks/boyz', layout: 'grouped', roles: ['Nob', 'Boy'] });
     expect(rows[0].modelCount).toBe(10);
+  });
+
+  it('keeps curated Boyz coverage while leaving an unknown role unresolved', () => {
+    const result = resolveUnitPresentation({ ...boyz, roles: [...boyz.roles, { name: 'Unlabelled' }] }, {});
+    expect(result.unresolvedRoles).toEqual(['Unlabelled']);
+    expect(result.images.map(([role]) => role)).toEqual(['Nob', 'Boy']);
+  });
+
+  it('normalizes role ordering to known pipe-delimited IDs', () => {
+    expect(roleOrderValue(orderedRoles(' Boy | Missing | Nob | Boy ', ['Boy', 'Nob']))).toBe('Boy|Nob');
   });
 
   it('keeps Breaka Boyz role-specific assets and does not infer extra models', () => {
