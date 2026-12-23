@@ -42,16 +42,24 @@ function UnitPhotoDialog({ name, path, thumbnail, dismiss }: {
   }, [path, thumbnail]);
 
   return (
-    <PhotoDialog name={name} testId="unit-photo-dialog" closeLabel="Close photo" dismiss={dismiss}>
-      <div className="unit-photo-frame aspect-square max-h-[70dvh] w-full">
-        <img
-          src={src}
-          alt={name}
-          className="size-full object-contain"
-          onError={() => setSrc(thumbnail)}
-        />
-      </div>
-    </PhotoDialog>
+    <PhotoDialog
+      testId="unit-photo-dialog"
+      closeLabel="Close photo"
+      dismiss={dismiss}
+      photos={[{
+        name,
+        image: (
+          <div className="unit-photo-frame aspect-square max-h-[70dvh] w-full">
+            <img
+              src={src}
+              alt={name}
+              className="size-full object-contain"
+              onError={() => setSrc(thumbnail)}
+            />
+          </div>
+        )
+      }]}
+    />
   );
 }
 

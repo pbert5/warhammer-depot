@@ -7,3 +7,13 @@
   vertical-align: -0.28em;
   background-color: currentColor;
 }
+
+.weapon-glyph-pair {
+  display: inline-flex;
+  flex: none;
+  vertical-align: -0.28em;
+}
+
+.weapon-glyph-pair > .weapon-glyph:first-child {
+  margin-inline-end: 0.1em;
+}

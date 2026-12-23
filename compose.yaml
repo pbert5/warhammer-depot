@@ -41,6 +41,14 @@ services:
       timeout: 5s
       retries: 12
 
+  symbols:
+    build:
+      context: .
+      dockerfile: integration/symbol-store/Dockerfile
+    restart: unless-stopped
+    volumes:
+      - ./data/symbols:/data
+
   depot-web:
     build:
       context: .
@@ -68,6 +76,8 @@ services:
         protocol: tcp
     init: true
     depends_on:
+      symbols:
+        condition: service_healthy
       depot-api:
         condition: service_healthy
 

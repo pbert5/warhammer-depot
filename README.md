@@ -56,19 +56,27 @@ image.
 ```sh
 cp .env.local.example .env.local
 # Set DEPOT_TAILSCALE_ADDR to the host's address from `tailscale ip -6`.
-./scripts/build.sh
-./scripts/up.sh
+./tools/up.sh
 ./scripts/smoke.sh
 ```
 
-`scripts/build.sh` validates the rendered Compose file and builds only the
-requested services without pulling floating base tags; frozen lockfiles and
-OCI revision labels make the checked-out inputs and built images auditable.
-`up.sh` intentionally does not build Depot,
-so restarts reuse the existing image. After a build, use
-`./scripts/recreate.sh` to replace containers without removing the named
-`depot-db-data` volume. `./scripts/status.sh` prints health, revision proof,
-and the network-guard state without exposing credentials.
+### Container commands
+
+Run these directly from the repo root. They also work by absolute path from
+another directory and use this checkout's `.env.local` and parent Compose project.
+Pass `-h`, `--help`, or `help` after any command for usage details.
+
+| Command | What it does |
+| --- | --- |
+| `./tools/up.sh` | Starts local Supabase, builds the apps with Docker's cache, and brings up the stack with health and network-guard checks. |
+| `./tools/down.sh` | Stops both stacks and keeps their data volumes. |
+| `./tools/pull.sh` | Refreshes registry images for the parent Compose stack. Pass a service name such as `depot-db` to pull just that image. |
+| `./tools/build.sh [SERVICE...]` | Builds app images from the current checkout. Use `./tools/build.sh depot-web` for a single image. |
+| `./tools/rebuild.sh` | Runs the startup flow with the build cache disabled and replaces the running containers. |
+| `./tools/recreate.sh [SERVICE...]` | Replaces parent Compose containers using existing images. Local Supabase should already be running. |
+| `./tools/ps.sh` | Lists parent Compose containers, including stopped ones. |
+| `./tools/status.sh` | Checks app health, running source revisions, and the network guard. |
+| `./tools/logs.sh [SERVICE...]` | Shows the last 100 lines per parent Compose container. Use `./tools/logs.sh -f depot-api` to follow one service. |
 
 ### Binding and access
 
@@ -82,7 +90,7 @@ wildcard exposure. `DEPOT_PORT` defaults to `19096`.
 Stop the service with:
 
 ```sh
-./scripts/down.sh
+./tools/down.sh
 ```
 
 The supported topology is a small launcher on `19095`, Depot on `19096`, and

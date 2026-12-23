@@ -30,13 +30,23 @@ export interface AttackRow {
   blast: boolean;
   torrent: boolean;
   rapidFire: string;
-  sources: Array<{ role: string; count: number; copies: number }>;
+  sources: Array<{ role: string; modelKeys: string[]; copies: number }>;
   choice: boolean;
 }
 
 /** Stable unit-role label used when a model key has an ordinal suffix. */
 export function modelRole(key: string) {
   return key.replace(/\s+\d+$/, '').trim() || key;
+}
+
+export function modelWounds(profiles: depot.Model[], role: string) {
+  const matches = profiles.filter(({ name }) => name.trim().toLowerCase() === role.toLowerCase());
+  // Legacy model keys can use a wound count shared by every profile.
+  const candidates = matches.length ? matches : profiles;
+  const wounds = Number(candidates[0]?.w);
+  return Number.isInteger(wounds) && wounds > 0 && candidates.every(({ w }) => Number(w) === wounds)
+    ? wounds
+    : undefined;
 }
 
 // Some brackets name the models (e.g. "3 Wolf Guard Headtakers, 3 Hunting Wolves").
@@ -104,13 +114,13 @@ function rapidFireValue(description: string) {
 }
 
 function sourceGroups(owners: string[]) {
-  const groups = new Map<string, { role: string; count: number; copies: number }>();
+  const groups = new Map<string, AttackRow['sources'][number]>();
   const counted = new Set<string>();
   for (const key of owners) {
     const role = modelRole(key);
-    const group = groups.get(role) ?? { role, count: 0, copies: 0 };
+    const group = groups.get(role) ?? { role, modelKeys: [], copies: 0 };
     group.copies++;
-    if (!counted.has(key)) group.count++;
+    if (!counted.has(key)) group.modelKeys.push(key);
     counted.add(key);
     groups.set(role, group);
   }
@@ -138,7 +148,7 @@ export function attackRows({ unit, weapons, models, dead }: BattleUnit): AttackR
     const sources = assigned
       ? sourceGroups(live)
       : models.length === 1
-        ? [{ role: modelRole(models[0].key), count: 1, copies }]
+        ? [{ role: modelRole(models[0].key), modelKeys: [models[0].key], copies }]
         : [];
     for (const profile of weapon.profiles ?? []) {
       const description = (profile.description ?? '')

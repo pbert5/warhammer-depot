@@ -39,7 +39,7 @@ describe('WargearTable rule reference', () => {
 
     const lethal = 'LETHAL HITS: non-MONSTER/VEHICLE';
     const row = screen.getByText('Shoota', { exact: true }).closest('tr');
-    expect(row?.querySelector('[data-weapon-glyph="dakka"]')).toHaveAttribute('aria-hidden', 'true');
+    expect(row?.querySelector('[data-weapon-glyph="nob"]')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: lethal }));
     const lethalSheet = screen.getByRole('dialog', { name: lethal });

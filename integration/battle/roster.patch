@@ -17,23 +17,27 @@
    ],
 --- a/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
 +++ b/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
-@@ -13,6 +13,7 @@
+@@ -13,6 +13,9 @@
  interface RosterUnitCardCompactProps {
    id?: string;
    unit: depot.RosterUnit;
++  headerStats?: ReactNode;
 +  headerControl?: ReactNode;
++  pointsDetail?: ReactNode;
    actions?: ReactNode;
    children?: ReactNode;
    onClick?: () => void;
-@@ -35,6 +36,7 @@
+@@ -35,6 +38,9 @@
  const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
    id,
    unit,
++  headerStats,
 +  headerControl,
++  pointsDetail,
    actions,
    children,
    onClick,
-@@ -167,6 +169,7 @@
+@@ -167,6 +173,7 @@
              ) : null}
            </div>
  
@@ -41,9 +45,34 @@
            {showWargearSummary && loadout ? (
              <p className="truncate text-[11px] leading-snug text-muted" data-testid="unit-loadout">
                {loadout}
+@@ -204,14 +211,18 @@
+
+         </div>
+
+-        <span
+-          className="shrink-0 font-mono text-[12.5px] leading-none font-bold text-foreground"
+-          data-testid="unit-points"
+-        >
+-          {points}
+-        </span>
++        <div className="unit-points-column shrink-0">
++          <span
++            className="whitespace-nowrap font-mono text-[12.5px] leading-none font-bold text-foreground"
++            data-testid="unit-points"
++          >
++            {points}{pointsDetail && ' PTS'}
++          </span>
++          {pointsDetail}
++        </div>
+       </div>
+
++      {headerStats}
+       {children ? <Card.Content>{children}</Card.Content> : null}
+
+       {state || actions ? (
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
-@@ -4,6 +4,10 @@
+@@ -4,26 +4,44 @@
  import { BATTLEFIELD_ROLES, BATTLEFIELD_ROLE_LABELS } from '@depot/core/utils/datasheets';
  import { unitPoints } from '@depot/core/utils/model-costs';
  import { RosterEmptyState, RosterSection } from '@/components/shared';
@@ -54,16 +83,19 @@
  import ViewRosterUnitCard from './view-roster-unit-card';
  
  interface UnitsTabProps {
-@@ -11,19 +15,31 @@
+   roster: depot.Roster;
++  heroicIntervention?: depot.Stratagem;
++  detachmentStratagems?: depot.Stratagem[];
  }
  
- const UnitsTab: React.FC<UnitsTabProps> = ({ roster }) => {
+-const UnitsTab: React.FC<UnitsTabProps> = ({ roster }) => {
++const UnitsTab: React.FC<UnitsTabProps> = (props) => {
 +  const { profileId } = useProfileContext();
-+  const storageKey = `depot:battle:${profileId}:${roster.id}`;
-+  return <BattleRoster key={storageKey} storageKey={storageKey} roster={roster} />;
++  const storageKey = `depot:battle:${profileId}:${props.roster.id}`;
++  return <BattleRoster key={storageKey} storageKey={storageKey} {...props} />;
 +};
 +
-+const BattleRoster = ({ roster, storageKey }: UnitsTabProps & { storageKey: string }) => {
++const BattleRoster = ({ roster, storageKey, heroicIntervention, detachmentStratagems }: UnitsTabProps & { storageKey: string }) => {
    const { units } = roster;
 +  const { current, destroyed, controls, edit, update } = useBattle(storageKey, units);
 +  const { search } = useLocation();
@@ -92,7 +124,7 @@
  
    // Legality issues carry an optional unitId — surface those on the unit itself
    // rather than only in the roster-level summary.
-@@ -45,17 +61,43 @@
+@@ -45,17 +63,45 @@
      return <RosterEmptyState title="No units in this roster" dataTestId="empty-roster-message" />;
    }
  
@@ -106,6 +138,8 @@
 +    <ViewRosterUnitCard
 +      key={squad.unit.id}
 +      squad={squad}
++      heroicIntervention={heroicIntervention}
++      detachmentStratagems={detachmentStratagems}
 +      edit={() => edit(squad.unit.id)}
 +      {...metadata(squad.unit)}
 +    />
@@ -143,7 +177,7 @@
  };
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
-@@ -1,54 +1,70 @@
+@@ -1,54 +1,82 @@
 -import React, { useState } from 'react';
 -import { Maximize2, Minimize2 } from 'lucide-react';
 +import { useEffect, useRef } from 'react';
@@ -154,11 +188,14 @@
 +import { RosterUnitCardCompact } from '@/components/shared/roster';
 +import { CasualtyButton, type BattleUnit } from '@/battle/battle';
 +import { AttackSummary } from '@/battle/attack-summary';
++import { UnitMove, UnitMovement } from '@/battle/unit-movement';
  
  interface ViewRosterUnitCardProps {
 -  unit: depot.RosterUnit;
 +  squad: BattleUnit;
 +  edit: () => void;
++  heroicIntervention?: depot.Stratagem;
++  detachmentStratagems?: depot.Stratagem[];
    isWarlord?: boolean;
    enhancement?: depot.Enhancement;
    attachedToUnitName?: string;
@@ -179,7 +216,7 @@
 -      {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
 -    </div>
 -  );
-+const ViewRosterUnitCard = ({ squad, edit, ...metadata }: ViewRosterUnitCardProps) => {
++const ViewRosterUnitCard = ({ squad, edit, heroicIntervention, detachmentStratagems, ...metadata }: ViewRosterUnitCardProps) => {
 +  const { unit, dead, models, weapons } = squad;
 +  const { search, hash } = useLocation();
 +  const navigate = useNavigate();
@@ -226,6 +263,15 @@
 +      {...metadata}
 +      dataTestId={`roster-unit-card-${unit.datasheet.slug}`}
 +      className="battle-card"
++      pointsDetail={<UnitMove models={unit.datasheet.models} />}
++      headerStats={
++        <UnitMovement
++          unit={unit}
++          heroicIntervention={heroicIntervention}
++          detachmentStratagems={detachmentStratagems}
++          enhancement={metadata.enhancement}
++        />
++      }
 +      headerControl={
 +        <div className="battle-actions">
 +          {models.length > 0 && <CasualtyButton squad={squad} edit={edit} />}
@@ -247,22 +293,46 @@
 +      onClick={showSheet}
 +      showWargearSummary={!dead.size && !weapons.some((weapon) => weapon.profiles?.length)}
 +    >
-+      <AttackSummary squad={squad} />
++      <AttackSummary squad={squad} showModelWounds />
 +    </RosterUnitCardCompact>
    );
  };
 
  export default ViewRosterUnitCard;
+--- a/packages/web/src/routes/rosters/[rosterId]/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/index.tsx
+@@ -169,5 +169,18 @@
+   const detachments = getRosterDetachments(roster);
++  // The catalogue includes both editions of this Core stratagem.
++  const heroicIntervention = coreStratagems?.find(({ id }) => id === '000010810011');
++  const detachmentStratagems = detachments.flatMap((detachment) => detachment.stratagems);
+   const tabs = [
+-    { label: 'Units', panel: <UnitsTab key="units" roster={roster} /> },
++    {
++      label: 'Units',
++      panel: (
++        <UnitsTab
++          key="units"
++          roster={roster}
++          heroicIntervention={heroicIntervention}
++          detachmentStratagems={detachmentStratagems}
++        />
++      )
++    },
+     ...detachments.map((detachment) => ({
+       label: detachments.length === 1 ? 'Detachment' : detachment.name,
 --- a/packages/core/src/types/depot.ts
 +++ b/packages/core/src/types/depot.ts
-@@ -212,3 +212,4 @@
+@@ -212,3 +212,5 @@
++  attackDiceFirst?: boolean;
    useNativeShare?: boolean;
 +  weaponRange?: 'bars' | 'inches';
    theme?: Theme;
  }
 --- a/packages/web/src/constants/settings.ts
 +++ b/packages/web/src/constants/settings.ts
-@@ -9,3 +9,4 @@
+@@ -9,3 +9,5 @@
++  attackDiceFirst: true,
    useNativeShare: true,
 +  weaponRange: 'bars',
    theme: 'system'
@@ -274,10 +344,16 @@
 +import { WeaponRangePicker } from '@/battle/attack-summary';
  import BackupPanel from './_components/backup-panel';
  import ProfileSelector from './_components/profile-selector';
-@@ -73,6 +74,7 @@
+@@ -73,6 +74,13 @@
              value={settings.theme ?? 'system'}
              onChange={(theme) => handleSettingsChange('theme', theme)}
            />
++          <SettingToggleItem
++            title="Dice first"
++            description="Show Dice, Hit, and Strength before weapon names and details on roster cards and unit sheets."
++            enabled={settings.attackDiceFirst ?? true}
++            onChange={(value) => handleSettingsChange('attackDiceFirst', value)}
++          />
 +          <WeaponRangePicker />
          </section>
 

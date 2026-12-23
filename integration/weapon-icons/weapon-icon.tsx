@@ -1,17 +1,33 @@
 import { getOrkGlyph, orkGlyphMask } from './ork-glyph';
-import { weaponGlyphId, type WeaponKind } from './weapon-glyph';
+import { weaponGlyphs, type WeaponKind } from './weapon-glyph';
 import './weapon-icon.css';
+import { AssignedSymbol } from '@/unit-art/model-glyph';
+import { useAssignments } from './assignments';
 
 export function WeaponIcon({ name, kind }: { name: string; kind?: WeaponKind }) {
-  const glyph = getOrkGlyph(weaponGlyphId(name, kind));
-  if (!glyph) return null;
+  const { data } = useAssignments();
+  const key = name.trim().toLowerCase();
+  if (Object.hasOwn(data.weapons, key)) {
+    return <AssignedSymbol value={data.weapons[key]} size="1.25em" weapon />;
+  }
+  return <DefaultWeaponIcon name={name} kind={kind} />;
+}
 
-  return (
-    <span
-      aria-hidden="true"
-      className="weapon-glyph"
-      data-weapon-glyph={glyph.id}
-      style={orkGlyphMask(glyph)}
-    />
-  );
+export function DefaultWeaponIcon({ name, kind }: { name: string; kind?: WeaponKind }) {
+  const icons = weaponGlyphs(name, kind).map(({ id, variant }) => {
+    const glyph = getOrkGlyph(id);
+    if (!glyph) return null;
+
+    return (
+      <span
+        key={id}
+        aria-hidden="true"
+        className="weapon-glyph"
+        data-weapon-glyph={id}
+        style={orkGlyphMask(glyph, variant)}
+      />
+    );
+  });
+
+  return icons.length === 1 ? icons[0] : <span className="weapon-glyph-pair">{icons}</span>;
 }

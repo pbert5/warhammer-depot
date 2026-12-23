@@ -1,6 +1,25 @@
 # For the standalone Depot project. Paths are relative to vendor/depot.
 services:
+  symbols:
+    build:
+      context: ../..
+      dockerfile: integration/symbol-store/Dockerfile
+    image: depot:symbol-store
+    restart: unless-stopped
+    volumes:
+      - ../../data/symbols:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   web:
+    depends_on:
+      symbols:
+        condition: service_healthy
+    volumes:
+      - ../../integration/symbol-store/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     build:
       context: ../..
       dockerfile: Dockerfile

@@ -17,14 +17,23 @@ async function bounds(locator: Locator) {
   return box;
 }
 
+test('uses a tagged catalogue thumbnail when the weapon has no dedicated crop', async ({ page }) => {
+  await page.goto('/faction/orks/datasheet/kommandos');
+  await page.getByRole('button', { name: 'Ranged weapon icon, Burna', exact: true }).click();
+  const popup = page.getByRole('dialog', { name: 'Ranged weapon icon', exact: true });
+  const thumbnail = popup.getByRole('img', { name: 'Burna on a miniature' });
+  await expect(thumbnail).toHaveAttribute('src', /\/kommandos\/thumbnails\/.*burna/);
+  await expect.poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(popup).toContainText(/Torrent/i);
+});
+
 test('opens context popups beside the click and restores focus on Escape', async ({ page }) => {
   await page.goto('/settings');
   await expect(page.getByLabel(placementLabel)).toHaveValue('near-click');
   await page.goto(datasheet);
   const chip = page.getByTestId(infantryChip);
-  await chip.scrollIntoViewIfNeeded();
-  const trigger = await bounds(chip);
   await chip.click({ position: { x: 4, y: 4 } });
+  const trigger = await bounds(chip);
 
   const dialog = page.getByRole('dialog', { name: 'Infantry' });
   await expect(dialog).toBeVisible();

@@ -12,7 +12,7 @@ index 4cfc546..681e6e6 100644
    showForgeWorld?: boolean;
    showLegends?: boolean;
 @@ -209,6 +211,7 @@ export interface Settings {
-   includeWargearOnExport?: boolean;
+   attackDiceFirst?: boolean;
    useNativeShare?: boolean;
    weaponRange?: 'bars' | 'inches';
 +  contextPopupPlacement?: ContextPopupPlacement;
@@ -331,7 +331,7 @@ index 7bc2291..82a5b93 100644
 --- a/packages/web/src/constants/settings.ts
 +++ b/packages/web/src/constants/settings.ts
 @@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS: Required<depot.Settings> = {
-   includeWargearOnExport: true,
+   attackDiceFirst: true,
    useNativeShare: true,
    weaponRange: 'bars',
 +  contextPopupPlacement: 'near-click',
@@ -352,8 +352,8 @@ index 0f270b2..bfc0125 100644
  
  // Components
  import AppVersion from '@/components/shared/app-version';
-@@ -75,6 +76,26 @@ const Settings = () => {
-             onChange={(theme) => handleSettingsChange('theme', theme)}
+@@ -81,6 +82,26 @@ const Settings = () => {
+             onChange={(value) => handleSettingsChange('attackDiceFirst', value)}
            />
            <WeaponRangePicker />
 +          <div className="surface-card p-3">

@@ -1,4 +1,8 @@
 services:
+  symbols:
+    volumes: !override
+      - depot-e2e-symbols:/data
+
   depot-db:
     volumes:
       - depot-e2e-db-data:/var/lib/postgresql/data
@@ -58,4 +62,5 @@ services:
         condition: service_completed_successfully
 
 volumes:
+  depot-e2e-symbols:
   depot-e2e-db-data:

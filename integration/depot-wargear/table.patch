@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/components/shared/datasheet/datasheet-wargear.tsx b/packages/web/src/components/shared/datasheet/datasheet-wargear.tsx
-index 789d9be..2eb55e0 100644
+index 789d9be..bb157d7 100644
 --- a/packages/web/src/components/shared/datasheet/datasheet-wargear.tsx
 +++ b/packages/web/src/components/shared/datasheet/datasheet-wargear.tsx
 @@ -10,7 +10,7 @@ interface DatasheetWargearProps {
@@ -18,17 +18,17 @@ index 789d9be..2eb55e0 100644
 -            <WargearTable wargear={rangedWargear} title="Ranged Wargear" type="Ranged" />
 -            <WargearTable wargear={mixedWargear} title="Mixed Wargear" type="Mixed" />
 -            <WargearTable wargear={meleeWargear} title="Melee Wargear" type="Melee" />
-+            <WargearTable wargear={rangedWargear} abilities={abilities} title="Ranged Wargear" type="Ranged" />
-+            <WargearTable wargear={mixedWargear} abilities={abilities} title="Mixed Wargear" type="Mixed" />
-+            <WargearTable wargear={meleeWargear} abilities={abilities} title="Melee Wargear" type="Melee" />
++            <WargearTable wargear={rangedWargear} abilities={abilities} datasheet={datasheet} title="Ranged Wargear" type="Ranged" />
++            <WargearTable wargear={mixedWargear} abilities={abilities} datasheet={datasheet} title="Mixed Wargear" type="Mixed" />
++            <WargearTable wargear={meleeWargear} abilities={abilities} datasheet={datasheet} title="Melee Wargear" type="Melee" />
            </div>
          )}
        </div>
 diff --git a/packages/web/src/components/shared/model-stats-row.tsx b/packages/web/src/components/shared/model-stats-row.tsx
-index 94f848c..2f97b43 100644
+index 94f848c..194c382 100644
 --- a/packages/web/src/components/shared/model-stats-row.tsx
 +++ b/packages/web/src/components/shared/model-stats-row.tsx
-@@ -2,36 +2,61 @@ import React from 'react';
+@@ -2,36 +2,64 @@ import React from 'react';
  import type { depot } from '@depot/core';
  import { Shield } from 'lucide-react';
 
@@ -39,9 +39,11 @@ index 94f848c..2f97b43 100644
 
  interface ModelStatsRowProps {
    model: depot.Model;
++  datasheet?: Pick<depot.Datasheet, 'factionSlug' | 'slug'>;
  }
 
- const ModelStatsRow: React.FC<ModelStatsRowProps> = ({ model }) => {
+-const ModelStatsRow: React.FC<ModelStatsRowProps> = ({ model }) => {
++const ModelStatsRow: React.FC<ModelStatsRowProps> = ({ model, datasheet }) => {
 +  const { reference, open, onClose, openReference } = useWargearReference();
    const normalizedInv = normalizeInvulnerable(model.invSv);
    const showInvulnerable = Boolean(normalizedInv);
@@ -64,6 +66,7 @@ index 94f848c..2f97b43 100644
 +              type: 'explanation',
 +              title,
 +              subject: model.name,
++              model: { role: model.name },
 +              value: model[field],
 +              paragraphs: [description]
 +            }}
@@ -90,32 +93,42 @@ index 94f848c..2f97b43 100644
 +                type: 'explanation',
 +                title: 'Invulnerable Save',
 +                subject: model.name,
++                model: { role: model.name },
 +                value: normalizedInv,
 +                paragraphs: [INVULNERABLE_SAVE]
 +              }}
 +            >
 +              <Shield size={16} className="text-subtle" aria-hidden />
-+              <span className="font-medium">Invulnerable Save</span>
++              <span className="font-medium">Invulnerable Save</span>{' '}
 +              <span className="font-bold text-accent-500">{normalizedInv}</span>
 +            </ReferenceButton>
            </div>
            {model.invSvDescr ? (
              <span className="text-subtle text-xs" data-testid="model-invulnerable-save-description">
-@@ -40,6 +65,9 @@ const ModelStatsRow: React.FC<ModelStatsRowProps> = ({ model }) => {
+@@ -40,6 +68,9 @@ const ModelStatsRow: React.FC<ModelStatsRowProps> = ({ model }) => {
            ) : null}
          </div>
        ) : null}
 +      {reference ? (
-+        <WargearReferenceSheet reference={reference} open={open} onClose={onClose} />
++        <WargearReferenceSheet reference={reference} datasheet={datasheet} open={open} onClose={onClose} />
 +      ) : null}
      </div>
    );
  };
 diff --git a/packages/web/src/components/shared/roster/roster-unit-profile-panel.tsx b/packages/web/src/components/shared/roster/roster-unit-profile-panel.tsx
-index e185fba..044c84e 100644
+index e185fba..7a7b0af 100644
 --- a/packages/web/src/components/shared/roster/roster-unit-profile-panel.tsx
 +++ b/packages/web/src/components/shared/roster/roster-unit-profile-panel.tsx
-@@ -45,7 +45,13 @@ const RosterUnitProfilePanel: FC<RosterUnitProfilePanelProps> = ({
+@@ -32,7 +32,7 @@ const RosterUnitProfilePanel: FC<RosterUnitProfilePanelProps> = ({
+       <div className="flex flex-col gap-4">
+         <div className="flex flex-col gap-2" data-testid="roster-unit-profile">
+           {datasheet.models.map((model) => (
+-            <ModelStatsRow key={model.line} model={model} />
++            <ModelStatsRow key={model.line} model={model} datasheet={datasheet} />
+           ))}
+
+           <DatasheetHero datasheet={datasheet} showPoints={false} />
+@@ -45,7 +45,14 @@ const RosterUnitProfilePanel: FC<RosterUnitProfilePanelProps> = ({
 
            {selectedWargear.length > 0 && (
              <div className="flex flex-col gap-2" data-testid="roster-unit-selected-wargear">
@@ -123,6 +136,7 @@ index e185fba..044c84e 100644
 +              <WargearTable
 +                wargear={selectedWargear}
 +                abilities={datasheet.abilities}
++                datasheet={datasheet}
 +                title="Selected Wargear"
 +                type="Mixed"
 +                compact
@@ -131,10 +145,10 @@ index e185fba..044c84e 100644
            )}
          </div>
 diff --git a/packages/web/src/components/shared/wargear-table/index.tsx b/packages/web/src/components/shared/wargear-table/index.tsx
-index 1fe2b54..f96cbaf 100644
+index 1fe2b54..1fdfc7d 100644
 --- a/packages/web/src/components/shared/wargear-table/index.tsx
 +++ b/packages/web/src/components/shared/wargear-table/index.tsx
-@@ -2,23 +2,37 @@ import React, { useMemo } from 'react';
+@@ -2,23 +2,38 @@ import React, { useMemo } from 'react';
  import { cx } from '@/utils/cx';
  import type { depot } from '@depot/core';
  import { parseWargearKeywords } from '@depot/core/utils/wargear';
@@ -157,6 +171,7 @@ index 1fe2b54..f96cbaf 100644
  interface WargearTableProps {
    wargear: depot.Wargear[];
 +  abilities?: readonly depot.Ability[];
++  datasheet?: Pick<depot.Datasheet, 'factionSlug' | 'slug'>;
 +  compact?: boolean;
    title: string;
    type: 'Ranged' | 'Melee' | 'Mixed';
@@ -176,22 +191,23 @@ index 1fe2b54..f96cbaf 100644
  }
 
  /**
-@@ -53,7 +67,9 @@ const buildProfileLabel = (weapon: depot.Wargear, profile: depot.WargearProfile)
+@@ -53,7 +68,9 @@ const buildProfileLabel = (weapon: depot.Wargear, profile: depot.WargearProfile)
    return `${weapon.name} (${profile.type})`;
  };
 
 -const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) => {
-+const WargearTable: React.FC<WargearTableProps> = ({ wargear, abilities = [], compact, title, type }) => {
++const WargearTable: React.FC<WargearTableProps> = ({ wargear, abilities = [], datasheet, compact, title, type }) => {
 +  const { reference, open, onClose, openReference } = useWargearReference();
 +
    const rows = useMemo<TableRow[]>(
      () =>
        wargear.flatMap((weapon) =>
-@@ -66,9 +82,10 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+@@ -66,9 +83,11 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
            return {
              key: statsKey,
              name,
 -            range: isMelee ? '–' : profile.range ? `${profile.range}"` : '–',
++            weaponName: weapon.name,
 +            type: isMelee ? 'Melee' : 'Ranged',
 +            range: isMelee ? '–' : profile.range ? profile.range.replace(/["″]$/, '') + '"' : '–',
              attacks: profile.a || '–',
@@ -200,7 +216,7 @@ index 1fe2b54..f96cbaf 100644
              strength: profile.s || '–',
              ap: profile.ap || '–',
              damage: profile.d || '–',
-@@ -86,8 +103,13 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+@@ -86,8 +105,13 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
    const skillLabel = type === 'Ranged' ? 'BS' : type === 'Melee' ? 'WS' : 'BS/WS';
    const headers = ['Range', 'A', skillLabel, 'S', 'AP', 'D'];
 
@@ -216,7 +232,7 @@ index 1fe2b54..f96cbaf 100644
        <colgroup>
          <col />
          {STAT_COLUMNS.map((width, index) => (
-@@ -96,7 +118,9 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+@@ -96,7 +120,9 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
        </colgroup>
        <thead>
          <tr className="border-b border-border-subtle">
@@ -227,7 +243,7 @@ index 1fe2b54..f96cbaf 100644
            {headers.map((header) => (
              <th
                key={header}
-@@ -111,30 +135,48 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+@@ -111,30 +137,49 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
          {rows.map((row) => (
            <tr key={row.key} className="border-b border-border-subtle align-top">
              <td className="py-1.5 pr-2">
@@ -250,6 +266,7 @@ index 1fe2b54..f96cbaf 100644
 -                    </span>
 +                      keyword={keyword}
 +                      weapon={row.name}
++                      weaponName={row.weaponName}
 +                      range={row.range}
 +                      abilities={abilities}
 +                      openReference={openReference}
@@ -286,7 +303,7 @@ index 1fe2b54..f96cbaf 100644
                  </td>
                )
              )}
-@@ -143,6 +185,19 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
+@@ -143,6 +188,20 @@ const WargearTable: React.FC<WargearTableProps> = ({ wargear, title, type }) =>
        </tbody>
      </table>
    );
@@ -297,6 +314,7 @@ index 1fe2b54..f96cbaf 100644
 +      {reference ? (
 +        <WargearReferenceSheet
 +          reference={reference}
++          datasheet={datasheet}
 +          open={open}
 +          onClose={onClose}
 +        />

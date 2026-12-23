@@ -1,0 +1,97 @@
+--- a/packages/web/src/routes.tsx
++++ b/packages/web/src/routes.tsx
+@@ -31,6 +31,7 @@
+     <Route path="/factions" element={<Factions />} />
+     <Route path="/faction/:factionSlug" element={<Faction />} />
+     <Route path="/faction/:factionSlug/detachments" element={<Faction tab="detachments" />} />
++    <Route path="/faction/orks/symbols" element={<Faction tab="symbols" factionSlug="orks" />} />
+     <Route path="/faction/:factionSlug/datasheet/:datasheetSlug" element={<Datasheet />} />
+     <Route path="/faction/:factionSlug/detachment/:detachmentSlug" element={<Detachment />} />
+     <Route path="/settings" element={<Settings />} />
+--- a/packages/web/src/routes/factions/[factionSlug]/index.tsx
++++ b/packages/web/src/routes/factions/[factionSlug]/index.tsx
+@@ -23,25 +23,25 @@
+ // Components
+ import Skeleton from './_components/skeleton';
+ import FactionDetachments from './_components/faction-detachments';
++import { OrkSymbolGuide, orkSymbolCount } from '@/weapon-icons/ork-symbol-guide';
+ 
+-type FactionTab = 'datasheets' | 'detachments';
++type FactionTab = 'datasheets' | 'detachments' | 'symbols';
+ 
+-const Faction: React.FC<{ tab?: FactionTab }> = ({ tab = 'datasheets' }) => {
+-  const { factionSlug } = useParams<{ factionSlug: string }>();
++const Faction: React.FC<{ tab?: FactionTab; factionSlug?: string }> = ({
++  tab = 'datasheets',
++  factionSlug: fixedFactionSlug
++}) => {
++  const { factionSlug: routeFactionSlug } = useParams<{ factionSlug: string }>();
++  const factionSlug = fixedFactionSlug ?? routeFactionSlug;
+   const { data: faction, loading, error } = useFaction(factionSlug);
+   const { settings } = useSettingsContext();
+   const navigate = useNavigate();
+   // The tab is its own route so it can be linked and shared, and so back-nav
+   // from a detachment page lands on the right tab. Replace rather than push —
+   // switching tabs is a view toggle, not a place in the user's history.
+-  const showDetachments = tab === 'detachments';
++  const factionPath = `/faction/${factionSlug}`;
+   const selectTab = (value: FactionTab) =>
+-    navigate(
+-      value === 'detachments' ? `/faction/${factionSlug}/detachments` : `/faction/${factionSlug}`,
+-      {
+-        replace: true
+-      }
+-    );
++    navigate(value === 'datasheets' ? factionPath : `${factionPath}/${value}`, { replace: true });
+ 
+   const datasheetFilters = {
+     showLegends: settings.showLegends ?? false,
+@@ -53,7 +53,9 @@
+ 
+   const shareAction = useShareAction({
+     title: faction?.name,
+-    url: faction ? buildAbsoluteUrl(`/faction/${faction.slug}`) : undefined,
++    url: faction
++      ? buildAbsoluteUrl(tab === 'symbols' ? `${factionPath}/symbols` : `/faction/${faction.slug}`)
++      : undefined,
+     ariaLabel: 'Share faction link',
+     testId: 'share-faction',
+     copySuccessMessage: 'Faction link copied to clipboard.',
+@@ -100,18 +102,21 @@
+       ]}
+     >
+       <div className="flex flex-col gap-2">
+-        <PillTabs
++        <PillTabs<FactionTab>
+           ariaLabel="Faction sections"
+           testIdPrefix="faction-tab"
+           active={tab}
+           onChange={selectTab}
+           tabs={[
+             { value: 'datasheets', label: 'Datasheets', count: faction.datasheets.length },
+-            { value: 'detachments', label: 'Detachments', count: faction.detachments.length }
++            { value: 'detachments', label: 'Detachments', count: faction.detachments.length },
++            ...(faction.slug === 'orks'
++              ? [{ value: 'symbols' as const, label: 'Symbols', count: orkSymbolCount }]
++              : [])
+           ]}
+         />
+ 
+-        {!showDetachments ? (
++        {tab === 'datasheets' && (
+           <DatasheetBrowser
+             datasheets={faction.datasheets}
+             searchPlaceholder="Search datasheets by name..."
+@@ -119,9 +124,11 @@
+             showItemCount={false}
+             filters={datasheetFilters}
+           />
+-        ) : (
++        )}
++        {tab === 'detachments' && (
+           <FactionDetachments factionSlug={faction.slug} detachments={faction.detachments} />
+         )}
++        {tab === 'symbols' && <OrkSymbolGuide />}
+       </div>
+     </AppLayout>
+   );

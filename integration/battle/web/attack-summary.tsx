@@ -1,4 +1,5 @@
 import { Crosshair, Swords } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { ModelGlyph } from '@/unit-art/model-glyph';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { WeaponIcon } from '@/weapon-icons/weapon-icon';
@@ -13,14 +14,23 @@ import {
   weaponIconReference,
   weaponStatReference
 } from '@/components/shared/wargear-table/weapon-stat-reference';
-import { attackRows, type AttackRow, type BattleUnit } from './attacks';
+import { attackRows, modelWounds, type AttackRow, type BattleUnit } from './attacks';
 
 type ArrowProps = Pick<AttackRow, 'range' | 'blast' | 'torrent' | 'rapidFire'>;
 
 const FULL_BAR_INCHES = 12;
 const HALF_BAR_INCHES = FULL_BAR_INCHES / 2;
 const MAX_BAR_RANGE = 96;
-const BAR_SPACING = 3;
+const BAR_SPACING = 5;
+const ARROWHEAD_BOTTOM = 6;
+const EFFECTS_TOP = 20;
+const MAX_RAPID_FIRE_BRANCHES = 4;
+const RAPID_FIRE_SPACING = 7;
+
+function rapidFireBranches(bonus: string) {
+  const count = /^\d+$/.test(bonus) ? Number(bonus) : 0;
+  return count <= MAX_RAPID_FIRE_BRANCHES ? count : 0;
+}
 
 function RangeArrow({
   range,
@@ -39,8 +49,15 @@ function RangeArrow({
     inches % HALF_BAR_INCHES === 0;
   const barCount = showBars ? Math.ceil(inches / FULL_BAR_INCHES) : 0;
   const hasHalfBar = showBars && inches % FULL_BAR_INCHES !== 0;
-  // Make room for additional bars above the weapon effects on long-range arrows.
-  const extraHeight = Math.max(0, barCount - 4) * BAR_SPACING;
+  // Leave a gap below the arrowhead and keep the effects clear of the last bar.
+  const barExtraHeight = showBars ? 2 + Math.max(0, barCount - 2) * BAR_SPACING : 0;
+  const barGroupHeight = (barCount - 1) * BAR_SPACING;
+  const firstBarY = (ARROWHEAD_BOTTOM + EFFECTS_TOP + barExtraHeight - barGroupHeight) / 2;
+  const rapidFireCount = rapidFireBranches(rapidFire);
+  const rapidFireTop = EFFECTS_TOP + (torrent && rapidFireCount ? 12 : 0);
+  const rapidFireExtraHeight = Math.max(0, Math.ceil(rapidFireCount / 2) - 1) * RAPID_FIRE_SPACING;
+  const tailY = rapidFireTop + 9 + rapidFireExtraHeight;
+  const extraHeight = barExtraHeight + tailY - 29;
   const label = [
     numericRange ? `${numericRange} inches` : range,
     blast && 'Blast',
@@ -51,10 +68,10 @@ function RangeArrow({
     .join(' · ');
   return (
     <span className="weapon-range" role="img" aria-label={label} title={label}>
-      {(showBars || blast || torrent || rapidFire) && (
+      {(showBars || blast || torrent || rapidFireCount > 0) && (
         <svg
-          width="22"
-          height={32 + extraHeight}
+          width="24"
+          height={34 + extraHeight}
           viewBox={`0 0 24 ${36 + extraHeight}`}
           fill="none"
           stroke="currentColor"
@@ -63,27 +80,33 @@ function RangeArrow({
           strokeLinejoin="round"
           aria-hidden
         >
-          <path d={`M6 6 12 1.5l6 4.5M12 1.5V${29 + extraHeight}`} />
+          <path d={`M6 ${ARROWHEAD_BOTTOM} 12 1.5l6 ${ARROWHEAD_BOTTOM - 1.5}`} />
+          <path d={`M12 1.5V${29 + extraHeight}`} />
           {showBars && (
-            <g className="range-bars">
+            <g className="range-bars" strokeWidth="2.8">
               {Array.from({ length: barCount }, (_, i) => {
-                const y = 8 + i * BAR_SPACING;
+                const y = firstBarY + i * BAR_SPACING;
                 const half = hasHalfBar && i === barCount - 1;
-                return <path key={i} d={half ? `M12 ${y}h5` : `M7 ${y}h10`} />;
+                return <path key={i} d={half ? `M12 ${y}h8` : `M4 ${y}h16`} />;
               })}
             </g>
           )}
-          <g transform={extraHeight ? `translate(0 ${extraHeight})` : undefined}>
+          <g transform={barExtraHeight ? `translate(0 ${barExtraHeight})` : undefined}>
             <g className="range-effects">
-              {torrent && <path d="M7 20h10l-5 9z" fill="currentColor" />}
-              {rapidFire && <path d="M12 29 2 20m0 5v-5h5M12 29l10-9m0 5v-5h-5" />}
+              {torrent && <path d={`M7 ${EFFECTS_TOP}h10l-5 9z`} fill="currentColor" />}
+              {Array.from({ length: rapidFireCount }, (_, index) => {
+                const right = index % 2 === 0;
+                const x = right ? 22 : 2;
+                const y = rapidFireTop + Math.floor(index / 2) * RAPID_FIRE_SPACING;
+                return <path key={index} d={`M12 ${y + 9} ${x} ${y}m0 4v-4h${right ? -4 : 4}`} />;
+              })}
             </g>
-            {blast ? <circle cx="12" cy="32" r="3" /> : <path d="M12 29v5" />}
+            {blast ? <circle cx="12" cy={tailY + 3} r="3" /> : <path d={`M12 ${tailY}v5`} />}
           </g>
         </svg>
       )}
       {!showBars && (numericRange ? `${numericRange}″` : range)}
-      {rapidFire && <b>+{rapidFire}</b>}
+      {rapidFire && !rapidFireCount && <b>+{rapidFire}</b>}
     </span>
   );
 }
@@ -156,8 +179,13 @@ export function WeaponKey({ squad }: { squad?: BattleUnit }) {
         <span>
           <RangeArrow {...example} torrent /> Torrent · automatic hits
         </span>
-        <span>
-          <RangeArrow {...example} rapidFire="2" /> Rapid Fire · bonus at half range
+        <span className="weapon-key-ranges">
+          <span>
+            {['1', '2', '4', '5'].map((value) => (
+              <RangeArrow key={value} {...example} rapidFire={value} />
+            ))}
+          </span>
+          Rapid Fire · the side arrows or + value count extra attacks at half range
         </span>
         <span>
           <b className="weapon-stat">AP −1</b> Armour penetration
@@ -198,6 +226,11 @@ function WeaponStats({
 }) {
   const range = row.range.match(/^(\d+(?:\.\d+)?)\s*["″]?$/)?.[1];
   const rangeLabel = range ? `${range} inches` : row.range;
+  const showRange = row.type === 'Ranged' && (row.range || row.blast || row.torrent || row.rapidFire);
+  const ap = /^(?:[+−-]?0|N\/A|[-—])$/i.test(row.ap) ? '' : row.ap.replace(/^-/, '−');
+  const damage = /^(?:[01]|N\/A|[-—])$/i.test(row.damage) ? '' : row.damage;
+  if (!showRange && !ap && !damage) return null;
+
   const rangeEffects = row.keywords.filter((keyword) =>
     /^\[?(?:BLAST\b|TORRENT\b|RAPID FIRE\b)/i.test(keyword)
   );
@@ -205,36 +238,32 @@ function WeaponStats({
     ...(range ? ['On the range glyph, each full bar represents 12 inches and each half bar represents 6 inches.'] : []),
     ...(row.blast ? ['The circle marks Blast.'] : []),
     ...(row.torrent ? ['The filled triangle marks Torrent.'] : []),
-    ...(row.rapidFire ? ['The split arrows mark Rapid Fire.'] : []),
+    ...(rapidFireBranches(row.rapidFire) ? ['Each side arrow marks one extra Rapid Fire attack at half range.'] : []),
     ...weaponEffects({ ...row, keywords: rangeEffects })
   ]);
   rangeReference.value = [rangeLabel, ...rangeEffects].filter(Boolean).join(' · ');
   return (
-    <>
-      {row.type === 'Ranged' && (row.range || row.blast || row.torrent || row.rapidFire) && (
+    <span className="weapon-profile-stats">
+      {showRange && (
         <ReferenceButton details={rangeReference} openReference={openReference}>
           <RangeArrow {...row} />
         </ReferenceButton>
       )}
-      {row.ap && !/^(?:[+−-]?0|N\/A|[-—])$/i.test(row.ap) && (
-        <ReferenceButton
-          className="weapon-stat"
-          details={weaponStatReference('ap', row.ap.replace(/^-/, '−'), row)}
-          openReference={openReference}
-        >
-          AP {row.ap.replace(/^-/, '−')}
-        </ReferenceButton>
+      {(ap || damage) && (
+        <span className="weapon-stat-pair">
+          {ap && (
+            <ReferenceButton className="weapon-stat" details={weaponStatReference('ap', ap, row)} openReference={openReference}>
+              AP {ap}
+            </ReferenceButton>
+          )}
+          {damage && (
+            <ReferenceButton className="weapon-stat" details={weaponStatReference('damage', damage, row)} openReference={openReference}>
+              D {damage}
+            </ReferenceButton>
+          )}
+        </span>
       )}
-      {row.damage && !/^(?:[01]|N\/A|[-—])$/i.test(row.damage) && (
-        <ReferenceButton
-          className="weapon-stat"
-          details={weaponStatReference('damage', row.damage, row)}
-          openReference={openReference}
-        >
-          D {row.damage}
-        </ReferenceButton>
-      )}
-    </>
+    </span>
   );
 }
 
@@ -245,21 +274,50 @@ function profileLabel(row: AttackRow) {
   return suffix.match(/^\s+[-–—]\s+(.+)$/)?.[1] ?? row.name;
 }
 
+function AttackColumns({
+  diceFirst,
+  details,
+  children
+}: {
+  diceFirst: boolean;
+  details: ReactNode;
+  children: ReactNode;
+}) {
+  return diceFirst ? (
+    <>
+      {children}
+      {details}
+    </>
+  ) : (
+    <>
+      {details}
+      {children}
+    </>
+  );
+}
+
 function WeaponRows({
   profiles,
-  faction,
-  roles,
-  openReference
+  squad,
+  openReference,
+  diceFirst
 }: {
   profiles: AttackRow[];
-  faction: string;
-  roles: string[];
+  squad: BattleUnit;
   openReference: OpenReference;
+  diceFirst: boolean;
 }) {
   const [row] = profiles;
+  const { roles, weapons, unit } = squad;
+  const faction = unit.datasheet.factionSlug;
   const source = (
     <span className="attack-name">
-      {row.sources.map(({ role, count, copies }) => {
+      {row.sources.map(({ role, modelKeys, copies }) => {
+        const count = modelKeys.length;
+        const modelKey = count === 1 ? modelKeys[0] : undefined;
+        const equipped = modelKey
+          ? weapons.filter((weapon) => weapon.bearers?.includes(modelKey)).map((weapon) => weapon.name)
+          : [];
         const models = count === 1 ? '1 surviving model carries' : `${count} surviving models carry`;
         return (
           <ReferenceButton
@@ -271,6 +329,7 @@ function WeaponRows({
               title: role,
               subject: row.weaponName,
               value: `×${count}`,
+              model: { role, modelKey, weapons: equipped },
               paragraphs: [`${models} ${copies} ${copies === 1 ? 'copy' : 'copies'} of this weapon.`]
             }}
           >
@@ -292,70 +351,78 @@ function WeaponRows({
   );
   const rows = profiles.map((profile, index) => (
     <div className="attack-row" key={index}>
-      <div className="attack-weapon">
-        {profile.alternate ? <span className="attack-name">{profileLabel(profile)}</span> : source}
-        <WeaponStats row={profile} openReference={openReference} />
-        {profile.choice && (profile.type === 'Melee' || profile.closeQuarters) && (
-          <ReferenceButton
-            className="weapon-choice"
-            openReference={openReference}
-            details={{
-              type: 'explanation',
-              title: 'OR · Weapon choice',
-              subject: profile.name,
-              paragraphs: [profile.type === 'Melee'
-                ? 'Each model chooses one regular melee weapon. It can also use its Extra Attacks weapons.'
-                : 'Each model chooses between its close-quarters weapons and its other ranged weapons.']
-            }}
-          >
-            OR
-          </ReferenceButton>
-        )}
-        {profile.note && (
-          <span className="attack-note">
-            {(profile.extra || profile.closeQuarters) ? (
+      <AttackColumns
+        diceFirst={diceFirst}
+        details={
+          <div className="attack-weapon">
+            {profile.alternate ? <span className="attack-name">{profileLabel(profile)}</span> : source}
+            <WeaponStats row={profile} openReference={openReference} />
+            {profile.choice && (profile.type === 'Melee' || profile.closeQuarters) && (
               <ReferenceButton
+                className="weapon-choice"
                 openReference={openReference}
                 details={{
                   type: 'explanation',
-                  title: profile.extra ? 'Extra Attacks' : 'Close-quarters',
+                  title: 'OR · Weapon choice',
                   subject: profile.name,
-                  paragraphs: weaponEffects({
-                    ...profile,
-                    keywords: profile.keywords.filter((keyword) =>
-                      /^\[?(?:EXTRA ATTACKS|CLOSE-QUARTERS|PISTOL)\b/i.test(keyword)
-                    )
-                  })
+                  weaponName: profile.weaponName,
+                  paragraphs: [profile.type === 'Melee'
+                    ? 'Each model chooses one regular melee weapon. It can also use its Extra Attacks weapons.'
+                    : 'Each model chooses between its close-quarters weapons and its other ranged weapons.']
                 }}
               >
-                {profile.extra && '+ '}
-                {profile.note}
+                OR
               </ReferenceButton>
-            ) : profile.note}
-          </span>
-        )}
-      </div>
-      <ReferenceButton
-        details={attackDiceReference(profile)}
-        openReference={openReference}
-        className="justify-self-end font-mono text-base font-bold text-accent"
+            )}
+            {profile.note && (
+              <span className="attack-note">
+                {(profile.extra || profile.closeQuarters) ? (
+                  <ReferenceButton
+                    openReference={openReference}
+                    details={{
+                      type: 'explanation',
+                      title: profile.extra ? 'Extra Attacks' : 'Close-quarters',
+                      subject: profile.name,
+                      weaponName: profile.weaponName,
+                      paragraphs: weaponEffects({
+                        ...profile,
+                        keywords: profile.keywords.filter((keyword) =>
+                          /^\[?(?:EXTRA ATTACKS|CLOSE-QUARTERS|PISTOL)\b/i.test(keyword)
+                        )
+                      })
+                    }}
+                  >
+                    {profile.extra && '+ '}
+                    {profile.note}
+                  </ReferenceButton>
+                ) : profile.note}
+              </span>
+            )}
+          </div>
+        }
       >
-        {profile.attacks}
-      </ReferenceButton>
-      <ReferenceButton
-        details={weaponStatReference('skill', profile.skill, profile)}
-        openReference={openReference}
-        className="justify-self-end font-mono"
-      >
-        {profile.skill}
-      </ReferenceButton>
-      <ReferenceButton
-        details={weaponStatReference('strength', profile.strength, profile)}
-        openReference={openReference}
-        className="justify-self-end font-mono"
-      >
-        {profile.strength}
-      </ReferenceButton>
+        <ReferenceButton
+          details={attackDiceReference(profile)}
+          openReference={openReference}
+          className="justify-self-end font-mono text-base font-bold text-accent"
+        >
+          {profile.attacks}
+        </ReferenceButton>
+        <ReferenceButton
+          details={weaponStatReference('skill', profile.skill, profile)}
+          openReference={openReference}
+          className="justify-self-end font-mono"
+        >
+          {profile.skill}
+        </ReferenceButton>
+        <ReferenceButton
+          details={weaponStatReference('strength', profile.strength, profile)}
+          openReference={openReference}
+          className="justify-self-end font-mono"
+        >
+          {profile.strength}
+        </ReferenceButton>
+      </AttackColumns>
     </div>
   ));
   if (!row.alternate) return rows;
@@ -370,6 +437,7 @@ function WeaponRows({
             type: 'explanation',
             title: 'Choose 1 · Weapon profile',
             subject: row.weaponName,
+            weaponName: row.weaponName,
             paragraphs: ['Choose one of the indented profiles for each weapon when selecting it to attack.']
           }}
         >
@@ -399,31 +467,56 @@ function attackDiceReference(row: AttackRow) {
   return { ...reference, value: attacks };
 }
 
-export function AttackSummary({ squad }: { squad: BattleUnit }) {
+export function AttackSummary({
+  squad,
+  showModelWounds = false
+}: {
+  squad: BattleUnit;
+  showModelWounds?: boolean;
+}) {
   const { reference, open, onClose, openReference } = useWargearReference();
+  const { settings } = useSettingsContext();
+  const diceFirst = settings.attackDiceFirst ?? true;
   const rows = attackRows(squad);
-  if (!rows.length) return null;
   const { roles, unit } = squad;
+  const profiles = unit.datasheet.models ?? [];
+  const modelRoles = showModelWounds && profiles.length && (!roles.length || (roles.length === 1 && roles[0] === 'Model'))
+    ? [...new Set(profiles.map(({ name }) => name))]
+    : roles;
+  const showRoles = showModelWounds ? modelRoles.length > 0 : rows.length > 0 && roles.length > 1;
+  if (!rows.length && !showRoles) return null;
   const faction = unit.datasheet.factionSlug;
   return (
-    <div className="attack-summary" data-testid="attack-summary">
-      {roles.length > 1 && (
-        <div className="attack-roles">
-          {roles.map((role) => (
-            <ReferenceButton
-              key={role}
-              className="inline-flex items-center gap-1"
-              openReference={openReference}
-              details={{
-                type: 'explanation',
-                title: role,
-                subject: unit.datasheet.name,
-                paragraphs: ['This miniature icon identifies the model type. Numbers beside the icon show how many surviving models of that type carry the weapon.']
-              }}
-            >
-              <ModelGlyph faction={faction} role={role} roles={roles} /> {role}
-            </ReferenceButton>
-          ))}
+    <div
+      className={diceFirst ? 'attack-summary attack-summary-dice-first' : 'attack-summary'}
+      data-testid={rows.length > 0 ? 'attack-summary' : undefined}
+    >
+      {showRoles && (
+        <div className="attack-roles" data-testid="attack-model-roles">
+          {modelRoles.map((role) => {
+            const wounds = showModelWounds ? modelWounds(profiles, role) : undefined;
+            return (
+              <ReferenceButton
+                key={role}
+                className="inline-flex items-center gap-1 text-left"
+                openReference={openReference}
+                details={{
+                  type: 'explanation',
+                  title: role,
+                  value: wounds ? `${wounds} ${wounds === 1 ? 'wound' : 'wounds'} per model` : undefined,
+                  subject: unit.datasheet.name,
+                  model: { role },
+                  paragraphs: ['This miniature icon identifies the model type. Numbers beside the icon show how many surviving models of that type carry the weapon.']
+                }}
+              >
+                <ModelGlyph faction={faction} role={role} roles={modelRoles} />
+                <span className="flex min-w-0 flex-col leading-tight">
+                  {role}
+                  {wounds && <span className="font-mono text-xs text-muted">W{wounds}</span>}
+                </span>
+              </ReferenceButton>
+            );
+          })}
         </div>
       )}
       {(['Ranged', 'Melee'] as const).map((type) => {
@@ -439,20 +532,26 @@ export function AttackSummary({ squad }: { squad: BattleUnit }) {
         return (
           <div key={type} className="attack-group">
             <div className="attack-row type-label">
-              <span className="flex items-center gap-1">
-                <Icon size={15} aria-hidden /> {type}
-              </span>
-              <span title="Base attacks">Dice</span>
-              <span>Hit</span>
-              <abbr title="Strength">S</abbr>
+              <AttackColumns
+                diceFirst={diceFirst}
+                details={
+                  <span className="flex items-center gap-1">
+                    <Icon size={15} aria-hidden /> {type}
+                  </span>
+                }
+              >
+                <span title="Base attacks">Dice</span>
+                <span>Hit</span>
+                <abbr title="Strength">S</abbr>
+              </AttackColumns>
             </div>
             {[...weapons.values()].map((profiles) => (
               <WeaponRows
                 key={profiles[0].weaponId}
                 profiles={profiles}
-                roles={roles}
-                faction={faction}
+                squad={squad}
                 openReference={openReference}
+                diceFirst={diceFirst}
               />
             ))}
             {group.some((row) => row.choice) && (
@@ -466,7 +565,7 @@ export function AttackSummary({ squad }: { squad: BattleUnit }) {
         );
       })}
       {reference ? (
-        <WargearReferenceSheet reference={reference} open={open} onClose={onClose} />
+        <WargearReferenceSheet reference={reference} datasheet={unit.datasheet} open={open} onClose={onClose} />
       ) : null}
     </div>
   );
