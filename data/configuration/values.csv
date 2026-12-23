@@ -1,4 +1,9 @@
 scope,packId,key,value
+base,base,model:beastboss-on-squigosaur,default|glyph:squighog:0
+base,base,model:biker-nob,model:warbiker|model:nob
+base,base,model:boomdakka-snazzwagon,glyph:dakka:0|model:warbuggy
+base,base,model:megatrakk-scrapjet,model:trukk|glyph:rokkit:0
+base,base,model:squighog-boy,default|glyph:squighog:0
 pack,compact,cardPortraitSize,24
 pack,compact,catalogueSize,18
 pack,compact,narrowPortraitSize,32

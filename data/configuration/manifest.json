@@ -1,5 +1,8 @@
 {
   "version": 1,
   "format": "depot-configuration",
-  "tables": ["packs.csv", "values.csv"]
+  "tables": [
+    "packs.csv",
+    "values.csv"
+  ]
 }
