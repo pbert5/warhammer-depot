@@ -13,6 +13,7 @@ COPY data/depot-source/ /src/vendor/depot/packages/cli/dist/source_data/
 WORKDIR /src/vendor/depot
 
 RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @depot/web add --save-exact --ignore-scripts fflate@0.8.2
 RUN node /tmp/depot-data-cache.mjs --validate /src/vendor/depot/packages/cli/dist/source_data
 COPY --from=node:24-bookworm /usr/bin/patch /usr/bin/patch
 COPY integration/depot-detachments.patch /tmp/depot-detachments.patch

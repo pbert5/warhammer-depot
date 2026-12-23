@@ -1,0 +1,16 @@
+:root .rules-portraits :is(.model-portrait-trigger, .unit-photo-frame) {
+  width: var(--depot-portrait, 3.5rem);
+  height: var(--depot-portrait, 3.5rem);
+}
+@media (max-width: 40rem) {
+  :root .rules-portraits :is(.model-portrait-trigger, .unit-photo-frame) {
+    width: var(--depot-narrow, 2.75rem);
+    height: var(--depot-narrow, 2.75rem);
+  }
+}
+:root .unit-catalogue-card .rules-portraits :is(.model-portrait-trigger, .unit-photo-frame) {
+  width: var(--depot-card, 2rem);
+  height: var(--depot-card, 2rem);
+}
+:root .unit-catalogue-card, :root [data-testid="rules-model"] { gap: var(--depot-gap, .5rem); }
+:root .weapon-glyph { inline-size: var(--depot-weapon, 1.5em); block-size: var(--depot-weapon, 1.5em); }
