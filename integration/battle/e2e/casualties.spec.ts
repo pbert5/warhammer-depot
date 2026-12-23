@@ -376,10 +376,10 @@ test.describe('Roster casualties and attack summary', () => {
     }
     const profiles = card.getByRole('group', { name: 'Choppa', exact: true });
     await expect(profiles.getByText('Choose 1')).toHaveCount(1);
-    const glyph = profiles.locator('[data-weapon-glyph]');
-    await expect(glyph).toHaveCount(1);
-    await expect(profiles.locator('.attack-profile-heading [data-weapon-glyph]')).toBeVisible();
-    await expect(glyph).toHaveAttribute('aria-hidden', 'true');
+    const groupedGlyph = profiles.locator('.attack-profile-heading [data-weapon-symbol="group"]');
+    await expect(groupedGlyph).toBeVisible();
+    await expect(groupedGlyph.locator('[data-weapon-glyph][aria-hidden="true"]')).toHaveCount(3);
+    await expect(profiles.locator('.attack-row [data-weapon-glyph]')).toHaveCount(0);
     await expect(profiles.getByRole('button', { name: /Beast Snagga Boy.*9/ })).toHaveCount(1);
     await expect(profiles.locator('.attack-row .attack-name')).toHaveText(['Standard', 'Hunter']);
     const choppa = profiles.locator('.attack-row').filter({ hasText: 'Standard' });

@@ -14,6 +14,7 @@ const publishedMaps = import.meta.glob<Record<string, string>>('./published-mode
   import: 'default'
 });
 const publishedMap = Object.values(publishedMaps)[0] ?? {};
+const publishedCatalogues = new Map<string, Promise<PublishedPhoto[]>>();
 
 function publicAssetUrl(path: string) {
   if (!path.startsWith('/')) return path;
@@ -121,26 +122,40 @@ function PortraitThumbnail({ gallery, index }: {
   );
 }
 
-function usePublishedPhotos(manifestUrl?: string) {
-  const [catalogue, setCatalogue] = useState<{ url: string; photos: PublishedPhoto[] }>();
-
-  useEffect(() => {
-    if (!manifestUrl) return;
-    const controller = new AbortController();
-    fetch(publicAssetUrl(manifestUrl), { signal: controller.signal })
+function loadPublishedPhotos(manifestUrl: string) {
+  let catalogue = publishedCatalogues.get(manifestUrl);
+  if (!catalogue) {
+    catalogue = fetch(publicAssetUrl(manifestUrl))
       .then(response => {
         if (!response.ok) throw new Error(`Model photo manifest failed (${response.status})`);
         return response.json() as Promise<unknown>;
       })
       .then(value => {
         if (!Array.isArray(value)) throw new Error('Model photo manifest is not an array');
-        if (!controller.signal.aborted) {
-          setCatalogue({ url: manifestUrl, photos: value.filter(isPublishedPhoto) });
-        }
+        return value.filter(isPublishedPhoto);
+      })
+      .catch(error => {
+        publishedCatalogues.delete(manifestUrl);
+        throw error;
+      });
+    publishedCatalogues.set(manifestUrl, catalogue);
+  }
+  return catalogue;
+}
+
+function usePublishedPhotos(manifestUrl?: string) {
+  const [catalogue, setCatalogue] = useState<{ url: string; photos: PublishedPhoto[] }>();
+
+  useEffect(() => {
+    if (!manifestUrl) return;
+    let active = true;
+    loadPublishedPhotos(manifestUrl)
+      .then(photos => {
+        if (active) setCatalogue({ url: manifestUrl, photos });
       })
       .catch(() => {});
 
-    return () => controller.abort();
+    return () => { active = false; };
   }, [manifestUrl]);
 
   return catalogue?.url === manifestUrl ? catalogue?.photos : undefined;
