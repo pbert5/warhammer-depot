@@ -18,7 +18,7 @@ const breaka: CatalogueUnit = {
   name: 'Breaka Boyz',
   roles: [
     { name: 'Nob', profile: 'nob', modelCount: 1 },
-    { name: 'Breaka Boy', profile: 'breaka-boy', modelCount: 4 }
+    { name: 'Breaka Boy', profile: 'breaka-boy', modelCount: 5 }
   ],
   compositionCount: 5
 };
@@ -36,7 +36,7 @@ describe('unit configuration sheet', () => {
       'image:orks/breaka-boyz/Breaka Boy': 'orks/breaka-boyz/breaka-boy-smash-hammer'
     });
     expect(rows[0].roles).toEqual(['Nob', 'Breaka Boy']);
-    expect(rows[0].modelCount).toBe(5);
+    expect(rows[0].modelCount).toBe(6);
     expect(rows[0].images).toEqual([
       ['Nob', 'orks/breaka-boyz/nob'],
       ['Breaka Boy', 'orks/breaka-boyz/breaka-boy-smash-hammer']
