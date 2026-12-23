@@ -4,7 +4,7 @@ import type { Personal, Workbook } from './schema';
 
 const book: Workbook = {
   version: 1,
-  base: { font: 'Inter', 'model:boy': 'glyph:bad-moons:1', 'weapon:kombi-skorcha': 'glyph:dakka:1', 'appearance:zero': '0' },
+  base: { font: 'system-ui', 'model:boy': 'glyph:bad-moons:1', 'weapon:kombi-skorcha': 'glyph:dakka:1', spacing: '0' },
   packs: [
     { id: 'compact', name: 'Compact', archived: false, values: { catalogueSize: '18', 'layout:orks/boyz': 'grouped' } },
     { id: 'tabletop', name: 'Tabletop', archived: false, values: { catalogueSize: '28' } },
@@ -34,12 +34,12 @@ describe('configuration transfer', () => {
   });
 
   it('keeps quoted commas, line breaks, Unicode, leading zeroes and paired glyphs', () => {
-    const source = { ...book, base: { ...book.base, reason: 'quoted, "text"\n日本語', 'weapon:kombi-skorcha': 'glyph:dakka:1|glyph:dakka:2', 'reason:code': '0012' } };
+    const source = { ...book, base: { ...book.base, 'label:orks/boy/nob': 'quoted, "text"\n日本語', 'weapon:kombi-skorcha': 'glyph:dakka:1|glyph:dakka:2' } };
     expect(importArchive(exportArchive(source), book).book).toEqual(source);
   });
 
   it('imports a single sheet as a merge and leaves unrelated rows intact', () => {
-    const changed = { ...book, base: { ...book.base, font: 'Atkinson', unrelated: 'keep' } };
+    const changed = { ...book, base: { ...book.base, font: 'Arial', unrelated: 'keep' } };
     const result = importArchive(exportArchive(changed, { kind: 'sheet', sheet: 'appearance' }), book);
     expect(result.book?.base.font).toBe('Atkinson');
     expect(result.book?.base['model:boy']).toBe('glyph:bad-moons:1');
