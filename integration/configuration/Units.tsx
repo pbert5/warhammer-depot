@@ -42,6 +42,18 @@ export type UnitPresentation = Pick<UnitRow, 'images' | 'unresolvedRoles'>;
 const imageKey = (unit: CatalogueUnit, role: string) =>
   `image:${unit.faction}/${unit.unit}/${role}`;
 
+// These reviewed crops predate the generated gallery manifest and remain
+// valid presentation assets for Boyz. They must not affect composition counts.
+const curatedRoles = new Set([
+  'orks/boyz/Nob', 'orks/boyz/Boy',
+  'orks/beast-snagga-boyz/Nob', 'orks/beast-snagga-boyz/Beast Snagga Boy',
+  'orks/nobz/Nob', 'orks/gretchin/Gretchin'
+]);
+const curatedAsset = (unit: CatalogueUnit, role: string): string | undefined =>
+  curatedRoles.has(`${unit.faction}/${unit.unit}/${role}`)
+    ? `${unit.faction}/${unit.unit}/${role.toLowerCase().replaceAll(' ', '-')}`
+    : undefined;
+
 /** Resolve only reviewed image assignments. An absent assignment is reviewable, never guessed. */
 export function resolveUnitPresentation(
   unit: CatalogueUnit,
@@ -52,8 +64,9 @@ export function resolveUnitPresentation(
   for (const role of unit.roles) {
     // Explicit workbook mappings take precedence over the curated gallery index.
     // The index is an approved presentation fallback, never a source of counts.
-    const assetId = values[imageKey(unit, role.name)]?.trim() ??
-      assetsForRole(unit.faction, unit.unit, role.name)[0]?.id;
+    const assetId = values[imageKey(unit, role.name)]?.trim() ||
+      assetsForRole(unit.faction, unit.unit, role.name)[0]?.id ||
+      curatedAsset(unit, role.name);
     if (assetId) images.push([role.name, assetId]);
     else unresolvedRoles.push(role.name);
   }
@@ -215,16 +228,17 @@ export default function Units(props: SheetProps) {
                     </select>
                   </td>
                   <td>
-                    <input aria-label={`${row.name} roles`} value={fieldValue(props, rolesKey, row.roles.join(' | '))}
-                      onChange={event => update(rolesKey, event.target.value)} />
+                    <input aria-label={`${row.name} roles`} value={fieldValue(props, rolesKey, row.roles.join('|'))}
+                      onChange={event => update(rolesKey, event.target.value.split('|').map(role => role.trim()).filter(Boolean).join('|'))} />
                     <div className="mt-1 space-y-1">
                       {row.roles.map(role => {
                         const labelKey = `label:${row.faction}/${row.unit}/${role}`;
                         const label = fieldValue(props, labelKey, '');
                         return <label key={role} className="flex items-center gap-1 text-xs">
                         <span className="w-20 truncate">{role}</span>
-                        <input aria-label={`${row.name} ${role} label`} placeholder="Display label" value={label}
+                        <input aria-label={`${row.name} ${role} label`} placeholder="Display label" maxLength={160} value={label}
                           onChange={event => update(labelKey, event.target.value || null)} />
+                        <span aria-label={`${label.length} of 160 characters`}>{label.length}/160</span>
                         {label && <button type="button" aria-label={`Reset ${row.name} ${role} label`} onClick={() => update(labelKey, null)}>Reset</button>}
                       </label>; })}
                     </div>
@@ -234,7 +248,12 @@ export default function Units(props: SheetProps) {
                       {row.roles.map(role => {
                         const key = `image:${row.faction}/${row.unit}/${role}`;
                         const assigned = fieldValue(props, key, row.images.find(([name]) => name === role)?.[1] ?? '');
-                        const options = assetsForRole(row.faction, row.unit, role);
+                        const unitForRole = { faction: row.faction, unit: row.unit, name: row.name, roles: [], compositionCount: row.modelCount };
+                        const fallbackId = curatedAsset(unitForRole, role);
+                        const options = assetsForRole(row.faction, row.unit, role) as unknown as Asset[];
+                        if (fallbackId && !options.some(asset => asset.id === fallbackId)) {
+                          options.push({ id: fallbackId, faction: row.faction, unit: row.unit, role, wargear: null });
+                        }
                         const selected = options.find(asset => asset.id === assigned) as unknown as Asset | undefined;
                         return (
                           <label key={role} className="flex items-center gap-1 rounded border border-border p-1">

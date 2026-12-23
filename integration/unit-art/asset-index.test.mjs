@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-const index = JSON.parse(readFileSync(new URL('./asset-index.json', import.meta.url)));
+// Vitest rewrites import.meta.url to a non-file browser URL. The Compose test
+// runs from the Depot package root, so use the generated artifact's stable path.
+const index = JSON.parse(readFileSync(join(process.cwd(), 'src/unit-art/asset-index.json')));
 
 test('asset index has deterministic logical IDs and role reverse index', () => {
   assert.equal(index.version, 1);
-  assert.ok(index.assets.length > 1000);
+  assert.equal(index.assets.length, 1531);
   assert.equal(new Set(index.assets.map(asset => asset.id)).size, index.assets.length);
   for (const asset of index.assets) {
     assert.match(asset.id, /^[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+(?:-[0-9]+)?$/);
