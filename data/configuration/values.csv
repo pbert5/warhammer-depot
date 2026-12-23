@@ -1,0 +1,12 @@
+scope,packId,key,value
+pack,compact,cardPortraitSize,24
+pack,compact,catalogueSize,18
+pack,compact,narrowPortraitSize,32
+pack,compact,portraitSize,40
+pack,compact,spacing,4
+pack,tabletop,catalogueSize,28
+pack,tabletop,modelSize,30
+pack,tabletop,orkSize,32
+pack,tabletop,spacing,10
+pack,tabletop,textScale,115
+pack,tabletop,weaponSize,2
