@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Editor from './Editor';
 import type { Personal, Workbook } from './schema';
@@ -42,5 +42,16 @@ describe('configuration editor', () => {
     fireEvent.click(screen.getByText('Save changes'));
     expect(screen.getByRole('dialog')).toHaveTextContent('Review shared changes');
     expect(saveBook).not.toHaveBeenCalled();
+  });
+
+  it('never writes an A draft through profile B after an external switch', async () => {
+    const view = render(<Editor />);
+    fireEvent.change(screen.getByLabelText('Model glyph'), { target: { value: '31' } });
+    state = { ...state, profileId: 'two' };
+    view.rerender(<Editor />);
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('another profile'));
+    fireEvent.click(screen.getByText('Save and continue'));
+    expect(savePersonal).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('not saved to the new profile');
   });
 });
