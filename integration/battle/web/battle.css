@@ -90,6 +90,16 @@
 .battle-photo > * {
   grid-area: 1 / 1;
 }
+.battle-wounds {
+  z-index: 1;
+  place-self: start;
+  padding: 0.125rem 0.25rem;
+  border-radius: 0 0 0.375rem;
+  background: var(--surface-elevated);
+  color: var(--fg);
+  font-weight: 700;
+  font-size: 0.75rem;
+}
 .battle-skull {
   z-index: 1;
   display: grid;
@@ -104,6 +114,16 @@
 
 .battle-model {
   align-items: center;
+}
+.battle-equipment {
+  display: grid;
+  gap: 0.125rem;
+  width: 100%;
+}
+.battle-equipment > span {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
 }
 .battle-photo {
   max-width: 5rem;
@@ -139,6 +159,14 @@
   width: clamp(4rem, 22cqw, 6rem);
   height: auto;
   aspect-ratio: 1;
+}
+.battle-card .unit-points-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  max-width: 38%;
+  text-align: right;
 }
 .battle-actions,
 .battle-open,
@@ -183,21 +211,23 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 0.5rem;
   }
-  .battle-card .unit-compact-head > div {
+  .battle-card .unit-compact-head > div:not(.unit-points-column) {
     display: contents;
   }
-  .battle-card .unit-compact-head > div > * {
+  .battle-card .unit-compact-head > div:not(.unit-points-column) > * {
     grid-column: 1 / -1;
   }
-  .battle-card .unit-compact-head > div > :first-child {
+  .battle-card .unit-compact-head > div:not(.unit-points-column) > :first-child {
     grid-area: 1 / 2;
     align-self: center;
   }
-  .battle-card .unit-compact-head:not(:has(.unit-thumbnail)) > div > :first-child {
+  .battle-card .unit-compact-head:not(:has(.unit-thumbnail)) > div:not(.unit-points-column) > :first-child {
     grid-column: 1 / 3;
   }
-  .battle-card [data-testid='unit-points'] {
+  .battle-card .unit-points-column {
     grid-area: 1 / 3;
+    max-width: 6.5rem;
+    width: auto;
   }
   .battle-card .battle-actions {
     margin-top: 0;
@@ -259,9 +289,12 @@
   min-width: min(100%, 20rem);
   max-width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) fit-content(27%) auto auto;
+  grid-template-columns: [weapon-details] minmax(0, 1fr) fit-content(27%) auto auto;
   align-content: start;
   column-gap: 0.75rem;
+}
+.attack-summary-dice-first .attack-group {
+  grid-template-columns: fit-content(27%) auto auto [weapon-details] minmax(0, 1fr);
 }
 .attack-row {
   grid-column: 1 / -1;
@@ -272,7 +305,7 @@
   padding-block: 0.4rem;
   border-bottom: 1px solid var(--line-subtle);
 }
-.attack-row > :first-child {
+.attack-weapon {
   text-align: left;
 }
 .attack-row.type-label {
@@ -313,6 +346,20 @@
   border: 1px solid var(--line-subtle);
   padding: 0.125rem 0.3rem;
   border-radius: 0.3rem;
+}
+.weapon-profile-stats,
+.weapon-stat-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.weapon-profile-stats:has(.weapon-range svg) .weapon-stat-pair:has(> :nth-child(2)) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.125rem;
+}
+.weapon-profile-stats:has(.weapon-range svg) .weapon-stat-pair:has(> :nth-child(2)) > .weapon-stat {
+  padding-block: 0;
 }
 .weapon-choice {
   background: var(--surface-accent);
@@ -359,6 +406,9 @@
   gap: 0.5rem;
   padding-bottom: 0.125rem;
 }
+.attack-summary-dice-first .attack-profile-heading {
+  grid-column: weapon-details / span 1;
+}
 .attack-profiles .attack-row {
   position: relative;
   padding-block: 0.2rem;
@@ -377,6 +427,7 @@
 .attack-profiles .attack-row:not(:last-child)::after {
   content: '';
   position: absolute;
+  grid-column: weapon-details / span 1;
   left: 0.45rem;
   top: 0;
   height: 50%;

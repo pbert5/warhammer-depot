@@ -4,21 +4,29 @@ import { PhotoDialog } from './photo-dialog';
 
 export type PortraitCrop = [left: number, top: number, width: number, height: number];
 
-export function PortraitPhoto({ src, imageWidth, crop, clipPath, name, interactive = false, onError }: {
+export type CroppedPortrait = {
   src: string;
   imageWidth: number;
   crop: PortraitCrop;
   clipPath?: string;
   name: string;
-  interactive?: boolean;
+};
+
+function CroppedImage({ portrait, alt = '', onError }: {
+  portrait: CroppedPortrait;
+  alt?: string;
   onError?: () => void;
 }) {
+  const { src, imageWidth, crop, clipPath } = portrait;
   const [left, top, width, height] = crop;
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const [failedSrc, setFailedSrc] = useState<string>();
   const percent = (pixels: number) => (100 * pixels) / width + '%';
 
-  const photo = (alt = '') => (
+  if (failedSrc === src) {
+    return <span className="grid size-full place-items-center text-xs text-muted">Photo unavailable</span>;
+  }
+
+  return (
     <span className="unit-photo-frame grid size-full place-items-center overflow-hidden rounded-md">
       <span
         className="relative block overflow-hidden"
@@ -37,12 +45,26 @@ export function PortraitPhoto({ src, imageWidth, crop, clipPath, name, interacti
             left: percent(-left),
             top: (100 * -top) / height + '%'
           }}
-          onError={onError}
+          onError={() => {
+            setFailedSrc(src);
+            onError?.();
+          }}
         />
       </span>
     </span>
   );
-  if (!interactive) return photo();
+}
+
+export function PortraitPhoto({ portrait, series = [portrait], alt, interactive = false, onError }: {
+  portrait: CroppedPortrait;
+  series?: readonly CroppedPortrait[];
+  alt?: string;
+  interactive?: boolean;
+  onError?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  if (!interactive) return <CroppedImage portrait={portrait} alt={alt} onError={onError} />;
 
   return (
     <>
@@ -50,30 +72,36 @@ export function PortraitPhoto({ src, imageWidth, crop, clipPath, name, interacti
         ref={trigger}
         type="button"
         className="model-portrait-trigger group/portrait relative block size-full cursor-zoom-in rounded-md focus-ring-primary"
-        aria-label={`Enlarge ${name} portrait`}
+        aria-label={`Enlarge ${portrait.name} portrait`}
         aria-haspopup="dialog"
         onClick={(event) => {
           event.stopPropagation();
           setOpen(true);
         }}
       >
-        {photo()}
+        <CroppedImage portrait={portrait} onError={onError} />
         <span className="absolute bottom-0 right-0 rounded-sm bg-black/60 p-0.5 text-white group-hover/portrait:bg-black/85">
           <Maximize2 size={14} aria-hidden />
         </span>
       </button>
       {open && (
         <PhotoDialog
-          name={name}
+          photos={series.map((photo, index) => ({
+            name: photo.name,
+            image: (
+              <div key={index} className="aspect-square w-full">
+                <CroppedImage portrait={photo} alt={photo.name} />
+              </div>
+            )
+          }))}
+          initialIndex={series.indexOf(portrait)}
           testId="model-portrait-dialog"
           closeLabel="Close portrait"
           dismiss={() => {
             setOpen(false);
             trigger.current?.focus({ preventScroll: true });
           }}
-        >
-          <div className="aspect-square w-full">{photo(name)}</div>
-        </PhotoDialog>
+        />
       )}
     </>
   );

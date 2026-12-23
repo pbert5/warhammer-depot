@@ -99,8 +99,8 @@
   [data-library-grid] .surface-card > .flex {
     flex-wrap: wrap;
   }
-  .unit-compact-head > div { width: 100%; }
-  .unit-compact-head > [data-testid="unit-points"]::after { content: " pts"; }
+  .unit-compact-head > div:not(.unit-points-column) { width: 100%; }
+  .unit-compact:not(.battle-card) .unit-compact-head [data-testid="unit-points"]::after { content: " pts"; }
   .unit-picker-details > :last-child { margin-top: auto; gap: 0.25rem; }
   .unit-picker-details > :last-child > .ml-auto:only-child,
   .unit-picker-details > :last-child button { width: 100%; }

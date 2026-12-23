@@ -4,7 +4,8 @@ import type { depot } from '@depot/core';
 import { Button } from '@/components/ui';
 import { ModelGlyph, ModelPortrait } from '@/unit-art/model-glyph';
 import { UnitViewSwitch } from '@/unit-art/unit-view';
-import { battleLoadout, modelRole, type BattleUnit } from './attacks';
+import { WeaponIcon } from '@/weapon-icons/weapon-icon';
+import { battleLoadout, modelRole, modelWounds, type BattleUnit } from './attacks';
 import { WeaponKey } from './attack-summary';
 import './battle.css';
 
@@ -143,7 +144,7 @@ function CasualtyDialog({
   dismiss: () => void;
   update: (dead: Set<string>) => void;
 }) {
-  const { unit, models, dead, roles } = squad;
+  const { unit, models, dead, roles, weapons } = squad;
   const ref = useRef<HTMLDialogElement>(null);
   const uncommon = new Set(
     models
@@ -179,6 +180,9 @@ function CasualtyDialog({
       <div className="battle-grid">
         {models.map(({ key, equipment }) => {
           const removed = dead.has(key);
+          const role = modelRole(key);
+          const wounds = modelWounds(unit.datasheet.models ?? [], role);
+          const multiWound = wounds !== undefined && wounds > 1;
           return (
             <button
               key={key}
@@ -186,16 +190,19 @@ function CasualtyDialog({
               data-testid="battle-model"
               className="battle-model focus-ring-primary"
               aria-pressed={removed}
-              aria-label={`${key}, ${removed ? 'dead' : 'alive'}. ${equipment.join(', ')}`}
+              aria-label={`${key}, ${removed ? 'dead' : 'alive'}${multiWound ? `, ${wounds} wounds` : ''}. ${equipment.join(', ')}`}
               onClick={() => update(toggleCasualty(dead, key))}
             >
               <span className="battle-photo">
                 <ModelPortrait
                   sheet={unit.datasheet}
                   modelKey={key}
-                  role={modelRole(key)}
+                  role={role}
                   roles={roles}
                 />
+                {multiWound && (
+                  <span className="battle-wounds" aria-hidden="true">{wounds}W</span>
+                )}
                 {removed && (
                   <span className="battle-skull">
                     <Skull size={19} aria-hidden />
@@ -205,24 +212,29 @@ function CasualtyDialog({
               <strong className="inline-flex items-center gap-1">
                 <ModelGlyph
                   faction={unit.datasheet.factionSlug}
-                  role={modelRole(key)}
+                  role={role}
                   roles={roles}
                   size={22}
                 />
                 {key}
               </strong>
               {equipment.length > 0 && (
-                <span className="text-xs text-muted">
-                  {equipment.map((item, i) => (
-                    <span key={i}>
-                      {i > 0 && ' · '}
-                      {uncommon.has(item) && !removed ? (
-                        <b className="text-accent">{item}</b>
-                      ) : (
-                        item
-                      )}
-                    </span>
-                  ))}
+                <span className="battle-equipment text-xs text-muted">
+                  {equipment.map((item, i) => {
+                    const name = item.replace(/ ×\d+$/, '');
+                    const weapon = weapons.find((entry) => entry.name === name);
+                    return (
+                      <span key={i} className={uncommon.has(item) && !removed ? 'font-bold text-accent' : undefined}>
+                        {weapon && (
+                          <WeaponIcon
+                            name={name}
+                            kind={weapon.profiles?.[0]?.type === 'Melee' ? 'melee' : 'ranged'}
+                          />
+                        )}
+                        <span>{item}</span>
+                      </span>
+                    );
+                  })}
                 </span>
               )}
             </button>

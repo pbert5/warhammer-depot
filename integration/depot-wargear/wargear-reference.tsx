@@ -8,6 +8,7 @@ import { cx } from '@/utils/cx';
 import { getProfileRule } from './get-profile-rule';
 import { getWeaponRule } from './weapon-rules';
 import { WeaponIcon } from '@/weapon-icons/weapon-icon';
+import { ModelReferencePortrait, WeaponReferencePortrait } from '@/unit-art/boyz-wargear';
 
 export interface Explanation {
   type: 'explanation';
@@ -15,16 +16,19 @@ export interface Explanation {
   subject?: string;
   value?: string;
   paragraphs: readonly string[];
+  weaponName?: string;
+  model?: { role: string; modelKey?: string; weapons?: string[] };
 }
 
 type ReferenceDetails =
   | Explanation
   | { type: 'stats' }
-  | { type: 'profile'; keyword: string; weapon: string; ability: depot.Ability }
+  | { type: 'profile'; keyword: string; weapon: string; weaponName?: string; ability: depot.Ability }
   | {
       type: 'keyword';
       keyword: string;
       weapon: string;
+      weaponName?: string;
       description: string;
       restriction?: string;
       halfRange?: number;
@@ -92,6 +96,7 @@ const CORE_RULES = 'https://www.wahapedia.ru/wh40k11ed/the-rules/core-rules/#Cor
 interface WeaponKeywordProps {
   keyword: string;
   weapon: string;
+  weaponName?: string;
   range: string;
   abilities: readonly depot.Ability[];
   openReference: OpenReference;
@@ -100,6 +105,7 @@ interface WeaponKeywordProps {
 export function WeaponKeyword({
   keyword,
   weapon,
+  weaponName,
   range,
   abilities,
   openReference
@@ -111,13 +117,14 @@ export function WeaponKeyword({
         type: 'keyword',
         keyword,
         weapon,
+        weaponName,
         description: rule.description,
         restriction: rule.restriction,
         halfRange: rule.usesHalfRange && numericRange ? Number(numericRange[1]) / 2 : undefined
       }
     : undefined;
   const ability = details ? undefined : getProfileRule(keyword, abilities);
-  const reference = details ?? (ability ? { type: 'profile' as const, keyword, weapon, ability } : undefined);
+  const reference = details ?? (ability ? { type: 'profile' as const, keyword, weapon, weaponName, ability } : undefined);
   if (!reference) return <span className={CHIP}>{keyword}</span>;
 
   return (
@@ -161,10 +168,12 @@ export function StatReferenceButton({
 
 export function WargearReferenceSheet({
   reference,
+  datasheet,
   open,
   onClose
 }: {
   reference: WargearReference;
+  datasheet?: Pick<depot.Datasheet, 'factionSlug' | 'slug'>;
   open: boolean;
   onClose: () => void;
 }) {
@@ -175,6 +184,8 @@ export function WargearReferenceSheet({
       : reference.type === 'stats'
         ? 'Weapon stat key'
         : reference.keyword;
+  const model = reference.type === 'explanation' ? reference.model : undefined;
+  const weapon = reference.type === 'stats' ? undefined : reference.weaponName;
   return (
     <div className="contents" onClick={(event) => event.stopPropagation()}>
       <Sheet
@@ -194,46 +205,59 @@ export function WargearReferenceSheet({
         }
         data-testid={`wargear-reference-${id}`}
       >
-        {reference.type === 'explanation' ? (
-          <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
-            {reference.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-          </div>
-        ) : reference.type === 'profile' ? (
-          <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
-            {reference.ability.legend ? <p className="italic">{reference.ability.legend}</p> : null}
-            <div
-              className="ability-rich-text"
-              dangerouslySetInnerHTML={{ __html: reference.ability.description }}
-            />
-          </div>
-        ) : reference.type === 'keyword' ? (
-          <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
-            <p>{reference.description}</p>
-            {reference.restriction ? <p>{reference.restriction}</p> : null}
-            {reference.halfRange !== undefined ? (
-              <p>
-                {reference.weapon} reaches half range at {reference.halfRange}&Prime;.
-              </p>
-            ) : null}
-            <a
-              className="self-start text-accent underline"
-              href={CORE_RULES}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              11th edition core abilities (opens in a new tab)
-            </a>
-          </div>
-        ) : (
-          <dl className="grid gap-2 text-sm leading-relaxed text-body">
-            {WEAPON_STATS.map(([label, description]) => (
-              <div key={label}>
-                <dt className="font-semibold text-foreground">{label}</dt>
-                <dd>{description}</dd>
+        <div className="flex flex-wrap items-start gap-4">
+          {datasheet && (model || weapon) && (
+            <div className="aspect-square w-28 shrink-0 empty:hidden sm:w-32">
+              {model ? (
+                <ModelReferencePortrait sheet={datasheet} {...model} />
+              ) : weapon ? (
+                <WeaponReferencePortrait sheet={datasheet} weapon={weapon} />
+              ) : null}
+            </div>
+          )}
+          <div className="min-w-[min(100%,16rem)] flex-1">
+            {reference.type === 'explanation' ? (
+              <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
+                {reference.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
               </div>
-            ))}
-          </dl>
-        )}
+            ) : reference.type === 'profile' ? (
+              <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
+                {reference.ability.legend ? <p className="italic">{reference.ability.legend}</p> : null}
+                <div
+                  className="ability-rich-text"
+                  dangerouslySetInnerHTML={{ __html: reference.ability.description }}
+                />
+              </div>
+            ) : reference.type === 'keyword' ? (
+              <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
+                <p>{reference.description}</p>
+                {reference.restriction ? <p>{reference.restriction}</p> : null}
+                {reference.halfRange !== undefined ? (
+                  <p>
+                    {reference.weapon} reaches half range at {reference.halfRange}&Prime;.
+                  </p>
+                ) : null}
+                <a
+                  className="self-start text-accent underline"
+                  href={CORE_RULES}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  11th edition core abilities (opens in a new tab)
+                </a>
+              </div>
+            ) : (
+              <dl className="grid gap-2 text-sm leading-relaxed text-body">
+                {WEAPON_STATS.map(([label, description]) => (
+                  <div key={label}>
+                    <dt className="font-semibold text-foreground">{label}</dt>
+                    <dd>{description}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+        </div>
       </Sheet>
     </div>
   );

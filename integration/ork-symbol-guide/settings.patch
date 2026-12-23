@@ -1,0 +1,47 @@
+--- a/packages/web/src/index.tsx
++++ b/packages/web/src/index.tsx
+@@ -9,3 +9,4 @@
+ import Routes from './routes';
++import { SymbolProvider } from './weapon-icons/assignments';
+ import { getRouterBasePath } from './utils/paths';
+ import { initPwaInstall } from './hooks/use-pwa-install';
+@@ -22,3 +23,5 @@
+           <ErrorBoundary>
+-            <Routes />
++            <SymbolProvider>
++              <Routes />
++            </SymbolProvider>
+           </ErrorBoundary>
+--- a/packages/web/src/routes.tsx
++++ b/packages/web/src/routes.tsx
+@@ -11,3 +11,4 @@
+ import Settings from './routes/settings';
++import SymbolEditor from './weapon-icons/symbol-editor';
+ import Rosters from './routes/rosters';
+ import EditRoster from './routes/rosters/[rosterId]/edit';
+@@ -36,3 +37,4 @@
+     <Route path="/settings" element={<Settings />} />
++    <Route path="/settings/symbols" element={<SymbolEditor />} />
+     <Route path="/armies" element={<Armies />} />
+     <Route path="/collections" element={<Collections />} />
+--- a/packages/web/src/routes/settings/index.tsx
++++ b/packages/web/src/routes/settings/index.tsx
+@@ -15,3 +15,4 @@
+ import ProfileSelector from './_components/profile-selector';
++import { SymbolSettingsLink } from '@/weapon-icons/symbol-editor';
+ 
+ // Hooks and Context
+@@ -70,4 +71,6 @@
+         <ProfileSelector />
+ 
++        <SymbolSettingsLink />
++
+         <section className="flex flex-col gap-2">
+           <SectionHeader title="Appearance" />
+--- a/packages/web/tsconfig.json
++++ b/packages/web/tsconfig.json
+@@ -26,3 +26,3 @@
+   },
+-  "include": ["src"],
++  "include": ["src", "src/weapon-icons/*.json"],
+   "exclude": ["dist", "node_modules"],

@@ -16,7 +16,8 @@ test('loads the full-size portrait on demand and restores focus at phone width',
   await expect(gallery).toBeVisible();
   expect(photoRequests).toHaveLength(0);
   await gallery.locator('summary').click();
-  const trigger = gallery.getByRole('button', { name: /enlarge/i }).first();
+  const thumbnails = gallery.getByRole('button', { name: /enlarge/i });
+  const trigger = thumbnails.nth(1);
   await expect(trigger.locator('img')).toHaveAttribute('src', /\/thumbnails\//);
   await expect.poll(() => trigger.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBeGreaterThan(0);
@@ -29,9 +30,24 @@ test('loads the full-size portrait on demand and restores focus at phone width',
   const dialog = page.getByTestId('model-portrait-dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('img')).toHaveAttribute('src', full);
+  const openedPhoto = await dialog.locator('img').getAttribute('src');
   await expect.poll(() => dialog.locator('img').evaluate((image: HTMLImageElement) =>
     Math.max(image.naturalWidth, image.naturalHeight)
   )).toBeGreaterThan(256);
+  expect(new Set(fullRequests).size).toBe(1);
+
+  const next = dialog.getByRole('button', { name: 'Next portrait' });
+  await next.click();
+  await expect(dialog.getByRole('heading')).toHaveText(/^Intercessor Squad 3\b/);
+  await expect(dialog.locator('img')).toHaveAttribute('src', full);
+  await expect(dialog.locator('img')).not.toHaveAttribute('src', openedPhoto!);
+  await expect(next).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(dialog.getByRole('heading')).toHaveText(/^Intercessor Squad 2\b/);
+  await expect(dialog.locator('img')).toHaveAttribute('src', openedPhoto!);
+  await dialog.getByRole('button', { name: 'Previous portrait' }).click();
+  await expect(dialog.getByRole('heading')).toHaveText(/^Intercessor Squad 1\b/);
+
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
@@ -62,5 +78,29 @@ test('shows the dedicated Boyz loadout portraits on a phone', async ({ page }) =
   await expect(gallery).toBeVisible();
   await gallery.locator('summary').click();
   await expect(gallery.getByRole('listitem')).toHaveCount(11);
-  await expect(gallery.getByRole('button', { name: 'Enlarge Boy with Burna portrait' })).toBeVisible();
+  const trigger = gallery.getByRole('button', { name: 'Enlarge Boy with Burna portrait' });
+  await trigger.click();
+  const dialog = page.getByTestId('model-portrait-dialog');
+  await dialog.getByRole('button', { name: 'Next portrait' }).click();
+  await expect(dialog.getByRole('heading')).toHaveText('Nob with Kustom Choppa + Kombi-skorcha — Kustom Choppa reference');
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.getByRole('heading')).toHaveText('Nob with Kustom Choppa + Kombi-skorcha — Kombi-skorcha reference');
+  await dialog.getByRole('button', { name: 'Close portrait' }).click();
+  await expect(trigger).toBeFocused();
+});
+
+test('browses the model portraits in a profile and hides controls for a single portrait', async ({ page }) => {
+  test.skip(process.env.DEPOT_EXPECT_MODEL_PHOTOS !== '1', 'Requires the packaged Boyz photos');
+  await page.goto('/faction/orks/datasheet/boyz');
+  const profile = page.getByTestId('datasheet-profile');
+  const dialog = page.getByTestId('model-portrait-dialog');
+  await profile.getByRole('button', { name: 'Enlarge Boy 1 portrait' }).click();
+  await dialog.getByRole('button', { name: 'Previous portrait' }).click();
+  await expect(dialog.getByRole('heading')).toHaveText('Boy 9');
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.getByRole('heading')).toHaveText('Boy 1');
+  await page.keyboard.press('Escape');
+  await profile.getByRole('button', { name: 'Enlarge Nob 1 portrait' }).click();
+  await expect(dialog.getByRole('heading')).toHaveText('Nob 1');
+  await expect(dialog.getByRole('button', { name: /previous portrait|next portrait/i })).toHaveCount(0);
 });

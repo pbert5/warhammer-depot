@@ -1,6 +1,18 @@
 export type WeaponKind = 'melee' | 'ranged';
 
-type GlyphRule = readonly [RegExp, string];
+type GlyphRule = readonly [RegExp, string, number?];
+
+const shoota = 'nob';
+const kombiSkorcha = /\bkombi[\s-]+skorcha\b/;
+
+// Named profiles take precedence over the broader weapon families.
+const named: readonly GlyphRule[] = [
+  [/\b(?:kustom|custom) choppa\b/, 'dreg', 1],
+  [/\b(?:mek guns?\w*|smasha gun|bubblechukka|kustom mega[- ]kannon|traktor kannon)\b/, 'kannon', 1],
+  [/\bsavage horns\b/, 'gof'],
+  [/\b(?:eavy lobba|heavy lobber)\b/, 'chukk'],
+  [/\bclose[- ]combat weapons?\b/, 'skar', 1]
+];
 
 // Match the more descriptive families before generic terms like "gun" and "blade".
 // The artwork is Ork, so these also serve as family cues for other factions.
@@ -12,8 +24,8 @@ const shared: readonly GlyphRule[] = [
   [/\b(?:\w*stikkbomb\w*|\w*grenade\w*)\b/, 'stikk'],
   [/\b(?:\w*bomm\w*|bomb\w*|mine\w*|explosive\w*|\w*busta\w*)\b/, 'bomm'],
   [/\b(?:\w*zzap\w*|\w*plasm\w*|las(?:er|gun|pistol|cannon|blaster|fusil|lock|rifle|talon|volley)\w*|\w*volkite\w*|beam\w*|\w*blasta\w*)\b/, 'zzap'],
-  [/\b(?:\w*kannon\w*|\w*cannon\w*|\w*mortar\w*|howitzer\w*|artillery)\b/, 'kannon'],
-  [/\b(?:\w*slugga\w*|\w*pistol\w*|\w*revolver\w*)\b/, 'slug']
+  [/\b(?:\w*kannon\w*|\w*cannon\w*|\w*mortar\w*|howitzer\w*|artillery)\b/, 'kannon', 2],
+  [/\b(?:\w*slugga\w*|\w*pistol\w*|\w*revolver\w*)\b/, 'slug', 2]
 ];
 
 const melee: readonly GlyphRule[] = [
@@ -28,7 +40,8 @@ const melee: readonly GlyphRule[] = [
 ];
 
 const ranged: readonly GlyphRule[] = [
-  [/\b(?:\w*shoota\w*|\w*dakka\w*|\w*gatling\w*|\w*rotary\w*)\b/, 'dakka'],
+  [/\b\w*shoota\w*\b/, shoota],
+  [/\b(?:\w*dakka\w*|\w*gatling\w*|\w*rotary\w*)\b/, 'dakka'],
   [/\b(?:\w*tellyport\w*|\w*teleport\w*)\b/, 'tellyport'],
   [/\b(?:\w*snazzgun\w*|\w*kombi\w*|\w*combi\w*|\w*shuriken\w*|\w*splinter\w*)\b/, 'speshul-weapon'],
   [/\b(?:\w*launcher\w*|\w*projector\w*|\w*catapult\w*|\w*bow\w*)\b/, 'chukk'],
@@ -37,14 +50,22 @@ const ranged: readonly GlyphRule[] = [
 ];
 
 function matchGlyph(name: string, rules: readonly GlyphRule[]) {
-  return rules.find(([pattern]) => pattern.test(name))?.[1];
+  const rule = rules.find(([pattern]) => pattern.test(name));
+  if (rule) {
+    const [, id, variant = 0] = rule;
+    return { id, variant };
+  }
 }
 
-export function weaponGlyphId(name: string, kind?: WeaponKind): string {
+export function weaponGlyphs(name: string, kind?: WeaponKind) {
   const normalized = name.toLowerCase().replace(/[’']/g, '');
-  const sharedGlyph = matchGlyph(normalized, shared);
-  if (sharedGlyph) return sharedGlyph;
-  if (kind === 'melee') return matchGlyph(normalized, melee) ?? 'dreg';
-  if (kind === 'ranged') return matchGlyph(normalized, ranged) ?? 'dakka';
-  return matchGlyph(normalized, melee) ?? matchGlyph(normalized, ranged) ?? 'speshul-weapon';
+  if (kombiSkorcha.test(normalized)) {
+    return [{ id: shoota, variant: 0 }, { id: 'skorch', variant: 0 }];
+  }
+
+  const sharedGlyph = matchGlyph(normalized, named) ?? matchGlyph(normalized, shared);
+  if (sharedGlyph) return [sharedGlyph];
+  if (kind === 'melee') return [matchGlyph(normalized, melee) ?? { id: 'dreg', variant: 0 }];
+  if (kind === 'ranged') return [matchGlyph(normalized, ranged) ?? { id: 'dakka', variant: 0 }];
+  return [matchGlyph(normalized, melee) ?? matchGlyph(normalized, ranged) ?? { id: 'speshul-weapon', variant: 0 }];
 }

@@ -1,6 +1,12 @@
 #!/bin/sh
 set -eu
 
+case "$#:${1:-}" in
+    0:|1:--no-cache) ;;
+    1:-h|1:--help) echo "Usage: $0 [--no-cache]"; exit 0 ;;
+    *) echo "Usage: $0 [--no-cache]" >&2; exit 2 ;;
+esac
+
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$SCRIPT_DIR/.."
 . "$SCRIPT_DIR/compose-common.sh"
@@ -23,7 +29,7 @@ set -a
 . ./runtime/munda-supabase/env
 set +a
 load_compose_environment "$PWD"
-compose build --pull=false depot-api depot-web munda-web
+compose build --pull=false "$@" depot-api symbols depot-web munda-web
 # Recreate source-built application services from those just-built images. The
 # database volume is intentionally left attached and untouched.
 compose up -d --no-build --force-recreate --remove-orphans --wait --wait-timeout 180

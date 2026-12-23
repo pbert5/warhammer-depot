@@ -40,6 +40,8 @@ COPY integration/depot-roster-export.patch /tmp/depot-roster-export.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-roster-export.patch
 COPY integration/unit-art/*.ts integration/unit-art/*.tsx integration/unit-art/*.css packages/web/src/unit-art/
 COPY integration/weapon-icons/ packages/web/src/weapon-icons/
+COPY integration/ork-symbol-guide/faction.patch /tmp/ork-symbol-guide.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/ork-symbol-guide.patch
 COPY integration/battle/web/ packages/web/src/battle/
 COPY integration/battle/e2e/ packages/web/e2e/
 COPY integration/battle/roster.patch /tmp/battle.patch
@@ -55,9 +57,14 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-roster-navigation.patch
 
 COPY integration/depot-context-popup/ui.patch /tmp/depot-context-popup.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-context-popup.patch
+COPY integration/ork-symbol-guide/settings.patch /tmp/symbol-settings.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/symbol-settings.patch
+COPY data/symbols/assignments.json packages/web/src/weapon-icons/assignments.json
+RUN node packages/web/src/weapon-icons/catalogue.mjs
 
 FROM depot-source AS test
 COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
+COPY integration/ork-symbol-guide/faction.test.tsx packages/web/src/routes/factions/[factionSlug]/index.test.tsx
 RUN pnpm --filter @depot/core build
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/roster-collection/*.spec.ts packages/web/e2e/

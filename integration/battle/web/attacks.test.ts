@@ -137,9 +137,9 @@ describe('weapon conditions and sources', () => {
   it('groups surviving assigned bearers by role while retaining duplicate copies', () => {
     const gun = profileWeapon('Gun', { d: '2' }, ['Warrior 1', 'Warrior 2', 'Warrior 2']);
     const [full] = attackRows(squad([gun]));
-    expect(full.sources).toEqual([{ role: 'Warrior', count: 2, copies: 3 }]);
+    expect(full.sources).toEqual([{ role: 'Warrior', modelKeys: ['Warrior 1', 'Warrior 2'], copies: 3 }]);
     const [reduced] = attackRows(squad([gun], ['Warrior 2']));
-    expect(reduced.sources).toEqual([{ role: 'Warrior', count: 1, copies: 1 }]);
+    expect(reduced.sources).toEqual([{ role: 'Warrior', modelKeys: ['Warrior 1'], copies: 1 }]);
     expect(attackRows(squad([profileWeapon('Gun', { d: '2' }, ['Unknown'])]))[0].sources).toEqual(
       []
     );
@@ -183,8 +183,8 @@ it('keeps choices local to a surviving model and distinguishes alternate profile
   expect(rows[3]).toMatchObject({
     rapidFire: 'D3',
     sources: [
-      { role: 'Warrior', count: 1, copies: 1 },
-      { role: 'Sergeant', count: 1, copies: 1 }
+      { role: 'Warrior', modelKeys: ['Warrior 1'], copies: 1 },
+      { role: 'Sergeant', modelKeys: ['Sergeant 1'], copies: 1 }
     ]
   });
   expect(attackRows(squad(weapons, ['Sergeant 1'])).every((row) => !row.choice)).toBe(true);

@@ -189,13 +189,14 @@ integrate('../../routes/factions/_components/faction-card.tsx', [
 integrate('../ui/stats-row/index.tsx', [['  title: string;', '  title: ReactNode;']], '');
 integrate('model-stats-row.tsx', [
   ['  model: depot.Model;', '  model: depot.Model;\n  heading?: React.ReactNode;'],
-  ['({ model }) => {', '({ model, heading }) => {'],
+  ['({ model, datasheet }) => {', '({ model, datasheet, heading }) => {'],
   ['title={model.name} subtitle={model.baseSize}', 'title={heading ?? model.name} subtitle={heading ? undefined : model.baseSize}']
 ], '');
 integrate('datasheet/datasheet-profile.tsx', [
   ['<ModelStatsRow key={model.line} model={model} />', `<ModelStatsRow
           key={model.line}
           model={model}
+          datasheet={datasheet}
           heading={<RulesModelTitle sheet={datasheet} model={model} />}
         />`]
 ], "import { RulesModelTitle } from '@/unit-art/model-glyph';");

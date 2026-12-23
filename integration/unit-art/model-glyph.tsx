@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { PortraitPhoto } from './portrait-photo';
+import { slugify } from '@depot/core/utils/slug';
+import { useAssignments } from '@/weapon-icons/assignments';
+import { getOrkGlyph, orkGlyphMask } from '@/weapon-icons/ork-glyph';
+import { PortraitPhoto, type CroppedPortrait } from './portrait-photo';
 import { factionGlyphs } from './faction-glyphs';
 import { orkIconFor, orkMarks } from './ork-glyph';
 import { orkGlyphPaths } from './ork-glyph-paths';
@@ -15,7 +18,35 @@ const leader =
   /\b(sergeant|champion|captain|leader|commander|superior|exarch|sybarite|alpha|shas[’']ui)\b/i;
 const generic = 'M16 2a8 8 0 1 1 0 16 8 8 0 1 1 0-16M2 30Q2 20 16 20T30 30Z';
 
-export function ModelGlyph({ faction, role, roles = [], size }: GlyphProps) {
+export function ModelGlyph(props: GlyphProps) {
+  const { data } = useAssignments();
+  const value = props.faction === 'orks' && data.models[slugify(props.role)];
+  if (typeof value === 'string') return <AssignedSymbol value={value} size={props.size ?? 26} />;
+  return <DefaultModelGlyph {...props} />;
+}
+
+export function AssignedSymbol({ value, size = 20, weapon = false }: {
+  value: string; size?: number | string; weapon?: boolean;
+}) {
+  const [type, id, variant] = value.split(':');
+  if (type === 'model') {
+    const model = <DefaultModelGlyph faction="orks" role={id} size={size} />;
+    return weapon ? <span className="mr-1" data-weapon-glyph={value} aria-hidden="true">{model}</span> : model;
+  }
+  const glyph = getOrkGlyph(id);
+  if (!glyph) return null;
+  return (
+    <span
+      aria-hidden="true"
+      className={weapon ? 'weapon-glyph' : 'model-glyph inline-block shrink-0 bg-current align-middle'}
+      data-glyph={weapon ? undefined : value}
+      data-weapon-glyph={weapon ? id : undefined}
+      style={{ ...orkGlyphMask(glyph, Number(variant)), width: size, height: size }}
+    />
+  );
+}
+
+export function DefaultModelGlyph({ faction, role, roles = [], size }: GlyphProps) {
   const iconSize = size ?? (faction === 'orks' ? 26 : 24);
   const ork = faction === 'orks' ? orkIconFor(role) : null;
   const glyphId = ork ? 'ork-' + ork.glyph.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase()) : faction;
@@ -134,7 +165,8 @@ export function ModelPortrait({
   role,
   roles,
   hideFallback = false,
-  interactive = false
+  interactive = false,
+  alt
 }: {
   sheet: { factionSlug: string; slug: string };
   modelKey: string;
@@ -142,6 +174,7 @@ export function ModelPortrait({
   roles?: string[];
   hideFallback?: boolean;
   interactive?: boolean;
+  alt?: string;
 }) {
   const [failed, setFailed] = useState<string>();
   const src = sheet.factionSlug === 'orks' && photos['./large/orks/' + sheet.slug + '.jpg'];
@@ -151,13 +184,18 @@ export function ModelPortrait({
     return <ModelGlyph faction={sheet.factionSlug} role={role} roles={roles} size="80%" />;
   }
   const number = Number(modelKey.match(/ (\d+)$/)?.[1]) || 1;
-  const [left, top, side] = choices[(number - 1) % choices.length];
+  const series = choices.map(([left, top, side], index): CroppedPortrait => ({
+    src,
+    imageWidth: 900,
+    crop: [left, top, side, side],
+    name: `${role} ${index + 1}`
+  }));
+  const portrait = series[(number - 1) % series.length];
   return (
     <PortraitPhoto
-      src={src}
-      imageWidth={900}
-      crop={[left, top, side, side]}
-      name={`${role} ${number}`}
+      portrait={portrait}
+      series={series}
+      alt={alt}
       interactive={interactive}
       onError={() => setFailed(src)}
     />

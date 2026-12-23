@@ -1,24 +1,27 @@
 import { test, expect, type Page } from './fixtures';
 import { resetClientState, createRoster } from './utils';
 
-const addBoyz = async (page: Page) => {
+const addBoyz = async (page: Page, regular = false) => {
+  const datasheet = regular ? 'boyz' : 'beast-snagga-boyz';
+  const boy = regular ? 'Boy' : 'Beast Snagga Boy';
+  const weapon = regular ? 'Big Shoota' : 'Thump Gun';
   const roster = await createRoster(page, { factionLabel: 'Orks' });
   await page.getByTestId('add-units-button').click();
   await expect(page.getByTestId('datasheet-search')).toBeVisible({ timeout: 60000 });
-  await page.getByTestId('datasheet-search').fill('Beast Snagga Boyz');
-  await page.getByTestId('add-datasheet-beast-snagga-boyz').click();
+  await page.getByTestId('datasheet-search').fill(`${boy}z`);
+  await page.getByTestId(`add-datasheet-${datasheet}`).click();
   await page.getByRole('button', { name: /Review Selection/i }).click();
   await page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Confirm' }).click();
   await expect(page).toHaveURL(roster.rosterEditUrl);
 
-  await page.getByTestId('roster-unit-card-beast-snagga-boyz').click();
+  await page.getByTestId(`roster-unit-card-${datasheet}`).click();
   await expect(page.getByTestId('edit-unit-form')).toBeVisible();
   const equipped = page.getByTestId('equipped-models');
   await expect(equipped.locator('[data-glyph="ork-nob"]')).toBeVisible();
-  await expect(equipped.locator('[data-glyph="ork-snagga"]')).toBeVisible();
+  await expect(equipped.locator(`[data-glyph="${regular ? 'ork-boy' : 'ork-snagga'}"]`)).toBeVisible();
   const assign = page.getByLabel('Assign to');
-  await assign.selectOption({ label: 'Beast Snagga Boy 4' });
-  await page.getByRole('button', { name: 'Increase Thump Gun' }).click();
+  await assign.selectOption({ label: `${boy} 4` });
+  await page.getByRole('button', { name: `Increase ${weapon}` }).click();
   await page.getByTestId('save-button').click();
   await expect(page).toHaveURL(/\/rosters\/[a-z0-9-]+\/edit#unit-[a-z0-9-]+$/i);
   await page
@@ -42,6 +45,151 @@ test.describe('Roster casualties and attack summary', () => {
     await resetClientState(page);
   });
 
+  test('shows movement rules and wounds by model type on the roster card', async ({ page }) => {
+    const { rosterBaseUrl } = await addBoyz(page, true);
+    const card = page.getByTestId('roster-unit-card-boyz');
+    const movement = card.getByTestId('unit-move');
+    const rules = card.getByTestId('unit-movement-rules');
+    await expect(movement.getByText('6″', { exact: true })).toBeVisible();
+    await expect(rules).toHaveText('Waaagh!, Heroic Intervention');
+    await expect(card.getByTestId('unit-points')).toHaveText(/^\d+ PTS$/);
+    await expect(card.getByTestId('unit-wounds')).toHaveCount(0);
+    const modelRoles = card.getByTestId('attack-model-roles');
+    for (const [role, label, glyph] of [
+      ['Boy', 'W1', 'ork-boy'],
+      ['Nob', 'W3', 'ork-nob']
+    ]) {
+      const model = modelRoles.getByRole('button', { name: new RegExp(`^${role},`) });
+      await expect(model.locator(`[data-glyph="${glyph}"]`)).toBeVisible();
+      await expect(model.getByText(label, { exact: true })).toBeVisible();
+      expect(await model.evaluate((button) => {
+        const name = button.querySelector('span.leading-tight')!;
+        const wound = name.lastElementChild!;
+        const range = document.createRange();
+        range.selectNode(name.firstChild!);
+        return wound.getBoundingClientRect().top >= range.getBoundingClientRect().bottom - 1;
+      })).toBe(true);
+    }
+    expect(await card.evaluate((element) => {
+      const points = element.querySelector('[data-testid="unit-points"]')!;
+      const move = element.querySelector('[data-testid="unit-move"] strong')!;
+      const rules = element.querySelector('[data-testid="unit-movement-rules"]')!;
+      return points.parentElement?.contains(move)
+        && move.getBoundingClientRect().top >= points.getBoundingClientRect().bottom
+        && rules.getBoundingClientRect().top >= move.getBoundingClientRect().bottom
+        && parseFloat(getComputedStyle(move).fontSize) > parseFloat(getComputedStyle(points).fontSize);
+    })).toBe(true);
+
+    await rules.getByRole('button', { name: 'Waaagh!' }).click();
+    await expect(page.getByRole('dialog', { name: 'Waaagh!' })).toContainText('advance rolls');
+    await page.keyboard.press('Escape');
+
+    await rules.getByRole('button', { name: 'Heroic Intervention' }).click();
+    await expect(page.getByRole('dialog', { name: 'Heroic Intervention' })).toContainText('Into the Fray');
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(rosterBaseUrl);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
+  test('shows equipped weapon icons and marks only multi-wound models in the casualty picker', async ({ page }) => {
+    await addBoyz(page, true);
+    await casualtyButton(page).click();
+    const dialog = page.getByRole('dialog', { name: 'Boyz' });
+    const nob = dialog.getByRole('button', { name: /^Nob 1, alive, 3 wounds/ });
+    const boy = dialog.getByRole('button', { name: /^Boy 4, alive/ });
+    const shoota = boy.getByText('Big Shoota', { exact: true }).locator('..');
+    await expect(shoota.locator('[data-weapon-glyph]')).toBeVisible();
+    await expect(nob.locator('.battle-wounds')).toHaveText('3W');
+    await expect(dialog.locator('.battle-wounds')).toHaveCount(1);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(shoota.locator('[data-weapon-glyph]')).toBeVisible();
+    await nob.click();
+    const fallenNob = dialog.getByRole('button', { name: /^Nob 1, dead, 3 wounds/ });
+    await expect(fallenNob.locator('.battle-wounds')).toBeVisible();
+    await expect(fallenNob.locator('.battle-skull')).toBeVisible();
+  });
+
+  test('shows a Big Shoota crop and the equipped Boy in the unit sheet references', async ({ page }) => {
+    await addBoyz(page, true);
+    const card = page.getByTestId('roster-unit-card-boyz');
+    await card.getByRole('button', { name: /Unit sheet for/ }).click();
+    const summary = page.getByTestId('unit-sheet').getByTestId('attack-summary');
+
+    await summary.getByRole('button', { name: 'Ranged weapon icon, Big Shoota' }).click();
+    const weapon = page.getByRole('dialog', { name: 'Ranged weapon icon', exact: true });
+    const weaponPhoto = weapon.getByRole('img', { name: 'Big Shoota', exact: true });
+    await expect(weaponPhoto).toBeVisible();
+    await expect.poll(() => weaponPhoto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    const weaponCrop = await weaponPhoto.getAttribute('style');
+    await expect(weapon).toContainText('Rapid Fire');
+    await page.keyboard.press('Escape');
+    await expect(weapon).toBeHidden();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await summary.getByRole('button', { name: 'Boy, ×1, Big Shoota', exact: true }).click();
+    const bearer = page.getByRole('dialog', { name: 'Boy', exact: true });
+    const modelPhoto = bearer.getByRole('img', { name: 'Boy with Big Shoota', exact: true });
+    await expect(modelPhoto).toBeVisible();
+    await expect(modelPhoto).not.toHaveAttribute('style', weaponCrop!);
+    await expect(bearer).toContainText('1 surviving model carries 1 copy of this weapon.');
+    await page.keyboard.press('Escape');
+
+    await summary.getByRole('button', { name: 'Boy, Boyz', exact: true }).click();
+    await expect(bearer.getByRole('img', { name: 'Boy', exact: true })).toBeVisible();
+  });
+
+  test('remembers the dice-first layout on roster cards and unit sheets', async ({ page }) => {
+    const { rosterBaseUrl } = await addBoyz(page);
+    const card = page.getByTestId('roster-unit-card-beast-snagga-boyz');
+    const headers = card.locator('.attack-row.type-label');
+    await expect(headers.first().locator(':scope > *')).toHaveText(['Dice', 'Hit', 'S', 'Ranged']);
+    await card.getByRole('button', { name: /Unit sheet for/ }).click();
+    const sheet = page.getByTestId('unit-sheet').getByTestId('attack-summary');
+    for (const width of [1280, 390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(sheet.locator('.attack-row.type-label').last().locator(':scope > *')).toHaveText(
+        ['Dice', 'Hit', 'S', 'Melee']
+      );
+      const rows = sheet.locator('.attack-row:not(.type-label)');
+      expect(await rows.count()).toBeGreaterThan(1);
+      expect(
+        await rows.evaluateAll((rows) =>
+          rows.every((row) => {
+            const [dice, hit, strength, details] = [...row.children].map((cell) =>
+              cell.getBoundingClientRect()
+            );
+            return (
+              dice.right < hit.left &&
+              hit.right < strength.left &&
+              strength.right < details.left &&
+              details.right <= row.getBoundingClientRect().right
+            );
+          })
+        )
+      ).toBe(true);
+      const profiles = sheet.getByRole('group', { name: 'Choppa', exact: true });
+      const heading = (await profiles.locator('.attack-profile-heading').boundingBox())!;
+      const details = (await profiles.locator('.attack-weapon').first().boundingBox())!;
+      expect(heading.x).toBeCloseTo(details.x, 0);
+    }
+
+    await page.goto('/settings');
+    const toggle = page.getByRole('switch', { name: 'Dice first' });
+    await expect(toggle).toBeChecked();
+    await toggle.press('Space');
+    await expect(toggle).not.toBeChecked();
+    await page.reload();
+    await expect(toggle).not.toBeChecked();
+    await page.goto(rosterBaseUrl);
+    await expect(headers.first().locator(':scope > *')).toHaveText(['Ranged', 'Dice', 'Hit', 'S']);
+    await page.goto('/settings');
+    await toggle.press('Space');
+    await expect(toggle).toBeChecked();
+    await page.goto(rosterBaseUrl);
+    await expect(headers.first().locator(':scope > *')).toHaveText(['Dice', 'Hit', 'S', 'Ranged']);
+  });
+
   test('remembers one range format across roster cards, the key and the unit sheet', async ({
     page
   }) => {
@@ -49,13 +197,28 @@ test.describe('Roster casualties and attack summary', () => {
     const card = page.getByTestId('roster-unit-card-beast-snagga-boyz');
     const gunRow = card.locator('.attack-row').filter({ hasText: /Thump Gun/i });
     const choppaProfiles = card.getByRole('group', { name: 'Choppa', exact: true });
-    await expect(gunRow.locator(':scope > :last-child')).toHaveText('6');
-    await expect(choppaProfiles.locator('.attack-row > :last-child')).toHaveText(['5', '6']);
+    await expect(gunRow.getByRole('button', { name: /^Strength,/ })).toHaveText('6');
+    await expect(choppaProfiles.getByRole('button', { name: /^Strength,/ })).toHaveText(['5', '6']);
     const range = card.getByRole('button', { name: /^Range.*18 inches/i });
     const barPaths = range.locator('.range-bars path');
     await expect(barPaths).toHaveCount(2);
-    await expect(barPaths.nth(0)).toHaveAttribute('d', /^M7 \d+h10$/);
-    await expect(barPaths.nth(1)).toHaveAttribute('d', /^M12 \d+h5$/);
+    await expect(barPaths.nth(0)).toHaveAttribute('d', /^M4 [\d.]+h16$/);
+    await expect(barPaths.nth(1)).toHaveAttribute('d', /^M12 [\d.]+h8$/);
+    expect(
+      await range.locator('svg').evaluate((svg) => {
+        const head = svg.querySelector('path')!;
+        const [full, half] = svg.querySelectorAll<SVGPathElement>('.range-bars path');
+        const strokeWidth = (path: SVGPathElement) => parseFloat(getComputedStyle(path).strokeWidth);
+        const top = (path: SVGPathElement) => path.getBBox().y - strokeWidth(path) / 2;
+        const bottom = (path: SVGPathElement) =>
+          path.getBBox().y + path.getBBox().height + strokeWidth(path) / 2;
+        return (
+          strokeWidth(half) > strokeWidth(head) &&
+          top(full) - bottom(head) >= 3 &&
+          top(half) - bottom(full) >= 2
+        );
+      })
+    ).toBe(true);
     await expect(range).not.toContainText('18″');
 
     await page.goto('/settings');
@@ -72,16 +235,31 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(card.locator('.range-bars')).toHaveCount(0);
     const key = page.getByTestId('weapon-key');
     await key.locator('summary').click();
-    const rapid = key.getByRole('img', { name: /Rapid Fire 2/ });
-    await expect(rapid).toHaveText('18″+2');
-    await expect(rapid.locator('.range-effects path')).toHaveCount(1);
+    for (const bonus of [1, 2, 4]) {
+      const rapid = key.getByRole('img', { name: `18 inches · Rapid Fire ${bonus}` });
+      await expect(rapid).toHaveText('18″');
+      const branches = rapid.locator('.range-effects path');
+      await expect(branches).toHaveCount(bonus);
+      expect(await branches.evaluateAll((paths) => paths.map((path) => {
+        const { x, y } = (path as SVGPathElement).getBBox();
+        return [x < 12 ? 'left' : 'right', y];
+      }))).toEqual([
+        ['right', 20],
+        ['left', 20],
+        ['right', 27],
+        ['left', 27]
+      ].slice(0, bonus));
+    }
+    const largeBonus = key.getByRole('img', { name: '18 inches · Rapid Fire 5' });
+    await expect(largeBonus).toHaveText('18″+5');
+    await expect(largeBonus.locator('.range-effects path')).toHaveCount(0);
     await expect(key.locator('.range-bars')).toHaveCount(0);
     await card.getByRole('button', { name: /Unit sheet for/ }).click();
     const sheet = page.getByTestId('unit-sheet').getByTestId('attack-summary');
     await expect(sheet.getByRole('button', { name: /^Range.*18 inches/i })).toHaveText('18″');
     await expect(sheet.locator('.range-bars')).toHaveCount(0);
     await expect(
-      sheet.getByRole('group', { name: 'Choppa', exact: true }).locator('.attack-row > :last-child')
+      sheet.getByRole('group', { name: 'Choppa', exact: true }).getByRole('button', { name: /^Strength,/ })
     ).toHaveText(['5', '6']);
 
     await page.goto('/settings');
@@ -100,14 +278,18 @@ test.describe('Roster casualties and attack summary', () => {
     for (const { label, full, half } of examples) {
       const example = key.locator('.weapon-key-ranges').getByText(label);
       await expect(example).toBeVisible();
-      await expect(example.locator('.range-bars path[d^="M7 "][d$="h10"]')).toHaveCount(full);
-      await expect(example.locator('.range-bars path[d^="M12 "][d$="h5"]')).toHaveCount(half);
+      await expect(example.locator('.range-bars path[d^="M4 "][d$="h16"]')).toHaveCount(full);
+      await expect(example.locator('.range-bars path[d^="M12 "][d$="h8"]')).toHaveCount(half);
     }
   });
 
   test('shows surviving sources, the weapon key and a deep-linked unit sheet in grid view', async ({
     page
   }) => {
+    await page.goto('/settings');
+    const toggle = page.getByRole('switch', { name: 'Dice first' });
+    await toggle.press('Space');
+    await expect(toggle).not.toBeChecked();
     const { rosterBaseUrl } = await addBoyz(page);
     const key = page.getByTestId('weapon-key');
     await key.locator('summary').click();
@@ -120,10 +302,15 @@ test.describe('Roster casualties and attack summary', () => {
         await arrow.evaluate((svg) => {
           const box = svg.getBoundingClientRect();
           const midpoint = box.top + box.height / 2;
+          const head = svg.querySelector('path')!.getBoundingClientRect();
           const bars = svg.querySelector('.range-bars')!.getBoundingClientRect();
           const marks = svg.querySelector('.range-effects')!.getBoundingClientRect();
           return (
-            bars.width > 0 && marks.height > 0 && bars.bottom < midpoint && marks.top > midpoint
+            bars.width > 0 &&
+            marks.height > 0 &&
+            bars.bottom < midpoint &&
+            marks.top > midpoint &&
+            Math.abs((bars.top - head.bottom) - (marks.top - bars.bottom)) < 0.5
           );
         })
       ).toBe(true);
@@ -218,9 +405,22 @@ test.describe('Roster casualties and attack summary', () => {
     const selectedWargear = sheet.getByTestId('roster-unit-selected-wargear');
     const table = selectedWargear.getByRole('table');
     await expect(table).toBeVisible();
+    const attacks = sheet.getByRole('region', { name: 'Weapons and attacks' });
+    const rules = sheet.getByRole('region', { name: 'Unit rules' });
     const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: 1920, height: 900 });
+    const wideAttacks = (await attacks.boundingBox())!;
+    const wideRules = (await rules.boundingBox())!;
+    expect(wideRules.y).toBeCloseTo(wideAttacks.y, 0);
+    expect(wideRules.x).toBeGreaterThanOrEqual(wideAttacks.x + wideAttacks.width);
     expect((await table.boundingBox())!.width).toBeLessThan(600);
-    await page.setViewportSize({ width: 360, height: 844 });
+    for (const width of [1024, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      const stackedAttacks = (await attacks.boundingBox())!;
+      const stackedRules = (await rules.boundingBox())!;
+      expect(stackedRules.x).toBeCloseTo(stackedAttacks.x, 0);
+      expect(stackedRules.y).toBeGreaterThanOrEqual(stackedAttacks.y + stackedAttacks.height);
+    }
     expect(
       await selectedWargear.evaluate((section) => section.scrollWidth <= section.clientWidth)
     ).toBe(true);
@@ -273,6 +473,15 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(dice).toBeFocused();
     await expect(page).toHaveURL(rosterBaseUrl);
 
+    const bearer = card
+      .getByRole('group', { name: 'Choppa', exact: true })
+      .getByRole('button', { name: /^Beast Snagga Boy, ×9/ });
+    await bearer.click();
+    const model = page.getByRole('dialog', { name: 'Beast Snagga Boy', exact: true });
+    await expect(model).toContainText('9 surviving models carry 9 copies');
+    await page.keyboard.press('Escape');
+    await expect(bearer).toBeFocused();
+
     await card.getByRole('button', { name: /Unit sheet for/ }).click();
     const unit = page.getByTestId('unit-sheet');
     const directLink = page.url();
@@ -295,6 +504,10 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(hit).toContainText('5+');
     await page.keyboard.press('Escape');
     await expect(hit).toBeHidden();
+    await gun.getByRole('button', { name: /^Damage, 2/ }).click();
+    const damage = page.getByRole('dialog', { name: 'Damage', exact: true });
+    await expect(damage).toContainText('unsaved attack');
+    await page.keyboard.press('Escape');
     await expect(unit).toBeVisible();
     await expect(page).toHaveURL(directLink);
   });
@@ -416,6 +629,33 @@ test.describe('Roster casualties and attack summary', () => {
     const sheet = page.getByTestId('unit-sheet');
     await expect(sheet).toBeVisible();
     const directLink = page.url();
+
+    const thumpGunGroup = sheet.locator('.unit-sheet-model-group').filter({
+      has: page.getByRole('button', { name: 'Beast Snagga Boy 4, alive' })
+    });
+    const gun = thumpGunGroup.locator('.unit-sheet-equipment li').filter({ hasText: 'Thump Gun' });
+    await expect(gun).toBeVisible();
+    await expect(gun.locator('[data-weapon-glyph="eavy-weapon"]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    const sharedEquipment = sheet.locator('.unit-sheet-model-group').filter({
+      has: page.getByRole('button', { name: 'Beast Snagga Boy 2, alive' })
+    });
+    await expect(sharedEquipment.getByTestId('unit-sheet-model')).toHaveCount(8);
+    await expect(sharedEquipment.locator('li').filter({ hasText: 'Slugga' })).toHaveCount(1);
+
+    expect(
+      await sheet.locator('.unit-sheet-body').evaluate((body) => body.scrollWidth <= body.clientWidth)
+    ).toBe(true);
+    expect(
+      await sheet.getByTestId('unit-sheet-model').evaluateAll((buttons) =>
+        buttons.every((button) => {
+          const { width, height } = button.getBoundingClientRect();
+          return width >= 44 && height >= 44;
+        })
+      )
+    ).toBe(true);
 
     const boy4 = sheet.getByTestId('unit-sheet-model').filter({ hasText: 'Beast Snagga Boy 4' });
     await expect(boy4).toHaveCount(1);

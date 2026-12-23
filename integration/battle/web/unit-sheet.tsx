@@ -5,6 +5,7 @@ import type { depot } from '@depot/core';
 import { Link } from '@/lib/navigation';
 import { Button, Tag } from '@/components/ui';
 import { ModelStatsRow } from '@/components/shared';
+import { WeaponIcon } from '@/weapon-icons/weapon-icon';
 import { ModelGlyph } from '@/unit-art/model-glyph';
 import DatasheetHero from '@/components/shared/datasheet/datasheet-hero';
 import { DatasheetAbilities } from '@/components/shared/datasheet';
@@ -163,44 +164,32 @@ export default function UnitSheet({
             ) : null}
             <div className="unit-sheet-stats" data-testid="roster-unit-profile">
               {unit.datasheet.models.map((model) => (
-                <ModelStatsRow key={model.line} model={model} />
+                <ModelStatsRow key={model.line} model={model} datasheet={unit.datasheet} />
               ))}
             </div>
           </section>
           {models.length > 0 && (
             <section className="unit-sheet-section" aria-labelledby="unit-sheet-models">
-              <div className="unit-sheet-section-heading">
+              <div className="unit-sheet-section-heading unit-sheet-models-heading">
                 <div>
                   <h3 id="unit-sheet-models">Models and equipment</h3>
+                  <p className="text-xs text-muted">Tap a model to mark it dead or bring it back.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <CasualtyActions squad={squad} update={update} />
                 </div>
               </div>
-              <p className="mb-3 text-sm text-muted">
-                Tap a model to mark it dead or bring it back.
-              </p>
               <div className="unit-sheet-model-groups">
-                {groups.map((group) => (
+                {groups.map((group, index) => (
                   <div className="unit-sheet-model-group" key={group.keys[0]}>
-                    <div className="unit-sheet-model-group-heading">
-                      <span className="unit-sheet-role">{group.role}</span>
-                      <strong>
-                        {group.keys.length} model{group.keys.length === 1 ? '' : 's'}
-                      </strong>
-                      {group.alive !== group.keys.length ? (
-                        <span className="unit-sheet-casualty">
-                          <Skull size={14} aria-hidden /> {group.alive} alive
-                        </span>
-                      ) : null}
-                    </div>
                     <div className="unit-sheet-model-keys">
-                      {group.keys.map((key) => (
+                      {group.keys.map((key, position) => (
                         <button
                           type="button"
                           key={key}
                           className="unit-sheet-model-key focus-ring-primary"
                           data-testid="unit-sheet-model"
+                          aria-describedby={group.equipment.length ? `unit-gear-${index}` : undefined}
                           aria-pressed={dead.has(key)}
                           aria-label={`${key}, ${dead.has(key) ? 'dead' : 'alive'}`}
                           onClick={() => update(toggleCasualty(dead, key))}
@@ -210,59 +199,83 @@ export default function UnitSheet({
                               faction={unit.datasheet.factionSlug}
                               role={group.role}
                               roles={roles}
-                              size={26}
+                              size={22}
                             />
                             {dead.has(key) && <Skull size={13} aria-hidden />}
                           </span>
-                          {key}
+                          {position === 0 ? key : key.slice(group.role.length).trim() || key}
                         </button>
                       ))}
+                      {group.keys.length > 1 && group.alive < group.keys.length && (
+                        <span className="unit-sheet-casualty">
+                          {group.alive}/{group.keys.length} alive
+                        </span>
+                      )}
                     </div>
                     {group.equipment.length ? (
-                      <p className="unit-sheet-equipment">{group.equipment.join(' · ')}</p>
+                      <ul className="unit-sheet-equipment" id={`unit-gear-${index}`}>
+                        {group.equipment.map((item, i) => {
+                          const name = item.replace(/ ×\d+$/, '');
+                          const weapon = squad.weapons.find((entry) => entry.name === name);
+                          return (
+                            <li key={i}>
+                              {weapon && (
+                                <WeaponIcon
+                                  name={name}
+                                  kind={weapon.profiles?.[0]?.type === 'Melee' ? 'melee' : 'ranged'}
+                                />
+                              )}
+                              {item}
+                            </li>
+                          );
+                        })}
+                      </ul>
                     ) : null}
                   </div>
                 ))}
               </div>
             </section>
           )}
-          <section className="unit-sheet-section" aria-labelledby="unit-sheet-attacks">
-            <div className="unit-sheet-section-heading">
-              <div>
-                <h3 id="unit-sheet-attacks">Weapons and attacks</h3>
+          <div className="unit-sheet-combat-grid">
+            <section className="unit-sheet-section" aria-labelledby="unit-sheet-attacks">
+              <div className="unit-sheet-section-heading">
+                <div>
+                  <h3 id="unit-sheet-attacks">Weapons and attacks</h3>
+                </div>
               </div>
-            </div>
-            {models.length > 0 && dead.size === models.length ? (
-              <p>Destroyed · no surviving attacks</p>
-            ) : (
-              <>
-                <WeaponKey squad={squad} />
-                <AttackSummary squad={squad} />
-              </>
-            )}
-          </section>
-          <section className="unit-sheet-section" aria-labelledby="unit-sheet-abilities">
-            <h3 id="unit-sheet-abilities">Unit rules</h3>
-            <div className="unit-sheet-stats">
-              <DatasheetHero datasheet={unit.datasheet} showPoints={false} />
-              <DatasheetAbilities
-                title="Abilities"
-                abilities={[...referenced, ...inline]}
-                dataTestId="roster-unit-abilities"
-              />
-            </div>
-            {squad.weapons.length ? (
-              <div data-testid="roster-unit-selected-wargear">
-                <WargearTable
-                  wargear={squad.weapons}
-                  abilities={unit.datasheet.abilities}
-                  title="Selected Wargear"
-                  type="Mixed"
-                  compact
+              {models.length > 0 && dead.size === models.length ? (
+                <p>Destroyed · no surviving attacks</p>
+              ) : (
+                <>
+                  <WeaponKey squad={squad} />
+                  <AttackSummary squad={squad} />
+                </>
+              )}
+            </section>
+            <section className="unit-sheet-section" aria-labelledby="unit-sheet-abilities">
+              <h3 id="unit-sheet-abilities">Unit rules</h3>
+              <div className="unit-sheet-stats">
+                <DatasheetHero datasheet={unit.datasheet} showPoints={false} />
+                <DatasheetAbilities
+                  title="Abilities"
+                  abilities={[...referenced, ...inline]}
+                  dataTestId="roster-unit-abilities"
                 />
               </div>
-            ) : null}
-          </section>
+              {squad.weapons.length ? (
+                <div data-testid="roster-unit-selected-wargear">
+                  <WargearTable
+                    wargear={squad.weapons}
+                    datasheet={unit.datasheet}
+                    abilities={unit.datasheet.abilities}
+                    title="Selected Wargear"
+                    type="Mixed"
+                    compact
+                  />
+                </div>
+              ) : null}
+            </section>
+          </div>
         </main>
       </div>
     </dialog>

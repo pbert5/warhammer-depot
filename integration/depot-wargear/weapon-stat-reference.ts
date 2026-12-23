@@ -5,6 +5,7 @@ type Stat = 'range' | 'attacks' | 'skill' | 'strength' | 'ap' | 'damage';
 
 export interface WeaponReferenceProfile {
   name: string;
+  weaponName?: string;
   type: 'Ranged' | 'Melee';
   range: string;
   keywords: readonly string[];
@@ -116,6 +117,7 @@ export function weaponStatReference(
     type: 'explanation',
     title,
     subject: profile.name,
+    weaponName: profile.weaponName ?? profile.name,
     value,
     paragraphs: [...paragraphs, ...extra]
   };
@@ -126,6 +128,7 @@ export function weaponIconReference(profile: WeaponReferenceProfile): Explanatio
     type: 'explanation',
     title: `${profile.type} weapon icon`,
     subject: profile.name,
+    weaponName: profile.weaponName ?? profile.name,
     paragraphs: [
       profile.type === 'Ranged'
         ? 'This glyph identifies the weapon on the ranged profile. Use this profile when shooting.'
