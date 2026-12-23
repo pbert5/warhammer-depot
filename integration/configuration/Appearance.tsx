@@ -1,62 +1,54 @@
 import { useMemo, useState } from 'react';
-import type { SheetProps } from './schema';
-import { fields } from './schema';
+import type { SheetProps, Values } from './schema';
+import { fields, defaults, validateCell } from './schema';
+import './appearance.css';
 
 type AppearanceProps = SheetProps & { preview?: boolean };
+type Row = { key: string; label: string; group: string; unit?: string; min?: number; max?: number; options?: string[] };
+const rows = Object.entries(fields).map(([key, field]) => ({ key, ...field })) as Row[];
+const display = (value: string | undefined, unit?: string) => value == null || value === '' ? '—' : `${value}${unit ? ` ${unit}` : ''}`;
+const packValues = (book: SheetProps['book'], personal: SheetProps['personal']) => book.packs.find((pack) => pack.id === personal.packId)?.values ?? {};
+const source = (key: string, book: SheetProps['book'], personal: SheetProps['personal']) => {
+  if (personal.values[key] !== undefined) return 'Mine';
+  if (packValues(book, personal)[key] !== undefined) return 'Pack';
+  if (book.base[key] !== undefined) return 'Shared';
+  return 'Default';
+};
 
-
-const pretty = (value: string | undefined, unit?: string) =>
-  value == null || value === '' ? 'Inherited' : `${value}${unit ? ` ${unit}` : ''}`;
-
-export default function Appearance({ values, layer, scope, set }: AppearanceProps) {
+export default function Appearance({ book, personal, values, layer, scope, set, filter = '' }: AppearanceProps) {
+  const [query, setQuery] = useState(filter);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkValue, setBulkValue] = useState('');
-  const groups = useMemo(() => [...new Set(Object.values(fields).map((field) => field.group))], []);
-  const toggle = (key: string) => setSelected((items) => items.includes(key) ? items.filter((item) => item !== key) : [...items, key]);
-  const applyBulk = () => { if (!selected.length) return; const changes = Object.fromEntries(selected.map((key) => [key, bulkValue || null])); set(changes); setSelected([]); setBulkValue(''); };
-  return (
-    <div className="configuration-sheet" data-testid="appearance-sheet">
-      <div className="configuration-sheet-intro">
-        <div><h2>Appearance</h2><p>Typography, surfaces and display preferences use the same settings as Depot.</p></div>
-        <span className="configuration-layer-badge">Editing {scope === 'personal' ? 'My overrides' : scope === 'pack' ? 'This shared pack' : 'Shared defaults'}</span>
-      </div>
-      <div className="configuration-review-actions" aria-label="Bulk edit controls">
-        <span>{selected.length ? `${selected.length} selected` : 'Select rows for a bulk edit'}</span>
-        <input aria-label="Bulk value" placeholder="Value or blank to reset" value={bulkValue} onChange={(event) => setBulkValue(event.target.value)} />
-        <button type="button" disabled={!selected.length} onClick={applyBulk}>Apply to selected</button>
-        <button type="button" disabled={!selected.length} onClick={() => { set(Object.fromEntries(selected.map((key) => [key, null]))); setSelected([]); }}>Reset selected</button>
-      </div>
-      {groups.map((group) => (
-        <section className="configuration-group" key={group}>
-          <h3>{group}</h3>
-          <div className="configuration-fields">
-            {Object.entries(fields).filter(([, field]) => field.group === group).map(([key, field]) => {
-              const value = layer[key] ?? '';
-              const effective = values[key];
-              return (
-                <label className="configuration-field" key={key}>
-                  <input type="checkbox" aria-label={`Select ${field.label}`} checked={selected.includes(key)} onChange={() => toggle(key)} />
-                  <span className="configuration-field-label">{field.label}<small>{pretty(effective, field.unit)}</small></span>
-                  {field.options ? (
-                    <select aria-label={field.label} value={value} onChange={(event) => set({ [key]: event.target.value || null })}>
-                      <option value="">Inherited ({effective ?? 'default'})</option>
-                      {field.options.map((option) => <option value={option} key={option}>{option === 'true' ? 'On' : option === 'false' ? 'Off' : option}</option>)}
-                    </select>
-                  ) : (
-                    <span className="configuration-input-wrap">
-                      <input aria-label={field.label} type={key === 'accent' ? 'color' : field.min != null ? 'number' : 'text'} value={value || (key === 'accent' ? '#000000' : '')} min={field.min} max={field.max} onChange={(event) => set({ [key]: event.target.value || null })} />
-                      {field.unit ? <span>{field.unit}</span> : null}
-                    </span>
-                  )}
-                  {value !== '' ? <button type="button" className="configuration-reset-cell" onClick={() => set({ [key]: null })} aria-label={`Reset ${field.label}`}>Reset</button> : null}
-                </label>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
+  const [notice, setNotice] = useState('');
+  const pack = packValues(book, personal);
+  const visible = useMemo(() => rows.filter((row) => `${row.key} ${row.label} ${row.group}`.toLowerCase().includes(query.toLowerCase().trim())), [query]);
+  const groups = [...new Set(visible.map((row) => row.group))];
+  const change = (key: string, value: string | null) => {
+    if (value != null) {
+      try { validateCell(key, value); } catch (error) { setNotice(error instanceof Error ? error.message : 'Value is outside the permitted range.'); return; }
+    }
+    set({ [key]: value }); setNotice('');
+  };
+  const paste = (event: React.ClipboardEvent<HTMLTableElement>) => {
+    const text = event.clipboardData.getData('text/plain');
+    if (!text.includes('\t') && !text.includes('\n')) return;
+    event.preventDefault();
+    const changes: Values = {};
+    text.trim().split(/\r?\n/).forEach((line) => { const [key, value = ''] = line.split('\t'); if (fields[key]) changes[key] = value; });
+    if (Object.keys(changes).length) { set(changes); setNotice(`Pasted ${Object.keys(changes).length} appearance values as a draft.`); }
+  };
+  const applyBulk = () => { if (!selected.length) return; selected.forEach((key) => change(key, bulkValue || null)); setSelected([]); setBulkValue(''); };
+  const focusNext = (event: React.KeyboardEvent<HTMLInputElement | HTMLSelectElement>, key: string) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault(); const index = visible.findIndex((row) => row.key === key) + (event.key === 'ArrowDown' ? 1 : -1);
+    (document.querySelector(`[data-appearance-key="${visible[index]?.key}"]`) as HTMLElement | null)?.focus();
+  };
+  return <div className="configuration-sheet appearance-sheet" data-testid="appearance-sheet">
+    <div className="configuration-sheet-intro"><div><h2>Appearance</h2><p>Every editable value shows its inheritance path. Blank cells inherit; zero and false remain real values.</p></div><span className="configuration-layer-badge">Editing {scope === 'personal' ? 'My overrides' : scope === 'pack' ? 'This shared pack' : 'Shared defaults'}</span></div>
+    <div className="appearance-tools"><label className="appearance-search">Filter settings<input type="search" aria-label="Filter appearance settings" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search typography, spacing…" /></label><div className="appearance-bulk"><span>{selected.length ? `${selected.length} selected` : 'Select rows'}</span><input aria-label="Bulk appearance value" value={bulkValue} onChange={(event) => setBulkValue(event.target.value)} placeholder="Value or blank to reset" /><button type="button" disabled={!selected.length} onClick={applyBulk}>Apply</button><button type="button" disabled={!selected.length} onClick={() => { selected.forEach((key) => change(key, null)); setSelected([]); }}>Reset selected</button></div></div>
+    {notice ? <p className="appearance-notice" role="status">{notice}</p> : null}
+    <div className="appearance-workspace"><div className="appearance-grid-wrap"><table className="appearance-grid" onPaste={paste}><caption className="sr-only">Editable appearance values</caption><thead><tr><th scope="col">Select</th><th scope="col">Setting</th><th scope="col">Shared</th><th scope="col">Pack</th><th scope="col">Mine</th><th scope="col">Effective</th><th scope="col">Edit</th><th scope="col">Source</th></tr></thead><tbody>{groups.map((group) => <>{<tr className="appearance-group" key={`group-${group}`}><th colSpan={8}>{group}</th></tr>}{visible.filter((row) => row.group === group).map((row) => { const current = layer[row.key] ?? ''; const effective = values[row.key] ?? defaults[row.key]; const error = row.min != null && current !== '' && (Number(current) < row.min || Number(current) > row.max!); return <tr key={row.key} className={error ? 'appearance-invalid' : undefined}><td><input type="checkbox" aria-label={`Select ${row.label}`} checked={selected.includes(row.key)} onChange={() => setSelected((items) => items.includes(row.key) ? items.filter((item) => item !== row.key) : [...items, row.key])} /></td><th scope="row"><span>{row.label}</span><small>{row.key}{row.unit ? ` · ${row.unit}` : ''}</small></th><td>{display(book.base[row.key], row.unit)}</td><td>{display(pack[row.key], row.unit)}</td><td>{display(personal.values[row.key], row.unit)}</td><td className="appearance-effective">{display(effective, row.unit)}</td><td>{row.options ? <select data-appearance-key={row.key} aria-label={`Edit ${row.label}`} value={current} onKeyDown={(event) => focusNext(event, row.key)} onChange={(event) => change(row.key, event.target.value || null)}><option value="">Inherit ({effective})</option>{row.options.map((option) => <option value={option} key={option}>{option === 'true' ? 'On' : option === 'false' ? 'Off' : option}</option>)}</select> : <input data-appearance-key={row.key} aria-label={`Edit ${row.label}`} type={row.key === 'accent' ? 'color' : row.min != null ? 'number' : 'text'} value={current || (row.key === 'accent' ? '#000000' : '')} min={row.min} max={row.max} step={row.unit === 'em' ? '0.01' : '1'} onKeyDown={(event) => focusNext(event, row.key)} onChange={(event) => change(row.key, event.target.value || null)} />}</td><td><span className="appearance-source">{source(row.key, book, personal)}</span>{current !== '' ? <button type="button" className="appearance-reset" onClick={() => change(row.key, null)} aria-label={`Reset ${row.label}`}>Reset</button> : null}</td></tr>; })}</>)}{!visible.length ? <tr><td colSpan={8}>No appearance settings match “{query}”.</td></tr> : null}</tbody></table></div><aside className="appearance-preview" aria-label="Appearance preview"><h3>Live preview</h3><div className="appearance-preview-card" style={{ fontSize: `${Number(values.textScale ?? 100) / 100}em`, gap: `${values.spacing ?? defaults.spacing}px`, color: values.accent ?? defaults.accent }}><span className="appearance-preview-glyph">☠</span><div><strong>Breaka Boyz</strong><small>10 models · 125 points</small><span>Weapon range · 12″</span></div></div><p>Preview uses the resolved values, including inherited settings.</p></aside></div>
+  </div>;
 }
 
-export { fields as appearanceFields };
+export { rows as appearanceFields };
