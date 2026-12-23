@@ -32,7 +32,10 @@
   margin-inline-end: 0.3em;
 }
 
-.weapon-symbol-group > span,
+.weapon-symbol-group > span {
+  font-size: 0.75em;
+}
+
 .weapon-symbol-group .weapon-glyph-pair {
   font-size: 0.5em;
 }

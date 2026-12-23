@@ -1,6 +1,18 @@
 {
   "version": 1,
   "models": {
+    "beastboss-on-squigosaur": [
+      "default",
+      "glyph:squighog:0"
+    ],
+    "biker-nob": [
+      "model:warbiker",
+      "model:nob"
+    ],
+    "boomdakka-snazzwagon": [
+      "glyph:dakka:0",
+      "model:warbuggy"
+    ],
     "megatrakk-scrapjet": [
       "model:trukk",
       "glyph:rokkit:0"
