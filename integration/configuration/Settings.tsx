@@ -1,3 +1,6 @@
+import { useSettingsContext } from '@/contexts/settings/context';
+import { ToggleSwitch } from '@/components/ui';
+import { AssignedSymbol } from '@/unit-art/model-glyph';
 import { useEffect, useState } from 'react';
 import { ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { Link } from '@/lib/navigation';
@@ -135,6 +138,7 @@ function BrowserPreferences() {
 }
 
 export function ConfigurationLink() {
+  const { settings, updateSettings } = useSettingsContext();
   const { personal, profileId, book, savePersonal, loading, error } = useConfiguration();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -189,6 +193,27 @@ export function ConfigurationLink() {
         </p>
       )}
       {(error || message) && <p role="alert">{message || error}</p>}
+      {!loading && profileId && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-3">
+          <div className="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground">
+            <span>Color symbols</span>
+            <span
+              className="flex items-center gap-1.5 rounded-full bg-surface-muted px-2 py-1 text-muted"
+              aria-hidden="true"
+            >
+              <AssignedSymbol value="glyph:bad-moons:0" size={22} />
+              <AssignedSymbol value="glyph:evil-sunz:0" size={22} />
+              <AssignedSymbol value="glyph:deathskullz:0" size={22} />
+            </span>
+          </div>
+          <ToggleSwitch
+            label=""
+            ariaLabel="Color symbols"
+            enabled={!!settings.colorSymbols}
+            onChange={(enabled) => void updateSettings({ ...settings, colorSymbols: enabled })}
+          />
+        </div>
+      )}
       <BrowserPreferences key={profileId} />
     </section>
   );

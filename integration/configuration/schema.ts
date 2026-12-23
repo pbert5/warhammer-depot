@@ -63,11 +63,12 @@ export const fields: Record<string, Field> = {
   orkSize: size('Ork model glyph', 26),
   catalogueSize: size('Catalogue glyph', 22),
   weaponSize: size('Weapon glyph', 1.5, 0.75, 3, 'em'),
+  colorSymbols: toggle('Colour symbols'),
   portraitSize: size('Profile portrait', 56, 16, 120),
   narrowPortraitSize: size('Phone portrait', 44, 16, 96),
   cardPortraitSize: size('Catalogue portrait', 32, 16, 96),
   spacing: size('Card spacing', 8, 0, 24),
-  groupUnitSymbols: toggle('Group unit symbols'),
+  groupUnitSymbols: toggle('Group unit symbols', true),
   showForgeWorld: toggle('Forge World units'),
   showLegends: toggle('Legends units'),
   showUnaligned: toggle('Unaligned factions'),
@@ -144,6 +145,7 @@ const text = (s: unknown, max: number): s is string =>
 // Compact inventory for the profile API, which does not ship the artwork.
 // The atlas parity test guards changes to the built-in library.
 const symbols = new Set<string>();
+symbols.add('default');
 const variants = [
   'grot-rebels boiler bomm brooza busta buzz chukk ded dredd drill duppy eavy eavy-weapon epik fink flakka flya freek fung garg gobbla gork grot-helpa grub gunrunt junka kapsul kommando kook kopta krawler krew kroozer kult lokk loota lug lurk manik mega meganob miff mork mutie naa nar odd orky pigdok rig rok rokkit roolz rot rukk shokka skorch skruff skum skumbo skuzz slag sleez snazz snog soopa speshul speshul-weapon splatta squiggoth squighog stikk stompa stormboy stunti tank tellyport thug tin-ead trak trappa troopa trukka ug urd urty waaagh wag wagon wazza weirdboy wizza wobbly wort yoof zikh zod rune-a rune-ag rune-ar rune-b rune-ch rune-d rune-du rune-e-ee-i rune-f rune-g rune-ga rune-go rune-gr rune-gu rune-h rune-j-dz rune-k-c-q rune-l rune-m rune-ma rune-mo rune-n rune-na rune-nt rune-o rune-og rune-ork rune-ot rune-p rune-r rune-s rune-sh rune-sk rune-sn rune-t-th rune-u-ou rune-ug-uk rune-ur rune-uz rune-v rune-w rune-wa rune-x-ax rune-y rune-z-az rune-zu rune-word-divider rune-name-starter rune-0-zero rune-1 rune-2 rune-3 rune-4 rune-5 rune-6 rune-lotz',
   'feral-orks bad bitz bog boss boy bugeye digga dreg duff git gob gof gog gor gribbly grim grod gutz kart kop krump madboy mob naff naz nosh og painboy razza ripoff rokk runtherd shuv skar skraga skrap skul smak snik spikee-boy stash stomp teef tin tuf unki uz villun wurr zog zzap',
@@ -159,6 +161,12 @@ variants.forEach((names, last) =>
 const roleIds =
   'boy nob grot mek squig oddboy weirdboy weirdboy-boss flya bommer blastajet meganob warboss-in-mega-armour big-mek-in-mega-armour boss beastboss beast-snagga-boy painboy painboss runtherd kommando boss-snikrot stormboy boss-zagstruk burna-boy tankbusta breaka-boy loota flash-git kaptin bannernob deffkopta warbiker warboss-on-warbike warbuggy wartrakk trukk battlewagon grot-tank hunta-rig kill-rig big-mek-dakkarig killa-kan deff-dread gorkanaut stompa mek-gun mekboy-workshop big-ed-bossbunka squighog-boy beastboss-on-squigosaur squiggoth big-mek-with-shokk-attack-gun';
 roleIds.split(' ').forEach((role) => symbols.add('model:' + role));
+// Keep the API-side schema in parity with weapon-icons/drukhari-symbols.json.
+// This file is copied independently into the API image, so it cannot import
+// the JSON atlas at runtime.
+const drukhariSymbols = new Set(
+  'kabal wych-cult haemonculus-coven black-heart poisoned-tongue cult-of-strife prophets-of-flesh vehicle-glyph slashed-eye obsidian-rose flayed-skull last-hatred baleful-gaze dying-sun broken-sigil lords-of-iron-thorn black-myriad everspiral the-altered dark-creed the-hex blade-denied red-grief cursed-blade seventh-woe pain-eternal'.split(' ')
+);
 const families = new Set([...symbols].map((s) => s.replace(/:\d+$/, '')));
 export function validateCell(key: string, value: string): void {
   const fail = () => {
@@ -208,6 +216,12 @@ export function validateCell(key: string, value: string): void {
       if (kind !== 'weapon' && !/^[a-z0-9-]+$/.test(target)) fail();
       return;
     }
+    case 'drukhari':
+      if (!/^[a-z0-9-]+$/.test(target) || !drukhariSymbols.has(value)) fail();
+      return;
+    case 'group':
+      if (!/^\d{1,20}$/.test(target) || !['true', 'false'].includes(value)) fail();
+      return;
     case 'layout':
       if (!unit.test(target) || !['auto', 'single', 'grouped'].includes(value)) fail();
       return;

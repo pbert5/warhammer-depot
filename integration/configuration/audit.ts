@@ -1,3 +1,7 @@
+import { canUseDrukhariSymbol } from '@/weapon-icons/drukhari-defaults';
+import { orkModelKeys } from '@/unit-art/ork-model-names';
+import { orkGlyphRoles } from '@/unit-art/ork-glyph';
+import symbols from '@/weapon-icons/catalogue.json';
 import catalogue from './units.json';
 import { targets } from './symbol-index';
 import { assetsById } from '@/unit-art/unit-assets';
@@ -7,6 +11,26 @@ const units = new Map(catalogue.map((unit) => [unit.faction + '/' + unit.unit, u
 export function referenceProblem(key: string, value: string): string | undefined {
   const [kind, ...parts] = key.split(':');
   const name = parts.join(':');
+  if (kind === 'group')
+    return symbols.units.some((u) => u.id === name) ? undefined : 'Unknown group target';
+  if (kind === 'drukhari')
+    return units.has('drukhari/' + name) && (!value || canUseDrukhariSymbol(name, value))
+      ? undefined
+      : 'Unknown or incompatible insignia';
+  if (
+    kind === 'model' &&
+    orkModelKeys(name).some(
+      (alias) =>
+        targets.has('model:' + alias) ||
+        orkGlyphRoles.some(([, names]) => names.some((role) => role === alias))
+    )
+  )
+    return;
+  if (
+    kind === 'weapon' &&
+    Object.keys(symbols.aeldariWeapons).some((w) => w.toLowerCase() === name)
+  )
+    return;
   if (kind === 'reason') return referenceProblem(name, '');
   if (['model', 'weapon', 'action', 'faction'].includes(kind))
     return targets.has(key) ? undefined : 'Unknown symbol target';

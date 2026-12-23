@@ -113,3 +113,21 @@
                  {label}
                </NavLink>
              ))}
+--- a/packages/core/src/types/depot.ts
++++ b/packages/core/src/types/depot.ts
+@@ -210,2 +210,3 @@
+   showFluff?: boolean;
++  colorSymbols?: boolean;
+   includeWargearOnExport?: boolean;
+--- a/packages/web/src/constants/settings.ts
++++ b/packages/web/src/constants/settings.ts
+@@ -7,2 +7,3 @@
+   showFluff: true,
++  colorSymbols: false,
+   includeWargearOnExport: true,
+--- a/packages/web/src/contexts/settings/context.tsx
++++ b/packages/web/src/contexts/settings/context.tsx
+@@ -36 +36,2 @@
+-  }, [settings.showFluff]);
++    document.documentElement.classList.toggle('color-symbols', !!settings.colorSymbols);
++  }, [settings.showFluff, settings.colorSymbols]);

@@ -212,6 +212,7 @@ function CasualtyDialog({
               <strong className="inline-flex items-center gap-1">
                 <ModelGlyph
                   faction={unit.datasheet.factionSlug}
+                  unitName={unit.datasheet.name}
                   role={role}
                   roles={roles}
                   size={22}
@@ -228,6 +229,7 @@ function CasualtyDialog({
                         {weapon && (
                           <WeaponIcon
                             name={name}
+                            faction={unit.datasheet.factionSlug}
                             kind={weapon.profiles?.[0]?.type === 'Melee' ? 'melee' : 'ranged'}
                           />
                         )}

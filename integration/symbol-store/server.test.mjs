@@ -156,6 +156,27 @@ test('merges legacy assignments into seeded packs once and projects current assi
   assert.deepEqual((await legacy.json()).models.boy, 'glyph:grot:0');
 });
 
+test('preserves v1 tuple, default, and unit-group assignments through the API', async (t) => {
+  const app = await startServer({
+    seed: true,
+    legacy: {
+      version: 1,
+      models: { boy: ['default', 'glyph:grot:0'] },
+      weapons: { bigshoota: ['glyph:grot:0', 'glyph:boiler:0'] },
+      unitGroups: { '000003861': false }
+    }
+  });
+  t.after(app.stop);
+  const book = await (await fetch(`${app.url}/api/configuration`)).json();
+  assert.equal(book.base['model:boy'], 'default|glyph:grot:0');
+  assert.equal(book.base['weapon:bigshoota'], 'glyph:grot:0|glyph:boiler:0');
+  assert.equal(book.base['group:000003861'], 'false');
+  const assignments = await (await fetch(`${app.url}/api/symbol-assignments`)).json();
+  assert.deepEqual(assignments.models.boy, ['default', 'glyph:grot:0']);
+  assert.deepEqual(assignments.weapons.bigshoota, ['glyph:grot:0', 'glyph:boiler:0']);
+  assert.equal(assignments.unitGroups['000003861'], false);
+});
+
 test('only one concurrent save with the same ETag succeeds', async (t) => {
   const app = await startServer();
   t.after(app.stop);

@@ -72,13 +72,29 @@ COPY data/symbols/assignments.json packages/web/src/weapon-icons/assignments.jso
 RUN node packages/web/src/weapon-icons/catalogue.mjs
 COPY integration/configuration/ packages/web/src/configuration/
 
+COPY integration/profile-sharing/client/client.patch /tmp/profile-sharing-client.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-client.patch
+COPY integration/profile-sharing/web/src/ packages/web/src/
+COPY integration/profile-sharing/web/ui.patch /tmp/profile-sharing-ui.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-ui.patch
+
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
+COPY integration/profile-sharing/api/*.sql packages/api/migrations/
+COPY integration/profile-sharing/api/*.patch /tmp/profile-sharing-api/
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-api/server.patch \
+    && patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-api/migration-contract.patch
+COPY integration/configuration/schema.ts packages/api/src/configuration-schema.ts
+COPY integration/configuration-api/configuration.ts packages/api/src/configuration.ts
+COPY integration/configuration-api/*.sql packages/api/migrations/
+COPY integration/configuration-api/server.patch /tmp/configuration-server.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/configuration-server.patch
 COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
 COPY integration/ork-symbol-guide/faction.test.tsx packages/web/src/routes/factions/[factionSlug]/index.test.tsx
-RUN pnpm --filter @depot/core build
+RUN pnpm --filter @depot/core build && pnpm --filter @depot/api build
 COPY integration/roster-collection/*.spec.ts packages/web/e2e/
 COPY integration/depot-context-popup/context-popup.spec.ts packages/web/e2e/
+COPY integration/profile-sharing/e2e/*.spec.ts packages/web/e2e/
 CMD ["pnpm", "test"]
 
 FROM depot-source AS source

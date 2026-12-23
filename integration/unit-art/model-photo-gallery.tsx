@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, Maximize2 } from 'lucide-react';
+import { Maximize2 } from 'lucide-react';
 import { PhotoDialog } from './photo-dialog';
 
 type PublishedPhoto = {
@@ -23,7 +23,9 @@ function publicAssetUrl(path: string) {
 function isPublishedPhoto(value: unknown): value is PublishedPhoto {
   if (!value || typeof value !== 'object') return false;
   const photo = value as Partial<PublishedPhoto>;
-  return typeof photo.file === 'string' && typeof photo.thumbnail === 'string';
+  return typeof photo.file === 'string' && typeof photo.thumbnail === 'string'
+    && (photo.role === undefined || typeof photo.role === 'string')
+    && (photo.wargear === undefined || typeof photo.wargear === 'string');
 }
 
 function ModelPortraitImage({ photo, alt }: { photo: PublishedPhoto; alt: string }) {
@@ -68,21 +70,19 @@ function ModelPortraitImage({ photo, alt }: { photo: PublishedPhoto; alt: string
   );
 }
 
-function PortraitCard({ gallery, index }: {
+function PortraitThumbnail({ gallery, index }: {
   gallery: readonly { photo: PublishedPhoto; name: string }[];
   index: number;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const { photo, name } = gallery[index];
-  const details = [photo.role, photo.wargear].filter(Boolean).join(' · ');
-
   return (
-    <li className="min-w-0 rounded-md border border-border-subtle bg-surface-muted p-1.5">
+    <span className="shrink-0">
       <button
         ref={trigger}
         type="button"
-        className="group/portrait relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-md focus-ring-primary"
+        className="model-portrait-trigger unit-photo-frame group/portrait relative block cursor-zoom-in overflow-hidden rounded-md focus-ring-primary"
         aria-label={`Enlarge ${name} portrait`}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
@@ -94,11 +94,10 @@ function PortraitCard({ gallery, index }: {
           loading="lazy"
           decoding="async"
         />
-        <span className="absolute bottom-1 right-1 rounded-sm bg-black/60 p-1 text-white group-hover/portrait:bg-black/85">
+        <span className="absolute bottom-0 right-0 rounded-sm bg-black/60 p-0.5 text-white group-hover/portrait:bg-black/85">
           <Maximize2 size={14} aria-hidden />
         </span>
       </button>
-      {details && <div className="mt-1 break-words text-xs text-muted">{details}</div>}
       {open && (
         <PhotoDialog
           photos={gallery.map(({ photo, name }) => ({
@@ -118,14 +117,15 @@ function PortraitCard({ gallery, index }: {
           }}
         />
       )}
-    </li>
+    </span>
   );
 }
 
-function usePublishedPhotos(manifestUrl: string) {
-  const [photos, setPhotos] = useState<PublishedPhoto[] | null>(null);
+function usePublishedPhotos(manifestUrl?: string) {
+  const [catalogue, setCatalogue] = useState<{ url: string; photos: PublishedPhoto[] }>();
 
   useEffect(() => {
+    if (!manifestUrl) return;
     const controller = new AbortController();
     fetch(publicAssetUrl(manifestUrl), { signal: controller.signal })
       .then(response => {
@@ -134,16 +134,16 @@ function usePublishedPhotos(manifestUrl: string) {
       })
       .then(value => {
         if (!Array.isArray(value)) throw new Error('Model photo manifest is not an array');
-        setPhotos(value.filter(isPublishedPhoto));
+        if (!controller.signal.aborted) {
+          setCatalogue({ url: manifestUrl, photos: value.filter(isPublishedPhoto) });
+        }
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setPhotos([]);
-      });
+      .catch(() => {});
 
     return () => controller.abort();
   }, [manifestUrl]);
 
-  return photos;
+  return catalogue?.url === manifestUrl ? catalogue?.photos : undefined;
 }
 
 type PhotoReference = { weapon: string } | { role: string; weapons: string[] };
@@ -194,53 +194,49 @@ export function PublishedReferencePortrait({ sheet, reference, fallback = null }
   ) : fallback;
 }
 
-function GalleryContents({ manifestUrl, name }: { manifestUrl: string; name: string }) {
-  const photos = usePublishedPhotos(manifestUrl);
-
-  if (!photos) return <p role="status" className="text-sm text-muted">Loading model portraits…</p>;
-  if (!photos.length) return <p role="status" className="text-sm text-muted">Model portraits are unavailable.</p>;
-
+export function PublishedPortraitStrip({ photos, name }: { photos: PublishedPhoto[]; name: string }) {
+  if (!photos.length) return null;
   const gallery = photos.map((photo, index) => ({
     photo,
-    name: `${name} ${index + 1}${photo.role ? ` · ${photo.role}` : ''}`
+    name: [`${name} ${index + 1}`, photo.role, photo.wargear].filter(Boolean).join(' · ')
   }));
   return (
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+    <span className="rules-portraits flex min-w-0 flex-wrap gap-1" data-testid="published-model-portraits">
       {photos.map((photo, index) => (
-        <PortraitCard
+        <PortraitThumbnail
           key={photo.file}
           gallery={gallery}
           index={index}
         />
       ))}
-    </ul>
+    </span>
   );
 }
 
-function GalleryDisclosure({ manifestUrl, name }: { manifestUrl: string; name: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <details
-      data-testid="published-model-portraits"
-      className="group/gallery rounded-sm border border-border-subtle"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between p-4 transition-colors hover:bg-surface-soft [&::-webkit-details-marker]:hidden">
-        <h3 className="text-lg font-semibold text-foreground">Model portraits</h3>
-        <ChevronDown size={20} className="text-subtle group-open/gallery:rotate-180" aria-hidden />
-      </summary>
-      {open && (
-        <div className="border-t border-border-subtle p-4">
-          <GalleryContents manifestUrl={manifestUrl} name={name} />
-        </div>
-      )}
-    </details>
-  );
-}
-
-export function ModelPhotoGallery({ sheet }: {
-  sheet: { factionSlug: string; slug: string; name: string };
+export function useProfilePortraits(sheet: {
+  factionSlug: string;
+  slug: string;
+  models: { name: string }[];
 }) {
   const manifestUrl = publishedMap[`${sheet.factionSlug}/${sheet.slug}`];
-  return manifestUrl ? <GalleryDisclosure key={manifestUrl} manifestUrl={manifestUrl} name={sheet.name} /> : null;
+  const photos = usePublishedPhotos(manifestUrl) ?? [];
+  const byModel = new Map<string, PublishedPhoto[]>();
+  const unmatched: PublishedPhoto[] = [];
+  const [onlyModel] = sheet.models;
+
+  for (const photo of photos) {
+    const role = photo.role?.trim().toLowerCase();
+    const model = sheet.models.length === 1
+      ? onlyModel
+      : sheet.models.find(({ name }) => name.trim().toLowerCase() === role);
+    if (!model) {
+      unmatched.push(photo);
+      continue;
+    }
+    const group = byModel.get(model.name) ?? [];
+    group.push(photo);
+    byModel.set(model.name, group);
+  }
+
+  return { byModel, unmatched };
 }

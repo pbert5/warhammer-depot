@@ -11,6 +11,7 @@ COPY integration/symbol-store/server.mjs ./symbol-store/server.mjs
 COPY integration/configuration/ ./configuration/
 RUN mkdir /app/unit-art /app/weapon-icons
 COPY integration/unit-art/ork-roles.ts ./unit-art/ork-roles.ts
+COPY integration/weapon-icons/drukhari-symbols.json ./weapon-icons/drukhari-symbols.json
 COPY integration/weapon-icons/ork-glyphs.ts ./weapon-icons/ork-glyphs.ts
 
 USER node

@@ -1,7 +1,7 @@
 import { zipSync, strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { decodeCSV, encodeCSV } from './csv';
-import { exportArchive, importArchive, exportCSVSheet, importCSVSheet } from './Transfer';
+import { exportArchive, importArchive, exportCSVSheet, importCSVSheet, exportLegacyJSON, importLegacyJSON } from './Transfer';
 import type { Personal, Workbook } from './schema';
 
 const book: Workbook = {
@@ -30,6 +30,25 @@ const personal: Personal = {
 };
 
 describe('configuration transfer', () => {
+  it('round-trips current legacy assignments including ordered pairs, Drukhari symbols and unit groups', () => {
+    const source = {
+      ...book,
+      base: {
+        ...book.base,
+        'model:megatrakk-scrapjet': 'model:trukk|glyph:rokkit:0',
+        'model:squighog-boy': 'default|glyph:squighog:0',
+        'drukhari:raider': 'wych-cult',
+        'group:000003861': 'false'
+      }
+    };
+    const legacy = JSON.parse(exportLegacyJSON(source));
+    expect(legacy.models['megatrakk-scrapjet']).toEqual(['model:trukk', 'glyph:rokkit:0']);
+    expect(legacy.models['squighog-boy']).toEqual(['default', 'glyph:squighog:0']);
+    expect(legacy.drukhariModels.raider).toBe('wych-cult');
+    expect(legacy.unitGroups['000003861']).toBe(false);
+    expect(importLegacyJSON(JSON.stringify(legacy), book).book?.base).toMatchObject(source.base);
+  });
+
   it('round-trips a complete CSV ZIP deterministically and excludes personal values', () => {
     const archive = exportArchive(book, { kind: 'all', personal });
     const result = importArchive(archive, book, personal);

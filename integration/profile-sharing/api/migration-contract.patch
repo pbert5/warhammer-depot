@@ -1,0 +1,28 @@
+diff --git a/packages/api/src/migration-contract.test.ts b/packages/api/src/migration-contract.test.ts
+index 4d6bd2b..5c1c163 100644
+--- a/packages/api/src/migration-contract.test.ts
++++ b/packages/api/src/migration-contract.test.ts
+@@ -56,9 +56,11 @@ test("migration runner contract includes an ordered repair for already-main fixt
+   const files = (await readdir(migrations))
+     .filter((file) => /^\d+_.+\.sql$/.test(file))
+     .sort();
+-  assert.deepEqual(files.slice(-2), [
++  assert.deepEqual(files.slice(-4), [
+     "003_profile_kinds.sql",
+     "004_profile_fixture_kinds.sql",
++    "005_document_sharing.sql",
++    "006_profile_configuration.sql",
+   ]);
+ 
+   const sql = await readFile(
+@@ -72,4 +74,10 @@ test("migration runner contract includes an ordered repair for already-main fixt
+   assert.match(sql, /\^E2E chromium-narrow-360 worker \[0-9\]\+\$/);
+   assert.match(sql, /display_name = 'E2E isolation proof other worker'/);
+   assert.doesNotMatch(sql, /DELETE\s+FROM/i);
++
++  const sharingSql = await readFile(join(migrations, "005_document_sharing.sql"), "utf8");
++  assert.match(sharingSql, /CREATE TABLE IF NOT EXISTS document_shares/i);
++  assert.match(sharingSql, /CREATE TABLE IF NOT EXISTS document_share_members/i);
++  const configSql = await readFile(join(migrations, "006_profile_configuration.sql"), "utf8");
++  assert.match(configSql, /CREATE TABLE IF NOT EXISTS profile_configuration/i);
+ });

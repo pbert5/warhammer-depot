@@ -1,3 +1,4 @@
+import FactionSymbols from '@/weapon-icons/symbol-editor';
 import { useEffect, useMemo, useState } from 'react';
 import { useConfiguration } from './Provider';
 import { resolve } from './schema';
@@ -10,11 +11,24 @@ import AppLayout from '@/components/layout';
 import './editor.css';
 
 type Sheet =
-  'overview' | 'appearance' | 'symbols' | 'usage' | 'units' | 'images' | 'packs' | 'transfer';
+  | 'overview'
+  | 'appearance'
+  | 'symbols'
+  | 'factions'
+  | 'usage'
+  | 'units'
+  | 'images'
+  | 'packs'
+  | 'transfer';
 const sheets: Array<{ id: Sheet; label: string; hint: string }> = [
   { id: 'overview', label: 'Overview', hint: 'What is taking effect' },
   { id: 'appearance', label: 'Appearance', hint: 'Typography and display' },
   { id: 'symbols', label: 'Symbols', hint: 'Assignments and glyphs' },
+  {
+    id: 'factions',
+    label: 'Faction symbols',
+    hint: 'Insignia, unit groups and linked model names'
+  },
   { id: 'usage', label: 'Usage', hint: 'Where values are used' },
   { id: 'units', label: 'Units', hint: 'Roles and layouts' },
   { id: 'images', label: 'Images', hint: 'Portraits and covers' },
@@ -499,6 +513,8 @@ export default function Editor() {
                 />
               ) : sheet === 'appearance' ? (
                 <Appearance {...common} />
+              ) : sheet === 'factions' ? (
+                <FactionSymbols {...common} />
               ) : sheet === 'symbols' || sheet === 'usage' ? (
                 <Symbols sheet={sheet} {...common} />
               ) : sheet === 'units' || sheet === 'images' ? (

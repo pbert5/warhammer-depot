@@ -13,7 +13,7 @@ const label = 'font-mono text-[11px] font-medium uppercase tracking-wide text-su
 const row = 'flex items-center justify-between gap-2 py-1 text-sm';
 const panel = 'min-w-0 rounded-sm border border-border-subtle bg-surface-card px-3 py-2';
 
-function ManualCounts({ catalogue, equipment, selected, setManual, price }: Editor) {
+function ManualCounts({ faction, catalogue, equipment, selected, setManual, price }: Editor) {
   const { rangedWargear, meleeWargear, mixedWargear } = separateWargearByType(
     catalogue.flatMap((item) => ('ability' in item ? [] : [item]))
   );
@@ -55,6 +55,7 @@ function ManualCounts({ catalogue, equipment, selected, setManual, price }: Edit
                         {'ability' in weapon ? null : (
                           <WeaponIcon
                             name={weapon.name}
+                            faction={faction}
                             kind={title === 'Melee' ? 'melee' : title === 'Ranged' ? 'ranged' : undefined}
                           />
                         )}
@@ -83,7 +84,7 @@ function ManualCounts({ catalogue, equipment, selected, setManual, price }: Edit
   );
 }
 
-function Guided({ faction, plan, catalogue, draft, setPicks, price }: Editor) {
+function Guided({ faction, unitName, plan, catalogue, draft, setPicks, price }: Editor) {
   const [target, setTarget] = useState('');
   const picks = draft.picks!;
   const models = equippedModels(plan, picks);
@@ -103,6 +104,7 @@ function Guided({ faction, plan, catalogue, draft, setPicks, price }: Editor) {
         {item && !('ability' in item) && (
           <WeaponIcon
             name={name}
+            faction={faction}
             kind={item.type === 'Melee' ? 'melee' : item.type === 'Ranged' ? 'ranged' : undefined}
           />
         )}
@@ -130,7 +132,7 @@ function Guided({ faction, plan, catalogue, draft, setPicks, price }: Editor) {
               <span className="min-w-6 font-mono font-bold text-accent">{g.count}×</span>
               <div className="min-w-0 break-words">
                 <div className="font-bold text-foreground">
-                  <ModelGlyph faction={faction} role={g.role} roles={roles} /> {g.role}
+                  <ModelGlyph faction={faction} unitName={unitName} role={g.role} roles={roles} /> {g.role}
                 </div>
                 <div className="text-body">{bundleWithIcons(g.weapons)}</div>
               </div>
@@ -160,7 +162,7 @@ function Guided({ faction, plan, catalogue, draft, setPicks, price }: Editor) {
       )}
       {focus && (
         <p className="text-sm text-body">
-          <ModelGlyph faction={faction} role={focus.role} roles={roles} /> {focus.key} · {bundleWithIcons(focus.weapons)}
+          <ModelGlyph faction={faction} unitName={unitName} role={focus.role} roles={roles} /> {focus.key} · {bundleWithIcons(focus.weapons)}
         </p>
       )}
       {plan.options.map((rule, option) => {

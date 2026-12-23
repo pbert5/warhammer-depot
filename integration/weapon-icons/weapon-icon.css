@@ -14,6 +14,42 @@
   vertical-align: -0.28em;
 }
 
+.weapon-glyph-vector {
+  background-color: transparent;
+}
+
+.weapon-glyph-badge {
+  align-self: center;
+  inline-size: 1.2em;
+  block-size: 1.2em;
+}
+
 .weapon-glyph-pair > .weapon-glyph:first-child {
   margin-inline-end: 0.1em;
+}
+
+.weapon-symbol-group {
+  margin-inline-end: 0.3em;
+}
+
+.weapon-symbol-group > span,
+.weapon-symbol-group .weapon-glyph-pair {
+  font-size: 0.5em;
+}
+
+.weapon-symbol-group [data-weapon-glyph] {
+  margin-inline-end: 0;
+}
+
+/* Depot sets color-scheme on the root, including for manual theme overrides. */
+@media (forced-colors: none) {
+  .color-symbols [data-symbol-color="gold"]   { color: light-dark(#996000, #ffd055); }
+  .color-symbols [data-symbol-color="red"]    { color: light-dark(#bd2743, #ff7887); }
+  .color-symbols [data-symbol-color="orange"] { color: light-dark(#b54708, #ffa45e); }
+  .color-symbols [data-symbol-color="blue"]   { color: light-dark(#235ac3, #81b8ff); }
+  .color-symbols [data-symbol-color="green"]  { color: light-dark(#397319, #9cd85d); }
+  .color-symbols [data-symbol-color="teal"]   { color: light-dark(#007570, #51dfcc); }
+  .color-symbols [data-symbol-color="violet"] { color: light-dark(#7941ba, #c4a0ff); }
+  .color-symbols [data-symbol-color="bone"]   { color: light-dark(#86613e, #ebd6ad); }
+  .color-symbols [data-symbol-color="steel"]  { color: light-dark(#42546c, #b1bfd2); }
 }

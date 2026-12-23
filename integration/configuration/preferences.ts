@@ -7,6 +7,7 @@ export const preferences = [
   'showLegends',
   'showUnaligned',
   'showFluff',
+  'colorSymbols',
   'hideSingleWoundLabels',
   'attackDiceFirst',
   'weaponRange'

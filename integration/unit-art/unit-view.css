@@ -33,6 +33,10 @@
 
 [data-library-grid] > .unit-view-switch { grid-column: 1 / -1; }
 
+[data-unit-view="list"] [data-testid^="inventory-card-"] {
+  max-inline-size: 28rem;
+}
+
 /* Keep role headings, empty states and expanded profiles out of narrow tiles. */
 [data-unit-view="grid"] {
   --tiles: repeat(auto-fill, minmax(min(100%, clamp(9rem, 23%, 13rem)), 1fr));

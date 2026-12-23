@@ -23,11 +23,6 @@ if (existsSync(publishedCatalogue)) {
   }
 }
 
-integrate('datasheet/datasheet-profile.tsx', [
-  ['          <DatasheetWargear datasheet={datasheet} />',
-    '          <ModelPhotoGallery sheet={datasheet} />\n          <DatasheetWargear datasheet={datasheet} />']
-], "import { ModelPhotoGallery } from '@/unit-art/model-photo-gallery';");
-
 // The photo and the link are siblings so each remains a separate focus target.
 integrate('datasheet/datasheet-list-item-card.tsx', [
   ['      showArrow\n', ''],
@@ -139,7 +134,9 @@ layout('routes/home/index', [
   ['        <InstallBanner />', '        <InstallBanner />\n        {(bookmarks.length + rosters.length + collections.length > 0) && <UnitViewSwitch />}']
 ]);
 layout('routes/armies/index', [
-  ['        {loading ? (', '        {(collections.length + rosters.length > 0) && <UnitViewSwitch />}\n        {loading ? (']
+  ['        {loading ? (', '        {(collections.length + rosters.length > 0) && <UnitViewSwitch />}\n        {loading ? ('],
+  ['collection={collection} />', 'collection={collection} showUnitPreview />'],
+  ['roster={roster}\n', 'roster={roster}\n                  showUnitPreview\n']
 ]);
 
 for (const noun of ['collection', 'roster']) {
@@ -156,6 +153,19 @@ for (const noun of ['collection', 'roster']) {
     ['      <div className="min-w-0 flex-1">', `      <UnitCover sheet={${source}} />\n      <div className="min-w-0 flex-1">`]
   ], 'UnitCover');
 }
+
+integrate('../../routes/home/_components/collection-row.tsx', [
+  ['FC<{ collection: depot.Collection }> = ({ collection })',
+    'FC<{ collection: depot.Collection; showUnitPreview?: boolean }> = ({ collection, showUnitPreview })'],
+  ['        <div className="mt-2 h-1',
+    '        {showUnitPreview && <UnitPreview entries={[...(collection.inventory ?? []), ...collection.items]} />}\n        <div className="mt-2 h-1']
+], "import { UnitPreview } from '@/unit-art/unit-preview';");
+
+integrate('../../routes/home/_components/roster-row.tsx', [
+  ['  invalid: boolean;', '  invalid: boolean;\n  showUnitPreview?: boolean;'],
+  ['({ roster, invalid })', '({ roster, invalid, showUnitPreview })'],
+  ["            .join(' · ')}\n        </div>", "            .join(' · ')}\n        </div>\n        {showUnitPreview && <UnitPreview entries={roster.units} />}"]
+], "import { UnitPreview } from '@/unit-art/unit-preview';");
 
 integrate('library-card.tsx', [
   ['  name: string;', '  name: string;\n  cover?: ReactNode;'],
@@ -193,13 +203,30 @@ integrate('model-stats-row.tsx', [
   ['title={model.name} subtitle={model.baseSize}', 'title={heading ?? model.name} subtitle={heading ? undefined : model.baseSize}']
 ], '');
 integrate('datasheet/datasheet-profile.tsx', [
-  ['<ModelStatsRow key={model.line} model={model} />', `<ModelStatsRow
-          key={model.line}
-          model={model}
-          datasheet={datasheet}
-          heading={<RulesModelTitle sheet={datasheet} model={model} />}
-        />`]
-], "import { RulesModelTitle } from '@/unit-art/model-glyph';");
+  ['  const { settings } = useSettingsContext();', `  const { settings } = useSettingsContext();
+  const { byModel, unmatched } = useProfilePortraits(datasheet);`],
+  [`      {datasheet.models.map((model) => (
+        <ModelStatsRow key={model.line} model={model} />
+      ))}`, `      <PublishedPortraitStrip photos={unmatched} name={datasheet.name} />
+      {datasheet.models.map((model) => {
+        const photos = byModel.get(model.name);
+        return (
+          <ModelStatsRow
+            key={model.line}
+            model={model}
+            datasheet={datasheet}
+            heading={
+              <RulesModelTitle
+                sheet={datasheet}
+                model={model}
+                publishedPortraits={photos && <PublishedPortraitStrip photos={photos} name={datasheet.name} />}
+              />
+            }
+          />
+        );
+      })}`]
+], `import { RulesModelTitle } from '@/unit-art/model-glyph';
+import { PublishedPortraitStrip, useProfilePortraits } from '@/unit-art/model-photo-gallery';`);
 
 integrate('datasheet/datasheet-wargear.tsx', [
   ['        {/* Wargear Tables */}', '        <BoyzWargear sheet={datasheet} />\n\n        {/* Wargear Tables */}']

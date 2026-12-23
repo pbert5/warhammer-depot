@@ -83,35 +83,83 @@ function meta(kind: TransferKind, extra: Partial<Manifest> = {}): Manifest {
   return { version: 1, format: 'depot-configuration', transferKind: kind, ...extra };
 }
 function legacy(book: Workbook) {
-  const models: Values = {};
-  const weapons: Values = {};
+  const models: Record<string, string | string[]> = {};
+  const weapons: Record<string, string | string[]> = {};
+  const drukhariModels: Record<string, string> = {};
+  const unitGroups: Record<string, boolean> = {};
+  const exportValue = (value: string): string | string[] => {
+    const parts = value.split('|');
+    return parts.length === 2 ? parts : value;
+  };
   for (const [key, value] of Object.entries(book.base)) {
-    if (key.startsWith('model:')) models[key.slice(6)] = value;
-    if (key.startsWith('weapon:')) weapons[key.slice(7)] = value;
+    if (key.startsWith('model:')) models[key.slice(6)] = exportValue(value);
+    if (key.startsWith('weapon:')) weapons[key.slice(7)] = exportValue(value);
+    if (key.startsWith('drukhari:')) drukhariModels[key.slice(9)] = value;
+    if (key.startsWith('group:')) unitGroups[key.slice(6)] = value === 'true';
   }
-  return { version: 1, models, weapons };
+  return {
+    version: 1,
+    models,
+    weapons,
+    ...(Object.keys(drukhariModels).length ? { drukhariModels } : {}),
+    ...(Object.keys(unitGroups).length ? { unitGroups } : {})
+  };
+}
+
+function legacyCell(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value) && value.length === 2 && value.every((part) => typeof part === 'string')) {
+    return value.join('|');
+  }
+  throw new Error('Import: invalid legacy symbol assignment');
+}
+
+function importLegacyValue(value: unknown, current: Workbook): Workbook {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new Error('Import: invalid legacy assignments');
+  const data = value as Record<string, unknown>;
+  if (data.version !== 1 || !data.models || typeof data.models !== 'object' ||
+      !data.weapons || typeof data.weapons !== 'object')
+    throw new Error('Import: invalid legacy assignments');
+  const base = { ...current.base };
+  for (const [key, entry] of Object.entries(data.models as Record<string, unknown>))
+    base[`model:${key}`] = legacyCell(entry);
+  for (const [key, entry] of Object.entries(data.weapons as Record<string, unknown>))
+    base[`weapon:${key}`] = legacyCell(entry);
+  if (data.drukhariModels !== undefined) {
+    if (!data.drukhariModels || typeof data.drukhariModels !== 'object' || Array.isArray(data.drukhariModels))
+      throw new Error('Import: invalid Drukhari assignments');
+    for (const [key, entry] of Object.entries(data.drukhariModels as Record<string, unknown>)) {
+      if (typeof entry !== 'string') throw new Error('Import: invalid Drukhari assignment');
+      base[`drukhari:${key}`] = entry;
+    }
+  }
+  if (data.unitGroups !== undefined) {
+    if (!data.unitGroups || typeof data.unitGroups !== 'object' || Array.isArray(data.unitGroups))
+      throw new Error('Import: invalid unit group assignments');
+    for (const [key, entry] of Object.entries(data.unitGroups as Record<string, unknown>)) {
+      if (typeof entry !== 'boolean') throw new Error('Import: invalid unit group assignment');
+      base[`group:${key}`] = String(entry);
+    }
+  }
+  return validateBook({ ...current, base });
 }
 export function importLegacyJSON(text: string, current: Workbook): TransferResult {
   if (text.length > MAX_ARCHIVE) throw new Error('Legacy file exceeds the size limit');
-  const value = JSON.parse(text) as Record<string, unknown>;
-  if (value.version !== 1 || typeof value.models !== 'object' || typeof value.weapons !== 'object')
-    throw new Error('Import: invalid legacy assignments');
-  const base = { ...current.base };
-  for (const [key, entry] of Object.entries(value.models as Record<string, unknown>)) {
-    if (typeof entry !== 'string') throw new Error('Import: invalid legacy model');
-    base[`model:${key}`] = entry;
-  }
-  for (const [key, entry] of Object.entries(value.weapons as Record<string, unknown>)) {
-    if (typeof entry !== 'string') throw new Error('Import: invalid legacy weapon');
-    base[`weapon:${key}`] = entry;
-  }
-  const book = validateBook({ ...current, base });
+  let value: unknown;
+  try { value = JSON.parse(text); } catch { throw new Error('Import: invalid legacy assignments'); }
+  const book = importLegacyValue(value, current);
   return {
     kind: 'legacy',
     book,
     ...diff(current, book),
     warnings: ['Legacy assignments imported into shared defaults.']
   };
+}
+
+export function exportLegacyJSON(book: Workbook): string {
+  validateBook(book);
+  return JSON.stringify(legacy(book), null, 2) + '\n';
 }
 
 export function exportArchive(
@@ -239,23 +287,7 @@ export function importArchive(
   }
   if (kind === 'legacy') {
     const value = files[LEGACY] && readJson<Record<string, unknown>>(files[LEGACY], LEGACY);
-    if (
-      !value ||
-      value.version !== 1 ||
-      typeof value.models !== 'object' ||
-      typeof value.weapons !== 'object'
-    )
-      throw new Error('Import: invalid legacy assignments');
-    const base = { ...current.base };
-    for (const [key, entry] of Object.entries(value.models as Record<string, unknown>)) {
-      if (typeof entry !== 'string') throw new Error('Import: invalid legacy model');
-      base[`model:${key}`] = entry;
-    }
-    for (const [key, entry] of Object.entries(value.weapons as Record<string, unknown>)) {
-      if (typeof entry !== 'string') throw new Error('Import: invalid legacy weapon');
-      base[`weapon:${key}`] = entry;
-    }
-    const book = validateBook({ ...current, base });
+    const book = importLegacyValue(value, current);
     return {
       kind,
       book,
@@ -328,7 +360,7 @@ export default function Transfer({
         name = `depot-${sheet}.csv`;
       } else {
         if (format === 'legacy') {
-          body = new Blob([JSON.stringify(legacy(book), null, 2)], { type: 'application/json' });
+          body = new Blob([exportLegacyJSON(book)], { type: 'application/json' });
           name = 'depot-assignments.json';
         } else {
           const bytes = exportArchive(book, { kind, packId, sheet, personal });

@@ -5,14 +5,14 @@ import { WeaponIcon } from '@/weapon-icons/weapon-icon';
 
 type Gear = depot.WargearRef[];
 
-export function Kit({ items }: { items: Gear }) {
+export function Kit({ items, faction }: { items: Gear; faction: string }) {
   const counts = new Map<string, number>();
   for (const item of items) counts.set(item.id, (counts.get(item.id) ?? 0) + 1);
   return (
     <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm font-normal text-body">
       {Array.from(new Map(items.map((item) => [item.id, item.name])), ([id, name]) => (
         <span className="min-w-0 break-words" key={id}>
-          {!id.startsWith('ability:') && <WeaponIcon name={name} />}
+          {!id.startsWith('ability:') && <WeaponIcon name={name} faction={faction} />}
           {counts.get(id)! > 1 && counts.get(id) + '× '}
           {name}
         </span>
@@ -59,10 +59,12 @@ export function Choice({
 export function CustomEquipment({
   catalogue,
   items,
+  faction,
   change
 }: {
   catalogue: Gear;
   items: Gear;
+  faction: string;
   change: (next: Gear) => void;
 }) {
   return (
@@ -74,7 +76,7 @@ export function CustomEquipment({
         new Map([...catalogue, ...items].map((item) => [item.id, item])),
         ([id, item]) => (
           <div key={id} className="flex items-center justify-between gap-2 py-1">
-            <Kit items={[item]} />
+            <Kit items={[item]} faction={faction} />
             <QuantityStepper
               value={items.filter((w) => w.id === id).length}
               decreaseLabel={'Decrease ' + item.name}

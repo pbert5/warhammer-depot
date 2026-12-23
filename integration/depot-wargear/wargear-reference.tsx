@@ -198,7 +198,7 @@ export function WargearReferenceSheet({
             [reference.subject, reference.value].filter(Boolean).join(' · ')
           ) : reference.type !== 'stats' ? (
             <Tag variant="secondary" size="sm" className="self-start">
-              <WeaponIcon name={reference.weapon} />
+              <WeaponIcon name={reference.weapon} weaponName={weapon} faction={datasheet?.factionSlug} />
               {reference.weapon}
             </Tag>
           ) : undefined

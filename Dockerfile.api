@@ -1,5 +1,4 @@
 FROM node:24-bookworm-slim
-COPY --from=node:24-bookworm /usr/bin/patch /usr/bin/patch
 ARG WARHAMMER_PARENT_REVISION=unknown
 ARG DEPOT_SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.source.revision=$WARHAMMER_PARENT_REVISION \
@@ -7,14 +6,16 @@ LABEL org.opencontainers.image.source.revision=$WARHAMMER_PARENT_REVISION \
 WORKDIR /src
 RUN corepack enable && corepack prepare pnpm@10.20.0 --activate
 COPY vendor/depot/ ./vendor/depot/
-COPY integration/configuration/schema.ts /tmp/configuration-schema.ts
-COPY integration/configuration-api/configuration.ts /tmp/configuration.ts
-COPY integration/configuration-api/server.patch /tmp/configuration-server.patch
-COPY integration/configuration-api/005_profile_configuration.sql /tmp/005_profile_configuration.sql
 WORKDIR /src/vendor/depot
-RUN cp /tmp/configuration-schema.ts packages/api/src/configuration-schema.ts \
-    && cp /tmp/configuration.ts packages/api/src/configuration.ts \
-    && cp /tmp/005_profile_configuration.sql packages/api/migrations/005_profile_configuration.sql \
-    && patch --batch --forward --fuzz=0 -p1 -i /tmp/configuration-server.patch
-RUN pnpm install --frozen-lockfile && pnpm --filter @depot/api build
+RUN pnpm install --frozen-lockfile
+COPY --from=node:24-bookworm /usr/bin/patch /usr/bin/patch
+COPY integration/profile-sharing/api/*.sql packages/api/migrations/
+COPY integration/profile-sharing/api/server.patch /tmp/profile-sharing-api.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-api.patch
+COPY integration/configuration/schema.ts packages/api/src/configuration-schema.ts
+COPY integration/configuration-api/configuration.ts packages/api/src/configuration.ts
+COPY integration/configuration-api/*.sql packages/api/migrations/
+COPY integration/configuration-api/server.patch /tmp/configuration-server.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/configuration-server.patch
+RUN pnpm --filter @depot/api build
 CMD ["sh", "-c", "pnpm --filter @depot/api migrate && exec pnpm --filter @depot/api start"]

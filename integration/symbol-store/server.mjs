@@ -17,14 +17,20 @@ const snapshotPath = () => join(state, 'configuration.snapshot.json');
 const previousPath = () => join(state, 'configuration.previous.json');
 const journalPath = () => join(state, 'publication.json');
 const ids = new Set([
+  'default',
   ...library.glyphs.flatMap(({ id, variants }) =>
     Array.from({ length: variants }, (_, variant) => `glyph:${id}:${variant}`)
   ),
   ...orkGlyphRoles.map(([, [role]]) => `model:${role}`)
 ]);
+const drukhariPath = new URL('../weapon-icons/drukhari-symbols.json', import.meta.url);
+const drukhariSymbols = existsSync(drukhariPath)
+  ? JSON.parse(readFileSync(drukhariPath, 'utf8'))
+  : {};
 
 function validAssignments(document) {
-  if (document?.version !== 1 || Object.keys(document).length !== 3) return false;
+  if (document?.version !== 1 || !document.models || !document.weapons ||
+      Object.keys(document).some((key) => !['version', 'models', 'weapons', 'drukhariModels', 'unitGroups'].includes(key))) return false;
   return ['models', 'weapons'].every((group) => {
     const map = document[group];
     return (
@@ -39,18 +45,29 @@ function validAssignments(document) {
           !(key in Object.prototype) &&
           !/[\x00-\x1f]/.test(key) &&
           (group === 'weapons' || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)) &&
-          typeof value === 'string' &&
-          value.split('|').length <= 2 &&
-          value.split('|').every((part) => ids.has(part))
+          ((typeof value === 'string' && value.split('|').length <= 2 && value.split('|').every((part) => ids.has(part))) ||
+            (Array.isArray(value) && value.length === 2 && value.every((part) => ids.has(part))))
       )
     );
   });
 }
 
+function validOptionalLegacy(document) {
+  if (document.drukhariModels !== undefined) {
+    if (!document.drukhariModels || typeof document.drukhariModels !== 'object' || Array.isArray(document.drukhariModels) ||
+        Object.entries(document.drukhariModels).some(([key, value]) => !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key) || !drukhariSymbols[value])) return false;
+  }
+  if (document.unitGroups !== undefined) {
+    if (!document.unitGroups || typeof document.unitGroups !== 'object' || Array.isArray(document.unitGroups) ||
+        Object.entries(document.unitGroups).some(([key, value]) => !/^\d{1,20}$/.test(key) || typeof value !== 'boolean')) return false;
+  }
+  return true;
+}
+
 function readLegacy() {
   try {
     const value = JSON.parse(readFileSync(file, 'utf8'));
-    if (validAssignments(value)) return value;
+    if (validAssignments(value) && validOptionalLegacy(value)) return value;
   } catch {
     /* legacy data is optional */
   }
@@ -59,9 +76,12 @@ function readLegacy() {
 
 function legacyValues() {
   const legacy = readLegacy();
+  const toCell = (value) => Array.isArray(value) ? value.join('|') : value;
   return Object.fromEntries([
-    ...Object.entries(legacy.models).map(([key, value]) => [`model:${key}`, value]),
-    ...Object.entries(legacy.weapons).map(([key, value]) => [`weapon:${key}`, value])
+    ...Object.entries(legacy.models).map(([key, value]) => [`model:${key}`, toCell(value)]),
+    ...Object.entries(legacy.weapons).map(([key, value]) => [`weapon:${key}`, toCell(value)]),
+    ...Object.entries(legacy.drukhariModels || {}).map(([key, value]) => [`drukhari:${key}`, value]),
+    ...Object.entries(legacy.unitGroups || {}).map(([key, value]) => [`group:${key}`, String(value)])
   ]);
 }
 
@@ -224,7 +244,7 @@ function loadBook() {
   // Import the legacy JSON once, preserving all seeded shared packs and rows.
   const marker = join(state, 'legacy-imported');
   const merged = !existsSync(marker)
-    ? { ...initial, base: { ...initial.base, ...legacyValues() } }
+    ? { ...initial, base: { ...legacyValues(), ...initial.base } }
     : initial;
   try {
     book = persist(merged);
@@ -282,11 +302,18 @@ async function body(request) {
 function projectedAssignments() {
   const models = {};
   const weapons = {};
+  const drukhariModels = {};
+  const unitGroups = {};
+  const toLegacy = (value) => value.includes('|') ? value.split('|') : value;
   for (const [key, value] of Object.entries(book.base)) {
-    if (key.startsWith('model:')) models[key.slice(6)] = value;
-    if (key.startsWith('weapon:')) weapons[key.slice(7)] = value;
+    if (key.startsWith('model:')) models[key.slice(6)] = toLegacy(value);
+    if (key.startsWith('weapon:')) weapons[key.slice(7)] = toLegacy(value);
+    if (key.startsWith('drukhari:')) drukhariModels[key.slice(9)] = value;
+    if (key.startsWith('group:')) unitGroups[key.slice(6)] = value === 'true';
   }
-  return { version: 1, models, weapons };
+  return { version: 1, models, weapons,
+    ...(Object.keys(drukhariModels).length ? { drukhariModels } : {}),
+    ...(Object.keys(unitGroups).length ? { unitGroups } : {}) };
 }
 
 loadBook();

@@ -108,6 +108,7 @@ export function useLoadout(unit: depot.RosterUnit) {
   };
   return {
     faction: sheet.factionSlug,
+    unitName: sheet.name,
     plan,
     selected,
     weapons: selected.flatMap((item) => ('ability' in item ? [] : [item])),

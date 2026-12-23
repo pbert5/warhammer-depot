@@ -1,5 +1,11 @@
 # For the standalone Depot project. Paths are relative to vendor/depot.
 services:
+  api:
+    build:
+      context: ../..
+      dockerfile: Dockerfile.api
+    image: depot-api:integrated
+
   symbols:
     build:
       context: ../..
@@ -15,12 +21,6 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
-
-  api:
-    build:
-      context: ../..
-      dockerfile: Dockerfile.api
-    image: depot:configuration-api
 
   web:
     depends_on:

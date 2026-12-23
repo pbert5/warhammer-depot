@@ -1,6 +1,6 @@
 import { Crosshair, Swords } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { ModelGlyph } from '@/unit-art/model-glyph';
+import { GroupModelGlyph, ModelGlyph } from '@/unit-art/model-glyph';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { WeaponIcon } from '@/weapon-icons/weapon-icon';
 import {
@@ -14,7 +14,7 @@ import {
   weaponIconReference,
   weaponStatReference
 } from '@/components/shared/wargear-table/weapon-stat-reference';
-import { attackRows, modelWounds, type AttackRow, type BattleUnit } from './attacks';
+import { attackRows, modelRole, modelWounds, type AttackRow, type BattleUnit } from './attacks';
 
 type ArrowProps = Pick<AttackRow, 'range' | 'blast' | 'torrent' | 'rapidFire'>;
 
@@ -195,7 +195,7 @@ export function WeaponKey({ squad }: { squad?: BattleUnit }) {
         </span>
         <span>
           {squad?.roles.length ? (
-            <ModelGlyph faction={squad.unit.datasheet.factionSlug} role={squad.roles[0]} />
+            <ModelGlyph faction={squad.unit.datasheet.factionSlug} unitName={squad.unit.datasheet.name} role={squad.roles[0]} />
           ) : null}
           ×1 · models contributing, by type
         </span>
@@ -310,6 +310,7 @@ function WeaponRows({
   const [row] = profiles;
   const { roles, weapons, unit } = squad;
   const faction = unit.datasheet.factionSlug;
+  const multipleContributors = row.sources.reduce((total, source) => total + source.modelKeys.length, 0) > 1;
   const source = (
     <span className="attack-name">
       {row.sources.map(({ role, modelKeys, copies }) => {
@@ -319,6 +320,7 @@ function WeaponRows({
           ? weapons.filter((weapon) => weapon.bearers?.includes(modelKey)).map((weapon) => weapon.name)
           : [];
         const models = count === 1 ? '1 surviving model carries' : `${count} surviving models carry`;
+        const SourceGlyph = count > 1 ? GroupModelGlyph : ModelGlyph;
         return (
           <ReferenceButton
             key={role}
@@ -333,7 +335,7 @@ function WeaponRows({
               paragraphs: [`${models} ${copies} ${copies === 1 ? 'copy' : 'copies'} of this weapon.`]
             }}
           >
-            <ModelGlyph faction={faction} role={role} roles={roles} size={22} />×{count}
+            <SourceGlyph faction={faction} unitName={unit.datasheet.name} role={role} roles={roles} size={22} />×{count}
             {copies > count && <span> · {copies} weapons</span>}
           </ReferenceButton>
         );
@@ -344,7 +346,8 @@ function WeaponRows({
         openReference={openReference}
         details={weaponIconReference({ ...row, name: row.weaponName })}
       >
-        <WeaponIcon name={row.weaponName} kind={row.type === 'Melee' ? 'melee' : 'ranged'} />
+        <WeaponIcon name={row.weaponName} faction={faction} keywords={row.keywords}
+          kind={row.type === 'Melee' ? 'melee' : 'ranged'} grouped={multipleContributors} />
       </ReferenceButton>{' '}
       {row.alternate ? row.weaponName : row.name}
     </span>
@@ -478,24 +481,42 @@ export function AttackSummary({
   const { settings } = useSettingsContext();
   const diceFirst = settings.attackDiceFirst ?? false;
   const rows = attackRows(squad);
-  const { roles, unit } = squad;
+  const { roles, unit, models, restoredStartingWargear, missingRequiredWeapons } = squad;
   const profiles = unit.datasheet.models ?? [];
-  const modelRoles = showModelWounds && profiles.length && (!roles.length || (roles.length === 1 && roles[0] === 'Model'))
+  const useProfileRoles = showModelWounds && profiles.length > 0 &&
+    (!roles.length || (roles.length === 1 && roles[0] === 'Model'));
+  const modelRoles = useProfileRoles
     ? [...new Set(profiles.map(({ name }) => name))]
     : roles;
+  const roleCounts = new Map<string, number>();
+  for (const model of models) {
+    const role = useProfileRoles && modelRoles.length === 1 ? modelRoles[0] : modelRole(model.key);
+    roleCounts.set(role, (roleCounts.get(role) ?? 0) + 1);
+  }
   const showRoles = showModelWounds ? modelRoles.length > 0 : rows.length > 0 && roles.length > 1;
-  if (!rows.length && !showRoles) return null;
+  const warning = restoredStartingWargear
+    ? 'Saved starting wargear was incomplete. Showing the datasheet defaults.'
+    : missingRequiredWeapons.length
+      ? `Missing required wargear ${missingRequiredWeapons.join(', ')}. Check this unit’s loadout.`
+      : '';
+  if (!rows.length && !showRoles && !warning) return null;
   const faction = unit.datasheet.factionSlug;
   return (
     <div
       className={diceFirst ? 'attack-summary attack-summary-dice-first' : 'attack-summary'}
       data-testid={rows.length > 0 ? 'attack-summary' : undefined}
     >
+      {warning && (
+        <p className="mb-2 text-sm text-warning-fg" data-testid="loadout-warning">
+          {warning}
+        </p>
+      )}
       {showRoles && (
         <div className="attack-roles" data-testid="attack-model-roles">
           {modelRoles.map((role) => {
             const wounds = showModelWounds ? modelWounds(profiles, role) : undefined;
             const showWounds = wounds !== undefined && (wounds > 1 || !settings.hideSingleWoundLabels);
+            const RoleGlyph = (roleCounts.get(role) ?? 0) > 1 ? GroupModelGlyph : ModelGlyph;
             return (
               <ReferenceButton
                 key={role}
@@ -510,7 +531,8 @@ export function AttackSummary({
                   paragraphs: ['This miniature icon identifies the model type. Numbers beside the icon show how many surviving models of that type carry the weapon.']
                 }}
               >
-                <ModelGlyph faction={faction} role={role} roles={modelRoles} />
+                <RoleGlyph faction={faction} unitName={unit.datasheet.name} role={role} roles={modelRoles}
+                  size={faction === 'orks' ? 26 : 24} />
                 <span className="flex min-w-0 flex-col leading-tight">
                   {role}
                   {showWounds && <span className="font-mono text-xs text-muted">W{wounds}</span>}
