@@ -2,6 +2,10 @@ import { useMemo, useState } from 'react';
 import { assetsForRole } from '../unit-art/unit-assets';
 import generatedCatalogue from './units.json';
 
+const thumbnails = import.meta.glob<string>('../unit-art/**/*.{jpg,webp}', {
+  eager: true, query: '?url', import: 'default'
+});
+
 export type CatalogueRole = {
   name: string;
   profile?: string;
@@ -86,6 +90,10 @@ function fieldValue(props: SheetProps, key: string, fallback: string) {
   return props.values?.[key] ?? props.layer?.[key] ?? fallback;
 }
 
+function thumbnailFor(photo: string) {
+  return thumbnails[`../unit-art/${photo}`];
+}
+
 /** Editable unit layout/role sheet. Gameplay model identities and composition remain read-only. */
 export default function Units(props: SheetProps) {
   const [query, setQuery] = useState(props.filter ?? '');
@@ -132,9 +140,30 @@ export default function Units(props: SheetProps) {
                       onChange={event => update(rolesKey, event.target.value)} />
                   </td>
                   <td>
-                    {row.unresolvedRoles.length ? (
-                      <span role="status" className="text-amber-700">Review: {row.unresolvedRoles.join(', ')}</span>
-                    ) : <span className="text-green-700">Assigned</span>}
+                    <div className="flex flex-wrap gap-2">
+                      {row.roles.map(role => {
+                        const key = `image:${row.faction}/${row.unit}/${role}`;
+                        const assigned = fieldValue(props, key, row.images.find(([name]) => name === role)?.[1] ?? '');
+                        const options = assetsForRole(row.faction, row.unit, role);
+                        const selected = options.find(asset => asset.id === assigned);
+                        return (
+                          <label key={role} className="flex items-center gap-1 rounded border border-border p-1">
+                            {selected && thumbnailFor(selected.photo) && (
+                              <img src={thumbnailFor(selected.photo)} alt="" className="size-8 rounded object-cover" />
+                            )}
+                            <span className="sr-only">{role} portrait</span>
+                            <select aria-label={`${row.name} ${role} portrait`} value={assigned}
+                              onChange={event => update(key, event.target.value || null)}>
+                              <option value="">Review: none</option>
+                              {options.map(asset => <option key={asset.id} value={asset.id}>{asset.wargear ? `${role} · ${asset.wargear}` : role}</option>)}
+                            </select>
+                            {assigned && <button type="button" aria-label={`Reset ${row.name} ${role} portrait`}
+                              onClick={() => update(key, null)}>Reset</button>}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {row.unresolvedRoles.length > 0 && <span role="status" className="text-amber-700">Review: {row.unresolvedRoles.join(', ')}</span>}
                   </td>
                 </tr>
               );

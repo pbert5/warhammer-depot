@@ -1,9 +1,5 @@
 // Apply to the disposable build tree only. Fail loudly on upstream markup changes.
 import { copyFileSync, cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-
-// Keep the generated role index beside the copied manifests in every Compose build.
-execFileSync(process.execPath, [new URL('./asset-index.mjs', import.meta.url)], { stdio: 'inherit' });
 
 function integrate(file, replacements, imports = "import UnitArt from '@/unit-art/unit-art';") {
   const path = new URL('../components/shared/' + file, import.meta.url);
