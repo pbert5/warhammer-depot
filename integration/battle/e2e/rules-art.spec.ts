@@ -58,6 +58,7 @@ test.describe('Rules unit art', () => {
       .filter({ has: page.locator('[data-glyph="ork-boy"]') });
     await expect(orks).toHaveCount(1);
     await expect(orks.locator('[data-glyph="ork-boy"]')).toBeVisible();
+    await expect(orks.locator('[data-glyph="ork-boy"]')).toHaveCSS('width', '22px');
     await orks.click();
 
     await expect(page).toHaveURL(/\/faction\/orks$/);
@@ -67,6 +68,7 @@ test.describe('Rules unit art', () => {
     await expect(boyz).toHaveCount(1);
     await expect(boyz.locator('[data-glyph="ork-nob"]')).toBeVisible();
     await expect(boyz.locator('[data-glyph="ork-boy"]')).toBeVisible();
+    await expect(boyz.locator('[data-glyph="ork-boy"]')).toHaveCSS('width', '22px');
 
     await boyz.getByRole('link', { name: /Ork Boyz|Boyz/i }).click();
     await expect(page).toHaveURL(/\/faction\/orks\/datasheet\/boyz$/);
@@ -118,6 +120,7 @@ test.describe('Rules unit art', () => {
     }
 
     await page.setViewportSize({ width: 390, height: 844 });
+    await expect(boy.locator('[data-glyph="ork-boy"]')).toHaveCSS('width', '26px');
     await expect
       .poll(() =>
         page.evaluate(
