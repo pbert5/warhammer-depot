@@ -65,6 +65,7 @@ function guardArchive(bytes: Uint8Array): void {
 }
 function checkMembers(files: Record<string, Uint8Array>): void {
   const names = Object.keys(files);
+  const allowed = new Set([MANIFEST, PERSONAL, LEGACY, 'packs.csv', 'values.csv']);
   if (
     names.length > MAX_ENTRIES ||
     names.some(
@@ -74,6 +75,10 @@ function checkMembers(files: Record<string, Uint8Array>): void {
         name.includes('\\') ||
         name.split('/').includes('..') ||
         /[\x00-\x1f]/.test(name) ||
+        name === '__proto__' ||
+        name === 'constructor' ||
+        name === 'prototype' ||
+        !allowed.has(name) ||
         name.endsWith('/')
     )
   )
@@ -145,7 +150,7 @@ export function exportArchive(
     .filter((name) => name !== MANIFEST)
     .sort();
   const files: Record<string, Uint8Array> = {
-    [MANIFEST]: json(meta(kind, { packId: options.packId, sheet: options.sheet, tables }))
+    [MANIFEST]: json(meta(kind, { packId: options.packId, sheet: options.sheet, tables: names }))
   };
   for (const name of names) files[name] = bytes(tables[name]);
   return zipSync(files, { level: 6 });
@@ -179,34 +184,56 @@ function mergeSheet(current: Workbook, incoming: Workbook, sheet: string): Workb
   };
 }
 function diff(old: Workbook, next: Workbook) {
-  const before = new Set(Object.keys(old.base));
-  const after = new Set(Object.keys(next.base));
+  const flatten = (book: Workbook) =>
+    new Map([
+      ...Object.entries(book.base).map(([key, value]) => [`base:${key}`, value] as const),
+      ...book.packs.flatMap((pack) =>
+        Object.entries(pack.values).map(
+          ([key, value]) => [`pack:${pack.id}:${key}`, value] as const
+        )
+      )
+    ]);
+  const before = flatten(old);
+  const after = flatten(next);
   return {
-    removed: [...before].filter((key) => !after.has(key)),
-    replacements: [...after].filter((key) => before.has(key) && old.base[key] !== next.base[key])
+    removed: [...before.keys()].filter((key) => !after.has(key)),
+    replacements: [...after.keys()].filter(
+      (key) => before.has(key) && before.get(key) !== after.get(key)
+    )
   };
 }
 export function importCSVSheet(text: string, current: Workbook, sheet: string): TransferResult {
+  if (text.length > MAX_ARCHIVE) throw new Error('CSV import: file exceeds the 8 MiB limit');
   const rows = decodeCSV(text);
   if (!rows.length || rows[0].join(',') !== 'file,content')
     throw new Error('CSV import: expected file/content header');
   const files: Record<string, string> = {};
   for (const row of rows.slice(1)) {
-    if (row.length !== 2 || !['packs.csv', 'values.csv'].includes(row[0]))
+    if (
+      row.length !== 2 ||
+      !['packs.csv', 'values.csv'].includes(row[0]) ||
+      Object.hasOwn(files, row[0])
+    )
       throw new Error('CSV import: unknown table');
     files[row[0]] = row[1];
   }
   const incoming = validateBook(decodeBook({ 'manifest.json': '{"version":1}', ...files }));
   const ids = foreign(incoming, current);
-  if (ids.length) throw new Error(`CSV import: unknown pack ID(s): ${ids.join(', ')}`);
   const book = mergeSheet(current, incoming, sheet);
-  return { kind: 'sheet', sheet, book, ...diff(current, book), warnings: [] };
+  return {
+    kind: 'sheet',
+    sheet,
+    book,
+    ...diff(current, book),
+    warnings: ids.length ? [`New pack IDs require confirmation: ${ids.join(', ')}`] : []
+  };
 }
 
 export function importArchive(
   bytes: Uint8Array,
   current: Workbook,
-  _personal?: Personal
+  _personal?: Personal,
+  options: { allowNewPacks?: boolean } = {}
 ): TransferResult {
   guardArchive(bytes);
   let files: Record<string, Uint8Array>;
@@ -266,7 +293,8 @@ export function importArchive(
   );
   const incoming = validateBook(decodeBook({ ...csv, [MANIFEST]: strFromU8(files[MANIFEST]) }));
   const ids = foreign(incoming, current);
-  if (ids.length) throw new Error(`Import: unknown pack ID(s): ${ids.join(', ')}`);
+  if (ids.length && !options.allowNewPacks)
+    throw new Error(`Import: unknown pack ID(s): ${ids.join(', ')}`);
   let book: Workbook;
   if (kind === 'sheet') {
     if (!manifest.sheet) throw new Error('Import: sheet name is missing');
@@ -278,13 +306,14 @@ export function importArchive(
     else {
       const source = incoming.packs.find((p) => p.id === manifest.packId);
       if (!source) throw new Error(`Import: pack ${manifest.packId} is missing`);
+      const existing = current.packs.some((p) => p.id === manifest.packId);
       book = {
         ...current,
-        packs: current.packs.map((p) =>
-          p.id === manifest.packId
-            ? { ...p, ...source, values: { ...p.values, ...source.values } }
-            : p
-        )
+        packs: existing
+          ? current.packs.map((p) =>
+              p.id === manifest.packId ? { ...p, ...source, values: { ...source.values } } : p
+            )
+          : [...current.packs, source]
       };
     }
   } else book = incoming;
@@ -295,7 +324,7 @@ export function importArchive(
     packId: manifest.packId,
     sheet: manifest.sheet,
     ...diff(current, checked),
-    warnings: []
+    warnings: ids.length ? [`New pack IDs require confirmation: ${ids.join(', ')}`] : []
   };
 }
 export const makeConfigurationArchive = exportArchive;
@@ -349,10 +378,14 @@ export default function Transfer({
       let result: TransferResult;
       if (format === 'csv') result = importCSVSheet(text, book, sheet);
       else if (format === 'legacy') result = importLegacyJSON(text, book);
-      else result = importArchive(new Uint8Array(await file.arrayBuffer()), book, personal);
+      else
+        result = importArchive(new Uint8Array(await file.arrayBuffer()), book, personal, {
+          allowNewPacks: true
+        });
       setPending(result);
       setError('');
     } catch (e) {
+      setPending(null);
       setError(e instanceof Error ? e.message : 'Import failed');
     }
     event.target.value = '';
