@@ -39,6 +39,11 @@ COPY integration/inventory/ /tmp/inventory/
 RUN sh /tmp/inventory/apply.sh
 COPY integration/depot-roster-export.patch /tmp/depot-roster-export.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-roster-export.patch
+COPY integration/configuration/catalogue.mjs packages/web/src/configuration/catalogue.mjs
+RUN pnpm regen-data && node packages/web/src/configuration/catalogue.mjs
+COPY integration/unit-art/models/ packages/web/src/unit-art/models/
+COPY integration/unit-art/asset-index.mjs packages/web/src/unit-art/asset-index.mjs
+RUN node packages/web/src/unit-art/asset-index.mjs
 COPY integration/unit-art/*.ts integration/unit-art/*.tsx integration/unit-art/*.css packages/web/src/unit-art/
 COPY integration/weapon-icons/ packages/web/src/weapon-icons/
 COPY integration/ork-symbol-guide/faction.patch /tmp/ork-symbol-guide.patch
@@ -62,12 +67,13 @@ COPY integration/ork-symbol-guide/settings.patch /tmp/symbol-settings.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/symbol-settings.patch
 COPY data/symbols/assignments.json packages/web/src/weapon-icons/assignments.json
 RUN node packages/web/src/weapon-icons/catalogue.mjs
+COPY integration/configuration/ packages/web/src/configuration/
 
 FROM depot-source AS test
+RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
 COPY integration/ork-symbol-guide/faction.test.tsx packages/web/src/routes/factions/[factionSlug]/index.test.tsx
 RUN pnpm --filter @depot/core build
-RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/roster-collection/*.spec.ts packages/web/e2e/
 COPY integration/depot-context-popup/context-popup.spec.ts packages/web/e2e/
 CMD ["pnpm", "test"]

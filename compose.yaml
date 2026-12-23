@@ -47,7 +47,9 @@ services:
       dockerfile: integration/symbol-store/Dockerfile
     restart: unless-stopped
     volumes:
-      - ./data/symbols:/data
+      - ./data/symbols:/data:ro
+      - ./data/configuration:/configuration
+      - depot-configuration-state:/state
 
   depot-web:
     build:
@@ -207,3 +209,4 @@ services:
 
 volumes:
   depot-db-data:
+  depot-configuration-state:
