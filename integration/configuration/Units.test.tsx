@@ -20,7 +20,7 @@ const breaka: CatalogueUnit = {
     { name: 'Nob', profile: 'nob', modelCount: 1 },
     { name: 'Breaka Boy', profile: 'breaka-boy', modelCount: 5 }
   ],
-  compositionCount: 5
+  compositionCount: 6
 };
 
 describe('unit configuration sheet', () => {
