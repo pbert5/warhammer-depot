@@ -9,7 +9,7 @@ import Transfer from './Transfer';
 import AppLayout from '@/components/layout';
 import './editor.css';
 
-type Sheet = 'overview' | 'appearance' | 'symbols' | 'usage' | 'units' | 'images' | 'packs';
+type Sheet = 'overview' | 'appearance' | 'symbols' | 'usage' | 'units' | 'images' | 'packs' | 'transfer';
 const sheets: Array<{ id: Sheet; label: string; hint: string }> = [
   { id: 'overview', label: 'Overview', hint: 'What is taking effect' },
   { id: 'appearance', label: 'Appearance', hint: 'Typography and display' },
@@ -17,7 +17,8 @@ const sheets: Array<{ id: Sheet; label: string; hint: string }> = [
   { id: 'usage', label: 'Usage', hint: 'Where values are used' },
   { id: 'units', label: 'Units', hint: 'Roles and layouts' },
   { id: 'images', label: 'Images', hint: 'Portraits and covers' },
-  { id: 'packs', label: 'Packs & history', hint: 'Shared revisions' }
+  { id: 'packs', label: 'Packs & history', hint: 'Shared revisions' },
+  { id: 'transfer', label: 'Import & export', hint: 'Configuration round trip' }
 ];
 
 const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -87,17 +88,21 @@ export default function Editor() {
   const [draftPersonal, setDraftPersonal] = useState<Personal | null>(null);
   const [history, setHistory] = useState<Array<{ book: Workbook; personal: Personal }>>([]);
   const [query, setQuery] = useState('');
-  const [prompt, setPrompt] = useState<{ next: () => void } | null>(null);
+  const [prompt, setPrompt] = useState<{ next: () => void; identityChange?: boolean } | null>(null);
   const [review, setReview] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [draftOrigin, setDraftOrigin] = useState<string | null>(null);
+  const [draftWriteScope, setDraftWriteScope] = useState<Scope | null>(null);
   const [seenProfile, setSeenProfile] = useState(config.profileId);
   const book = draftBook ?? config.book; const personal = draftPersonal ?? config.personal;
   const selectedPack = packId === 'base' ? undefined : book.packs.find((pack) => pack.id === packId);
+  const missingPack = packId !== 'base' && (!selectedPack || selectedPack.archived);
   const values = resolve(book, { ...personal, packId });
   const layer = layerFor(book, personal, scope, selectedPack?.id ?? 'base');
   const changed = useMemo(() => {
     const keys = new Set<string>();
     if (draftBook && JSON.stringify(draftBook) !== JSON.stringify(config.book)) {
+      keys.add('packs');
       Object.keys(draftBook.base).forEach((key) => keys.add(key));
       draftBook.packs.flatMap((pack) => Object.keys(pack.values)).forEach((key) => keys.add(key));
     }
@@ -111,10 +116,12 @@ export default function Editor() {
     if (!seenProfile) { setSeenProfile(config.profileId); return; }
     if (config.profileId && config.profileId !== seenProfile) {
       const next = () => { setDraftBook(null); setDraftPersonal(null); setHistory([]); setPackId(config.personal.packId || 'base'); setSeenProfile(config.profileId); config.reload(); };
-      if (dirty) setPrompt({ next }); else next();
+      if (dirty) setPrompt({ next, identityChange: true }); else next();
     }
   }, [config.profileId, config.personal.packId, config.reload, dirty, seenProfile]);
   const startDraft = useCallback((target: Scope = scope) => {
+    setDraftOrigin(config.profileId);
+    setDraftWriteScope(target);
     if (target === 'personal') setDraftPersonal(copy(config.personal));
     else setDraftBook(copy(config.book));
   }, [config.book, config.personal, scope]);
@@ -127,16 +134,19 @@ export default function Editor() {
     else if (scope === 'pack') setDraftBook({ ...book, packs: book.packs.map((pack) => pack.id === selectedPack?.id ? { ...pack, values: next } : pack) });
     else setDraftPersonal({ ...personal, values: next });
   }, [draftBook, draftPersonal, startDraft, book, personal, layer, scope, selectedPack?.id]);
-  const save = async () => {
-    if (!dirty) return;
+  const save = async (): Promise<boolean> => {
+    if (!dirty) return false;
     try {
-      if (scope === 'personal' && draftPersonal && JSON.stringify(draftPersonal) !== JSON.stringify(config.personal)) await config.savePersonal(draftPersonal);
-      if (scope !== 'personal' && draftBook && JSON.stringify(draftBook) !== JSON.stringify(config.book)) await config.saveBook(draftBook);
-      setDraftBook(null); setDraftPersonal(null); setHistory([]);
+      if (draftOrigin && config.profileId && draftOrigin !== config.profileId) throw new Error(`This draft belongs to profile ${draftOrigin}; it was not written to profile ${config.profileId}.`);
+      if (draftWriteScope === 'personal' && draftPersonal && JSON.stringify(draftPersonal) !== JSON.stringify(config.personal)) await config.savePersonal(draftPersonal);
+      if (draftWriteScope !== 'personal' && draftBook && JSON.stringify(draftBook) !== JSON.stringify(config.book)) await config.saveBook(draftBook);
+      setDraftBook(null); setDraftPersonal(null); setHistory([]); setDraftOrigin(null); setDraftWriteScope(null);
+      return true;
     } catch (error) { setSaveError(error instanceof Error ? error.message : 'Save failed. Your draft is still available.'); }
+    return false;
   };
-  const requestSave = () => { setSaveError(''); if (scope === 'personal') void save(); else setReview(true); };
-  const discard = () => { setDraftBook(null); setDraftPersonal(null); setHistory([]); };
+  const requestSave = () => { setSaveError(''); if (draftWriteScope === 'personal') void save(); else setReview(true); };
+  const discard = () => { setDraftBook(null); setDraftPersonal(null); setHistory([]); setDraftOrigin(null); setDraftWriteScope(null); };
   const navigate = (next: () => void) => { if (!dirty) { next(); return; } setPrompt({ next }); };
   const go = (next: Sheet) => navigate(() => { setSheet(next); window.history.replaceState({}, '', `/settings/configuration?sheet=${next}`); });
   const switchPack = (next: string) => navigate(() => { if (!draftPersonal) startDraft('personal'); setPackId(next); setDraftPersonal((current) => ({ ...(current ?? config.personal), packId: next })); if (!draftPersonal) setScope('personal'); });
@@ -145,12 +155,12 @@ export default function Editor() {
 
   if (config.loading) return <div className="configuration-editor" aria-busy="true">Loading configuration…</div>;
   return <AppLayout title="Configuration" back={{ to: '/settings', label: 'Settings' }}><div className="configuration-editor" data-testid="configuration-editor">
-    <header className="configuration-toolbar"><div><h1>Configuration</h1><p>Review how Depot displays your catalogue.</p></div><div className="configuration-toolbar-actions"><label>Pack <select aria-label="Configuration pack" value={selectedPack?.id ?? 'base'} onChange={(event) => switchPack(event.target.value)}><option value="base">Shared defaults</option>{book.packs.filter((pack) => !pack.archived).map((pack) => <option value={pack.id} key={pack.id}>{pack.name}</option>)}</select></label><label>Editing <select aria-label="Configuration scope" value={scope} onChange={(event) => navigate(() => setScope(event.target.value as Scope))}><option value="personal">My overrides</option><option value="pack">This shared pack</option><option value="base">Shared defaults</option></select></label><button type="button" onClick={() => go('overview')}>Review {dirty ? `(${changed.length})` : ''}</button><button type="button" className="configuration-primary" disabled={!dirty || config.loading} onClick={requestSave}>Save changes</button></div></header>
+    <header className="configuration-toolbar"><div><h1>Configuration</h1><p>Review how Depot displays your catalogue.</p></div><div className="configuration-toolbar-actions"><label>Pack <select aria-label="Configuration pack" value={packId} onChange={(event) => switchPack(event.target.value)}><option value="base">Shared defaults</option>{missingPack ? <option value={packId}>{packId} (missing or archived)</option> : null}{book.packs.filter((pack) => !pack.archived).map((pack) => <option value={pack.id} key={pack.id}>{pack.name}</option>)}</select></label><label>Editing <select aria-label="Configuration scope" value={scope} onChange={(event) => navigate(() => setScope(event.target.value as Scope))}><option value="personal">My overrides</option><option value="pack">This shared pack</option><option value="base">Shared defaults</option></select></label><button type="button" onClick={() => go('overview')}>Review {dirty ? `(${changed.length})` : ''}</button><button type="button" className="configuration-primary" disabled={!dirty || config.loading} onClick={requestSave}>Save changes</button></div></header>
     {config.error || saveError ? <div className="configuration-review" role="alert"><strong>{saveError ? 'Configuration was not saved' : 'Could not load the latest configuration'}</strong><p>{saveError || config.error}</p><button type="button" onClick={() => { setSaveError(''); config.reload(); }}>Retry</button></div> : null}
-    <div className="configuration-layout"><aside className="configuration-directory"><h2>Directory</h2><nav aria-label="Configuration sheets">{sheets.map((item) => <button type="button" key={item.id} aria-current={sheet === item.id ? 'page' : undefined} title={item.hint} onClick={() => go(item.id)}>{item.label}</button>)}</nav></aside><main className="configuration-main"><div className="configuration-pack-controls"><span className="configuration-layer-badge">{layerScope}</span><button type="button" onClick={undo} disabled={!history.length}>Undo</button><button type="button" onClick={discard} disabled={!dirty}>Discard draft</button><input aria-label="Search configuration" placeholder="Search rows" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
-      {sheet === 'overview' ? <Overview values={values} book={book} personal={personal} packId={packId} changed={changed} /> : sheet === 'appearance' ? <Appearance book={book} personal={personal} values={values} scope={scope} layer={layer} set={setChanges} updatePersonal={setDraftPersonal} go={(target) => go(target as Sheet)} filter={query} /> : sheet === 'symbols' ? <Symbols values={values} layer={layer} set={setChanges} filter={query} /> : sheet === 'units' ? <Units values={values} layer={layer} set={setChanges} filter={query} /> : sheet === 'packs' ? <PackSheet book={book} selectedPack={selectedPack?.id ?? 'base'} setBook={(next) => { if (!draftBook) startDraft('pack'); setDraftBook(next); }} go={go} /> : <Transfer book={book} personal={personal} values={values} scope={scope} layer={layer} set={setChanges} updatePersonal={setDraftPersonal} go={(target) => go(target as Sheet)} filter={query} sheet={sheet} updateBook={(next: Workbook) => { if (!draftBook) startDraft('pack'); setDraftBook(next); }} />}
+    <div className="configuration-layout"><aside className="configuration-directory"><h2>Directory</h2><nav aria-label="Configuration sheets">{sheets.map((item) => <button type="button" key={item.id} aria-current={sheet === item.id ? 'page' : undefined} title={item.hint} onClick={() => go(item.id)}>{item.label}</button>)}</nav></aside><main className="configuration-main"><div className="configuration-pack-controls"><span className="configuration-layer-badge">{layerScope}</span>{missingPack ? <span role="status">Requested pack “{packId}” is missing or archived; showing shared defaults.</span> : null}<button type="button" onClick={undo} disabled={!history.length}>Undo</button><button type="button" onClick={discard} disabled={!dirty}>Discard draft</button><input aria-label="Search configuration" placeholder="Search rows" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
+      {sheet === 'overview' ? <Overview values={values} book={book} personal={personal} packId={packId} changed={changed} /> : sheet === 'appearance' ? <Appearance book={book} personal={personal} values={values} scope={scope} layer={layer} set={setChanges} updatePersonal={setDraftPersonal} go={(target, filter) => go(target as Sheet)} filter={query} /> : sheet === 'symbols' || sheet === 'usage' ? <Symbols book={book} personal={personal} values={values} scope={scope} layer={layer} set={setChanges} updatePersonal={setDraftPersonal} go={(target, filter) => go(target as Sheet)} filter={query} /> : sheet === 'units' || sheet === 'images' ? <Units book={book} personal={personal} values={values} scope={scope} layer={layer} set={setChanges} updatePersonal={setDraftPersonal} go={(target, filter) => go(target as Sheet)} filter={query} /> : sheet === 'packs' ? <PackSheet book={book} selectedPack={selectedPack?.id ?? packId} setBook={(next) => { if (!draftBook) startDraft('pack'); setDraftWriteScope('pack'); setDraftBook(next); }} go={go} /> : <Transfer book={book} personal={personal} values={values} scope={scope} layer={layer} set={setChanges} updatePersonal={setDraftPersonal} go={(target, filter) => go(target as Sheet)} filter={query} sheet={sheet} updateBook={(next: Workbook) => { if (!draftBook) startDraft('pack'); setDraftWriteScope('pack'); setDraftBook(next); }} />}
     </main></div>
-    {prompt ? <div className="configuration-dialog-backdrop" role="presentation"><div className="configuration-dialog" role="dialog" aria-modal="true" aria-labelledby="draft-dialog-title"><h2 id="draft-dialog-title">Unsaved changes</h2><p>Save this draft before leaving, discard it, or stay here to continue editing.</p><div className="configuration-dialog-actions"><button type="button" onClick={() => setPrompt(null)}>Stay</button><button type="button" onClick={() => { discard(); const next = prompt.next; setPrompt(null); next(); }}>Discard</button><button type="button" className="configuration-primary" onClick={async () => { await save(); const next = prompt.next; setPrompt(null); next(); }}>Save and continue</button></div></div></div> : null}
+    {prompt ? <div className="configuration-dialog-backdrop" role="presentation"><div className="configuration-dialog" role="dialog" aria-modal="true" aria-labelledby="draft-dialog-title"><h2 id="draft-dialog-title">{prompt.identityChange ? 'Draft belongs to another profile' : 'Unsaved changes'}</h2><p>{prompt.identityChange ? 'This draft remains available for the original profile. It cannot be written to the newly active profile.' : 'Save this draft before leaving, discard it, or stay here to continue editing.'}</p><div className="configuration-dialog-actions"><button type="button" onClick={() => setPrompt(null)}>Stay</button><button type="button" onClick={() => { discard(); const next = prompt.next; setPrompt(null); next(); }}>Discard</button><button type="button" className="configuration-primary" onClick={async () => { if (prompt.identityChange) { setPrompt(null); setSaveError('The draft was kept locally and was not saved to the new profile.'); return; } const ok = await save(); if (ok) { const next = prompt.next; setPrompt(null); next(); } }}>Save and continue</button></div></div></div> : null}
     {review ? <div className="configuration-dialog-backdrop" role="presentation"><div className="configuration-dialog" role="dialog" aria-modal="true" aria-labelledby="publish-dialog-title"><h2 id="publish-dialog-title">Review shared changes</h2><p>These changes affect other Depot users. Check the pending rows before publishing.</p><ul>{changed.map((key) => <li key={key}><code>{key}</code> → {values[key] ?? 'reset'}</li>)}</ul><div className="configuration-dialog-actions"><button type="button" onClick={() => setReview(false)}>Keep editing</button><button type="button" className="configuration-primary" onClick={async () => { setReview(false); await save(); }}>Publish reviewed changes</button></div></div></div> : null}
   </div></AppLayout>;
 }
