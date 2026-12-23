@@ -31,6 +31,10 @@ function abilities(sheet: Datasheet) {
   });
 }
 
+export function inventoryEquipment(sheet: Datasheet): WargearRef[] {
+  return [...sheet.wargear, ...abilities(sheet)].map(({ id, name }) => ({ id, name }));
+}
+
 function planFor(sheet: Datasheet, cost: ModelCost) {
   const row = selectableModelCosts(sheet.modelCosts).find(
     (c) => c.line === cost.line && c.description === cost.description && c.cost === cost.cost

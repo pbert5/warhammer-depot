@@ -53,7 +53,7 @@
 +      title={configured ? 'Add units' : 'Add models'}
 +      subtitle={collection.name + ' · ' + (configured ? subtitle : factionLabel)}
 +      headerStats={!configured && <div className="flex flex-wrap items-center justify-between gap-2">
-+        <span className="text-sm text-muted">Record any quantity. Sort loadouts later.</span>
++        <span className="text-sm text-muted">Choose a loadout or add unsorted models.</span>
 +        <Button variant="secondary" onClick={() => setConfigured(true)}>Add configured units</Button>
 +        {selected && <ModelForm sheet={selected} reference={selected} collection={collection} save={save}
 +          initialState={searchParams.get('state')} onClose={()=>setSelected(undefined)}
@@ -64,3 +64,21 @@
 +      )}
        onConfirm={handleAddSelectedUnits}
      />
+--- a/packages/web/src/components/ui/quantity-stepper/index.tsx
++++ b/packages/web/src/components/ui/quantity-stepper/index.tsx
+@@ -37,6 +37,7 @@
+   return (
+     <div className="inline-flex items-center gap-1">
+       <IconButton
++        type="button"
+         size={size}
+         variant="ghost"
+         aria-label={decreaseLabel}
+@@ -50,6 +51,7 @@
+       </IconButton>
+       <span className="min-w-[2rem] text-center type-stat text-base">{value}</span>
+       <IconButton
++        type="button"
+         size={size}
+         variant="ghost"
+         aria-label={increaseLabel}

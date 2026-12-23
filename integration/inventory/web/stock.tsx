@@ -6,6 +6,7 @@ import {
   moveModels,
   removeModels,
   inventoryOptions,
+  inventoryEquipment,
   getCollectionUnitState,
   COLLECTION_UNIT_STATES
 } from '@depot/core/utils/collection';
@@ -16,6 +17,8 @@ import useAsync from '@/hooks/use-async';
 import UnitArt from '@/unit-art/unit-art';
 import { ModelGlyph, ModelPortrait } from '@/unit-art/model-glyph';
 import { COLLECTION_STATE_META } from '@/utils/collection';
+
+import { Choice, CustomEquipment, Kit } from './kit';
 
 type InventoryProps = {
   collection: depot.Collection;
@@ -45,39 +48,55 @@ export function ModelForm({
   onSaved: () => void;
 }) {
   const options = useMemo(() => (sheet ? inventoryOptions(sheet) : []), [sheet]);
-  const [role, setRole] = useState(source?.role ?? '');
+  const roles = Array.from(
+    new Set([...options.map((o) => o.role), source?.role ?? ''].filter(Boolean))
+  );
+  const [role, setRole] = useState(source?.role || (roles.length === 1 ? roles[0] : ''));
   const variants = options.find((o) => o.role === role)?.variants ?? [];
   const [choice, setChoice] = useState(() => {
-    if (!source?.loadout) return '';
-    return variants.some((v) => kitKey(v.equipment) === kitKey(source.equipment))
-      ? kitKey(source.equipment)
-      : 'original';
+    if (!source?.loadout && !source?.equipment.length) return '';
+    const key = kitKey(source.equipment);
+    return variants.some((v) => kitKey(v.equipment) === key && v.loadout === source.loadout)
+      ? key
+      : 'custom';
   });
-  const [custom, setCustom] = useState('');
+  const [custom, setCustom] = useState(choice === 'custom' ? (source?.loadout ?? '') : '');
+  const [manual, setManual] = useState<depot.WargearRef[]>(
+    choice === 'custom' ? (source?.equipment ?? []) : []
+  );
+  const [search, setSearch] = useState('');
+  const filtered = variants.filter((v) =>
+    [v.loadout, ...v.equipment.map((w) => w.name)].some((name) =>
+      name.toLowerCase().includes(search.trim().toLowerCase())
+    )
+  );
   const [quantity, setQuantity] = useState(String(source?.quantity ?? 1));
   const [state, setState] = useState<State>(source?.state ?? getCollectionUnitState(initialState));
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { showToast } = useToast();
-  const selected =
-    choice === 'original' ? source : variants.find((v) => kitKey(v.equipment) === choice);
-  const loadout = choice === 'custom' ? custom.trim() : (selected?.loadout ?? null);
-  const equipment = selected?.equipment ?? [];
+  const selected = variants.find((v) => kitKey(v.equipment) === choice);
+  const equipment = choice === 'custom' ? manual : (selected?.equipment ?? []);
+  const loadout =
+    choice === 'custom'
+      ? custom.trim() || (manual.length ? 'Custom' : null)
+      : (selected?.loadout ?? null);
+  const savedRole = roles.length === 1 && !source?.role && !choice ? '' : role;
   const n = Number(quantity);
   const valid = Number.isSafeInteger(n) && n > 0 && (!source || n <= source.quantity);
   const unchanged =
     source &&
-    role === source.role &&
+    savedRole === source.role &&
     state === source.state &&
     loadout === source.loadout &&
     kitKey(equipment) === kitKey(source.equipment);
   const submit = async () => {
-    if (!valid || busy) return;
+    if (!valid || busy || (!removing && (unchanged || (choice === 'custom' && !loadout)))) return;
     setBusy(true);
     setError('');
     try {
-      const target = { role, loadout, equipment };
+      const target = { role: savedRole, loadout, equipment };
       const lots = collection.inventory ?? [];
       const inventory = source
         ? removing
@@ -106,7 +125,7 @@ export function ModelForm({
       }}
     >
       <form
-        className="flex min-w-0 flex-col gap-4"
+        className="flex min-w-0 shrink-0 flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -137,7 +156,7 @@ export function ModelForm({
                   ]
                     .filter(Boolean)
                     .join(' · ')
-                : 'Enter the number you own. Model type and loadout are optional.'}
+                : 'Choose what each model carries, or leave it unsorted.'}
             </p>
           </div>
         </div>
@@ -177,53 +196,110 @@ export function ModelForm({
           </p>
         ) : (
           <>
-            <SelectField
-              label="Model type"
-              value={role}
-              onChange={(e) => {
-                setRole(e.target.value);
-                setChoice('');
-              }}
-              options={[
-                { label: 'Unsorted', value: '' },
-                ...Array.from(
-                  new Set([...options.map((o) => o.role), source?.role ?? ''].filter(Boolean)),
-                  (value) => ({ label: value, value })
-                )
-              ]}
-            />
-            <SelectField
-              label="Loadout"
-              value={choice}
-              onChange={(e) => setChoice(e.target.value)}
-              options={[
-                { label: 'Unsorted', value: '' },
-                ...variants.map((v) => ({ label: v.loadout, value: kitKey(v.equipment) })),
-                ...(source?.loadout &&
-                role === source.role &&
-                !variants.some((v) => kitKey(v.equipment) === kitKey(source.equipment))
-                  ? [{ label: source.loadout, value: 'original' }]
-                  : []),
-                { label: 'Other · describe manually', value: 'custom' }
-              ]}
-            />
-            {choice === 'custom' && (
-              <label className="text-sm">
-                Custom loadout
-                <input
-                  className="input-base mt-1"
-                  required
-                  maxLength={150}
-                  value={custom}
-                  onChange={(e) => setCustom(e.target.value)}
+            {roles.length > 1 && (
+              <fieldset className="min-w-0">
+                <legend className="mb-2 text-sm font-medium">Model type</legend>
+                <div className="flex flex-wrap gap-2">
+                  {['', ...roles].map((value) => (
+                    <Choice
+                      key={value}
+                      group="role"
+                      label={value || 'Unsorted'}
+                      checked={role === value}
+                      select={() => {
+                        setRole(value);
+                        setChoice('');
+                        setCustom('');
+                        setManual([]);
+                        setSearch('');
+                      }}
+                    >
+                      {value && <ModelGlyph faction={reference.factionSlug} role={value} />}{' '}
+                      {value || 'Unsorted'}
+                    </Choice>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            <fieldset className="min-w-0 space-y-2">
+              <legend className="mb-2 text-sm font-medium">
+                Loadout{roles.length === 1 && role !== reference.name ? ' · ' + role : ''}
+              </legend>
+              {!role && roles.length > 1 && (
+                <p className="text-sm text-muted">Choose a model type to see its loadouts.</p>
+              )}
+              {role && !variants.length && (
+                <p className="text-sm text-muted">
+                  No preset for this model. Pick equipment under Custom loadout.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Choice
+                  group="kit"
+                  label="Unsorted"
+                  checked={!choice}
+                  select={() => setChoice('')}
                 />
-              </label>
-            )}
-            {equipment.length > 0 && (
-              <p className="break-words text-sm text-muted">
-                {equipment.map((w) => w.name).join(' · ')}
-              </p>
-            )}
+                <Choice
+                  group="kit"
+                  label="Custom loadout"
+                  checked={choice === 'custom'}
+                  select={() => setChoice('custom')}
+                />
+              </div>
+              {choice === 'custom' && (
+                <div className="space-y-3 rounded-md border border-border-subtle p-3">
+                  <label className="block text-sm">
+                    Custom loadout
+                    <input
+                      className="input-base mt-1"
+                      placeholder="Name or description"
+                      required={!manual.length}
+                      maxLength={150}
+                      value={custom}
+                      onChange={(e) => setCustom(e.target.value)}
+                    />
+                  </label>
+                  {(sheet || manual.length > 0) && (
+                    <CustomEquipment
+                      catalogue={sheet ? inventoryEquipment(sheet) : []}
+                      items={manual}
+                      change={setManual}
+                    />
+                  )}
+                </div>
+              )}
+              {variants.length > 8 && (
+                <input
+                  className="input-base"
+                  type="search"
+                  aria-label="Filter loadouts"
+                  placeholder="Filter by weapon or equipment"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              )}
+              {variants.length > 0 && !filtered.length && (
+                <p className="text-sm text-muted">No matching loadouts.</p>
+              )}
+              <div className="grid gap-2 sm:grid-cols-2">
+                {filtered.map((v) => {
+                  const key = kitKey(v.equipment);
+                  return (
+                    <Choice
+                      key={key}
+                      group="kit"
+                      label={v.loadout}
+                      checked={choice === key}
+                      select={() => setChoice(key)}
+                    >
+                      {v.loadout}
+                      <Kit items={v.equipment} />
+                    </Choice>
+                  );
+                })}
+              </div>
+            </fieldset>
             {source && valid && (
               <p className="text-sm text-muted">
                 {n < source.quantity ? plural(source.quantity - n) + ' stay in this group. ' : ''}
@@ -237,7 +313,7 @@ export function ModelForm({
             {error}
           </p>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-surface-elevated p-4">
           {source && !removing ? (
             <Button type="button" variant="ghost" disabled={busy} onClick={() => setRemoving(true)}>
               Remove…
@@ -256,9 +332,7 @@ export function ModelForm({
             type="submit"
             data-testid="inventory-save"
             disabled={
-              busy ||
-              !valid ||
-              (!removing && (unchanged || (choice === 'custom' && !custom.trim())))
+              busy || !valid || (!removing && (unchanged || (choice === 'custom' && !loadout)))
             }
             variant={removing ? 'error' : 'default'}
           >
@@ -381,6 +455,7 @@ export default function Stock({ filter, ...props }: InventoryProps & { filter: S
                       )}
                       <div className="min-w-0 break-words text-sm font-medium">
                         {lot.loadout || 'Unsorted loadout'}
+                        {lot.equipment.length > 0 && <Kit items={lot.equipment} />}
                         <p className="text-xs text-muted">
                           {COLLECTION_STATE_META[lot.state].label}
                         </p>

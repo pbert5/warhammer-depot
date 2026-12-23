@@ -61,7 +61,7 @@ test('sort loose models into kits, assemble two units, and retain the original i
   await editor.getByRole('radio', { name: 'Nob', exact: true }).click();
   await expect(editor.getByRole('radio', { name: 'Rokkit Launcha', exact: true })).toHaveCount(0);
   await editor.getByRole('radio', { name: 'Standard', exact: true }).click();
-  await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await editor.getByTestId('inventory-editor-close').click();
   await expect(editor).toHaveCount(0);
 
   await split(1, 'Boy', 'Rokkit Launcha');
@@ -168,4 +168,18 @@ test('offers Bannernob standard equipment as an explicit loadout', async ({ page
   await editor.getByTestId('inventory-save').click();
 
   await expect(page.getByTestId('inventory-bannernob')).toContainText('Standard');
+  await page.reload();
+  const stock = page.getByTestId('inventory-bannernob');
+  await expect(stock).toContainText('Kustom Choppa');
+  await expect(stock).toContainText('Shoota');
+  await stock.getByRole('button', { name: 'Sort models' }).click();
+  await editor.getByRole('radio', { name: 'Custom loadout' }).click();
+  const increase = editor.getByRole('button', { name: 'Increase Shoota' });
+  await increase.click();
+  await increase.click();
+  await editor.getByTestId('inventory-save').click();
+  await expect(stock).toContainText('2× Shoota');
+  await page.reload();
+  await expect(stock).toContainText('2× Shoota');
+  await fits(page);
 });
