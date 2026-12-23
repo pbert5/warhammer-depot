@@ -495,6 +495,7 @@ export function AttackSummary({
         <div className="attack-roles" data-testid="attack-model-roles">
           {modelRoles.map((role) => {
             const wounds = showModelWounds ? modelWounds(profiles, role) : undefined;
+            const showWounds = wounds !== undefined && (wounds > 1 || !settings.hideSingleWoundLabels);
             return (
               <ReferenceButton
                 key={role}
@@ -503,7 +504,7 @@ export function AttackSummary({
                 details={{
                   type: 'explanation',
                   title: role,
-                  value: wounds ? `${wounds} ${wounds === 1 ? 'wound' : 'wounds'} per model` : undefined,
+                  value: showWounds ? `${wounds} ${wounds === 1 ? 'wound' : 'wounds'} per model` : undefined,
                   subject: unit.datasheet.name,
                   model: { role },
                   paragraphs: ['This miniature icon identifies the model type. Numbers beside the icon show how many surviving models of that type carry the weapon.']
@@ -512,7 +513,7 @@ export function AttackSummary({
                 <ModelGlyph faction={faction} role={role} roles={modelRoles} />
                 <span className="flex min-w-0 flex-col leading-tight">
                   {role}
-                  {wounds && <span className="font-mono text-xs text-muted">W{wounds}</span>}
+                  {showWounds && <span className="font-mono text-xs text-muted">W{wounds}</span>}
                 </span>
               </ReferenceButton>
             );
