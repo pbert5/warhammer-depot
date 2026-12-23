@@ -5,6 +5,17 @@ import { CatalogueModels, ModelGlyph, ModelPortrait, RulesModelTitle } from './m
 import { orkGlyphPaths } from './ork-glyph-paths';
 
 describe('model art', () => {
+  it('uses readable default and catalogue icon sizes', () => {
+    const { container } = render(
+      <>
+        <ModelGlyph faction="orks" role="Boy" />
+        <CatalogueModels sheet={{ factionSlug: 'space-marines', slug: 'intercessors', name: 'Intercessors' }} />
+      </>
+    );
+    expect(container.querySelector('svg')).toHaveAttribute('width', '26');
+    expect(container.querySelectorAll('svg')[1]).toHaveAttribute('width', '22');
+  });
+
   it.each([
     ['Boy', 'ork-boy'],
     ['Beast Snagga Boy', 'ork-snagga'],

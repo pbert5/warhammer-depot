@@ -15,7 +15,8 @@ const leader =
   /\b(sergeant|champion|captain|leader|commander|superior|exarch|sybarite|alpha|shas[’']ui)\b/i;
 const generic = 'M16 2a8 8 0 1 1 0 16 8 8 0 1 1 0-16M2 30Q2 20 16 20T30 30Z';
 
-export function ModelGlyph({ faction, role, roles = [], size = 20 }: GlyphProps) {
+export function ModelGlyph({ faction, role, roles = [], size }: GlyphProps) {
+  const iconSize = size ?? (faction === 'orks' ? 26 : 24);
   const ork = faction === 'orks' ? orkIconFor(role) : null;
   const glyphId = ork ? 'ork-' + ork.glyph.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase()) : faction;
   const path = ork
@@ -44,8 +45,8 @@ export function ModelGlyph({ faction, role, roles = [], size = 20 }: GlyphProps)
     <svg
       className="model-glyph inline-block shrink-0 align-middle"
       data-glyph={glyphId}
-      width={size}
-      height={size}
+      width={iconSize}
+      height={iconSize}
       viewBox="0 0 32 32"
       fill="currentColor"
       aria-hidden="true"
@@ -175,12 +176,12 @@ export function CatalogueModels({ sheet }: { sheet: ArtSheet }) {
           .filter((key) => key.startsWith(prefix))
           .map((key) => key.slice(prefix.length))
       : [];
-  if (!roles.length) return <ModelGlyph faction={sheet.factionSlug} role={sheet.name} size={18} />;
+  if (!roles.length) return <ModelGlyph faction={sheet.factionSlug} role={sheet.name} size={22} />;
   return (
     <span className="inline-flex flex-wrap items-center gap-2 align-middle">
       {roles.map((role) => (
         <span key={role} title={role} className="rules-portraits inline-flex items-center gap-1">
-          <ModelGlyph faction={sheet.factionSlug} role={role} roles={roles} size={18} />
+          <ModelGlyph faction={sheet.factionSlug} role={role} roles={roles} size={22} />
           <ModelPortrait sheet={sheet} role={role} modelKey={role} hideFallback />
         </span>
       ))}

@@ -207,7 +207,7 @@ function CasualtyDialog({
                   faction={unit.datasheet.factionSlug}
                   role={modelRole(key)}
                   roles={roles}
-                  size={18}
+                  size={22}
                 />
                 {key}
               </strong>

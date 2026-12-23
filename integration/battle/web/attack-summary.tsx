@@ -274,7 +274,7 @@ function WeaponRows({
               paragraphs: [`${models} ${copies} ${copies === 1 ? 'copy' : 'copies'} of this weapon.`]
             }}
           >
-            <ModelGlyph faction={faction} role={role} roles={roles} size={19} />×{count}
+            <ModelGlyph faction={faction} role={role} roles={roles} size={22} />×{count}
             {copies > count && <span> · {copies} weapons</span>}
           </ReferenceButton>
         );
