@@ -23,11 +23,14 @@ const error = (res: ServerResponse, status: number, message: string) => {
 const readBody = async (req: IncomingMessage): Promise<unknown> => {
   let body = '';
   let size = 0;
+  const decoder = new TextDecoder();
   for await (const chunk of req) {
-    size += Buffer.byteLength(String(chunk));
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
+    size += bytes.byteLength;
     if (size > 1_000_000) throw Object.assign(new Error('request too large'), { status: 413 });
-    body += String(chunk);
+    body += decoder.decode(bytes, { stream: true });
   }
+  body += decoder.decode();
   try { return JSON.parse(body || '{}'); } catch { throw Object.assign(new Error('invalid JSON'), { status: 400 }); }
 };
 
