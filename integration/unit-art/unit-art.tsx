@@ -72,7 +72,7 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
   const configuredId = assetId ?? values[`cover:${path}`];
   const asset = configuredId && unitAssetIndex.assets.find(candidate => candidate.id === configuredId);
   const src = (asset?.photo && (portraits[`./${asset.photo}`] ?? portraits[`./${path}.webp`] ?? portraits[`./${path}.jpg`])) ||
-    portraits[`./${path}.webp`] ?? portraits[`./${path}.jpg`];
+    (portraits[`./${path}.webp`] ?? portraits[`./${path}.jpg`]);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState<string>();
