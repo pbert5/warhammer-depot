@@ -476,7 +476,7 @@ export function AttackSummary({
 }) {
   const { reference, open, onClose, openReference } = useWargearReference();
   const { settings } = useSettingsContext();
-  const diceFirst = settings.attackDiceFirst ?? true;
+  const diceFirst = settings.attackDiceFirst ?? false;
   const rows = attackRows(squad);
   const { roles, unit } = squad;
   const profiles = unit.datasheet.models ?? [];
