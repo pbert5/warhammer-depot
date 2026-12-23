@@ -1,15 +1,20 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { factionGlyphs } from './faction-glyphs';
-import { CatalogueModels, ModelGlyph, ModelPortrait, RulesModelTitle } from './model-glyph';
+import { CatalogueModels, ModelGlyph, ModelPortrait, RulesModelTitle, configuredAssignment } from './model-glyph';
 import { orkGlyphPaths } from './ork-glyph-paths';
 
 describe('model art', () => {
+  it('preserves ordered paired glyph overrides from configuration values', () => {
+    expect(configuredAssignment({ 'model:kombi-skorcha': 'glyph:skorch:0|glyph:skorch:1' }, 'Kombi-skorcha'))
+      .toEqual(['glyph:skorch:0', 'glyph:skorch:1']);
+  });
+
   it('uses readable default and catalogue icon sizes', () => {
     const { container } = render(
       <>
         <ModelGlyph faction="orks" role="Boy" />
-        <CatalogueModels sheet={{ factionSlug: 'space-marines', slug: 'intercessors', name: 'Intercessors' }} />
+        <CatalogueModels sheet={{ id: 'intercessors', factionSlug: 'space-marines', slug: 'intercessors', name: 'Intercessors' }} />
       </>
     );
     expect(container.querySelector('svg')).toHaveAttribute('width', '26');
@@ -90,6 +95,7 @@ describe('model art', () => {
 
   it('keeps a single labelled glyph for each Rules profile when photos are unavailable', () => {
     const sheet = {
+      id: 'boyz',
       factionSlug: 'orks',
       slug: 'boyz',
       name: 'Boyz',

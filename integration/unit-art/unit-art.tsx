@@ -2,6 +2,8 @@ import './unit-art.css';
 import { useEffect, useRef, useState } from 'react';
 import { PhotoDialog } from './photo-dialog';
 import { Maximize2 } from 'lucide-react';
+import { useConfiguration } from '@/configuration/Provider';
+import { unitAssetIndex } from './unit-assets';
 
 const portraits = import.meta.glob<string>('./*/*.{jpg,webp}', {
   eager: true,
@@ -14,6 +16,7 @@ type Props = {
   variant?: 'catalogue' | 'detail' | 'compact' | 'editor' | 'summary' | 'bookmark' | 'cover';
   interactive?: boolean;
   expandOnPhotoClick?: boolean;
+  assetId?: string;
 };
 
 const sizes = {
@@ -63,13 +66,19 @@ function UnitPhotoDialog({ name, path, thumbnail, dismiss }: {
   );
 }
 
-export default function UnitArt({ sheet, variant = 'compact', interactive = true, expandOnPhotoClick = false }: Props) {
+export default function UnitArt({ sheet, variant = 'compact', interactive = true, expandOnPhotoClick = false, assetId }: Props) {
+  const { values } = useConfiguration();
   const path = `${sheet.factionSlug}/${sheet.slug}`;
-  const src = portraits[`./${path}.webp`] ?? portraits[`./${path}.jpg`];
+  const configuredId = assetId ?? values[`cover:${path}`];
+  const asset = configuredId && unitAssetIndex.assets.find(candidate => candidate.id === configuredId);
+  const src = (asset?.photo && (portraits[`./${asset.photo}`] ?? portraits[`./${path}.webp`] ?? portraits[`./${path}.jpg`])) ||
+    (portraits[`./${path}.webp`] ?? portraits[`./${path}.jpg`]);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState<string>();
   if (!src || failed === src) return null;
+  const configuredSize = Number(values[variant === 'catalogue' ? 'cardPortraitSize' : 'portraitSize']);
+  const sizeStyle = variant === 'cover' || !configuredSize ? undefined : { width: configuredSize, height: configuredSize };
 
   const fullPhotoTrigger = interactive && expandOnPhotoClick;
   const photo = (
@@ -87,6 +96,7 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
   return (
     <span
       className={`unit-thumbnail relative block shrink-0 ${sizes[variant]}`}
+      style={sizeStyle}
       data-testid={interactive ? 'unit-photo' : undefined}
     >
       {!fullPhotoTrigger && photo}

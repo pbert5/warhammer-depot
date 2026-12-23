@@ -12,7 +12,7 @@ export type UnitAsset = {
 };
 
 type AssetIndex = { version: 1; assets: UnitAsset[]; roles: Record<string, string[]> };
-export const unitAssetIndex = index as AssetIndex;
+export const unitAssetIndex = index as unknown as AssetIndex;
 
 export function assetsForRole(faction: string, unit: string, role: string): UnitAsset[] {
   const key = `${faction}/${unit}/${role}`;
@@ -21,5 +21,5 @@ export function assetsForRole(faction: string, unit: string, role: string): Unit
 
 export function assetForRole(faction: string, unit: string, role: string, wargear?: string): UnitAsset | undefined {
   const assets = assetsForRole(faction, unit, role);
-  return (wargear && assets.find(asset => asset.wargear?.toLowerCase() === wargear.toLowerCase())) ?? assets[0];
+  return (wargear ? assets.find(asset => asset.wargear?.toLowerCase() === wargear.toLowerCase()) : undefined) ?? assets[0];
 }

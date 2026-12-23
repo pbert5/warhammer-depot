@@ -1,7 +1,6 @@
 // Apply to the disposable build tree only. Fail loudly on upstream markup changes.
 import { copyFileSync, cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-
 function integrate(file, replacements, imports = "import UnitArt from '@/unit-art/unit-art';") {
   const path = new URL('../components/shared/' + file, import.meta.url);
   let source = readFileSync(path, 'utf8');
