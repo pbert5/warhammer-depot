@@ -23,11 +23,6 @@ if (existsSync(publishedCatalogue)) {
   }
 }
 
-integrate('datasheet/datasheet-profile.tsx', [
-  ['          <DatasheetWargear datasheet={datasheet} />',
-    '          <ModelPhotoGallery sheet={datasheet} />\n          <DatasheetWargear datasheet={datasheet} />']
-], "import { ModelPhotoGallery } from '@/unit-art/model-photo-gallery';");
-
 // The photo and the link are siblings so each remains a separate focus target.
 integrate('datasheet/datasheet-list-item-card.tsx', [
   ['      showArrow\n', ''],
@@ -154,6 +149,11 @@ for (const noun of ['collection', 'roster']) {
     [`{${noun}s.map((${noun}) => {`, `<UnitViewSwitch />\n          {${noun}s.map((${noun}) => {`],
     [`key={${noun}.id}\n`, `key={${noun}.id}\n                cover={<UnitCover sheet={${source}} />}\n`]
   ], 'UnitCover, UnitViewSwitch');
+  layout(`routes/home/_components/${noun}-row`, [
+    ['      <div className="min-w-0 flex-1">', `      <UnitCover sheet={${source}} />\n      <div className="min-w-0 flex-1">`]
+  ], 'UnitCover');
+}
+
 integrate('../../routes/home/_components/collection-row.tsx', [
   ['FC<{ collection: depot.Collection }> = ({ collection })',
     'FC<{ collection: depot.Collection; showUnitPreview?: boolean }> = ({ collection, showUnitPreview })'],
@@ -166,11 +166,6 @@ integrate('../../routes/home/_components/roster-row.tsx', [
   ['({ roster, invalid })', '({ roster, invalid, showUnitPreview })'],
   ["            .join(' · ')}\n        </div>", "            .join(' · ')}\n        </div>\n        {showUnitPreview && <UnitPreview entries={roster.units} />}"]
 ], "import { UnitPreview } from '@/unit-art/unit-preview';");
-
-  layout(`routes/home/_components/${noun}-row`, [
-    ['      <div className="min-w-0 flex-1">', `      <UnitCover sheet={${source}} />\n      <div className="min-w-0 flex-1">`]
-  ], 'UnitCover');
-}
 
 integrate('library-card.tsx', [
   ['  name: string;', '  name: string;\n  cover?: ReactNode;'],
@@ -208,13 +203,30 @@ integrate('model-stats-row.tsx', [
   ['title={model.name} subtitle={model.baseSize}', 'title={heading ?? model.name} subtitle={heading ? undefined : model.baseSize}']
 ], '');
 integrate('datasheet/datasheet-profile.tsx', [
-  ['<ModelStatsRow key={model.line} model={model} />', `<ModelStatsRow
-          key={model.line}
-          model={model}
-          datasheet={datasheet}
-          heading={<RulesModelTitle sheet={datasheet} model={model} />}
-        />`]
-], "import { RulesModelTitle } from '@/unit-art/model-glyph';");
+  ['  const { settings } = useSettingsContext();', `  const { settings } = useSettingsContext();
+  const { byModel, unmatched } = useProfilePortraits(datasheet);`],
+  [`      {datasheet.models.map((model) => (
+        <ModelStatsRow key={model.line} model={model} />
+      ))}`, `      <PublishedPortraitStrip photos={unmatched} name={datasheet.name} />
+      {datasheet.models.map((model) => {
+        const photos = byModel.get(model.name);
+        return (
+          <ModelStatsRow
+            key={model.line}
+            model={model}
+            datasheet={datasheet}
+            heading={
+              <RulesModelTitle
+                sheet={datasheet}
+                model={model}
+                publishedPortraits={photos && <PublishedPortraitStrip photos={photos} name={datasheet.name} />}
+              />
+            }
+          />
+        );
+      })}`]
+], `import { RulesModelTitle } from '@/unit-art/model-glyph';
+import { PublishedPortraitStrip, useProfilePortraits } from '@/unit-art/model-photo-gallery';`);
 
 integrate('datasheet/datasheet-wargear.tsx', [
   ['        {/* Wargear Tables */}', '        <BoyzWargear sheet={datasheet} />\n\n        {/* Wargear Tables */}']

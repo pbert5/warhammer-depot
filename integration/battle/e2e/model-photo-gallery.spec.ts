@@ -4,18 +4,14 @@ test('loads the full-size portrait on demand and restores focus at phone width',
   test.skip(process.env.DEPOT_EXPECT_MODEL_PHOTOS !== '1', 'Requires the published individual model library');
   await page.setViewportSize({ width: 360, height: 844 });
   const full = /\/model-photos\/space-marines\/intercessor-squad\/[^/]+\.webp$/;
-  const photoRequests: string[] = [];
   const fullRequests: string[] = [];
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname.includes('/model-photos/')) photoRequests.push(request.url());
     if (full.test(request.url())) fullRequests.push(request.url());
   });
 
   await page.goto('/faction/space-marines/datasheet/intercessor-squad');
-  const gallery = page.getByTestId('published-model-portraits');
+  const gallery = page.getByTestId('rules-model').getByTestId('published-model-portraits');
   await expect(gallery).toBeVisible();
-  expect(photoRequests).toHaveLength(0);
-  await gallery.locator('summary').click();
   const thumbnails = gallery.getByRole('button', { name: /enlarge/i });
   const trigger = thumbnails.nth(1);
   await expect(trigger.locator('img')).toHaveAttribute('src', /\/thumbnails\//);
@@ -52,6 +48,26 @@ test('loads the full-size portrait on demand and restores focus at phone width',
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test('groups published portraits beside their corresponding Ork stat rows', async ({ page }) => {
+  test.skip(process.env.DEPOT_EXPECT_MODEL_PHOTOS !== '1', 'Requires the published individual model library');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const manifests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/model-photos/orks/kommandos/index-')) {
+      manifests.push(request.url());
+    }
+  });
+
+  await page.goto('/faction/orks/datasheet/kommandos');
+  const headings = page.getByTestId('rules-model');
+  const kommandos = headings.filter({ hasText: 'Kommando' }).getByTestId('published-model-portraits');
+  const nob = headings.filter({ hasText: 'Nob' }).getByTestId('published-model-portraits');
+  await expect(kommandos.getByRole('button', { name: / · Kommando( · Burna)? portrait$/ })).toHaveCount(9);
+  await expect(nob.getByRole('button', { name: / · Nob portrait$/ })).toHaveCount(1);
+  expect(manifests).toHaveLength(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
 test('keeps the dedicated Boyz portraits and omits the library where no photos are indexed', async ({ page }) => {

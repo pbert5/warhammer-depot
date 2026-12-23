@@ -325,10 +325,12 @@ export function CatalogueModels({ sheet }: { sheet: ArtSheet & { id: string } })
 
 export function RulesModelTitle({
   sheet,
-  model
+  model,
+  publishedPortraits
 }: {
   sheet: ArtSheet & { models: { name: string }[] };
   model: { name: string; baseSize?: string };
+  publishedPortraits?: ReactNode;
 }) {
   const role = model.name;
   const portraits = sheet.factionSlug === 'orks' && frames[sheet.slug + '/' + role];
@@ -338,15 +340,15 @@ export function RulesModelTitle({
         <ModelGlyph
           faction={sheet.factionSlug}
           role={role}
+          unitName={sheet.name}
           roles={sheet.models.map((m) => m.name)}
         />
-          unitName={sheet.name}
         {role}
         {model.baseSize && (
           <span className="text-xs text-subtle capitalize">[{model.baseSize}]</span>
         )}
       </span>
-      {portraits && (
+      {publishedPortraits ?? (portraits && (
         <span className="rules-portraits flex flex-wrap gap-1 empty:hidden">
           {portraits.map((_, index) => (
             <ModelPortrait
@@ -359,7 +361,7 @@ export function RulesModelTitle({
             />
           ))}
         </span>
-      )}
+      ))}
     </span>
   );
 }

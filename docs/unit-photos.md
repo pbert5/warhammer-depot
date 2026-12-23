@@ -63,7 +63,7 @@ MODEL_PHOTO_USER="$(id -u):$(id -g)" docker compose -f compose.model-photos.yaml
   model-photos node /workspace/scripts/prepare-model-photo-gallery.mjs /output /publish
 ```
 
-Open **Model portraits** on a datasheet to load its thumbnails. Click a thumbnail to open the full-resolution portrait. Builds with an empty photo cache can still serve datasheets.
+Individual portrait thumbnails sit beside their model's stat line at the top of the datasheet. Photos without a matching profile appear immediately above the stat lines. Click a thumbnail to open the full-resolution portrait. Boyz loadout photos are under **Wargear & Options**. Builds with an empty photo cache can still serve datasheets.
 
 ## Coverage on the September 23, 2026 catalogue
 
