@@ -1,0 +1,42 @@
+// Build a durable, reviewable role/asset index from the published manifests.
+// Asset IDs are logical and never include a hashed deployment URL.
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const modelDir = join(here, 'models');
+const output = join(here, 'asset-index.json');
+const files = readdirSync(modelDir).filter(file => file.endsWith('.json')).sort();
+const assets = [];
+const roles = {};
+
+for (const file of files) {
+  const manifest = JSON.parse(readFileSync(join(modelDir, file), 'utf8'));
+  const faction = String(manifest.faction);
+  for (const [unit, entries] of Object.entries(manifest.units ?? {})) {
+    const seen = new Set();
+    for (const [index, entry] of entries.entries()) {
+      if (!entry || typeof entry !== 'object' || typeof entry.photo !== 'string' || typeof entry.role !== 'string') continue;
+      const role = entry.role.trim();
+      if (!role) continue;
+      const suffix = entry.wargear ? `-${slug(entry.wargear)}` : '';
+      const id = `${faction}/${unit}/${slug(role)}${suffix}`;
+      const ordinal = (seen.has(id) ? [...seen].filter(value => value.startsWith(id + '-')).length + 1 : 0);
+      const assetId = ordinal ? `${id}-${ordinal}` : id;
+      seen.add(assetId);
+      assets.push({ id: assetId, faction, unit, role, wargear: entry.wargear ?? null, photo: entry.photo, box: entry.box ?? null, ordinal: index + 1 });
+      const roleKey = `${faction}/${unit}/${role}`;
+      (roles[roleKey] ??= []).push(assetId);
+    }
+  }
+}
+
+function slug(value) {
+  return value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+assets.sort((a, b) => a.id.localeCompare(b.id));
+for (const values of Object.values(roles)) values.sort();
+writeFileSync(output, `${JSON.stringify({ version: 1, assets, roles }, null, 2)}\n`);
+console.log(`Generated ${assets.length} unit-art assets in ${relative(process.cwd(), resolve(output))}`);
