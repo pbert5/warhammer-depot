@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useConfiguration } from '@/configuration/Provider';
 import { orkGlyphRoles } from '@/unit-art/ork-glyph';
 import { orkGlyphs } from './ork-glyph';
 import defaults from './assignments.json';
@@ -61,7 +62,26 @@ const endpoint = '/api/symbol-assignments';
 type Snapshot = { data: Assignments; etag: string | null; loading: boolean };
 const initial: Snapshot = { data: bundled, etag: null, loading: true };
 const Context = createContext({ ...initial, save: async (_data: Assignments) => {} });
-export const useAssignments = () => useContext(Context);
+const useLegacyAssignments = () => useContext(Context);
+
+/** ConfigurationProvider is authoritative in the integrated application.
+ * The legacy context remains useful for isolated icon consumers/tests. */
+export function useAssignments() {
+  const legacy = useLegacyAssignments();
+  const configuration = useConfiguration();
+  const models: Record<string, string> = {};
+  const weapons: Record<string, string> = {};
+  for (const [key, value] of Object.entries(configuration.values ?? {})) {
+    if (key.startsWith('model:')) models[key.slice(6)] = value;
+    else if (key.startsWith('weapon:')) weapons[key.slice(7)] = value;
+  }
+  const configured = Object.keys(models).length > 0 || Object.keys(weapons).length > 0;
+  return {
+    ...legacy,
+    data: configured ? { version: 1 as const, models: { ...bundled.models, ...models }, weapons: { ...bundled.weapons, ...weapons } } : legacy.data,
+    loading: legacy.loading || configuration.loading
+  };
+}
 
 async function snapshot(response: Response): Promise<Snapshot> {
   if (response.status === 412 || response.status === 409) {

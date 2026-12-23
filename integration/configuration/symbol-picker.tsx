@@ -9,7 +9,11 @@ export function SymbolPicker({ value, onChange, query = '', category = '', paire
   category?: string;
   paired?: boolean;
 }) {
-  const entries = useMemo(() => symbolEntries(query, category), [query, category]);
+  const entries = useMemo(() => {
+    const result = symbolEntries(query, category);
+    const family = value?.split('|')[0]?.split(':').slice(0, 2).join(':');
+    return family ? result.sort((a, b) => Number(b.id === family) - Number(a.id === family)) : result;
+  }, [query, category, value]);
   const selected = value?.split('|').filter(Boolean) ?? [];
   const choose = (next: string) => {
     if (!paired) return onChange(next);
