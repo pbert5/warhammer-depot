@@ -729,7 +729,6 @@ necrons/triarch-stalker.jpg f3019e1dc8624459d118aa5360a55347950906b27748714c341f
 necrons/vargard-obyron.jpg d18b894a432082f0e25fdd7a3dec21555b490512af11b2ca9eeadcbe9abe1628 https://www.adeptusars.com/wp-content/uploads/2023/08/Vargard-Obyron-300x300.jpg
 orks/bannernob.webp fb2ce4b205a180aa255f5e574138f6352442e8cb8e8b3b839856cde0c1cb1357 https://assets.warhammer-community.com/img/image4-dw2r99jnnr.jpg?width=320&format=webp
 orks/battlewagon.jpg b9444bc7c84657c11b0be91543a9aacc6109d2a108a83c3a26b127feeae01b74 https://www.adeptusars.com/wp-content/uploads/2023/07/Battlewagon-300x300.jpg
-orks/beast-snagga-boyz.jpg 7ccb8e6392e85aa47b11b174cec2d4b2069e4757be49e6247129f80a32b5878b https://www.adeptusars.com/wp-content/uploads/2023/07/Ork-Beast-Snagga-Boyz-300x300.jpg
 orks/beastboss-on-squigosaur.jpg f924032c8c7f2fc54f6ca505628cc93f322263a71d6219c9196f5e701717e1e9 https://www.adeptusars.com/wp-content/uploads/2023/07/Beastboss-on-Squigosaur-300x300.jpg
 orks/beastboss.jpg f80f65ecae452acda37c6509c00ebc1a0b6c692b18d0933a1c776f144e7d14fa https://www.adeptusars.com/wp-content/uploads/2023/07/Beastboss-300x300.jpg
 orks/big-ed-bossbunka.jpg 5831d9752a5a92c1de10c36c8cba03099808667d6565c2a465bdc3015a8a94f0 https://www.adeptusars.com/wp-content/uploads/2023/07/Biged-Bossbunka-300x300.jpg
@@ -741,7 +740,6 @@ orks/bigboss.webp 27a5960c79c42963bc154f799a21ff092e275936a4a955b9603eb40148859d
 orks/blitza-bommer.jpg e04952d027afa2f7f4f15ec5541573231f29c12e4052aee4feb81bb6e19bb276 https://www.adeptusars.com/wp-content/uploads/2023/07/Blitza-Bommer-300x300.jpg
 orks/boss-snikrot.jpg 4bc597f423aee5bd7699bbf6015d7a76a1ffff7da08d7c4107501ba2ec697a91 https://www.adeptusars.com/wp-content/uploads/2023/03/Boss-Snikrot-300x300.jpg
 orks/boss-zagstruk.webp 401b64824c6e075238bb36143130698f7944244473243a991299fe2f793ec4cc https://assets.warhammer-community.com/img/articles/0-2026/september/wc14-09/sundaypraview-sep20-40k_mto6-lpdgje1xya.png?width=320&format=webp
-orks/boyz.jpg 9c9410bebee757b21543b90563aba1f738f77b0d83f6f30b6d41301b409e8735 https://www.adeptusars.com/wp-content/uploads/2023/07/Boyz-300x300.jpg
 orks/breaka-boyz.jpg 885a5ae66a501776f061607efe15fe0e52969de44e0e51744f1041cad5a05d27 https://www.adeptusars.com/wp-content/uploads/2024/10/New-Kill-Team_-Wrecka-Krew-300x300.jpg
 orks/burna-bommer.jpg 014dc38873e2f8738862e423cc2269853d247aec06bb57f4171f3c84a3bef289 https://www.adeptusars.com/wp-content/uploads/2023/07/Burna-Bommer-300x300.jpg
 orks/burna-boyz.jpg 22819a2dae9137d868649bce9b2d138e1fa410c6425d60642e2b5d254010a68d https://www.adeptusars.com/wp-content/uploads/2023/07/Ork-Burna-Boyz-300x300.jpg
@@ -752,7 +750,6 @@ orks/deffkoptas.jpg ddd59bc0c66d393a0824c03b5ce7508f5229684de6e456f61fc5ae36f282
 orks/flash-gitz.jpg af5ab07d365f36b0caabf70c1fe41b6864127948874933b9905a71e14c824146 https://www.adeptusars.com/wp-content/uploads/2023/07/Flash-Gitz-300x300.jpg
 orks/ghazghkull-thraka.jpg fb3ec5448e8a77faf8aa4c85a0b94804523b59bac1435df0e753aa7cee4204de https://www.adeptusars.com/wp-content/uploads/2023/07/Ghazghkull-Thraka-300x300.jpg
 orks/gorkanaut.jpg ee5e75cd596da4abd9d930da517afcf385f22fb2871b414f4fd8d2847845f730 https://www.adeptusars.com/wp-content/uploads/2023/04/Gorkanaut-Miniature-300x300.jpg
-orks/gretchin.jpg 6ec9d802cbb59d3dcf2c1d894b00a0c888cc70f291f1a92d7c67fc5acce47135 https://www.adeptusars.com/wp-content/uploads/2023/07/Ork-Gretchin-300x300.jpg
 orks/gunwagon.jpg ef28de5b370fe04371b9f811263bf5d1df6665451a6d286d9af521bd51f74214 https://www.adeptusars.com/wp-content/uploads/2023/07/Gunwagon-300x300.jpg
 orks/hunta-rig.jpg b5944b3b252f0c186bd537bd2782f8ed311c48aaa42cf216ac56533c6e74636b https://www.adeptusars.com/wp-content/uploads/2023/07/Hunta-Rig-300x300.jpg
 orks/kill-rig.jpg 255c15c522377cb66825aaa129c646ab518add18e9f9cabffbfcee77a7e49fbe https://www.adeptusars.com/wp-content/uploads/2023/07/Kill-Rig-300x300.jpg
@@ -770,7 +767,6 @@ orks/nobz.jpg f1fd2bf5400825d83896503a3052061b05c0718488a465ccc4f5d981d1a841ce h
 orks/painboss.jpg 0fa96754e5cc783a7ebb5d09fc4336ce1eb7555d4ed4cb2b14e6a4710c85b501 https://www.adeptusars.com/wp-content/uploads/2023/07/Painboss-300x300.jpg
 orks/painboy.jpg ef6b68124b19beb1807020a2dff203f6811113666d11bfb55af336e9f963474a https://www.adeptusars.com/wp-content/uploads/2023/07/Ork-Painboy-300x300.jpg
 orks/rukkatrukk-squigbuggies.jpg 9523bb48da98e096d3648db7af3fb2a28c209e2236addcab9e57ca308501e845 https://www.adeptusars.com/wp-content/uploads/2023/07/Rukkatrukk-Squigbuggy-300x300.jpg
-orks/runtherd.jpg 6ec9d802cbb59d3dcf2c1d894b00a0c888cc70f291f1a92d7c67fc5acce47135 https://www.adeptusars.com/wp-content/uploads/2023/07/Ork-Gretchin-300x300.jpg
 orks/squighog-boyz.jpg e292b524e083cfafb2047478b7b0b5e98d53057af34ecc9b352f20d475fafabe https://www.adeptusars.com/wp-content/uploads/2023/07/Squighog-Boyz-300x300.jpg
 orks/stompa.jpg 2a502dff449b9f89bd44ec12609a3dd8f1fd5b35a5ab01c76fd6c1f56e3b32dd https://www.adeptusars.com/wp-content/uploads/2023/07/Stompa-300x300.jpg
 orks/stormboyz.jpg 82acb70627df528d970e93a5e7798ec0eb8f3f934bdd8ac6ebd0145f41b94d84 https://www.adeptusars.com/wp-content/uploads/2023/07/Ork-Stormboyz-300x300.jpg

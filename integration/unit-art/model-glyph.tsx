@@ -171,38 +171,42 @@ export function DefaultModelGlyph({ faction, role, unitName = role, roles = [], 
   );
 }
 
-// Square portrait windows in the verified 900px previews. Only use known
+// Portrait windows in the verified squad photos. Only use known
 // sheet/role pairs. The optional local photo cache is absent in clean builds.
-const photos = import.meta.glob<string>('./large/orks/{boyz,beast-snagga-boyz,nobz,gretchin}.jpg', {
+const photos = import.meta.glob<string>('./large/orks/{boyz,beast-snagga-boyz,nobz,gretchin-classic}.jpg', {
   eager: true,
   query: '?url',
   import: 'default'
 });
-type Frame = [left: number, top: number, side: number];
+type Frame = [left: number, top: number, width: number, height?: number];
+const photoWidths: Record<string, number> = {
+  boyz: 1840,
+  'beast-snagga-boyz': 920
+};
 const frames: Record<string, Frame[]> = {
-  'boyz/Nob': [[403, 538, 223]],
+  'boyz/Nob': [[747, 1028, 535, 637]],
   'boyz/Boy': [
-    [137, 90, 121],
-    [294, 107, 108],
-    [461, 157, 129],
-    [611, 107, 131],
-    [86, 322, 129],
-    [256, 280, 124],
-    [591, 353, 138],
-    [92, 549, 158],
-    [666, 588, 132]
+    [216, 233, 331, 428],
+    [873, 218, 301, 369],
+    [1287, 215, 302, 448],
+    [585, 413, 299, 395],
+    [935, 577, 354, 409],
+    [155, 680, 365, 402],
+    [1324, 680, 331, 430],
+    [158, 1155, 492, 433],
+    [1307, 1126, 383, 478]
   ],
-  'beast-snagga-boyz/Nob': [[504, 389, 133]],
+  'beast-snagga-boyz/Nob': [[506, 335, 171, 310]],
   'beast-snagga-boyz/Beast Snagga Boy': [
-    [648, 47, 116],
-    [481, 121, 126],
-    [284, 151, 124],
-    [93, 312, 134],
-    [282, 383, 134],
-    [680, 316, 122],
-    [160, 565, 124],
-    [387, 607, 122],
-    [643, 562, 129]
+    [650, 17, 201, 233],
+    [481, 106, 192, 220],
+    [246, 135, 229, 221],
+    [24, 230, 217, 321],
+    [241, 401, 241, 211],
+    [689, 248, 187, 303],
+    [62, 604, 270, 243],
+    [367, 649, 188, 225],
+    [646, 598, 252, 253]
   ],
   'nobz/Nob': [
     [243, 63, 215],
@@ -243,17 +247,19 @@ export function ModelPortrait({
   alt?: string;
 }) {
   const [failed, setFailed] = useState<string>();
-  const src = sheet.factionSlug === 'orks' && photos['./large/orks/' + sheet.slug + '.jpg'];
+  // The classic kit photo supplies the legacy Gretchin crops.
+  const photoSlug = sheet.slug === 'gretchin' ? 'gretchin-classic' : sheet.slug;
+  const src = sheet.factionSlug === 'orks' && photos['./large/orks/' + photoSlug + '.jpg'];
   const choices = frames[sheet.slug + '/' + role];
   if (!src || failed === src || !choices) {
     if (hideFallback) return null;
     return <ModelGlyph faction={sheet.factionSlug} role={role} unitName={sheet.name} roles={roles} size="80%" />;
   }
   const number = Number(modelKey.match(/ (\d+)$/)?.[1]) || 1;
-  const series = choices.map(([left, top, side], index): CroppedPortrait => ({
+  const series = choices.map(([left, top, width, height = width], index): CroppedPortrait => ({
     src,
-    imageWidth: 900,
-    crop: [left, top, side, side],
+    imageWidth: photoWidths[sheet.slug] ?? 900,
+    crop: [left, top, width, height],
     name: `${role} ${index + 1}`
   }));
   const portrait = series[(number - 1) % series.length];

@@ -3,21 +3,23 @@
   "units": {
     "beast-snagga-boyz": [
       {"photo":"model-sources/orks/model-beast-snagga-boyz-studio-1.jpg","box":[156,61,467,654],"role":"Nob"},
-      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[648,47,116,116],"role":"Beast Snagga Boy"},
-      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[481,121,126,126],"role":"Beast Snagga Boy"},
-      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[284,151,124,124],"role":"Beast Snagga Boy"},
-      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[93,312,134,134],"role":"Beast Snagga Boy"},
-      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[282,383,134,134],"role":"Beast Snagga Boy"},
-      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[680,316,122,122],"role":"Beast Snagga Boy"},
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[650,17,201,233],"role":"Beast Snagga Boy"},
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[481,106,192,220],"role":"Beast Snagga Boy"},
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[246,135,229,221],"role":"Beast Snagga Boy"},
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[24,230,217,321],"role":"Beast Snagga Boy"},
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[241,401,241,211],"role":"Beast Snagga Boy"},
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[689,248,187,303],"role":"Beast Snagga Boy"},
       {"photo":"model-sources/orks/model-beast-snagga-boyz-studio-3.jpg","box":[112,191,632,501],"role":"Beast Snagga Boy"},
       {"photo":"model-sources/orks/model-beast-snagga-boyz-studio-2.jpg","box":[166,121,461,550],"role":"Beast Snagga Boy"},
-      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[643,562,129,129],"role":"Beast Snagga Boy"}
+      {"photo":"large/orks/beast-snagga-boyz.jpg","box":[646,598,252,253],"role":"Beast Snagga Boy"}
     ],
     "breaka-boyz": [
       {"photo":"model-sources/orks/model-wrecka-krew.jpg","box":[226,216,607,628],"role":"Nob"},
       {"photo":"model-sources/orks/model-wrecka-krew.jpg","box":[687,1125,509,510],"role":"Breaka Boy","wargear":"Smash Hammer"},
       {"photo":"model-sources/orks/model-wrecka-krew.jpg","box":[1230,708,389,448],"role":"Breaka Boy","wargear":"Knucklebustas"},
-      {"photo":"model-sources/orks/model-wrecka-krew.jpg","box":[228,885,453,447],"role":"Breaka Boy","wargear":"Tankhammer"}
+      {"photo":"model-sources/orks/model-wrecka-krew.jpg","box":[228,885,453,447],"role":"Breaka Boy","wargear":"Tankhammer"},
+      {"photo":"model-sources/orks/model-breaka-boyz-fighter-22.webp","box":[0,0,626,513],"role":"Breaka Boy","wargear":"Smash Hammer"},
+      {"photo":"model-sources/orks/model-breaka-boyz-fighter-26.webp","box":[0,0,593,517],"role":"Breaka Boy","wargear":"Smash Hammer"}
     ],
     "burna-boyz": [
       {"photo":"large/orks/burna-boyz.jpg","box":[313,546,242,271],"role":"Spanners"},
@@ -39,16 +41,16 @@
       {"photo":"large/orks/flash-gitz.jpg","box":[629,363,203,344],"role":"Flash Git"}
     ],
     "gretchin": [
-      {"photo":"large/orks/gretchin.jpg","box":[142,147,118,118],"role":"Gretchin"},
-      {"photo":"large/orks/gretchin.jpg","box":[305,154,115,115],"role":"Gretchin"},
-      {"photo":"large/orks/gretchin.jpg","box":[533,112,127,127],"role":"Gretchin"},
-      {"photo":"large/orks/gretchin.jpg","box":[414,236,120,120],"role":"Gretchin"},
-      {"photo":"large/orks/gretchin.jpg","box":[626,238,123,123],"role":"Gretchin"},
-      {"photo":"large/orks/gretchin.jpg","box":[250,303,130,130],"role":"Gretchin"},
-      {"photo":"large/orks/gretchin.jpg","box":[107,396,132,132],"role":"Gretchin"},
-      {"photo":"large/orks/gretchin.jpg","box":[554,365,126,126],"role":"Gretchin"},
-      {"photo":"large/orks/gretchin.jpg","box":[659,500,141,141],"role":"Gretchin"},
-      {"photo":"large/orks/gretchin.jpg","box":[200,550,130,130],"role":"Gretchin"}
+      {"photo":"model-sources/orks/model-gretchin-armageddon-1.webp","box":[162,132,417,499],"role":"Gretchin"},
+      {"photo":"model-sources/orks/model-gretchin-armageddon-2.webp","box":[162,169,466,463],"role":"Gretchin"},
+      {"photo":"model-sources/orks/model-gretchin-armageddon-3.webp","box":[108,82,473,551],"role":"Gretchin"},
+      {"photo":"model-sources/orks/model-gretchin-armageddon-4.webp","box":[164,108,500,525],"role":"Gretchin"},
+      {"photo":"model-sources/orks/model-gretchin-armageddon-5.webp","box":[161,138,422,493],"role":"Gretchin"},
+      {"photo":"model-sources/orks/model-gretchin-armageddon-group-c.webp","box":[13,145,303,322],"role":"Gretchin"},
+      {"photo":"model-sources/orks/model-gretchin-armageddon-group-c.webp","box":[374,33,271,350],"role":"Gretchin"},
+      {"photo":"model-sources/orks/model-gretchin-armageddon-group-c.webp","box":[700,228,258,243],"role":"Gretchin"},
+      {"photo":"model-sources/orks/model-gretchin-armageddon-group-b.webp","box":[191,56,290,331],"role":"Gretchin"},
+      {"photo":"model-sources/orks/model-gretchin-classic-pistol.jpg","box":[28,197,711,442],"role":"Gretchin"}
     ],
     "grot-tanks": [
       {"photo":"model-sources/orks/model-grot-tanks-forgeworld-1.jpg","box":[111,388,643,502],"role":"Grot Tanks"},

@@ -70,6 +70,46 @@ test('groups published portraits beside their corresponding Ork stat rows', asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+for (const [slug, roles] of [
+  ['gretchin', { Gretchin: 10 }],
+  ['beast-snagga-boyz', { 'Beast Snagga Boy': 9, Nob: 1 }],
+  ['breaka-boyz', { 'Breaka Boy': 5, Nob: 1 }]
+] as const) {
+  test(`shows a full ${slug} squad in the individual gallery`, async ({ page }) => {
+    test.skip(process.env.DEPOT_EXPECT_MODEL_PHOTOS !== '1', 'Requires the published individual model library');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/faction/orks/datasheet/${slug}`);
+    const gallery = page.getByTestId('published-model-portraits');
+
+    for (const [role, count] of Object.entries(roles)) {
+      const photos = gallery.getByRole('button', {
+        name: new RegExp(` · ${role}(?: · .+)? portrait$`)
+      });
+      await expect(photos).toHaveCount(count);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+}
+
+for (const [slug, name, minimumWidth] of [
+  ['gretchin', 'Gretchin', 2000],
+  ['runtherd', 'Runtherd', 800],
+  ['boyz', 'Boyz', 1840],
+  ['beast-snagga-boyz', 'Beast Snagga Boyz', 920]
+] as const) {
+  test(`opens the full-size ${name} unit photo`, async ({ page }) => {
+    test.skip(process.env.DEPOT_EXPECT_MODEL_PHOTOS !== '1', 'Requires the packaged unit photos');
+    await page.goto(`/faction/orks/datasheet/${slug}`);
+    const trigger = page.getByRole('button', { name: `Enlarge photo of ${name}`, exact: true });
+    await trigger.click();
+    const photo = page.getByTestId('unit-photo-dialog').getByAltText(name, { exact: true });
+    await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThanOrEqual(minimumWidth);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+  });
+}
+
 test('keeps the dedicated Boyz portraits and omits the library where no photos are indexed', async ({ page }) => {
   const photoRequests: string[] = [];
   page.on('request', (request) => {
