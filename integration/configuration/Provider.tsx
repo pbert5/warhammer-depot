@@ -61,6 +61,14 @@ const readStored = <T,>(key: string): T | undefined => {
 const writeStored = (key: string, value: unknown): void => {
   try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* offline/private mode */ }
 };
+const validBook = (snapshot: { book: Workbook; etag: string | null } | undefined) => {
+  if (!snapshot) return undefined;
+  try { return { ...snapshot, book: validateBook(snapshot.book) }; } catch { return undefined; }
+};
+const validPersonal = (snapshot: { personal: Personal; etag: string | null } | undefined) => {
+  if (!snapshot) return undefined;
+  try { return { ...snapshot, personal: validatePersonal(snapshot.personal) }; } catch { return undefined; }
+};
 
 export const clearConfigurationCache = (): void => {
   bookCache.clear();
@@ -130,9 +138,9 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
     // Clear effective state synchronously. A response from the previous
     // identity must never remain visible while the new identity is loading.
     const force = revision > 0;
-    const cachedBook = bookCache.get('shared') ?? readStored<{ book: Workbook; etag: string | null }>(storageKey('book'));
+    const cachedBook = validBook(bookCache.get('shared') ?? readStored<{ book: Workbook; etag: string | null }>(storageKey('book')));
     const cachedPersonal = profileConfirmed && activeProfile
-      ? personalCache.get(activeProfile) ?? readStored<{ personal: Personal; etag: string | null }>(storageKey('personal', activeProfile))
+      ? validPersonal(personalCache.get(activeProfile) ?? readStored<{ personal: Personal; etag: string | null }>(storageKey('personal', activeProfile)))
       : undefined;
     setBook(cachedBook?.book ?? initialBook);
     setPersonal(cachedPersonal?.personal ?? initialPersonal);
@@ -141,24 +149,42 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
 
     void (async () => {
       try {
-        const bookResult = !force && cachedBook ? cachedBook : await getJson<Workbook>('/api/configuration');
-        const nextBook = validateBook('book' in bookResult ? bookResult.book : bookResult.value);
+        let nextBook: Workbook;
+        let bookEtag: string | null;
+        try {
+          const bookResult = await getJson<Workbook>('/api/configuration');
+          nextBook = validateBook(bookResult.value);
+          bookEtag = bookResult.etag;
+        } catch (cause) {
+          if (!cachedBook) throw cause;
+          nextBook = cachedBook.book;
+          bookEtag = cachedBook.etag;
+        }
         if (requestGeneration !== generation.current) return;
-        if (force || !cachedBook) {
-          const snapshot = { book: nextBook, etag: bookResult.etag };
+        if (force || !cachedBook || bookEtag !== cachedBook.etag) {
+          const snapshot = { book: nextBook, etag: bookEtag };
           bookCache.set('shared', snapshot);
           writeStored(storageKey('book'), snapshot);
         }
         setBook(nextBook);
 
         if (!profileConfirmed || !activeProfile) return;
-        const personalResult = !force && cachedPersonal ? cachedPersonal : await getJson<Personal>('/api/profile-configuration', {
-          'x-depot-profile-id': activeProfile
-        });
-        const nextPersonal = validatePersonal('personal' in personalResult ? personalResult.personal : personalResult.value);
+        let nextPersonal: Personal;
+        let personalEtag: string | null;
+        try {
+          const personalResult = await getJson<Personal>('/api/profile-configuration', {
+            'x-depot-profile-id': activeProfile
+          });
+          nextPersonal = validatePersonal(personalResult.value);
+          personalEtag = personalResult.etag;
+        } catch (cause) {
+          if (!cachedPersonal) throw cause;
+          nextPersonal = cachedPersonal.personal;
+          personalEtag = cachedPersonal.etag;
+        }
         if (requestGeneration !== generation.current) return;
-        if (force || !cachedPersonal) {
-          const snapshot = { personal: nextPersonal, etag: personalResult.etag };
+        if (force || !cachedPersonal || personalEtag !== cachedPersonal.etag) {
+          const snapshot = { personal: nextPersonal, etag: personalEtag };
           personalCache.set(activeProfile, snapshot);
           writeStored(storageKey('personal', activeProfile), snapshot);
         }
@@ -173,7 +199,10 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
   }, [activeProfile, profileConfirmed, revision]);
 
   useEffect(() => {
-    const onFocus = () => reload();
+    const onFocus = () => {
+      if (document.documentElement.dataset.configurationDirty === 'true') return;
+      reload();
+    };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
   }, [reload]);
