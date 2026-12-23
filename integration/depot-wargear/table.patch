@@ -250,7 +250,7 @@ index 1fe2b54..1fdfc7d 100644
 -              <div className="text-xs font-bold capitalize text-foreground">{row.name}</div>
 +              <div className="flex min-w-0 items-center gap-1 text-xs font-bold capitalize text-foreground">
 +                <ReferenceButton details={weaponIconReference(row)} openReference={openReference}>
-+                  <WeaponIcon name={row.name} kind={row.type === 'Melee' ? 'melee' : 'ranged'} />
++                  <WeaponIcon name={row.name} weaponName={row.weaponName} faction={datasheet?.factionSlug} keywords={row.keywords} kind={row.type === 'Melee' ? 'melee' : 'ranged'} />
 +                </ReferenceButton>
 +                <span className="min-w-0 break-words">{row.name}</span>
 +              </div>

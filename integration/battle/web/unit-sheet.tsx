@@ -197,6 +197,7 @@ export default function UnitSheet({
                           <span className="unit-sheet-model-glyph">
                             <ModelGlyph
                               faction={unit.datasheet.factionSlug}
+                              unitName={unit.datasheet.name}
                               role={group.role}
                               roles={roles}
                               size={22}
@@ -222,6 +223,7 @@ export default function UnitSheet({
                               {weapon && (
                                 <WeaponIcon
                                   name={name}
+                                  faction={unit.datasheet.factionSlug}
                                   kind={weapon.profiles?.[0]?.type === 'Melee' ? 'melee' : 'ranged'}
                                 />
                               )}

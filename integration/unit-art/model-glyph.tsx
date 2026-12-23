@@ -1,15 +1,22 @@
-import { useState } from 'react';
+import { symbolColor } from '@/weapon-icons/symbol-color';
+import { useState, type ReactNode } from 'react';
 import { slugify } from '@depot/core/utils/slug';
-import { useAssignments } from '@/weapon-icons/assignments';
+import { defaultSymbol, useAssignments, type SymbolAssignment } from '@/weapon-icons/assignments';
 import { getOrkGlyph, orkGlyphMask } from '@/weapon-icons/ork-glyph';
+import { canUseDrukhariSymbol, defaultDrukhariSymbol, getDrukhariSymbol } from '@/weapon-icons/drukhari-defaults';
+import { aeldariModelSymbol } from '@/weapon-icons/aeldari-defaults';
+import { SymbolTriangle } from '@/weapon-icons/symbol-triangle';
+import catalogue from '@/weapon-icons/catalogue.json';
 import { PortraitPhoto, type CroppedPortrait } from './portrait-photo';
 import { factionGlyphs } from './faction-glyphs';
 import { orkIconFor, orkMarks } from './ork-glyph';
 import { orkGlyphPaths } from './ork-glyph-paths';
+import { orkModelAssignment } from './ork-model-names';
 
 type GlyphProps = {
   faction: string;
   role: string;
+  unitName?: string;
   roles?: string[];
   size?: number | string;
 };
@@ -17,17 +24,67 @@ type GlyphProps = {
 const leader =
   /\b(sergeant|champion|captain|leader|commander|superior|exarch|sybarite|alpha|shas[’']ui)\b/i;
 const generic = 'M16 2a8 8 0 1 1 0 16 8 8 0 1 1 0-16M2 30Q2 20 16 20T30 30Z';
+const multiModelUnits = new Set(catalogue.multiModelUnits);
+export const defaultsToGroupSymbol = (id: string) => multiModelUnits.has(id);
+const unitLeaders: Record<string, string | undefined> = catalogue.unitLeaders;
+const aeldariUnitRoles: Record<string, string | undefined> = catalogue.aeldariUnitRoles;
+const battlefieldRolePaths: Record<string, string | undefined> = {
+  'Dedicated Transport': 'M3 9h18l8 7v10H3Zm4 4v9h10v-9Zm14 2v7h4v-4ZM6 28h5v3H6Zm15 0h5v3h-5Z',
+  Character: 'M16 2l5 8 8 6-8 6-5 8-5-8-8-6 8-6Zm0 9-5 5 5 5 5-5Z',
+  Battleline: 'M2 16l7-7v5h14V9l7 7-7 7v-5H9v5Z',
+  Monster: 'M2 21 7 6l4-3-1 12 4 3 2-14 4-3 1 16 3-2 1-8 5-4v18l-7 8H10Z',
+  Vehicle: 'M4 15h24l3 6-3 6H4l-3-6Zm2 4v4h20v-4ZM10 9h16v3H10Zm6-5h14v3H16Z',
+  Mounted: 'M8 19h8l-3 7H6Zm8-9h9l-3 7H10Zm8-8h7l-3 6H18Z',
+  Infantry: 'M16 3a6 6 0 1 0 0 12 6 6 0 1 0 0-12Zm0 15c-6 0-10 4-10 11h20c0-7-4-11-10-11Z'
+};
 
 export function ModelGlyph(props: GlyphProps) {
   const { data } = useAssignments();
-  const value = props.faction === 'orks' && data.models[slugify(props.role)];
-  if (typeof value === 'string') return <AssignedSymbol value={value} size={props.size ?? 26} />;
-  return <DefaultModelGlyph {...props} />;
+  if (props.faction === 'drukhari') {
+    const key = slugify(props.unitName ?? props.role);
+    const symbol = data.drukhariModels?.[key];
+    return <DefaultModelGlyph {...props} drukhariSymbol={symbol} />;
+  }
+  const value = props.faction === 'orks' && orkModelAssignment(data.models, slugify(props.role));
+  if (!value) return <DefaultModelGlyph {...props} />;
+  return <AssignedSymbols value={value} size={props.size ?? 26}
+    renderDefault={(size) => <DefaultModelGlyph {...props} size={size} />} />;
 }
 
-export function AssignedSymbol({ value, size = 20, weapon = false }: {
-  value: string; size?: number | string; weapon?: boolean;
+export function GroupModelGlyph({ size = 22, leaderRole, ...props }: GlyphProps & { leaderRole?: string }) {
+  const symbol = <ModelGlyph {...props} size="100%" />;
+  const topSymbol = leaderRole ? <ModelGlyph {...props} role={leaderRole} unitName={props.unitName ?? props.role} size="100%" /> : undefined;
+  return (
+    <SymbolTriangle size={size} symbol={symbol} topSymbol={topSymbol} leaderRole={leaderRole} />
+  );
+}
+
+type AssignedSymbolProps = { value: string; size?: number | string; weapon?: boolean };
+
+export function AssignedSymbols({ value, size, weapon, renderDefault }: Omit<AssignedSymbolProps, 'value'> & {
+  value?: SymbolAssignment;
+  renderDefault: (size: number | string | undefined) => ReactNode;
 }) {
+  if (!value) return renderDefault(size);
+  if (typeof value === 'string') return <AssignedSymbol value={value} size={size} weapon={weapon} />;
+  const constrained = typeof size === 'string' && size.endsWith('%');
+  const glyphSize = constrained ? '100%' : size;
+  return (
+    <span
+      aria-hidden="true"
+      data-symbol-pair=""
+      className={weapon ? 'weapon-glyph-pair' :
+        constrained ? 'inline-grid shrink-0 grid-cols-2 items-center align-middle' :
+          'inline-flex shrink-0 items-center gap-0.5 align-middle'}
+      style={constrained ? { width: size, height: size } : undefined}
+    >
+      {value[0] === defaultSymbol ? renderDefault(glyphSize) : <AssignedSymbol value={value[0]} size={glyphSize} weapon={weapon} />}
+      <AssignedSymbol value={value[1]} size={glyphSize} weapon={weapon} />
+    </span>
+  );
+}
+
+export function AssignedSymbol({ value, size = 20, weapon = false }: AssignedSymbolProps) {
   const [type, id, variant] = value.split(':');
   if (type === 'model') {
     const model = <DefaultModelGlyph faction="orks" role={id} size={size} />;
@@ -40,17 +97,25 @@ export function AssignedSymbol({ value, size = 20, weapon = false }: {
       aria-hidden="true"
       className={weapon ? 'weapon-glyph' : 'model-glyph inline-block shrink-0 bg-current align-middle'}
       data-glyph={weapon ? undefined : value}
+      data-symbol-color={symbolColor(id)}
       data-weapon-glyph={weapon ? id : undefined}
       style={{ ...orkGlyphMask(glyph, Number(variant)), width: size, height: size }}
     />
   );
 }
 
-export function DefaultModelGlyph({ faction, role, roles = [], size }: GlyphProps) {
+export function DefaultModelGlyph({ faction, role, unitName = role, roles = [], size, drukhariSymbol }: GlyphProps & {
+  drukhariSymbol?: string;
+}) {
   const iconSize = size ?? (faction === 'orks' ? 26 : 24);
   const ork = faction === 'orks' ? orkIconFor(role) : null;
-  const glyphId = ork ? 'ork-' + ork.glyph.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase()) : faction;
-  const path = ork
+  const drukhariOverride = drukhariSymbol && canUseDrukhariSymbol(unitName, drukhariSymbol) ? drukhariSymbol : undefined;
+  const drukhariId = faction === 'drukhari' ? drukhariOverride ?? defaultDrukhariSymbol(unitName) : undefined;
+  const drukhari = drukhariId && getDrukhariSymbol(drukhariId);
+  const aeldari = faction === 'aeldari' ? aeldariModelSymbol(role, unitName) : undefined;
+  const glyphId = aeldari ? `aeldari:${aeldari.id}` : drukhari ? `drukhari:${drukhariId}` :
+    ork ? 'ork-' + ork.glyph.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase()) : faction;
+  const path = aeldari ? aeldari.path : drukhari ? drukhari.path : ork
     ? orkGlyphPaths[ork.glyph]
     : Object.hasOwn(factionGlyphs, faction)
       ? factionGlyphs[faction]
@@ -76,6 +141,7 @@ export function DefaultModelGlyph({ faction, role, roles = [], size }: GlyphProp
     <svg
       className="model-glyph inline-block shrink-0 align-middle"
       data-glyph={glyphId}
+      data-symbol-color={ork ? symbolColor(glyphId.slice(4)) : symbolColor(glyphId, 'steel')}
       width={iconSize}
       height={iconSize}
       viewBox="0 0 32 32"
@@ -83,7 +149,7 @@ export function DefaultModelGlyph({ faction, role, roles = [], size }: GlyphProp
       aria-hidden="true"
     >
       <path d={path} fillRule="evenodd" transform={transform} />
-      {mark && <path d={orkMarks[mark]} data-glyph-mark={mark} />}
+      {mark && <path d={orkMarks[mark]} data-glyph-mark={mark} data-symbol-color={mark === 'boss' ? 'gold' : mark === 'warp' ? 'violet' : 'blue'} fill="currentColor" />}
       {command ? (
         <path d="M3 5 16 0 29 5V10L16 5 3 10Z" />
       ) : (
@@ -168,7 +234,7 @@ export function ModelPortrait({
   interactive = false,
   alt
 }: {
-  sheet: { factionSlug: string; slug: string };
+  sheet: { factionSlug: string; slug: string; name?: string };
   modelKey: string;
   role: string;
   roles?: string[];
@@ -181,7 +247,7 @@ export function ModelPortrait({
   const choices = frames[sheet.slug + '/' + role];
   if (!src || failed === src || !choices) {
     if (hideFallback) return null;
-    return <ModelGlyph faction={sheet.factionSlug} role={role} roles={roles} size="80%" />;
+    return <ModelGlyph faction={sheet.factionSlug} role={role} unitName={sheet.name} roles={roles} size="80%" />;
   }
   const number = Number(modelKey.match(/ (\d+)$/)?.[1]) || 1;
   const series = choices.map(([left, top, side], index): CroppedPortrait => ({
@@ -202,11 +268,39 @@ export function ModelPortrait({
   );
 }
 
-// Catalogue summaries omit model profiles. Only show separate roles when
-// the portrait index identifies them for this exact datasheet.
+// Catalogue summaries omit unit composition and model profiles. The build
+// indexes composition by ID and the portrait index identifies available roles.
 type ArtSheet = { factionSlug: string; slug: string; name: string };
 
-export function CatalogueModels({ sheet }: { sheet: ArtSheet }) {
+export function UnitGlyph({ sheet, grouped }: {
+  sheet: Pick<ArtSheet, 'factionSlug' | 'name'> & { id: string };
+  grouped?: boolean;
+}) {
+  const { data } = useAssignments();
+  const showGroup = grouped ?? data.unitGroups?.[sheet.id] ?? defaultsToGroupSymbol(sheet.id);
+
+  const symbol = showGroup
+    ? <GroupModelGlyph faction={sheet.factionSlug} role={sheet.name} leaderRole={unitLeaders[sheet.id]} />
+    : <ModelGlyph faction={sheet.factionSlug} role={sheet.name} size={22} />;
+  const role = sheet.factionSlug === 'aeldari' && aeldariUnitRoles[sheet.id];
+  const path = role && battlefieldRolePaths[role];
+  if (!path) return symbol;
+
+  return (
+    <span className="inline-flex shrink-0 items-center gap-0.5 align-middle" aria-hidden="true">
+      <svg data-symbol-color="steel" data-unit-role={role} width="22" height="22" viewBox="0 0 32 32" fill="currentColor">
+        <path d={path} fillRule="evenodd" />
+      </svg>
+      {(showGroup || aeldariModelSymbol(sheet.name)) && symbol}
+    </span>
+  );
+}
+
+export function CatalogueModels({ sheet }: { sheet: ArtSheet & { id: string } }) {
+  const { data } = useAssignments();
+  const override = data.unitGroups?.[sheet.id];
+  const grouped = override ?? defaultsToGroupSymbol(sheet.id);
+  const unitGlyph = grouped || override === false;
   const prefix = sheet.slug + '/';
   const roles =
     sheet.factionSlug === 'orks'
@@ -214,12 +308,14 @@ export function CatalogueModels({ sheet }: { sheet: ArtSheet }) {
           .filter((key) => key.startsWith(prefix))
           .map((key) => key.slice(prefix.length))
       : [];
-  if (!roles.length) return <ModelGlyph faction={sheet.factionSlug} role={sheet.name} size={22} />;
+  const symbol = <UnitGlyph sheet={sheet} grouped={grouped} />;
+  if (!roles.length) return symbol;
   return (
     <span className="inline-flex flex-wrap items-center gap-2 align-middle">
+      {unitGlyph && symbol}
       {roles.map((role) => (
-        <span key={role} title={role} className="rules-portraits inline-flex items-center gap-1">
-          <ModelGlyph faction={sheet.factionSlug} role={role} roles={roles} size={22} />
+        <span key={role} title={role} className="rules-portraits inline-flex items-center gap-1 empty:hidden">
+          {!unitGlyph && <ModelGlyph faction={sheet.factionSlug} role={role} roles={roles} size={22} />}
           <ModelPortrait sheet={sheet} role={role} modelKey={role} hideFallback />
         </span>
       ))}
@@ -244,6 +340,7 @@ export function RulesModelTitle({
           role={role}
           roles={sheet.models.map((m) => m.name)}
         />
+          unitName={sheet.name}
         {role}
         {model.baseSize && (
           <span className="text-xs text-subtle capitalize">[{model.baseSize}]</span>

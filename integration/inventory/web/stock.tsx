@@ -214,7 +214,7 @@ export function ModelForm({
                         setSearch('');
                       }}
                     >
-                      {value && <ModelGlyph faction={reference.factionSlug} role={value} />}{' '}
+                      {value && <ModelGlyph faction={reference.factionSlug} unitName={sheet?.name} role={value} />}{' '}
                       {value || 'Unsorted'}
                     </Choice>
                   ))}
@@ -264,6 +264,7 @@ export function ModelForm({
                     <CustomEquipment
                       catalogue={sheet ? inventoryEquipment(sheet) : []}
                       items={manual}
+                      faction={reference.factionSlug}
                       change={setManual}
                     />
                   )}
@@ -294,7 +295,7 @@ export function ModelForm({
                       select={() => setChoice(key)}
                     >
                       {v.loadout}
-                      <Kit items={v.equipment} />
+                      <Kit items={v.equipment} faction={reference.factionSlug} />
                     </Choice>
                   );
                 })}
@@ -436,7 +437,7 @@ export default function Stock({ filter, ...props }: InventoryProps & { filter: S
                 {role && (
                   <h4 className="flex justify-between gap-3 border-b border-border-subtle py-1 text-xs font-bold uppercase text-muted">
                     <span className="break-words">
-                      <ModelGlyph faction={sheet.factionSlug} role={role} /> {role}
+                      <ModelGlyph faction={sheet.factionSlug} unitName={sheet.name} role={role} /> {role}
                     </span>
                     {rows.length > 1 && <span>{count(rows)}</span>}
                   </h4>
@@ -455,7 +456,7 @@ export default function Stock({ filter, ...props }: InventoryProps & { filter: S
                       )}
                       <div className="min-w-0 break-words text-sm font-medium">
                         {lot.loadout || 'Unsorted loadout'}
-                        {lot.equipment.length > 0 && <Kit items={lot.equipment} />}
+                        {lot.equipment.length > 0 && <Kit items={lot.equipment} faction={sheet.factionSlug} />}
                         <p className="text-xs text-muted">
                           {COLLECTION_STATE_META[lot.state].label}
                         </p>

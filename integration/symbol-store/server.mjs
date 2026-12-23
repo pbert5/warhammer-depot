@@ -3,6 +3,7 @@ import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import library from './ork-glyphs.ts';
 import { orkGlyphRoles } from './ork-roles.ts';
+import drukhariSymbols from './drukhari-symbols.json' with { type: 'json' };
 
 const file = '/data/assignments.json';
 const ids = new Set([
@@ -12,14 +13,27 @@ const ids = new Set([
 ]);
 
 function valid(document) {
-  if (document?.version !== 1 || Object.keys(document).length !== 3) return false;
+  if (document?.version !== 1 ||
+      Object.keys(document).some((key) => !['version', 'models', 'weapons', 'drukhariModels', 'unitGroups'].includes(key))) return false;
+  if (Object.hasOwn(document, 'drukhariModels')) {
+    const map = document.drukhariModels;
+    if (!map || typeof map !== 'object' || Array.isArray(map) ||
+        !Object.entries(map).every(([key, id]) => key.length <= 160 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(key) &&
+          !(key in Object.prototype) && typeof id === 'string' && Object.hasOwn(drukhariSymbols, id))) return false;
+  }
+  if (Object.hasOwn(document, 'unitGroups')) {
+    const map = document.unitGroups;
+    if (!map || typeof map !== 'object' || Array.isArray(map) ||
+        !Object.entries(map).every(([id, grouped]) => /^\d{1,20}$/.test(id) && typeof grouped === 'boolean')) return false;
+  }
   return ['models', 'weapons'].every((group) => {
     const map = document[group];
     if (!map || typeof map !== 'object' || Array.isArray(map)) return false;
     return Object.entries(map).every(([key, value]) =>
       key && key.length <= 160 && key === key.trim().toLowerCase() && !(key in Object.prototype) &&
       !/[\x00-\x1f]/.test(key) && (group === 'weapons' || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)) &&
-      ids.has(value)
+      (ids.has(value) || (Array.isArray(value) && value.length === 2 &&
+        (value[0] === 'default' || ids.has(value[0])) && ids.has(value[1])))
     );
   });
 }

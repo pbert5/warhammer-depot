@@ -13,3 +13,22 @@ for its first or any alternate form. The mask takes the color of its element.
 `WeaponIcon` places a decorative glyph next to a readable weapon name. Weapon
 families map to the same glyph across Depot and battle. Weapon names without a
 known family use the ranged, melee, or special-weapon glyph, as applicable.
+
+## Aeldari symbols
+
+The Aeldari catalogue uses battlefield role icons derived from datasheet
+keywords. Named units and model roles can also display a pictogram from
+`aeldari-defaults.ts`. Weapon profiles use a class icon based on their type
+and keywords, with an additional marking for selected weapons. The markings
+are original app artwork inspired by the [Eldar Runes & Symbols archive](https://eldar.arhicks.co.uk/miscellaneous/eldar_runes.php).
+
+Shared weapon assignments in Symbol settings take precedence over these defaults.
+
+## Color symbols
+
+The optional switch in Settings uses Depot's local preferences. It leaves
+shared assignments and exports unchanged. The palette draws on the
+[Ork clan colours in Brutal Kunnin’](https://www.warhammer-community.com/en-gb/articles/Deg5HlBE/we-looted-the-entire-first-chapter-from-brutal-kunnin-and-you-can-read-it-here/)
+and the [Aeldari painting guide](https://www.warhammer-community.com/en-gb/articles/s9vyktok/starting-an-aeldari-army-in-warhammer-40000-everything-you-need-to-know-from-painting-to-lore/).
+Weapon family colours are visual cues chosen for this app. Each hue has
+light and dark theme variants. Forced-colours mode keeps system colours.

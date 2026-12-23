@@ -9,7 +9,7 @@ describe('model art', () => {
     const { container } = render(
       <>
         <ModelGlyph faction="orks" role="Boy" />
-        <CatalogueModels sheet={{ factionSlug: 'space-marines', slug: 'intercessors', name: 'Intercessors' }} />
+        <CatalogueModels sheet={{ id: 'intercessors', factionSlug: 'space-marines', slug: 'intercessors', name: 'Intercessors' }} />
       </>
     );
     expect(container.querySelector('svg')).toHaveAttribute('width', '26');
@@ -90,6 +90,7 @@ describe('model art', () => {
 
   it('keeps a single labelled glyph for each Rules profile when photos are unavailable', () => {
     const sheet = {
+      id: 'boyz',
       factionSlug: 'orks',
       slug: 'boyz',
       name: 'Boyz',

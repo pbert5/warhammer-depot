@@ -62,6 +62,7 @@ function BuildUnit({
           <span>
             <ModelGlyph
               faction={sheet.factionSlug}
+              unitName={sheet.name}
               role={role}
               roles={composition.map((m) => m.role)}
             />{' '}

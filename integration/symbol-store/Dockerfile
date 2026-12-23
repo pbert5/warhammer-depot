@@ -5,6 +5,7 @@ RUN mkdir /data && chown node:node /data
 COPY --chown=node:node data/symbols/assignments.json /data/assignments.json
 COPY integration/symbol-store/server.mjs ./server.mjs
 COPY integration/unit-art/ork-roles.ts integration/weapon-icons/ork-glyphs.ts ./
+COPY integration/weapon-icons/drukhari-symbols.json ./
 
 USER node
 EXPOSE 8787

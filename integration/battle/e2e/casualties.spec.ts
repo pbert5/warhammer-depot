@@ -60,7 +60,8 @@ test.describe('Roster casualties and attack summary', () => {
       ['Nob', 'W3', 'ork-nob']
     ]) {
       const model = modelRoles.getByRole('button', { name: new RegExp(`^${role},`) });
-      await expect(model.locator(`[data-glyph="${glyph}"]`)).toBeVisible();
+      await expect(model.locator(`[data-glyph="${glyph}"]`)).toHaveCount(role === 'Boy' ? 3 : 1);
+      await expect(model.locator('[data-unit-symbol-leader]')).toHaveCount(0);
       await expect(model.getByText(label, { exact: true })).toBeVisible();
       expect(await model.evaluate((button) => {
         const name = button.querySelector('span.leading-tight')!;
@@ -601,7 +602,8 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(choppa.getByRole('button', { name: /^Attacks/ })).toHaveText('24');
     await expect(
       profiles.getByRole('button', { name: /Beast Snagga Boy.*8/ }).locator('[data-glyph="ork-snagga"]')
-    ).toBeVisible();
+    ).toHaveCount(3);
+    await expect(profiles.locator('.attack-profile-heading [data-weapon-symbol="group"] > span')).toHaveCount(3);
     await expect(card.getByTestId('roster-unit-profile')).toHaveCount(0);
     await expect(summary).not.toContainText('Thump Gun');
     await page.reload();

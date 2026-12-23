@@ -1,10 +1,11 @@
+import { symbolColor } from './symbol-color';
 import { useState } from 'react';
 import { Search, SelectField } from '@/components/ui';
 import { DefaultModelGlyph } from '@/unit-art/model-glyph';
 import { orkGlyphRoles } from '@/unit-art/ork-glyph';
 import { orkGlyphMask, orkGlyphs } from './ork-glyph';
 import library from './ork-glyphs';
-import { roleName, useAssignments } from './assignments';
+import { defaultSymbol, roleName, useAssignments } from './assignments';
 
 const categories = [
   { value: 'clans and groups', label: 'Clans and groups' },
@@ -22,7 +23,7 @@ const entries = [
     symbol: (
       <div className="flex flex-wrap gap-1 text-accent" aria-hidden="true">
         {Array.from({ length: glyph.variants }, (_, variant) => (
-          <span key={variant} className="size-8 shrink-0 bg-current" style={orkGlyphMask(glyph, variant)} />
+          <span key={variant} data-symbol-color={symbolColor(glyph.id)} className="size-8 shrink-0 bg-current" style={orkGlyphMask(glyph, variant)} />
         ))}
       </div>
     )
@@ -46,11 +47,14 @@ export function OrkSymbolGuide() {
   const assigned = new Map<string, string[]>();
   for (const group of ['models', 'weapons'] as const) {
     for (const [name, value] of Object.entries(data[group])) {
-      const [type, id, variant] = value.split(':');
-      const key = `${type}:${id}`;
       const label = group === 'models' ? roleName(name) : name;
-      const suffix = variant ? ` (form ${Number(variant) + 1})` : '';
-      assigned.set(key, [...(assigned.get(key) ?? []), label + suffix]);
+      for (const symbol of typeof value === 'string' ? [value] : new Set(value)) {
+        if (symbol === defaultSymbol) continue;
+        const [type, id, variant] = symbol.split(':');
+        const key = `${type}:${id}`;
+        const suffix = variant ? ` (form ${Number(variant) + 1})` : '';
+        assigned.set(key, [...(assigned.get(key) ?? []), label + suffix]);
+      }
     }
   }
   const [query, setQuery] = useState('');
