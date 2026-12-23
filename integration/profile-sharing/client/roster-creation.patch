@@ -1,0 +1,260 @@
+diff --git a/packages/web/src/contexts/roster/context.test.tsx b/packages/web/src/contexts/roster/context.test.tsx
+index bd5f620..1273693 100644
+--- a/packages/web/src/contexts/roster/context.test.tsx
++++ b/packages/web/src/contexts/roster/context.test.tsx
+@@ -139,6 +139,7 @@ const TestWrapper = ({ rosterId, children }: { rosterId?: string; children: Reac
+ describe('RosterProvider', () => {
+   beforeEach(() => {
+     vi.clearAllMocks();
++    mockOfflineStorage.saveRoster.mockResolvedValue(undefined);
+     mockOfflineStorage.saveRosterToServer.mockResolvedValue(undefined);
+     mockOfflineStorage.saveRosterLocally.mockResolvedValue(undefined);
+   });
+@@ -217,7 +218,7 @@ describe('RosterProvider', () => {
+       </TestWrapper>
+     );
+ 
+-    act(() => {
++    await act(async () => {
+       screen.getByTestId('create-roster').click();
+     });
+ 
+@@ -229,6 +230,7 @@ describe('RosterProvider', () => {
+ 
+     // Should have generated a UUID
+     const rosterId = screen.getByTestId('roster-id').textContent;
++    expect(mockOfflineStorage.saveRoster).toHaveBeenCalledWith(expect.objectContaining({ id: rosterId }));
+     expect(rosterId).toBeTruthy();
+     expect(rosterId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+   });
+@@ -241,10 +243,14 @@ describe('RosterProvider', () => {
+       </TestWrapper>
+     );
+ 
+-    act(() => {
++    await act(async () => {
+       screen.getByTestId('create-roster').click();
+     });
+ 
++    act(() => {
++      screen.getByTestId('rename-roster').click();
++    });
++
+     expect(screen.getByTestId('roster-save-status')).toHaveTextContent('Unsaved changes');
+     act(() => vi.advanceTimersByTime(749));
+     expect(mockOfflineStorage.saveRosterToServer).not.toHaveBeenCalled();
+@@ -256,7 +262,7 @@ describe('RosterProvider', () => {
+ 
+     const savedRoster = mockOfflineStorage.saveRosterToServer.mock.calls[0][0];
+     expect(savedRoster).toMatchObject({
+-      name: 'Test Roster',
++      name: 'Updated Roster',
+       factionId: 'SM',
+       factionSlug: 'space-marines',
+       points: { current: 0, max: 2000 }
+@@ -334,9 +340,12 @@ describe('RosterProvider', () => {
+       </TestWrapper>
+     );
+ 
+-    act(() => {
++    await act(async () => {
+       screen.getByTestId('create-roster').click();
+     });
++    act(() => {
++      screen.getByTestId('rename-roster').click();
++    });
+     act(() => vi.advanceTimersByTime(750));
+ 
+     await act(async () => {
+@@ -345,7 +354,7 @@ describe('RosterProvider', () => {
+       await Promise.resolve();
+     });
+     expect(screen.getByTestId('roster-save-status')).toHaveTextContent('Save failed');
+-    expect(screen.getByTestId('roster-name')).toHaveTextContent('Test Roster');
++    expect(screen.getByTestId('roster-name')).toHaveTextContent('Updated Roster');
+     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+ 
+     expect(mockOfflineStorage.saveRosterToServer).toHaveBeenCalledTimes(1);
+@@ -413,14 +422,17 @@ describe('RosterProvider', () => {
+         <TestComponent />
+       </TestWrapper>
+     );
+-    act(() => {
++    await act(async () => {
+       screen.getByTestId('create-roster').click();
+     });
++    act(() => {
++      screen.getByTestId('rename-roster').click();
++    });
+     act(() => vi.advanceTimersByTime(750));
+     expect(mockOfflineStorage.saveRosterToServer).toHaveBeenCalledTimes(1);
+ 
+     act(() => {
+-      screen.getByTestId('rename-roster').click();
++      screen.getByTestId('add-unit').click();
+     });
+     act(() => vi.advanceTimersByTime(750));
+     expect(mockOfflineStorage.saveRosterToServer).toHaveBeenCalledTimes(2);
+diff --git a/packages/web/src/contexts/roster/context.tsx b/packages/web/src/contexts/roster/context.tsx
+index 9b74f99..5b9b174 100644
+--- a/packages/web/src/contexts/roster/context.tsx
++++ b/packages/web/src/contexts/roster/context.tsx
+@@ -289,24 +289,18 @@ export const RosterProvider: FC<RosterProviderProps> = ({ children, rosterId, sh
+ 
+     return {
+       persistChanges: () => persistRoster(latestStateRef.current),
+-      createRoster: (payload) => {
++      createRoster: async (payload) => {
+         const id = createId();
+-        const roster = {
+-          ...payload,
+-          id,
+-          units: payload.units ?? [],
+-          collectionId: payload.collectionId ?? null,
+-          points: { current: 0, max: payload.maxPoints },
+-          enhancements: [],
+-          warlordUnitId: null
+-        };
+-        dispatch({ type: 'CREATE_ROSTER', payload: roster });
+-        // Make the newly created document available to the detail route before
+-        // the debounced server save completes. This matters on plain HTTP
+-        // Compose service URLs, where the route can mount immediately.
+-        void offlineStorage.saveRosterLocally(roster).catch((error: unknown) => {
+-          console.error(`Failed to keep new roster draft ${id}:`, error);
++        const roster = rosterReducer(initialState, {
++          type: 'CREATE_ROSTER',
++          payload: { ...payload, id }
+         });
++        if (profileId !== offlineStorage.getProfileId()) throw new Error('The active profile changed.');
++        await offlineStorage.saveRoster(roster);
++        if (profileId !== offlineStorage.getProfileId()) throw new Error('The active profile changed.');
++        publishRoster(roster);
++        setSaveState('saved');
++        setSaveError(null);
+         return id;
+       },
+       updateRosterDetails: (payload) => stageRosterChange({ type: 'UPDATE_DETAILS', payload }),
+diff --git a/packages/web/src/contexts/roster/types.ts b/packages/web/src/contexts/roster/types.ts
+index f5944e0..29eca23 100644
+--- a/packages/web/src/contexts/roster/types.ts
++++ b/packages/web/src/contexts/roster/types.ts
+@@ -64,7 +64,7 @@ export interface RosterContextValue {
+   reloadRoster?: () => void;
+   loadError?: string | null;
+   /** Returns the generated roster id. */
+-  createRoster: (payload: Omit<Payload<'CREATE_ROSTER'>, 'id'>) => string;
++  createRoster: (payload: Omit<Payload<'CREATE_ROSTER'>, 'id'>) => Promise<string>;
+   updateRosterDetails: (payload: Payload<'UPDATE_DETAILS'>) => void;
+   updateRosterDetailsAndPersist: (payload: Payload<'UPDATE_DETAILS'>) => Promise<void>;
+   setRoster: (roster: Payload<'SET_ROSTER'>) => void;
+diff --git a/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx b/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
+index 0c3a506..cee9896 100644
+--- a/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
++++ b/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
+@@ -49,6 +49,7 @@ const CreateRosterForm: React.FC<Omit<Props, 'open'>> = ({ onClose, prefill }) =
+   const [detachmentSlugs, setDetachmentSlugs] = useState<string[]>([]);
+   const [maxPoints, setMaxPoints] = useState(2000);
+   const [errors, setErrors] = useState<Errors>({});
++  const [creating, setCreating] = useState(false);
+ 
+   const { data: selectedFaction, loading: factionLoading } = useFaction(factionSlug || undefined);
+   const factionDetachments: depot.Detachment[] = selectedFaction?.detachments ?? [];
+@@ -75,6 +76,7 @@ const CreateRosterForm: React.FC<Omit<Props, 'open'>> = ({ onClose, prefill }) =
+ 
+   const handleSubmit = async (e: React.FormEvent) => {
+     e.preventDefault();
++    if (creating) return;
+     const nextErrors: Errors = {};
+     const selectedFactionIndex = factions?.find((f) => f.slug === factionSlug);
+ 
+@@ -89,40 +91,51 @@ const CreateRosterForm: React.FC<Omit<Props, 'open'>> = ({ onClose, prefill }) =
+     setErrors(nextErrors);
+     if (Object.keys(nextErrors).length > 0 || !selectedFactionIndex) return;
+ 
+-    let units = prefillUnits;
+-    if (units.length > 0 && dataVersion) {
+-      const rebound = await rebindRosterUnits(
+-        units,
+-        selectedFactionIndex.slug,
+-        getDatasheet,
+-        getFactionManifest
+-      );
+-      units = rebound.units;
+-      const note = formatRebindSummaryMessage(rebound.summary);
+-      if (note) {
+-        showToast({ type: 'warning', title: 'Units updated to current data', message: note });
++    setCreating(true);
++    try {
++      let units = prefillUnits;
++      if (units.length > 0 && dataVersion) {
++        const rebound = await rebindRosterUnits(
++          units,
++          selectedFactionIndex.slug,
++          getDatasheet,
++          getFactionManifest
++        );
++        units = rebound.units;
++        const note = formatRebindSummaryMessage(rebound.summary);
++        if (note) {
++          showToast({ type: 'warning', title: 'Units updated to current data', message: note });
++        }
+       }
+-    }
+ 
+-    const reboundDetachmentIssue = getDetachmentSelectionIssue(selectedDetachments, maxPoints, units);
+-    if (reboundDetachmentIssue) {
+-      setErrors((prev) => ({ ...prev, detachment: reboundDetachmentIssue.message }));
+-      return;
+-    }
++      const reboundDetachmentIssue = getDetachmentSelectionIssue(selectedDetachments, maxPoints, units);
++      if (reboundDetachmentIssue) {
++        setErrors((prev) => ({ ...prev, detachment: reboundDetachmentIssue.message }));
++        return;
++      }
+ 
+-    const newId = createRoster({
+-      name: name.trim(),
+-      factionId: selectedFactionIndex.id,
+-      factionSlug: selectedFactionIndex.slug,
+-      faction: selectedFactionIndex,
+-      dataVersion: dataVersion ?? null,
+-      maxPoints,
+-      detachments: selectedDetachments,
+-      units,
+-      collectionId: prefill?.collectionId ?? null
+-    });
+-    onClose();
+-    navigate(`/rosters/${newId}/edit`);
++      const newId = await createRoster({
++        name: name.trim(),
++        factionId: selectedFactionIndex.id,
++        factionSlug: selectedFactionIndex.slug,
++        faction: selectedFactionIndex,
++        dataVersion: dataVersion ?? null,
++        maxPoints,
++        detachments: selectedDetachments,
++        units,
++        collectionId: prefill?.collectionId ?? null
++      });
++      onClose();
++      navigate(`/rosters/${newId}/edit`);
++    } catch (error) {
++      showToast({
++        type: 'error',
++        title: 'Could not create the roster',
++        message: error instanceof Error ? error.message : undefined
++      });
++    } finally {
++      setCreating(false);
++    }
+   };
+ 
+   return (
+@@ -217,6 +230,7 @@ const CreateRosterForm: React.FC<Omit<Props, 'open'>> = ({ onClose, prefill }) =
+           data-testid="submit-button"
+           type="submit"
+           disabled={
++            creating ||
+             !name ||
+             !factionSlug ||
+             selectedDetachments.length === 0 ||
