@@ -294,7 +294,7 @@ export default function FactionSymbols({ values, layer, set, filter }: SheetProp
   }
 
   return (
-    <fieldset className="flex min-w-0 flex-col gap-4">
+    <fieldset className="faction-symbol-editor flex min-w-0 flex-col gap-3">
       <div>
         <h2 className="text-xl font-bold">Faction symbols</h2>
         <p className="text-sm text-muted">
@@ -303,7 +303,7 @@ export default function FactionSymbols({ values, layer, set, filter }: SheetProp
         </p>
       </div>
       <div
-        className="flex max-w-96 rounded-md bg-surface-muted p-1"
+        className="faction-symbol-tabs flex max-w-96 rounded-md bg-surface-muted p-1"
         role="group"
         aria-label="Assignment type"
       >
@@ -325,7 +325,7 @@ export default function FactionSymbols({ values, layer, set, filter }: SheetProp
           </button>
         ))}
       </div>
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="faction-symbol-layout grid min-w-0 gap-3 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <section
           className="surface-card flex min-w-0 flex-col gap-2 p-3"
           aria-label="Assignment targets"
@@ -363,7 +363,7 @@ export default function FactionSymbols({ values, layer, set, filter }: SheetProp
           </label>
           <div
             key={group + query + customOnly}
-            className="flex max-h-40 flex-col overflow-y-auto lg:max-h-[52vh]"
+            className="faction-symbol-target-list flex max-h-36 flex-col overflow-y-auto lg:max-h-[48vh]"
           >
             {!rows.length && <p className="p-2 text-sm text-muted">No matching {group}.</p>}
             {rows.map(({ key, label, aliases, value, mixed, customized }) => (
@@ -407,7 +407,7 @@ export default function FactionSymbols({ values, layer, set, filter }: SheetProp
         {selected && (
           <section
             aria-label={unitLayoutsOnly ? 'Unit symbol' : 'Choose symbol'}
-            className="surface-card flex min-w-0 flex-col gap-3 p-3"
+            className="faction-symbol-detail surface-card flex min-w-0 flex-col gap-2 p-3"
           >
             {unitLayoutsOnly ? (
               <h2 className="font-bold text-foreground">{selected.label}</h2>
@@ -511,7 +511,7 @@ export default function FactionSymbols({ values, layer, set, filter }: SheetProp
                 </div>
                 <div
                   key={category + search}
-                  className="grid max-h-[55vh] grid-cols-[repeat(auto-fill,minmax(min(100%,16.5rem),1fr))] gap-2 overflow-y-auto p-1"
+                  className="faction-symbol-choices grid max-h-[48vh] grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-1.5 overflow-y-auto p-1"
                 >
                   {!matches.length && (
                     <p className="col-span-full text-sm text-muted">No matching symbols.</p>
@@ -521,7 +521,7 @@ export default function FactionSymbols({ values, layer, set, filter }: SheetProp
                       key={item.id}
                       role="group"
                       aria-label={item.label}
-                      className="flex min-w-0 flex-col items-start gap-2 rounded-md border border-border-subtle p-3"
+                      className="flex min-w-0 flex-col items-start gap-1 rounded-md border border-border-subtle p-2"
                     >
                       <div>
                         <h3 className="text-sm font-semibold text-foreground">{item.label}</h3>

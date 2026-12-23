@@ -1,3 +1,20 @@
+import {
+  ArrowLeftRight,
+  BookOpen,
+  Boxes,
+  Check,
+  Eye,
+  EyeOff,
+  Images,
+  LayoutDashboard,
+  Layers,
+  Palette,
+  Shield,
+  SlidersHorizontal,
+  Swords,
+  Undo2,
+  X
+} from 'lucide-react';
 import FactionSymbols from '@/weapon-icons/symbol-editor';
 import { useEffect, useMemo, useState } from 'react';
 import { useConfiguration } from './Provider';
@@ -36,6 +53,17 @@ const sheets: Array<{ id: Sheet; label: string; hint: string }> = [
   { id: 'transfer', label: 'Import & export', hint: 'Configuration round trip' }
 ];
 
+const sheetIcons = {
+  overview: LayoutDashboard,
+  appearance: Palette,
+  symbols: Swords,
+  factions: Shield,
+  usage: BookOpen,
+  units: Boxes,
+  images: Images,
+  packs: Layers,
+  transfer: ArrowLeftRight
+};
 const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const layerFor = (book: Workbook, personal: Personal, scope: Scope, packId: string): Values =>
   scope === 'base'
@@ -324,6 +352,7 @@ export default function Editor() {
     }
   };
   const go = (next: Sheet, filter = '') => {
+    document.getElementById('app-content')?.scrollTo?.({ top: 0 });
     setQuery(filter);
     setSheet(next);
     setNotice('');
@@ -373,10 +402,22 @@ export default function Editor() {
         data-configuration-dirty={dirty}
       >
         <header className="configuration-toolbar">
-          <div>
-            <h1>Configuration</h1>
-            <p>Catalogue display and preferences</p>
-          </div>
+          <h1>
+            <SlidersHorizontal size={18} aria-hidden="true" />
+            Configuration
+          </h1>
+          <select
+            className="configuration-sheet-select"
+            aria-label="Configuration sheet"
+            value={sheet}
+            onChange={(e) => go(e.target.value as Sheet)}
+          >
+            {sheets.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
           <div className="configuration-toolbar-actions">
             <label>
               Pack{' '}
@@ -418,21 +459,27 @@ export default function Editor() {
                 <option value="base">Shared defaults</option>
               </select>
             </label>
-            <button onClick={() => go('overview')}>
-              Review{dirty ? ' (' + changed.length + ')' : ''}
-            </button>
-            <button
-              className="configuration-primary"
-              disabled={!dirty || saving || config.loading || foreign}
-              onClick={requestSave}
-            >
-              Save changes
-            </button>
           </div>
+          <button
+            className="configuration-preview"
+            aria-pressed={ignoreMine}
+            aria-label="Preview without my overrides"
+            title={ignoreMine ? 'Show my overrides' : 'Preview without my overrides'}
+            onClick={() => setIgnoreMine(!ignoreMine)}
+          >
+            {ignoreMine ? <EyeOff size={17} /> : <Eye size={17} />}
+            <span>{ignoreMine ? 'Overrides hidden' : 'Preview pack'}</span>
+          </button>
         </header>
+        {ignoreMine && (
+          <p className="configuration-notice">
+            Previewing without your overrides.{' '}
+            <button onClick={() => setIgnoreMine(false)}>Show overrides</button>
+          </p>
+        )}
         {shared && (
           <div className="configuration-review" role="status">
-            Shared changes affect other profiles. Review the changes before publishing.
+            Shared changes apply to other profiles after review.
           </div>
         )}
         {missingPack && (
@@ -456,52 +503,24 @@ export default function Editor() {
         )}
         <div className="configuration-layout">
           <aside className="configuration-directory">
-            <h2>Directory</h2>
             <nav aria-label="Configuration sheets">
-              {sheets.map((item) => (
-                <button
-                  key={item.id}
-                  aria-current={sheet === item.id ? 'page' : undefined}
-                  title={item.hint}
-                  onClick={() => go(item.id)}
-                >
-                  {item.label}
-                </button>
-              ))}
+              {sheets.map((item) => {
+                const Icon = sheetIcons[item.id];
+                return (
+                  <button
+                    key={item.id}
+                    aria-current={sheet === item.id ? 'page' : undefined}
+                    title={item.hint}
+                    onClick={() => go(item.id)}
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                    {item.label}
+                  </button>
+                );
+              })}
             </nav>
           </aside>
           <div className="configuration-main">
-            <div className="configuration-pack-controls">
-              {['symbols', 'usage'].includes(sheet) && (
-                <input
-                  aria-label="Search configuration"
-                  placeholder="Search rows"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-              )}
-              <button
-                onClick={() => {
-                  setDraft(history.at(-1) ?? null);
-                  setHistory((items) => items.slice(0, -1));
-                  setSaveError('');
-                }}
-                disabled={!history.length || foreign || saving}
-              >
-                Undo
-              </button>
-              <button onClick={discard} disabled={!dirty || saving}>
-                Discard draft
-              </button>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={ignoreMine}
-                  onChange={(e) => setIgnoreMine(e.target.checked)}
-                />{' '}
-                Preview without my overrides
-              </label>
-            </div>
             <fieldset disabled={foreign || saving || config.loading} className="min-w-0">
               {sheet === 'overview' ? (
                 <Overview
@@ -512,11 +531,11 @@ export default function Editor() {
                   reset={() => updatePersonal({ ...personal, values: {} })}
                 />
               ) : sheet === 'appearance' ? (
-                <Appearance {...common} />
+                <Appearance {...common} preview={ignoreMine} />
               ) : sheet === 'factions' ? (
                 <FactionSymbols {...common} />
               ) : sheet === 'symbols' || sheet === 'usage' ? (
-                <Symbols sheet={sheet} {...common} />
+                <Symbols key={sheet + query} sheet={sheet} {...common} />
               ) : sheet === 'units' || sheet === 'images' ? (
                 <Units
                   sheet={sheet}
@@ -542,6 +561,41 @@ export default function Editor() {
             </fieldset>
           </div>
         </div>
+        {(dirty || history.length > 0) && (
+          <div className="configuration-draft" role="group" aria-label="Draft actions">
+            <button
+              aria-label="Undo"
+              title="Undo"
+              disabled={!history.length || foreign || saving}
+              onClick={() => {
+                setDraft(history.at(-1) ?? null);
+                setHistory((items) => items.slice(0, -1));
+                setSaveError('');
+              }}
+            >
+              <Undo2 size={16} />
+              <span>Undo</span>
+            </button>
+            <button
+              aria-label="Discard draft"
+              title="Discard draft"
+              onClick={discard}
+              disabled={saving}
+            >
+              <X size={16} />
+              <span>Discard draft</span>
+            </button>
+            <button onClick={() => go('overview')}>Review ({changed.length})</button>
+            <button
+              className="configuration-primary"
+              disabled={!dirty || saving || config.loading || foreign}
+              onClick={requestSave}
+            >
+              <Check size={16} />
+              Save changes
+            </button>
+          </div>
+        )}
         {((foreign && !dismissed) || pending) && !review && (
           <div className="configuration-dialog-backdrop">
             <div

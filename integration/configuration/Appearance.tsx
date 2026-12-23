@@ -1,10 +1,14 @@
-import { AssignedSymbol } from '@/unit-art/model-glyph';
+import { AssignedSymbols } from '@/unit-art/model-glyph';
+import { assignmentsFromValues } from '@/weapon-icons/assignments';
 import units from './units.json';
-const preview = units.find((u) => u.faction === 'orks' && u.unit === 'breaka-boyz');
-import { Fragment, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { CheckSquare, Eye, Layers, Palette, Ruler, Search, Type, RotateCcw } from 'lucide-react';
 import type { SheetProps } from './schema';
 import { fields, defaults, validateCell } from './schema';
 import './appearance.css';
+
+const preview = units.find((u) => u.faction === 'orks' && u.unit === 'breaka-boyz');
+const groupIcons = { Typography: Type, Colours: Palette, Sizes: Ruler, Visibility: Eye };
 
 type AppearanceProps = SheetProps & { preview?: boolean };
 type Row = {
@@ -34,10 +38,12 @@ export default function Appearance({
   personal,
   values,
   layer,
-  scope,
+  preview: ignoreMine,
   set,
   filter = ''
 }: AppearanceProps) {
+  const [compare, setCompare] = useState(false);
+  const [bulk, setBulk] = useState(false);
   const [query, setQuery] = useState(filter);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkValue, setBulkValue] = useState('');
@@ -93,10 +99,8 @@ export default function Appearance({
       setNotice(String(error));
     }
   };
-  const focusNext = (
-    event: React.KeyboardEvent<HTMLInputElement | HTMLSelectElement>,
-    key: string
-  ) => {
+  const focusNext = (event: React.KeyboardEvent<HTMLInputElement>, key: string) => {
+    if (!compare) return;
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
     const index =
@@ -107,34 +111,36 @@ export default function Appearance({
   };
   return (
     <div className="configuration-sheet appearance-sheet" data-testid="appearance-sheet">
-      <div className="configuration-sheet-intro">
-        <div>
-          <h2>Appearance</h2>
-          <p>
-            Every editable value shows its inheritance path. Blank cells inherit. Paste setting
-            names and values in two columns.
-          </p>
-        </div>
-        <span className="configuration-layer-badge">
-          Editing{' '}
-          {scope === 'personal'
-            ? 'My overrides'
-            : scope === 'pack'
-              ? 'This shared pack'
-              : 'Shared defaults'}
-        </span>
-      </div>
       <div className="appearance-tools">
+        <h2>Appearance</h2>
         <label className="appearance-search">
-          Filter settings
+          <Search size={15} aria-hidden="true" />
           <input
             type="search"
             aria-label="Filter appearance settings"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search typography, spacing…"
+            placeholder="Find a setting"
           />
         </label>
+        <button type="button" aria-pressed={compare} onClick={() => setCompare(!compare)}>
+          <Layers size={15} aria-hidden="true" />
+          Compare layers
+        </button>
+        <button
+          type="button"
+          aria-pressed={bulk}
+          onClick={() => {
+            setBulk(!bulk);
+            setSelected([]);
+            setBulkValue('');
+          }}
+        >
+          <CheckSquare size={15} aria-hidden="true" />
+          Bulk edit
+        </button>
+      </div>
+      {bulk && (
         <div className="appearance-bulk">
           <span>{selected.length ? `${selected.length} selected` : 'Select rows'}</span>
           <input
@@ -157,48 +163,65 @@ export default function Appearance({
             Reset selected
           </button>
         </div>
-      </div>
+      )}
       {notice ? (
         <p className="appearance-notice" role="status">
           {notice}
         </p>
       ) : null}
-      <div className="appearance-workspace">
-        <div className="appearance-grid-wrap">
-          <table className="appearance-grid" onPaste={paste}>
-            <caption className="sr-only">Editable appearance values</caption>
-            <thead>
-              <tr>
-                <th scope="col">Select</th>
-                <th scope="col">Setting</th>
-                <th scope="col">Shared</th>
-                <th scope="col">Pack</th>
-                <th scope="col">Mine</th>
-                <th scope="col">Effective</th>
-                <th scope="col">Edit</th>
-                <th scope="col">Source</th>
+      {compare && (
+        <p className="appearance-help">
+          Blank cells inherit. Paste setting keys and values in two columns to edit multiple rows.
+        </p>
+      )}
+      <table
+        className={
+          'appearance-grid' +
+          (compare ? ' is-comparing' : '') +
+          (bulk ? ' is-selecting' : '') +
+          (query ? ' is-filtered' : '')
+        }
+        onPaste={paste}
+      >
+        <caption className="sr-only">Editable appearance values</caption>
+        {compare && (
+          <thead>
+            <tr>
+              <th scope="col">Setting</th>
+              <th scope="col">Shared</th>
+              <th scope="col">Pack</th>
+              <th scope="col">Mine</th>
+              <th scope="col">Effective</th>
+              <th scope="col">Edit</th>
+            </tr>
+          </thead>
+        )}
+        {groups.map((group) => {
+          const Icon = groupIcons[group as keyof typeof groupIcons];
+          return (
+            <tbody className={'appearance-section appearance-' + group.toLowerCase()} key={group}>
+              <tr className="appearance-group">
+                <th colSpan={6} scope="rowgroup">
+                  <span>
+                    <Icon size={16} aria-hidden="true" />
+                    {group}
+                  </span>
+                </th>
               </tr>
-            </thead>
-            <tbody>
-              {groups.map((group) => (
-                <Fragment key={group}>
-                  {
-                    <tr className="appearance-group" key={`group-${group}`}>
-                      <th colSpan={8}>{group}</th>
-                    </tr>
-                  }
-                  {visible
-                    .filter((row) => row.group === group)
-                    .map((row) => {
-                      const current = layer[row.key] ?? '';
-                      const effective = values[row.key] ?? defaults[row.key];
-                      const error =
-                        row.min != null &&
-                        current !== '' &&
-                        (Number(current) < row.min || Number(current) > row.max!);
-                      return (
-                        <tr key={row.key} className={error ? 'appearance-invalid' : undefined}>
-                          <td>
+              {visible
+                .filter((row) => row.group === group)
+                .map((row) => {
+                  const current = layer[row.key] ?? '';
+                  const effective = values[row.key] ?? defaults[row.key];
+                  const error =
+                    row.min != null &&
+                    current !== '' &&
+                    (Number(current) < row.min || Number(current) > row.max!);
+                  return (
+                    <tr key={row.key} className={error ? 'appearance-invalid' : undefined}>
+                      <th scope="row">
+                        <div className="appearance-label">
+                          {bulk && (
                             <input
                               type="checkbox"
                               aria-label={`Select ${row.label}`}
@@ -211,104 +234,150 @@ export default function Appearance({
                                 )
                               }
                             />
-                          </td>
-                          <th scope="row">
-                            <span>{row.label}</span>
+                          )}
+                          <span>
+                            {row.label}
+                            {compare && <small>{row.key}</small>}
+                          </span>
+                        </div>
+                      </th>
+                      {compare && (
+                        <>
+                          <td data-source="Shared">{display(book.base[row.key], row.unit)}</td>
+                          <td data-source="Pack">{display(pack[row.key], row.unit)}</td>
+                          <td data-source="Mine">{display(personal.values[row.key], row.unit)}</td>
+                          <td data-source="Effective" className="appearance-effective">
+                            {display(effective, row.unit)}
                             <small>
-                              {row.key}
-                              {row.unit ? ` · ${row.unit}` : ''}
+                              {source(
+                                row.key,
+                                book,
+                                ignoreMine ? { ...personal, values: {} } : personal
+                              )}
                             </small>
-                          </th>
-                          <td>{display(book.base[row.key], row.unit)}</td>
-                          <td>{display(pack[row.key], row.unit)}</td>
-                          <td>{display(personal.values[row.key], row.unit)}</td>
-                          <td className="appearance-effective">{display(effective, row.unit)}</td>
-                          <td>
-                            {row.options ? (
-                              <select
-                                data-appearance-key={row.key}
-                                aria-label={`Edit ${row.label}`}
-                                value={current}
-                                onKeyDown={(event) => focusNext(event, row.key)}
-                                onChange={(event) => change(row.key, event.target.value || null)}
-                              >
-                                <option value="">Inherit ({effective})</option>
-                                {row.options.map((option) => (
-                                  <option value={option} key={option}>
-                                    {option === 'true' ? 'On' : option === 'false' ? 'Off' : option}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <input
-                                data-appearance-key={row.key}
-                                aria-label={`Edit ${row.label}`}
-                                type={
-                                  row.key === 'accent'
-                                    ? 'color'
-                                    : row.min != null
-                                      ? 'number'
-                                      : 'text'
-                                }
-                                value={current || (row.key === 'accent' ? effective : '')}
-                                min={row.min}
-                                max={row.max}
-                                step={row.unit === 'em' ? '0.01' : '1'}
-                                onKeyDown={(event) => focusNext(event, row.key)}
-                                onChange={(event) => change(row.key, event.target.value || null)}
-                              />
-                            )}
                           </td>
-                          <td>
-                            <span className="appearance-source">
-                              {source(row.key, book, personal)}
-                            </span>
-                            {current !== '' ? (
-                              <button
-                                type="button"
-                                className="appearance-reset"
-                                onClick={() => change(row.key, null)}
-                                aria-label={`Reset ${row.label}`}
-                              >
-                                Reset
-                              </button>
-                            ) : null}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                </Fragment>
-              ))}
-              {!visible.length ? (
-                <tr>
-                  <td colSpan={8}>No appearance settings match “{query}”.</td>
-                </tr>
-              ) : null}
+                        </>
+                      )}
+                      <td className="appearance-edit">
+                        <div className={'appearance-control' + (current ? ' is-edited' : '')}>
+                          {row.options?.includes('true') ? (
+                            <button
+                              type="button"
+                              role="switch"
+                              className="appearance-switch"
+                              aria-label={`Edit ${row.label}`}
+                              aria-checked={(current || effective) === 'true'}
+                              data-appearance-key={row.key}
+                              onClick={() =>
+                                change(
+                                  row.key,
+                                  (current || effective) === 'true' ? 'false' : 'true'
+                                )
+                              }
+                            >
+                              <span />
+                            </button>
+                          ) : row.options ? (
+                            <select
+                              data-appearance-key={row.key}
+                              aria-label={`Edit ${row.label}`}
+                              value={current}
+                              onChange={(event) => change(row.key, event.target.value || null)}
+                            >
+                              <option value="">
+                                {current
+                                  ? 'Inherit'
+                                  : effective === 'true'
+                                    ? 'On'
+                                    : effective === 'false'
+                                      ? 'Off'
+                                      : effective}
+                              </option>
+                              {row.options.map((option) => (
+                                <option value={option} key={option}>
+                                  {option === 'true' ? 'On' : option === 'false' ? 'Off' : option}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input
+                              data-appearance-key={row.key}
+                              aria-label={`Edit ${row.label}`}
+                              type={
+                                row.key === 'accent' ? 'color' : row.min != null ? 'number' : 'text'
+                              }
+                              value={current || (row.key === 'accent' ? effective : '')}
+                              placeholder={effective}
+                              min={row.min}
+                              max={row.max}
+                              step={row.unit === 'em' ? '0.01' : '1'}
+                              onKeyDown={(event) => focusNext(event, row.key)}
+                              onChange={(event) => change(row.key, event.target.value || null)}
+                            />
+                          )}
+                          {row.unit && <span className="appearance-unit">{row.unit}</span>}
+                          {row.key === 'accent' && (
+                            <span className="appearance-hex">{current || effective}</span>
+                          )}
+                          {current !== '' ? (
+                            <button
+                              type="button"
+                              className="appearance-reset"
+                              onClick={() => change(row.key, null)}
+                              aria-label={`Reset ${row.label}`}
+                            >
+                              <RotateCcw size={14} aria-hidden="true" />
+                            </button>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
             </tbody>
-          </table>
-        </div>
-        <aside className="appearance-preview" aria-label="Appearance preview">
-          <h3>Live preview</h3>
-          <div
-            className="appearance-preview-card"
-            style={{
-              fontSize: `${Number(values.textScale ?? 100) / 100}em`,
-              gap: `${values.spacing ?? defaults.spacing}px`,
-              color: values.accent ?? defaults.accent
-            }}
-          >
-            <AssignedSymbol
-              value={(values['model:breaka-boy'] || 'model:breaka-boy').split('|')[0]}
-              size={Math.min(64, Number(values.orkSize) || 26)}
-            />
-            <div style={{ fontFamily: values.font }}>
-              <strong>{preview?.name}</strong>
-              <small>{preview?.composition}</small>
-            </div>
-          </div>
-          <p>Preview uses the resolved values, including inherited settings.</p>
-        </aside>
-      </div>
+          );
+        })}
+        {!visible.length && (
+          <tbody>
+            <tr>
+              <td colSpan={6}>No appearance settings match “{query}”.</td>
+            </tr>
+          </tbody>
+        )}
+        {!query && !compare && (
+          <tbody className="appearance-preview">
+            <tr>
+              <td colSpan={6}>
+                <aside aria-label="Appearance preview">
+                  <h3>Live preview</h3>
+                  <div
+                    className="appearance-preview-card"
+                    style={{
+                      fontSize: `${Number(values.textScale ?? 100) / 100}em`,
+                      gap: `${values.spacing ?? defaults.spacing}px`,
+                      color: values.accent ?? defaults.accent
+                    }}
+                  >
+                    <AssignedSymbols
+                      value={
+                        assignmentsFromValues(values).models['breaka-boy'] ?? 'model:breaka-boy'
+                      }
+                      size={Math.min(64, Number(values.orkSize) || 26)}
+                      renderDefault={(size) => (
+                        <AssignedSymbols value="model:breaka-boy" size={size} />
+                      )}
+                    />
+                    <div style={{ fontFamily: values.font }}>
+                      <strong>{preview?.name}</strong>
+                      <small>{preview?.composition}</small>
+                    </div>
+                  </div>
+                </aside>
+              </td>
+            </tr>
+          </tbody>
+        )}
+      </table>
     </div>
   );
 }

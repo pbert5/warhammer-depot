@@ -79,7 +79,9 @@ test.describe('Depot configuration', () => {
 
     await page.reload();
     await expect(page.getByTestId('configuration-editor')).toBeVisible();
-    await page.getByRole('button', { name: 'Appearance' }).click();
+    const picker = page.getByLabel('Configuration sheet', { exact: true });
+    if (await picker.isVisible()) await picker.selectOption('appearance');
+    else await page.getByRole('button', { name: 'Appearance' }).click();
     const scale = page.getByLabel('Edit Text scale', { exact: true });
     await expect(scale).toHaveValue('123');
     await page.getByRole('button', { name: 'Reset Text scale' }).click();
@@ -152,7 +154,6 @@ test.describe('Depot configuration', () => {
   test('lists Boyz and Breaka Boyz with catalogue counts and roles', async ({ page }) => {
     await page.goto('/settings/configuration?sheet=units');
     await expect(page.getByTestId('configuration-editor')).toBeVisible();
-    await page.getByRole('button', { name: 'Units' }).click();
     const units = page.getByTestId('configuration-units');
     await expect(units).toBeVisible();
 
@@ -201,7 +202,7 @@ for (const width of [390, 360]) {
     await page.goto('/settings/symbols');
     await page.getByLabel('Search configuration').fill('model:boy');
     const reset = page.getByRole('button', { name: 'Reset', exact: true });
-    if (await reset.isEnabled()) await reset.click();
+    if (await reset.isVisible()) await reset.click();
     await page.getByLabel('Search symbols').fill('dkka');
     const picker = page.locator('.configuration-symbol-picker');
     await picker.getByRole('button', { name: /Dakka · 2/ }).click();
@@ -230,7 +231,8 @@ test('Breaka Boyz portraits and a profile-only heading change survive navigation
   await page.goto(sheet);
   const titles = page.getByTestId('rules-model');
   await expect(titles).toHaveCount(2);
-  await expect(titles.locator('img')).toHaveCount(4);
+  await expect(titles.filter({ hasText: 'Breaka Boy' }).locator('img')).toHaveCount(5);
+  await expect(titles.filter({ hasText: 'Nob' }).locator('img')).toHaveCount(1);
   await expect
     .poll(() =>
       titles
@@ -262,5 +264,6 @@ test('Breaka Boyz portraits and a profile-only heading change survive navigation
   await page.getByLabel('Search units').fill('Breaka Boyz');
   await expect(page.getByLabel('Breaka Boyz headings', { exact: true })).toHaveValue('auto');
   await page.goto(sheet);
-  await expect(titles.locator('img')).toHaveCount(4);
+  await expect(titles.filter({ hasText: 'Breaka Boy' }).locator('img')).toHaveCount(5);
+  await expect(titles.filter({ hasText: 'Nob' }).locator('img')).toHaveCount(1);
 });

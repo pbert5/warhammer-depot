@@ -24,6 +24,8 @@ const props = (set = vi.fn()) => ({
 describe('Appearance spreadsheet', () => {
   it('shows all inheritance columns and the winning source', () => {
     render(<Appearance {...props()} />);
+    expect(screen.queryByText('Shared')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Compare layers' }));
     expect(screen.getByText('Shared')).toBeInTheDocument();
     expect(screen.getByText('Pack')).toBeInTheDocument();
     expect(screen.getByText('Mine')).toBeInTheDocument();

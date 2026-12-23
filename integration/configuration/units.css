@@ -1,0 +1,209 @@
+.units-sheet {
+  min-width: 0;
+  container-type: inline-size;
+  container-name: units-sheet;
+}
+
+.units-sheet > .mb-3 {
+  margin-block: 0 0.8rem;
+  align-items: end;
+}
+
+.units-sheet > .mb-3 h2 {
+  font-size: 1.15rem;
+}
+
+.units-sheet > .mb-3 p {
+  max-width: 42rem;
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+}
+
+.units-sheet > .mb-3 label {
+  min-width: 0;
+  font-size: 0.7rem;
+  color: var(--fg-muted, #697386);
+}
+
+.units-sheet > .mb-3 input,
+.units-sheet > .mb-3 select {
+  min-height: 2.15rem;
+  min-width: 0;
+  padding: 0.38rem 0.55rem;
+}
+
+.units-table-wrap {
+  overflow: visible;
+  border-color: var(--config-border, color-mix(in srgb, currentColor 14%, transparent));
+}
+
+.units-table,
+.units-table tbody {
+  display: block;
+}
+.units-table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.units-table tbody tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) 6.5rem minmax(0, 1.7fr);
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.5rem 0.7rem;
+}
+.units-table tbody tr + tr {
+  border-top: 1px solid var(--line-subtle);
+}
+.units-table .is-expanded {
+  background: var(--surface-card);
+}
+.units-table :is(th, td) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.units-row-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.units-table th > div {
+  text-transform: capitalize;
+  font-weight: 400;
+}
+.units-table td:nth-child(2) {
+  font-size: 0.78rem;
+}
+.units-table td:nth-child(2)::after {
+  content: ' max';
+  color: var(--fg-muted);
+}
+.units-table td:nth-child(n + 4) {
+  align-self: start;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line-subtle);
+}
+.units-table td:nth-child(5) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+  grid-column: span 2;
+}
+.units-table td:nth-child(n + 6) {
+  grid-column: 1/-1;
+}
+.units-table .unit-option {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem;
+}
+.units-table .unit-option :is(strong, label) {
+  grid-column: 1/-1;
+}
+.units-table .unit-option button {
+  margin: 0;
+}
+.units-table strong {
+  display: block;
+  font-size: 0.8rem;
+  margin-bottom: 0.3rem;
+}
+.units-table td:nth-child(7) > div {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+@container units-sheet (max-width:35rem) {
+  .units-table tbody tr {
+    grid-template-columns: 4rem minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+  .units-table th,
+  .units-table td:nth-child(n + 4) {
+    grid-column: 1/-1;
+  }
+  .units-sheet > .mb-3 label {
+    flex: 1 1 8rem;
+  }
+  .units-sheet > .mb-3 :is(input, select) {
+    width: 100%;
+  }
+}
+.units-table select,
+.units-table input {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid var(--config-border, color-mix(in srgb, currentColor 14%, transparent));
+  border-radius: 0.3rem;
+  background: var(--surface-card, transparent);
+  color: inherit;
+  padding: 0.3rem 0.4rem;
+}
+
+.units-table button {
+  white-space: nowrap;
+  padding: 0.28rem 0.42rem;
+  font-size: 0.7rem;
+}
+
+.units-table td > label {
+  min-width: 0;
+}
+
+.units-table td:nth-child(4) > label,
+.units-table td:nth-child(5) > label {
+  margin-block: 0.25rem;
+}
+
+.units-table td:nth-child(6) label {
+  flex-wrap: wrap;
+  min-width: 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent);
+  padding-block: 0.2rem;
+}
+
+.units-table td:nth-child(6) label input[placeholder] {
+  flex: 1 1 5rem;
+  width: 5rem;
+}
+
+.units-table td:nth-child(7) label {
+  border-color: var(--line-subtle);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.units-table td:nth-child(7) select {
+  flex: 1;
+}
+
+.units-image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.6rem;
+}
+
+.units-image-grid article {
+  min-width: 0;
+  border-color: var(--config-border, color-mix(in srgb, currentColor 14%, transparent));
+  background: color-mix(in srgb, var(--surface-card, transparent) 70%, transparent);
+}
+
+.units-image-grid article img,
+.units-image-grid article > div:first-of-type {
+  aspect-ratio: 4 / 3;
+  max-height: 7rem;
+}
+
+.units-image-grid select,
+.units-image-grid input {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.3rem;
+}

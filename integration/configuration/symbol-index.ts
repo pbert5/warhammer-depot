@@ -104,6 +104,7 @@ function add(key: string, name: string, kind: string, fallback: string, source: 
   targets.get(key)!.uses.add(source);
 }
 function model(name: string, source: string) {
+  if (!name.trim()) return;
   const icon = orkIconFor(name);
   const role = orkGlyphRoles.find(([glyph, , mark]) => glyph === icon.glyph && mark === icon.mark);
   add('model:' + slugify(name), name, 'Models', 'model:' + (role?.[1][0] ?? 'boy'), source);

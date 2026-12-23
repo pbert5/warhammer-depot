@@ -1,22 +1,23 @@
 # Depot configuration
 
-Open **Settings → Configuration**. The old `/settings/symbols` link opens the Symbols sheet. Changing display rows leaves roster contents, loadouts, rules, points and legal model counts alone.
+Open **Settings → Configuration**. In narrow windows, use the sheet selector at the top in place of the directory. The old `/settings/symbols` link opens the Symbols sheet. Changing display rows leaves roster contents, loadouts, rules, points and legal model counts alone.
 
 ## Edit a profile or a shared pack
 
 1. Pick **Shared defaults**, **Compact**, **Tabletop**, or another active pack. Settings saves a pack selection immediately. Configuration stages the selection until you choose **Save changes**.
 2. Choose the editing scope. **My overrides** starts a personal draft. Shared defaults and the selected shared pack affect other users. Save or discard a personal draft before editing shared data.
-3. Change a cell. An empty override inherits. The numbers zero and false switches keep their own values. In Appearance, paste two tab-separated columns containing the setting key and value. Use **Preview without my overrides** to check a pack while retaining your overrides.
-4. Use **Review** for before and after values. Shared saves require **Publish reviewed changes**. If someone saves first, export your drafts before discarding and reloading the latest data. Unsaved work lives in this tab.
+3. Change a cell. An empty override inherits. The numbers zero and false switches keep their own values. In Appearance, paste two tab-separated columns containing the setting key and value. Use **Preview pack** (the eye icon) to check a pack while retaining your overrides.
+4. Once you make a change, use **Review** in the bottom toolbar for before and after values. Shared saves require **Publish reviewed changes**. If someone saves first, export your drafts before discarding and reloading the latest data. Unsaved work lives in this tab.
 
 Depot applies built-in values, shared defaults, the selected pack and personal overrides in order. A more specific model wins within a layer. Personal overrides follow you between packs. An archived or absent pack falls back to defaults and retains its ID so restoration can reactivate it. The previous browser settings prompt lets you choose which fields to copy to the confirmed profile.
 
 ## Audit the catalogue
 
-- **Symbols** lists targets by type. Search for a target, choose a family and compare variants. Select **+ Pair** to add a second form. Check several targets to apply one assignment to them together.
+- **Appearance** groups settings by purpose. Use **Compare layers** to see how shared defaults, the pack and personal overrides determine each value. **Bulk edit** lets you apply or clear a value across several settings.
+- **Symbols** lists targets by type. Search for a target, choose a family and compare variants. Select **+ Pair** to add a second form. Choose **Select multiple** and check several targets to apply one assignment to them together.
 - **Faction symbols** combines equivalent Ork names, Drukhari insignia, Aeldari weapon previews and per-unit group switches. Use **Add second symbol** before picking a first symbol to keep the automatic one. The Symbols CSV stores ordered pairs with a pipe, such as `default|glyph:squighog:0`. Group overrides use `group:<datasheet ID>`. Keep leading zeroes in IDs. In **Appearance**, Color symbols controls the palette and Group unit symbols controls automatic grouping. An explicit unit layout takes precedence on catalogue cards.
 - **Usage** shows each form, including unused forms and built-in assignments. Select a reference to open its target. Edit family aliases to add search terms. Favourites belong to your profile.
-- **Units** compares model roles, labels, grouping, headings and portrait assignments. Search for Boyz to compare Boyz and Breaka Boyz. Counts come from the catalogue, independently of the photos. A missing portrait falls back to a symbol.
+- **Units** compares model roles, labels, grouping, headings and portrait assignments. Search for Boyz to compare Boyz and Breaka Boyz. Choose **Edit** to expand a unit. A search with one match opens its controls automatically. Counts come from the catalogue, independently of the photos. A missing portrait falls back to a symbol.
 - **Images** uses the published gallery. Shared files store logical references. Keep original images in the unit-art repository. After changing the catalogue or gallery, rebuild the web image and check the overview for unresolved references.
 - **Overview** downloads read-only audit CSVs for unit roles, images and symbol usage. These include the current preview and may reflect personal choices.
 

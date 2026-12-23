@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { assetsForRole, unitAssetIndex } from '../unit-art/unit-assets';
 import generatedCatalogue from './units.json';
+import './units.css';
 
 type Asset = {
   id: string;
@@ -160,7 +161,11 @@ function ImagesSheet({
   const visible = filtered.slice(page * pageSize, (page + 1) * pageSize);
   const update = (key: string, value: string | null) => props.set?.({ [key]: value });
   return (
-    <section aria-labelledby="configuration-images-heading" data-testid="configuration-images">
+    <section
+      className="units-sheet images-sheet"
+      aria-labelledby="configuration-images-heading"
+      data-testid="configuration-images"
+    >
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="configuration-images-heading" className="text-xl font-semibold">
@@ -182,7 +187,7 @@ function ImagesSheet({
           />
         </label>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="units-image-grid">
         {visible.map((asset) => {
           const unit = catalogue.find(
             (candidate) => candidate.faction === asset.faction && candidate.unit === asset.unit
@@ -312,6 +317,7 @@ function Pagination({
 export default function Units(props: SheetProps) {
   const [query, setQuery] = useState(props.filter ?? '');
   const [status, setStatus] = useState<'all' | 'missing' | 'assigned' | 'multi'>('all');
+  const [expanded, setExpanded] = useState<string | null>();
   const [page, setPage] = useState(0);
   const catalogue = props.catalogue ?? (generatedCatalogue as CatalogueUnit[]);
   const values = props.values ?? {};
@@ -337,7 +343,11 @@ export default function Units(props: SheetProps) {
   const update = (key: string, value: string | null) => props.set?.({ [key]: value });
 
   return (
-    <section aria-labelledby="configuration-units-heading" data-testid="configuration-units">
+    <section
+      className="units-sheet"
+      aria-labelledby="configuration-units-heading"
+      data-testid="configuration-units"
+    >
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="configuration-units-heading" className="text-xl font-semibold">
@@ -353,6 +363,7 @@ export default function Units(props: SheetProps) {
             value={query}
             onChange={(event) => {
               setPage(0);
+              setExpanded(undefined);
               setQuery(event.target.value);
             }}
             placeholder="Boyz, Breaka…"
@@ -364,6 +375,7 @@ export default function Units(props: SheetProps) {
             value={status}
             onChange={(event) => {
               setPage(0);
+              setExpanded(undefined);
               setStatus(event.target.value as typeof status);
             }}
           >
@@ -374,8 +386,8 @@ export default function Units(props: SheetProps) {
           </select>
         </label>
       </div>
-      <div className="overflow-x-auto rounded-md border border-border">
-        <table className="w-full min-w-[46rem] text-left text-sm">
+      <div className="units-table-wrap rounded-md border border-border">
+        <table className="units-table w-full text-left text-sm">
           <thead>
             <tr>
               <th>Unit</th>
@@ -413,284 +425,322 @@ export default function Units(props: SheetProps) {
                 [reordered[index], reordered[next]] = [reordered[next], reordered[index]];
                 update(rolesKey, roleOrderValue(reordered));
               };
+              const isExpanded =
+                expanded === undefined
+                  ? !!query.trim() && filtered.length === 1
+                  : expanded === row.key;
               return (
-                <tr key={row.key} data-testid={`unit-row-${row.unit}`}>
+                <tr
+                  key={row.key}
+                  className={isExpanded ? 'is-expanded' : undefined}
+                  data-testid={`unit-row-${row.unit}`}
+                >
                   <th scope="row">
-                    {row.name}
-                    <div className="text-xs text-muted">
-                      {row.faction}/{row.unit}
-                    </div>
+                    <span className="units-row-title">
+                      <span>{row.name}</span>
+                      <button
+                        type="button"
+                        className="units-edit-button"
+                        aria-expanded={isExpanded}
+                        aria-label={`${isExpanded ? 'Collapse' : 'Edit'} ${row.name}`}
+                        onClick={() => setExpanded(isExpanded ? null : row.key)}
+                      >
+                        {isExpanded ? 'Done' : 'Edit'}
+                      </button>
+                    </span>
+                    <div className="text-xs text-muted">{row.faction.replaceAll('-', ' ')}</div>
                   </th>
                   <td>{row.modelCount}</td>
-                  <td className="max-w-64 text-xs text-muted">
+                  <td className="text-xs text-muted">
                     {row.composition || 'Catalogue composition unavailable'}
                   </td>
-                  <td>
-                    <select
-                      aria-label={`${row.name} layout`}
-                      value={layout}
-                      onChange={(event) => update(layoutKey, event.target.value)}
-                    >
-                      <option value="auto">Auto</option>
-                      <option value="single">Single</option>
-                      <option value="grouped">Grouped</option>
-                    </select>
-                    <button
-                      type="button"
-                      className="ml-1"
-                      aria-label={`Reset ${row.name} layout`}
-                      onClick={() => update(layoutKey, null)}
-                    >
-                      Reset
-                    </button>
-                    <label className="mt-1 flex flex-col gap-1 text-xs">
-                      <span>Reason</span>
-                      <input
-                        aria-label={`${row.name} layout reason`}
-                        value={fieldValue(props, `reason:${layoutKey}`, '')}
-                        onChange={(event) =>
-                          update(`reason:${layoutKey}`, event.target.value || null)
-                        }
-                      />
-                    </label>
-                  </td>
-                  <td>
-                    <label className="flex flex-col gap-1">
-                      <span className="text-xs">Heading</span>
-                      <select
-                        aria-label={`${row.name} headings`}
-                        value={fieldValue(props, `headings:${row.key}`, row.headings)}
-                        onChange={(event) => update(`headings:${row.key}`, event.target.value)}
-                      >
-                        <option value="auto">Auto</option>
-                        <option value="show">Show</option>
-                        <option value="hide">Hide</option>
-                      </select>
-                    </label>
-                    <button
-                      type="button"
-                      className="mt-1"
-                      aria-label={`Reset ${row.name} heading`}
-                      onClick={() => update(`headings:${row.key}`, null)}
-                    >
-                      Reset
-                    </button>
-                    <label className="mt-1 flex flex-col gap-1">
-                      <span className="text-xs">Reason</span>
-                      <input
-                        aria-label={`${row.name} heading reason`}
-                        value={fieldValue(props, `reason:headings:${row.key}`, '')}
-                        onChange={(event) =>
-                          update(`reason:headings:${row.key}`, event.target.value || null)
-                        }
-                      />
-                    </label>
-                    <label className="mt-1 flex flex-col gap-1">
-                      <span className="text-xs">Cover asset ID</span>
-                      <select
-                        aria-label={`${row.name} cover`}
-                        value={fieldValue(props, `cover:${row.key}`, '')}
-                        onChange={(event) => update(`cover:${row.key}`, event.target.value || null)}
-                      >
-                        <option value="">Automatic</option>
-                        {images
-                          .filter(
-                            (asset) => asset.faction === row.faction && asset.unit === row.unit
-                          )
-                          .map((asset) => (
-                            <option key={asset.id} value={asset.id}>
-                              {asset.role}
-                              {asset.wargear ? ` · ${asset.wargear}` : ''}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                    <button
-                      type="button"
-                      className="mt-1"
-                      aria-label={`Reset ${row.name} cover`}
-                      onClick={() => update(`cover:${row.key}`, null)}
-                    >
-                      Reset
-                    </button>
-                    <label className="mt-1 flex flex-col gap-1">
-                      <span className="text-xs">Cover reason</span>
-                      <input
-                        aria-label={`${row.name} cover reason`}
-                        value={fieldValue(props, `reason:cover:${row.key}`, '')}
-                        onChange={(event) =>
-                          update(`reason:cover:${row.key}`, event.target.value || null)
-                        }
-                      />
-                    </label>
-                  </td>
-                  <td>
-                    <div className="mt-1 space-y-1">
-                      {[
-                        ...selectedRoles,
-                        ...row.roles.filter((role) => !selectedRoles.includes(role))
-                      ].map((role) => {
-                        const labelKey = `label:${row.faction}/${row.unit}/${role}`;
-                        const label = fieldValue(props, labelKey, '');
-                        return (
-                          <label key={role} className="flex items-center gap-1 text-xs">
-                            <input
-                              type="checkbox"
-                              aria-label={`Include ${row.name} ${role}`}
-                              disabled={selectedRoles.length === 1 && selectedRoles.includes(role)}
-                              checked={selectedRoles.includes(role)}
-                              onChange={() => toggleRole(role)}
-                            />
-                            <span className="w-20 truncate">{role}</span>
-                            <button
-                              type="button"
-                              aria-label={`Move ${row.name} ${role} up`}
-                              disabled={
-                                !selectedRoles.includes(role) || selectedRoles.indexOf(role) === 0
-                              }
-                              onClick={() => moveRole(role, -1)}
-                            >
-                              ↑
-                            </button>
-                            <button
-                              type="button"
-                              aria-label={`Move ${row.name} ${role} down`}
-                              disabled={
-                                !selectedRoles.includes(role) ||
-                                selectedRoles.indexOf(role) === selectedRoles.length - 1
-                              }
-                              onClick={() => moveRole(role, 1)}
-                            >
-                              ↓
-                            </button>
-                            <input
-                              aria-label={`${row.name} ${role} label`}
-                              placeholder="Display label"
-                              maxLength={160}
-                              value={label}
-                              onChange={(event) => update(labelKey, event.target.value || null)}
-                            />
-                            <span aria-label={`${label.length} of 160 characters`}>
-                              {label.length}/160
-                            </span>
-                            {label && (
-                              <button
-                                type="button"
-                                aria-label={`Reset ${row.name} ${role} label`}
-                                onClick={() => update(labelKey, null)}
-                              >
-                                Reset
-                              </button>
-                            )}
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </td>
-                  <td>
-                    <div className="flex flex-wrap gap-2">
-                      {row.roles.map((role) => {
-                        const key = `image:${row.faction}/${row.unit}/${role}`;
-                        const assigned = fieldValue(
-                          props,
-                          key,
-                          row.images.find(([name]) => name === role)?.[1] ?? ''
-                        );
-                        const unitForRole = {
-                          faction: row.faction,
-                          unit: row.unit,
-                          name: row.name,
-                          roles: [],
-                          compositionCount: row.modelCount
-                        };
-                        const fallbackId = curatedAsset(unitForRole, role);
-                        const options = images.filter(
-                          (asset) => asset.faction === row.faction && asset.unit === row.unit
-                        );
-                        if (fallbackId && !options.some((asset) => asset.id === fallbackId)) {
-                          options.push({
-                            id: fallbackId,
-                            faction: row.faction,
-                            unit: row.unit,
-                            role,
-                            wargear: null
-                          });
-                        }
-                        const selected = options.find(
-                          (asset) => asset.id === assigned
-                        ) as unknown as Asset | undefined;
-                        return (
-                          <label
-                            key={role}
-                            className="flex items-center gap-1 rounded border border-border p-1"
+                  {isExpanded && (
+                    <>
+                      <td className="unit-option">
+                        <strong>Layout</strong>
+                        <select
+                          aria-label={`${row.name} layout`}
+                          value={layout}
+                          onChange={(event) => update(layoutKey, event.target.value)}
+                        >
+                          <option value="auto">Auto</option>
+                          <option value="single">Single</option>
+                          <option value="grouped">Grouped</option>
+                        </select>
+                        <button
+                          type="button"
+                          className="ml-1"
+                          aria-label={`Reset ${row.name} layout`}
+                          onClick={() => update(layoutKey, null)}
+                        >
+                          Reset
+                        </button>
+                        <label className="mt-1 flex flex-col gap-1 text-xs">
+                          <span>Reason</span>
+                          <input
+                            aria-label={`${row.name} layout reason`}
+                            value={fieldValue(props, `reason:${layoutKey}`, '')}
+                            onChange={(event) =>
+                              update(`reason:${layoutKey}`, event.target.value || null)
+                            }
+                          />
+                        </label>
+                      </td>
+                      <td>
+                        <div className="unit-option">
+                          <strong>Heading</strong>
+                          <select
+                            aria-label={`${row.name} headings`}
+                            value={fieldValue(props, `headings:${row.key}`, row.headings)}
+                            onChange={(event) => update(`headings:${row.key}`, event.target.value)}
                           >
-                            {selected?.thumbnail && (
-                              <img
-                                src={selected.thumbnail}
-                                alt=""
-                                className="size-8 rounded object-cover"
-                              />
-                            )}
-                            <span className="sr-only">{role} portrait</span>
-                            <select
-                              aria-label={`${row.name} ${role} portrait`}
-                              value={assigned}
-                              onChange={(event) => update(key, event.target.value || null)}
-                            >
-                              <option value="">Review: none</option>
-                              {options.map((asset) => (
+                            <option value="auto">Auto</option>
+                            <option value="show">Show</option>
+                            <option value="hide">Hide</option>
+                          </select>
+
+                          <button
+                            type="button"
+                            className="mt-1"
+                            aria-label={`Reset ${row.name} heading`}
+                            onClick={() => update(`headings:${row.key}`, null)}
+                          >
+                            Reset
+                          </button>
+                          <label className="mt-1 flex flex-col gap-1">
+                            <span className="text-xs">Reason</span>
+                            <input
+                              aria-label={`${row.name} heading reason`}
+                              value={fieldValue(props, `reason:headings:${row.key}`, '')}
+                              onChange={(event) =>
+                                update(`reason:headings:${row.key}`, event.target.value || null)
+                              }
+                            />
+                          </label>
+                        </div>
+                        <div className="unit-option">
+                          <strong>Cover image</strong>
+                          <select
+                            aria-label={`${row.name} cover`}
+                            value={fieldValue(props, `cover:${row.key}`, '')}
+                            onChange={(event) =>
+                              update(`cover:${row.key}`, event.target.value || null)
+                            }
+                          >
+                            <option value="">Automatic</option>
+                            {images
+                              .filter(
+                                (asset) => asset.faction === row.faction && asset.unit === row.unit
+                              )
+                              .map((asset) => (
                                 <option key={asset.id} value={asset.id}>
-                                  {[asset.role || 'Unlabelled', asset.wargear]
-                                    .filter(Boolean)
-                                    .join(' · ')}
+                                  {asset.role}
+                                  {asset.wargear ? ` · ${asset.wargear}` : ''}
                                 </option>
                               ))}
-                            </select>
-                            {assigned && (
-                              <button
-                                type="button"
-                                aria-label={`Reset ${row.name} ${role} portrait`}
-                                onClick={() => update(key, null)}
-                              >
-                                Reset
-                              </button>
-                            )}
-                          </label>
-                        );
-                      })}
-                    </div>
-                    {row.unresolvedRoles.length > 0 && (
-                      <div role="status" className="text-amber-700">
-                        <span>Review: {row.unresolvedRoles.join(', ')}</span>
-                        {row.unresolvedRoles.map((role) => (
-                          <label key={role} className="mt-1 block text-xs">
-                            <span>Reason for {role}</span>
+                          </select>
+
+                          <button
+                            type="button"
+                            className="mt-1"
+                            aria-label={`Reset ${row.name} cover`}
+                            onClick={() => update(`cover:${row.key}`, null)}
+                          >
+                            Reset
+                          </button>
+                          <label className="mt-1 flex flex-col gap-1">
+                            <span className="text-xs">Reason</span>
                             <input
-                              aria-label={`Reason for ${row.name} ${role}`}
-                              value={fieldValue(
-                                props,
-                                `reason:image:${row.faction}/${row.unit}/${role}`,
-                                ''
-                              )}
+                              aria-label={`${row.name} cover reason`}
+                              value={fieldValue(props, `reason:cover:${row.key}`, '')}
                               onChange={(event) =>
-                                update(
-                                  `reason:image:${row.faction}/${row.unit}/${role}`,
-                                  event.target.value || null
-                                )
+                                update(`reason:cover:${row.key}`, event.target.value || null)
                               }
                             />
                           </label>
-                        ))}
-                      </div>
-                    )}
-                  </td>
+                        </div>
+                      </td>
+                      <td>
+                        <strong>Roles</strong>
+                        <div className="mt-1 space-y-1">
+                          {[
+                            ...selectedRoles,
+                            ...row.roles.filter((role) => !selectedRoles.includes(role))
+                          ].map((role) => {
+                            const labelKey = `label:${row.faction}/${row.unit}/${role}`;
+                            const label = fieldValue(props, labelKey, '');
+                            return (
+                              <label key={role} className="flex items-center gap-1 text-xs">
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Include ${row.name} ${role}`}
+                                  disabled={
+                                    selectedRoles.length === 1 && selectedRoles.includes(role)
+                                  }
+                                  checked={selectedRoles.includes(role)}
+                                  onChange={() => toggleRole(role)}
+                                />
+                                <span className="w-20 truncate">{role}</span>
+                                <button
+                                  type="button"
+                                  aria-label={`Move ${row.name} ${role} up`}
+                                  disabled={
+                                    !selectedRoles.includes(role) ||
+                                    selectedRoles.indexOf(role) === 0
+                                  }
+                                  onClick={() => moveRole(role, -1)}
+                                >
+                                  ↑
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Move ${row.name} ${role} down`}
+                                  disabled={
+                                    !selectedRoles.includes(role) ||
+                                    selectedRoles.indexOf(role) === selectedRoles.length - 1
+                                  }
+                                  onClick={() => moveRole(role, 1)}
+                                >
+                                  ↓
+                                </button>
+                                <input
+                                  aria-label={`${row.name} ${role} label`}
+                                  placeholder="Display label"
+                                  maxLength={160}
+                                  value={label}
+                                  onChange={(event) => update(labelKey, event.target.value || null)}
+                                />
+                                <span aria-label={`${label.length} of 160 characters`}>
+                                  {label.length}/160
+                                </span>
+                                {label && (
+                                  <button
+                                    type="button"
+                                    aria-label={`Reset ${row.name} ${role} label`}
+                                    onClick={() => update(labelKey, null)}
+                                  >
+                                    Reset
+                                  </button>
+                                )}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </td>
+                      <td>
+                        <strong>Portraits</strong>
+                        <div className="grid gap-2">
+                          {row.roles.map((role) => {
+                            const key = `image:${row.faction}/${row.unit}/${role}`;
+                            const assigned = fieldValue(
+                              props,
+                              key,
+                              row.images.find(([name]) => name === role)?.[1] ?? ''
+                            );
+                            const unitForRole = {
+                              faction: row.faction,
+                              unit: row.unit,
+                              name: row.name,
+                              roles: [],
+                              compositionCount: row.modelCount
+                            };
+                            const fallbackId = curatedAsset(unitForRole, role);
+                            const options = images.filter(
+                              (asset) => asset.faction === row.faction && asset.unit === row.unit
+                            );
+                            if (fallbackId && !options.some((asset) => asset.id === fallbackId)) {
+                              options.push({
+                                id: fallbackId,
+                                faction: row.faction,
+                                unit: row.unit,
+                                role,
+                                wargear: null
+                              });
+                            }
+                            const selected = options.find(
+                              (asset) => asset.id === assigned
+                            ) as unknown as Asset | undefined;
+                            return (
+                              <label
+                                key={role}
+                                className="flex items-center gap-1 rounded border border-border p-1"
+                              >
+                                {selected?.thumbnail && (
+                                  <img
+                                    src={selected.thumbnail}
+                                    alt=""
+                                    className="size-8 rounded object-cover"
+                                  />
+                                )}
+                                <span className="sr-only">{role} portrait</span>
+                                <select
+                                  aria-label={`${row.name} ${role} portrait`}
+                                  value={assigned}
+                                  onChange={(event) => update(key, event.target.value || null)}
+                                >
+                                  <option value="">Review: none</option>
+                                  {options.map((asset) => (
+                                    <option key={asset.id} value={asset.id}>
+                                      {[asset.role || 'Unlabelled', asset.wargear]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                    </option>
+                                  ))}
+                                </select>
+                                {assigned && (
+                                  <button
+                                    type="button"
+                                    aria-label={`Reset ${row.name} ${role} portrait`}
+                                    onClick={() => update(key, null)}
+                                  >
+                                    Reset
+                                  </button>
+                                )}
+                              </label>
+                            );
+                          })}
+                        </div>
+                        {row.unresolvedRoles.length > 0 && (
+                          <div role="status" className="text-amber-700">
+                            <span>Review: {row.unresolvedRoles.join(', ')}</span>
+                            {row.unresolvedRoles.map((role) => (
+                              <label key={role} className="mt-1 block text-xs">
+                                <span>Reason for {role}</span>
+                                <input
+                                  aria-label={`Reason for ${row.name} ${role}`}
+                                  value={fieldValue(
+                                    props,
+                                    `reason:image:${row.faction}/${row.unit}/${role}`,
+                                    ''
+                                  )}
+                                  onChange={(event) =>
+                                    update(
+                                      `reason:image:${row.faction}/${row.unit}/${role}`,
+                                      event.target.value || null
+                                    )
+                                  }
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                    </>
+                  )}
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
-      <Pagination page={page} pageCount={pageCount} onPage={setPage} />
+      <Pagination
+        page={page}
+        pageCount={pageCount}
+        onPage={(next) => {
+          setExpanded(undefined);
+          setPage(next);
+        }}
+      />
     </section>
   );
 }

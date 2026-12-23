@@ -1,3 +1,4 @@
+import { LayoutGrid, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AssignedSymbol } from '@/unit-art/model-glyph';
 import { byValue, defaultSymbol } from '@/weapon-icons/assignments';
@@ -75,7 +76,7 @@ export function SymbolPicker({
   }
   return (
     <>
-      <div className="cfg-tools">
+      <div className="cfg-tools cfg-slots">
         {parts.map((v, i) => (
           <button key={i} type="button" aria-pressed={slot === i} onClick={() => setSlot(i)}>
             <Preview value={v} size={24} /> {byValue.get(v)?.label ?? v.replace(/^[^:]+:/, '')}
@@ -98,10 +99,10 @@ export function SymbolPicker({
           </button>
         )}
       </div>
-      <div className="cfg-tools">
+      <div className="cfg-picker-tools">
         <input
           type="search"
-          placeholder="Find a symbol or meaning"
+          placeholder="Find a symbol"
           aria-label="Search symbols"
           value={query}
           onChange={(e) => search(e.target.value)}
@@ -118,11 +119,23 @@ export function SymbolPicker({
             </option>
           ))}
         </select>
-        <button type="button" aria-pressed={onlyStars} onClick={() => setStars(!onlyStars)}>
-          ★ Favourites
+        <button
+          type="button"
+          title="Favourites"
+          aria-label="Favourites"
+          aria-pressed={onlyStars}
+          onClick={() => setStars(!onlyStars)}
+        >
+          <Star size={16} fill={onlyStars ? 'currentColor' : 'none'} />
         </button>
-        <button type="button" aria-pressed={flat} onClick={() => setFlat(!flat)}>
-          All variants
+        <button
+          type="button"
+          aria-label="All variants"
+          title="All variants"
+          aria-pressed={flat}
+          onClick={() => setFlat(!flat)}
+        >
+          <LayoutGrid size={16} />
         </button>
       </div>
       <div
@@ -135,12 +148,18 @@ export function SymbolPicker({
               key={symbol}
               type="button"
               aria-pressed={active === symbol}
-              title={entry.meaning}
+              aria-label={byValue.get(symbol)?.label}
+              title={[
+                byValue.get(symbol)?.label,
+                entry.meaning,
+                (usage.get(symbol)?.length ?? 0) + ' targets'
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               onClick={() => choose(symbol)}
             >
-              <Preview value={symbol} />
-              <span>{byValue.get(symbol)?.label ?? symbol.replace(/^[^:]+:/, '')}</span>
-              <small>{usage.get(symbol)?.length ?? 0} targets</small>
+              <Preview value={symbol} size={30} />
+              {flat && <span>{byValue.get(symbol)?.label ?? symbol}</span>}
             </button>
           ));
           if (flat) return variants;
@@ -148,7 +167,7 @@ export function SymbolPicker({
             <section key={entry.id} className="configuration-symbol-family">
               <header>
                 <strong>{entry.label}</strong>
-                <small>{entry.meaning}</small>
+                {entry.meaning && <small>{entry.meaning}</small>}
                 {scope === 'personal' && (
                   <button
                     type="button"
@@ -156,7 +175,10 @@ export function SymbolPicker({
                     aria-pressed={personal.favourites.includes(entry.id)}
                     onClick={() => star(entry.id)}
                   >
-                    ★
+                    <Star
+                      size={14}
+                      fill={personal.favourites.includes(entry.id) ? 'currentColor' : 'none'}
+                    />
                   </button>
                 )}
               </header>

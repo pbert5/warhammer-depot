@@ -1,146 +1,380 @@
-.configuration-symbol-picker {
-  display: grid;
-  gap: 0.75rem;
-  max-block-size: 55vh;
-  overflow: auto;
-}
-.configuration-symbol-family {
-  border: 1px solid var(--color-border-subtle, #ddd);
-  border-radius: 0.5rem;
-  padding: 0.75rem;
-}
-.configuration-symbol-family header {
-  display: flex;
-  gap: 0.5rem;
-  align-items: baseline;
-  margin-block-end: 0.5rem;
-}
-.configuration-symbol-family small {
-  color: var(--color-text-muted, #666);
-}
-.configuration-symbol-variants {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-  gap: 0.5rem;
-}
-.configuration-symbol-variants button {
-  display: grid;
-  justify-items: center;
-  gap: 0.25rem;
-  min-block-size: 5rem;
-  padding: 0.5rem;
-  border: 1px solid var(--color-border-subtle, #ddd);
-  border-radius: 0.4rem;
-  background: transparent;
-  color: inherit;
-}
-.configuration-symbol-variants button[aria-pressed='true'] {
-  border-color: currentColor;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-.configuration-symbol-target-row {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-.configuration-symbol-target-row > button {
-  flex: 1;
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.5rem;
-  text-align: start;
-}
-.configuration-symbol-sheet h2,
-.configuration-symbol-sheet h3 {
-  font-size: 1.1rem;
-  font-weight: 700;
-}
-.configuration-symbol-sheet input:not([type='checkbox']),
-.configuration-symbol-sheet select,
-.configuration-pack-controls input,
-.configuration-editor select {
-  padding: 0.5rem;
-  border: 1px solid var(--line-strong);
-  background: var(--surface-card);
-  border-radius: 0.375rem;
-  max-width: 100%;
-  min-width: 0;
+.configuration-symbol-sheet {
+  --symbol-pane: clamp(22rem, calc(100dvh - 10rem), 64rem);
 }
 .configuration-symbol-layout {
   display: grid;
+  grid-template-columns: clamp(16rem, 30%, 21rem) minmax(0, 1fr);
   gap: 1rem;
-  grid-template-columns: minmax(12rem, 33%) minmax(0, 1fr);
-  margin-block: 0.75rem;
+  align-items: start;
 }
-.configuration-symbol-targets,
-.configuration-symbol-editor {
+.cfg-target-panel,
+.configuration-symbol-editor,
+.configuration-symbol-layout > .configuration-symbol-targets {
   min-width: 0;
+  background: var(--surface-card);
+  border: 1px solid var(--line-subtle);
+  border-radius: 0.65rem;
+  padding: 0.8rem;
+}
+.cfg-target-panel,
+.cfg-assignment-editor {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  height: var(--symbol-pane);
+  gap: 0.55rem;
 }
-.configuration-symbol-targets {
-  max-height: 68vh;
-  overflow: auto;
+.cfg-target-panel {
+  padding: 0.8rem 0.45rem 0.45rem;
 }
+.cfg-target-heading,
+.cfg-tools,
+.cfg-picker-tools,
+.configuration-symbol-target-row,
+.cfg-slots button,
 .configuration-symbol-targets button,
-.cfg-tools button {
+.configuration-symbol-family header {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  text-align: left;
+  gap: 0.5rem;
 }
-.configuration-symbol-targets button {
-  overflow-wrap: anywhere;
+.cfg-target-heading,
+.cfg-target-panel .configuration-symbol-local-tools {
+  margin-inline: 0.25rem;
 }
-.configuration-symbol-targets small,
-.configuration-symbol-family small,
-.configuration-symbol-variants small {
-  display: block;
+.cfg-target-heading {
+  justify-content: space-between;
+}
+.cfg-target-heading h2,
+.configuration-symbol-editor h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.cfg-target-heading > span,
+.configuration-symbol-sheet small,
+.configuration-symbol-sheet summary,
+.configuration-symbol-local-tools > span {
+  font-size: 0.74rem;
   color: var(--fg-muted);
+}
+.cfg-target-heading > span {
+  font-variant-numeric: tabular-nums;
+}
+.cfg-target-panel .configuration-symbol-local-tools {
+  display: grid;
+  gap: 0.4rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.cfg-target-panel .configuration-symbol-local-tools input {
+  grid-column: 1/-1;
+}
+.configuration-symbol-local-tools button,
+.cfg-picker-tools button,
+.configuration-symbol-family header button {
+  display: grid;
+  place-items: center;
+  padding: 0.38rem;
+  aspect-ratio: 1;
+  flex: none;
+  background: transparent;
+}
+.configuration-symbol-local-tools :is(input, button, select),
+.cfg-picker-tools :is(input, button, select) {
+  min-height: 2.12rem;
+}
+.configuration-symbol-sheet input:not([type='checkbox']),
+.configuration-symbol-sheet select {
+  background: var(--surface-base);
+}
+.configuration-symbol-sheet button[aria-pressed='true'] {
+  color: var(--fg-accent);
+  background: var(--surface-accent);
+  border-color: var(--line-accent);
+}
+.configuration-symbol-targets,
+.configuration-symbol-picker,
+.faction-symbol-target-list,
+.faction-symbol-choices {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.configuration-symbol-targets,
+.configuration-symbol-picker {
+  overflow-y: auto;
+  min-height: 0;
+  min-width: 0;
+  scrollbar-gutter: stable;
+  padding: 0.22rem;
+}
+.configuration-symbol-targets {
+  max-height: calc(var(--symbol-pane) - 3rem);
+}
+.configuration-symbol-target-row > button,
+.configuration-symbol-targets > button {
+  flex: 1;
+  width: 100%;
+  min-height: 2.44rem;
+  border: 0;
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  background: transparent;
+  color: var(--fg-body);
+  font-weight: 500;
+}
+.configuration-symbol-targets button:hover,
+.configuration-symbol-family header button:hover {
+  background: var(--surface-soft);
+}
+.configuration-symbol-targets button[aria-pressed='true'] {
+  font-weight: 700;
+}
+.cfg-target-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.7rem;
+  flex: none;
+}
+.configuration-symbol-targets small {
+  display: block;
+  font-weight: 400;
 }
 .configuration-symbol-targets button > small {
   margin-left: auto;
 }
+.cfg-tools {
+  flex-wrap: wrap;
+}
+.configuration-symbol-sheet > .cfg-tools {
+  margin-bottom: 0.75rem;
+}
+.configuration-symbol-sheet > .cfg-tools h2 {
+  margin-right: auto;
+}
+.configuration-symbol-sheet > .cfg-tools input {
+  width: 16rem;
+}
+.configuration-symbol-editor > label {
+  display: grid;
+  font-size: 0.78rem;
+  color: var(--fg-muted);
+  gap: 0.3rem;
+}
+.configuration-symbol-editor:not(.cfg-assignment-editor) {
+  display: grid;
+  gap: 0.65rem;
+}
+.cfg-current-target h3 {
+  margin-right: auto;
+}
+.cfg-assignment-editor details {
+  font-size: 0.8rem;
+  margin-top: -0.3rem;
+}
+.cfg-assignment-editor summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.cfg-assignment-editor details[open] {
+  max-height: 35vh;
+  overflow: auto;
+  flex: none;
+}
+.cfg-assignment-editor details label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+}
+.cfg-slots:empty {
+  display: none;
+}
+.cfg-slots button {
+  min-height: 2.35rem;
+  padding: 0.3rem 0.55rem;
+}
+.cfg-picker-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7.8rem, auto) auto auto;
+  border-top: 1px solid var(--line-subtle);
+  padding-top: 0.65rem;
+  gap: 0.4rem;
+}
+.configuration-symbol-picker {
+  flex: 1;
+}
 .configuration-symbol-family {
-  border-color: var(--line-subtle);
-  background: var(--surface-card);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.52rem 0.1rem;
+}
+.configuration-symbol-family + .configuration-symbol-family {
+  border-top: 1px solid var(--line-subtle);
 }
 .configuration-symbol-family header {
-  align-items: center;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.08rem 0.4rem;
+  align-content: center;
+}
+.configuration-symbol-family header strong {
+  grid-column: 2;
+  font-size: 0.845rem;
+}
+.configuration-symbol-family header small {
+  grid-column: 2;
 }
 .configuration-symbol-family header button {
-  margin-left: auto;
+  grid-column: 1;
+  grid-row: 1/3;
+  align-self: center;
+  border: 0;
+  color: var(--fg-subtle);
 }
-.configuration-editor .configuration-symbol-sheet button[aria-pressed='true'] {
-  border-color: var(--line-accent);
-  background: var(--surface-accent);
-  color: var(--fg-accent);
-}
-.cfg-tools {
+.configuration-symbol-variants {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-  margin-block: 0.25rem;
+  gap: 0.35rem;
+  min-width: 0;
 }
-.cfg-flat {
-  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-}
+.configuration-symbol-variants button,
 .cfg-flat button {
   display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 0.25rem;
-  font-size: 0.85rem;
+  place-items: center;
+  background: var(--surface-base);
+  border: 1px solid var(--line-subtle);
+  padding: 0.3rem;
+  width: 2.86rem;
+  height: 2.86rem;
+  color: var(--fg-body);
 }
-@media (max-width: 850px) {
+.configuration-symbol-variants button:hover,
+.cfg-flat button:hover {
+  border-color: var(--line-accent);
+  color: var(--fg-accent);
+}
+.cfg-flat {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(6.4rem, 100%), 1fr));
+  gap: 0.45rem;
+  align-content: start;
+}
+.cfg-flat button {
+  width: auto;
+  height: auto;
+  gap: 0.45rem;
+  padding: 0.55rem 0.25rem;
+  font-size: 0.74rem;
+}
+.faction-symbol-layout {
+  align-items: start;
+  grid-template-columns: clamp(15rem, 28%, 20rem) minmax(0, 1fr);
+}
+.faction-symbol-detail {
+  min-width: 0;
+}
+.faction-symbol-detail button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.faction-symbol-target-list,
+.faction-symbol-choices {
+  max-height: clamp(14rem, calc(100dvh - 26rem), 52rem);
+}
+.faction-symbol-tabs button {
+  min-height: 2.25rem;
+}
+@container sheet (max-width:46rem) {
   .configuration-symbol-layout {
+    grid-template-columns: minmax(13rem, 32%) minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+  .configuration-symbol-family {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+  .configuration-symbol-family header {
+    grid-template-columns: 1fr auto;
+  }
+  .configuration-symbol-family header :is(small, strong) {
+    grid-column: 1;
+  }
+  .configuration-symbol-family header button {
+    grid-column: 2;
+  }
+  .cfg-target-heading h2 {
+    font-size: 0.9rem;
+  }
+}
+@container sheet (max-width:42rem) {
+  .configuration-symbol-layout,
+  .faction-symbol-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+  .cfg-target-panel,
+  .cfg-assignment-editor {
+    height: auto;
+    padding: 0.55rem;
+  }
+  .cfg-target-panel {
+    gap: 0.4rem;
+  }
+  .cfg-target-panel .configuration-symbol-local-tools {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.3rem;
+  }
+  .cfg-target-panel .configuration-symbol-local-tools input {
+    grid-column: auto;
+  }
+  .cfg-target-panel .configuration-symbol-local-tools select {
+    max-width: 7.5rem;
+  }
+  .cfg-target-panel .configuration-symbol-targets,
   .configuration-symbol-layout > .configuration-symbol-targets {
-    max-height: 12rem;
+    max-height: 6.5rem;
+  }
+  .configuration-symbol-target-row button {
+    padding-block: 0.28rem;
+  }
+  .configuration-symbol-target-row button > span:last-child {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex: 1;
+  }
+  .configuration-symbol-target-row small {
+    margin-left: auto;
+  }
+  .configuration-symbol-picker {
+    flex: none;
+    max-height: clamp(15rem, 40dvh, 32rem);
+  }
+  .configuration-symbol-family {
+    padding-block: 0.45rem;
+  }
+  .cfg-picker-tools {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 7.2rem) auto auto;
+    gap: 0.25rem;
+  }
+  .cfg-picker-tools :is(input, select),
+  .cfg-target-panel .configuration-symbol-local-tools :is(input, select) {
+    padding-inline: 0.3rem;
+    font-size: 0.76rem;
+  }
+  .cfg-target-panel .configuration-symbol-local-tools select {
+    max-width: 6.7rem;
+  }
+  .configuration-symbol-sheet > .cfg-tools input {
+    width: 100%;
+  }
+  .configuration-symbol-variants button {
+    width: 2.65rem;
+    height: 2.65rem;
+  }
+  .faction-symbol-target-list {
+    max-height: 9rem;
+  }
+  .faction-symbol-choices {
+    max-height: clamp(16rem, 45dvh, 30rem);
   }
 }
