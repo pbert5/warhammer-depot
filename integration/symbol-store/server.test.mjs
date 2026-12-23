@@ -12,6 +12,7 @@ async function startServer({
   interrupted = false,
   damaged = false,
   legacy = { version: 1, models: {}, weapons: {} },
+  expectFailure = false,
   readonly = false
 } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'depot-symbol-store-'));
@@ -69,6 +70,11 @@ async function startServer({
       }
     });
     child.once('error', reject);
+    child.once('exit', (code) => {
+      clearTimeout(timer);
+      if (expectFailure && code !== 0) resolve();
+      else reject(new Error('server exited before listening'));
+    });
   });
   const url = `http://127.0.0.1:${port}`;
   return { dir, url, stop: () => child.kill('SIGTERM') };
@@ -163,6 +169,7 @@ test('preserves v1 tuple, default, and unit-group assignments through the API', 
       version: 1,
       models: { boy: ['default', 'glyph:grot:0'] },
       weapons: { bigshoota: ['glyph:grot:0', 'glyph:boiler:0'] },
+      drukhariModels: { raider: 'wych-cult' },
       unitGroups: { '000003861': false }
     }
   });
@@ -174,6 +181,7 @@ test('preserves v1 tuple, default, and unit-group assignments through the API', 
   const assignments = await (await fetch(`${app.url}/api/symbol-assignments`)).json();
   assert.deepEqual(assignments.models.boy, ['default', 'glyph:grot:0']);
   assert.deepEqual(assignments.weapons.bigshoota, ['glyph:grot:0', 'glyph:boiler:0']);
+  assert.equal(assignments.drukhariModels.raider, 'wych-cult');
   assert.equal(assignments.unitGroups['000003861'], false);
 });
 
@@ -275,4 +283,15 @@ test('preserves valid files and blocks writes when a journal is damaged', async 
     409
   );
   assert.equal(await readFile(join(app.dir, 'state', 'publication.json'), 'utf8'), '{}');
+});
+
+test('does not consume the migration marker or write tables on malformed legacy pairs', async (t) => {
+  const app = await startServer({
+    seed: true,
+    expectFailure: true,
+    legacy: { version: 1, models: { boy: ['model:nob', 'default'] }, weapons: {} }
+  });
+  t.after(app.stop);
+  await assert.rejects(readFile(join(app.dir, 'state', 'legacy-imported')), { code: 'ENOENT' });
+  await assert.rejects(readFile(join(app.dir, 'configuration', 'values.csv')), { code: 'ENOENT' });
 });

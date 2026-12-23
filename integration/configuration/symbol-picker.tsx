@@ -1,10 +1,40 @@
 import { useMemo, useState } from 'react';
 import { AssignedSymbol } from '@/unit-art/model-glyph';
-import { byValue } from '@/weapon-icons/assignments';
+import { byValue, defaultSymbol } from '@/weapon-icons/assignments';
 import { symbolEntries, symbolIndex } from './symbol-index';
 import type { SheetProps } from './schema';
 
 const categories = [...new Set(symbolIndex.map((entry) => entry.category))];
+export function assignmentParts(value: string): string[] {
+  return value.split('|').filter(Boolean);
+}
+export function normalizeAssignment(parts: string[] | string): string {
+  const values = (Array.isArray(parts) ? parts : assignmentParts(parts)).filter(Boolean);
+  if (!values.length || values.every((part) => part === defaultSymbol)) return '';
+  if (values.length === 1) return values[0] === defaultSymbol ? '' : values[0];
+  if (values[1] === defaultSymbol) return values[0] === defaultSymbol ? '' : values[0];
+  return values.slice(0, 2).join('|');
+}
+export function removeAssignmentPart(value: string, index: number): string {
+  const parts = assignmentParts(value);
+  if (parts.length < 2) return '';
+  return normalizeAssignment(parts.filter((_, i) => i !== index));
+}
+
+function Preview({ value, size = 32 }: { value: string; size?: number }) {
+  if (
+    !value ||
+    value === defaultSymbol ||
+    value.startsWith('aeldari:') ||
+    value.startsWith('drukhari:')
+  )
+    return (
+      <span className="configuration-symbol-default" title="Automatic faction default">
+        ◎
+      </span>
+    );
+  return <AssignedSymbol value={value} size={size} />;
+}
 export function SymbolPicker({
   value,
   onChange,
@@ -21,7 +51,7 @@ export function SymbolPicker({
   const [flat, setFlat] = useState(false);
   const [onlyStars, setStars] = useState(false);
   const [slot, setSlot] = useState(0);
-  const parts = value.split('|').filter(Boolean);
+  const parts = assignmentParts(value);
   const active = parts[slot];
   const { personal, values, updatePersonal, scope } = sheet;
   const family = active?.replace(/:\d+$/, '');
@@ -35,7 +65,7 @@ export function SymbolPicker({
   function choose(next: string) {
     const result = [...parts];
     result[slot] = next;
-    onChange(result.filter(Boolean).join('|'));
+    onChange(normalizeAssignment(result));
   }
   function star(id: string) {
     const favourites = personal.favourites.includes(id)
@@ -48,7 +78,7 @@ export function SymbolPicker({
       <div className="cfg-tools">
         {parts.map((v, i) => (
           <button key={i} type="button" aria-pressed={slot === i} onClick={() => setSlot(i)}>
-            <AssignedSymbol value={v} size={24} /> {byValue.get(v)?.label}
+            <Preview value={v} size={24} /> {byValue.get(v)?.label ?? v.replace(/^[^:]+:/, '')}
           </button>
         ))}
         {parts.length === 1 && (
@@ -60,7 +90,7 @@ export function SymbolPicker({
           <button
             type="button"
             onClick={() => {
-              onChange(parts[1 - slot]);
+              onChange(removeAssignmentPart(value, slot));
               setSlot(0);
             }}
           >
@@ -108,8 +138,8 @@ export function SymbolPicker({
               title={entry.meaning}
               onClick={() => choose(symbol)}
             >
-              <AssignedSymbol value={symbol} size={32} />
-              <span>{byValue.get(symbol)?.label}</span>
+              <Preview value={symbol} />
+              <span>{byValue.get(symbol)?.label ?? symbol.replace(/^[^:]+:/, '')}</span>
               <small>{usage.get(symbol)?.length ?? 0} targets</small>
             </button>
           ));

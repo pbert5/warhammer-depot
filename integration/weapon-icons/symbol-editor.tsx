@@ -97,10 +97,12 @@ function Preview({
 
 function UnitGroupToggle({
   unit,
+  groupByDefault,
   override,
   onChange
 }: {
   unit: Unit;
+  groupByDefault: boolean;
   override?: boolean;
   onChange: (id: string, grouped: boolean | undefined) => void;
 }) {
@@ -112,7 +114,7 @@ function UnitGroupToggle({
     >
       <ToggleSwitch
         label="Show as a group"
-        enabled={override ?? defaultsToGroupSymbol(unit.id)}
+        enabled={override ?? (groupByDefault && defaultsToGroupSymbol(unit.id))}
         onChange={(enabled) => onChange(unit.id, enabled)}
       />
       <span className="text-sm text-muted">
@@ -186,11 +188,14 @@ function DrukhariSymbolPicker({
   );
 }
 
-export default function FactionSymbols({ values, layer, set }: SheetProps) {
+export default function FactionSymbols({ values, layer, set, filter }: SheetProps) {
+  const [linkedFaction, linkedUnit] = filter.split(':');
   const [group, setGroup] = useState<Group>('models');
-  const [faction, setFaction] = useState('Orks');
+  const [faction, setFaction] = useState(
+    linkedFaction === 'drukhari' ? 'Drukhari' : linkedFaction === 'aeldari' ? 'Aeldari' : 'Orks'
+  );
   const [selection, setSelection] = useState('boy');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(linkedUnit ? roleName(linkedUnit) : '');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [customOnly, setCustomOnly] = useState(false);
@@ -448,6 +453,7 @@ export default function FactionSymbols({ values, layer, set }: SheetProps) {
               <UnitGroupToggle
                 key={unit.id}
                 unit={unit}
+                groupByDefault={values.groupUnitSymbols !== 'false'}
                 override={current.unitGroups?.[unit.id]}
                 onChange={setUnitGroup}
               />

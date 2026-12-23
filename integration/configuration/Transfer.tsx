@@ -42,7 +42,8 @@ const readJson = <T,>(bytes: Uint8Array, name: string): T => {
 };
 function sheetFor(key: string): string {
   const kind = key.split(':', 1)[0];
-  if (['model', 'weapon', 'faction', 'action', 'alias'].includes(kind)) return 'symbols';
+  if (['model', 'weapon', 'faction', 'action', 'alias', 'drukhari', 'group'].includes(kind))
+    return 'symbols';
   if (['layout', 'headings', 'roles', 'label', 'cover'].includes(kind)) return 'units';
   if (kind === 'image') return 'images';
   if (kind === 'reason') return 'usage';
@@ -108,7 +109,11 @@ function legacy(book: Workbook) {
 
 function legacyCell(value: unknown): string {
   if (typeof value === 'string') return value;
-  if (Array.isArray(value) && value.length === 2 && value.every((part) => typeof part === 'string')) {
+  if (
+    Array.isArray(value) &&
+    value.length === 2 &&
+    value.every((part) => typeof part === 'string')
+  ) {
     return value.join('|');
   }
   throw new Error('Import: invalid legacy symbol assignment');
@@ -118,8 +123,18 @@ function importLegacyValue(value: unknown, current: Workbook): Workbook {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new Error('Import: invalid legacy assignments');
   const data = value as Record<string, unknown>;
-  if (data.version !== 1 || !data.models || typeof data.models !== 'object' ||
-      !data.weapons || typeof data.weapons !== 'object')
+  if (
+    Object.keys(data).some(
+      (key) => !['version', 'models', 'weapons', 'drukhariModels', 'unitGroups'].includes(key)
+    ) ||
+    Array.isArray(data.models) ||
+    Array.isArray(data.weapons) ||
+    data.version !== 1 ||
+    !data.models ||
+    typeof data.models !== 'object' ||
+    !data.weapons ||
+    typeof data.weapons !== 'object'
+  )
     throw new Error('Import: invalid legacy assignments');
   const base = { ...current.base };
   for (const [key, entry] of Object.entries(data.models as Record<string, unknown>))
@@ -127,7 +142,11 @@ function importLegacyValue(value: unknown, current: Workbook): Workbook {
   for (const [key, entry] of Object.entries(data.weapons as Record<string, unknown>))
     base[`weapon:${key}`] = legacyCell(entry);
   if (data.drukhariModels !== undefined) {
-    if (!data.drukhariModels || typeof data.drukhariModels !== 'object' || Array.isArray(data.drukhariModels))
+    if (
+      !data.drukhariModels ||
+      typeof data.drukhariModels !== 'object' ||
+      Array.isArray(data.drukhariModels)
+    )
       throw new Error('Import: invalid Drukhari assignments');
     for (const [key, entry] of Object.entries(data.drukhariModels as Record<string, unknown>)) {
       if (typeof entry !== 'string') throw new Error('Import: invalid Drukhari assignment');
@@ -147,7 +166,11 @@ function importLegacyValue(value: unknown, current: Workbook): Workbook {
 export function importLegacyJSON(text: string, current: Workbook): TransferResult {
   if (text.length > MAX_ARCHIVE) throw new Error('Legacy file exceeds the size limit');
   let value: unknown;
-  try { value = JSON.parse(text); } catch { throw new Error('Import: invalid legacy assignments'); }
+  try {
+    value = JSON.parse(text);
+  } catch {
+    throw new Error('Import: invalid legacy assignments');
+  }
   const book = importLegacyValue(value, current);
   return {
     kind: 'legacy',

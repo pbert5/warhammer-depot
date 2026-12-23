@@ -1,7 +1,14 @@
 import { zipSync, strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { decodeCSV, encodeCSV } from './csv';
-import { exportArchive, importArchive, exportCSVSheet, importCSVSheet, exportLegacyJSON, importLegacyJSON } from './Transfer';
+import {
+  exportArchive,
+  importArchive,
+  exportCSVSheet,
+  importCSVSheet,
+  exportLegacyJSON,
+  importLegacyJSON
+} from './Transfer';
 import type { Personal, Workbook } from './schema';
 
 const book: Workbook = {
@@ -41,6 +48,8 @@ describe('configuration transfer', () => {
         'group:000003861': 'false'
       }
     };
+    const sheet = exportCSVSheet(source, 'symbols');
+    expect(importCSVSheet(sheet, book, 'symbols').book?.base).toMatchObject(source.base);
     const legacy = JSON.parse(exportLegacyJSON(source));
     expect(legacy.models['megatrakk-scrapjet']).toEqual(['model:trukk', 'glyph:rokkit:0']);
     expect(legacy.models['squighog-boy']).toEqual(['default', 'glyph:squighog:0']);

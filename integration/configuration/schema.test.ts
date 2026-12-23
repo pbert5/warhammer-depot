@@ -40,6 +40,9 @@ it('rejects invalid values, duplicates and cross-scope writes', () => {
     ['accent', 'url(x)'],
     ['showFluff', 'no'],
     ['model:boy', 'glyph:dakka:3'],
+    ['model:boy', 'default'],
+    ['model:boy', 'model:grot|default'],
+    ['weapon:slugga', 'default|default'],
     ['__proto__', 'x'],
     ['image:orks/boyz/Boy', '../bad']
   ]) {

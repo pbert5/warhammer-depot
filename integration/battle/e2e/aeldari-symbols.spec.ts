@@ -22,7 +22,7 @@ test('shows Aeldari roles and weapon classes alongside their markings', async ({
   await expect(focused.locator('[data-weapon-glyph="lance"]')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-  await page.goto('/settings/symbols');
+  await page.goto('/settings/configuration?sheet=factions');
   await page.getByRole('button', { name: /^weapons$/i }).click();
   await page.getByRole('searchbox', { name: 'Find weapons' }).fill('Prism cannon');
   const targets = page.getByRole('region', { name: 'Assignment targets' });

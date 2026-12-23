@@ -2,9 +2,34 @@ import { useMemo, useState } from 'react';
 import { AssignedSymbol } from '@/unit-art/model-glyph';
 import { byValue } from '@/weapon-icons/assignments';
 import { SymbolPicker } from './symbol-picker';
-import { effectiveSymbol, indexUsage, targets, symbolIndex } from './symbol-index';
+import {
+  automaticSymbols,
+  effectiveSymbol,
+  indexUsage,
+  targets,
+  symbolIndex,
+  targetSheet
+} from './symbol-index';
 import type { SheetProps } from './schema';
 import './configuration-symbols.css';
+
+function SymbolPreview({ value, size = 32 }: { value: string; size?: number }) {
+  const artwork = automaticSymbols.get(value);
+  if (artwork)
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 32 32"
+        fill="currentColor"
+        aria-label={artwork.label}
+      >
+        <path d={artwork.path} fillRule="evenodd" />
+      </svg>
+    );
+  if (value === 'default') return <span>Auto</span>;
+  return <AssignedSymbol value={value} size={size} />;
+}
 
 function Usage({ values, filter, go, layer, set }: SheetProps) {
   const usage = useMemo(() => indexUsage(values), [values]);
@@ -12,7 +37,7 @@ function Usage({ values, filter, go, layer, set }: SheetProps) {
   const [selected, setSelected] = useState('');
   const rows = useMemo(
     () =>
-      symbolIndex
+      [...symbolIndex, ...automaticSymbols.values()]
         .flatMap((entry) =>
           entry.values.map((value) => ({
             entry,
@@ -58,7 +83,8 @@ function Usage({ values, filter, go, layer, set }: SheetProps) {
               aria-pressed={item?.value === row.value}
               onClick={() => setSelected(row.value)}
             >
-              <AssignedSymbol value={row.value} size={22} /> {byValue.get(row.value)?.label}
+              <SymbolPreview value={row.value} size={22} />{' '}
+              {byValue.get(row.value)?.label ?? row.entry.label}
               <small>{row.uses.length}</small>
             </button>
           ))}
@@ -66,22 +92,24 @@ function Usage({ values, filter, go, layer, set }: SheetProps) {
         {item && (
           <div className="configuration-symbol-editor">
             <div className="cfg-tools">
-              <AssignedSymbol value={item.value} size={48} />
-              <h3>{byValue.get(item.value)?.label}</h3>
+              <SymbolPreview value={item.value} size={48} />
+              <h3>{byValue.get(item.value)?.label ?? item.entry.label}</h3>
             </div>
             <p>{item.entry.meaning}</p>
-            <label>
-              Family aliases{' '}
-              <input
-                value={layer[key] ?? ''}
-                placeholder={values[key] ?? 'Search terms'}
-                onChange={(e) => set({ [key]: e.target.value || null })}
-              />
-            </label>
+            {!automaticSymbols.has(item.value) && (
+              <label>
+                Family aliases{' '}
+                <input
+                  value={layer[key] ?? ''}
+                  placeholder={values[key] ?? 'Search terms'}
+                  onChange={(e) => set({ [key]: e.target.value || null })}
+                />
+              </label>
+            )}
             <h3>{item.uses.length} matching targets</h3>
             <div className="configuration-symbol-targets">
               {item.uses.map((target) => (
-                <button key={target} type="button" onClick={() => go('symbols', target)}>
+                <button key={target} type="button" onClick={() => go(targetSheet(target), target)}>
                   {targets.get(target)?.name} <small>{targets.get(target)?.kind}</small>
                 </button>
               ))}
@@ -104,6 +132,7 @@ function Assignments(props: SheetProps) {
       [...targets]
         .filter(
           ([key, target]) =>
+            targetSheet(key) === 'symbols' &&
             (!category || target.kind === category) &&
             (targets.has(filter)
               ? key === filter
@@ -114,7 +143,10 @@ function Assignments(props: SheetProps) {
   );
   const key = keys.find(([k]) => selected === k)?.[0] ?? keys[0]?.[0];
   const target = targets.get(key);
-  const current = key ? effectiveSymbol(key, values) : '';
+  const effective = key ? effectiveSymbol(key, values) : '';
+  const current = effective.split('|').some((value) => automaticSymbols.has(value))
+    ? ''
+    : effective;
   const usage = useMemo(() => indexUsage(values), [values]);
   return (
     <section className="configuration-symbol-sheet">
@@ -151,7 +183,7 @@ function Assignments(props: SheetProps) {
                   .split('|')
                   .filter(Boolean)
                   .map((symbol, i) => (
-                    <AssignedSymbol key={i} value={symbol} size={21} />
+                    <SymbolPreview key={i} value={symbol} size={21} />
                   ))}
                 <span>
                   {row.name}
@@ -180,7 +212,7 @@ function Assignments(props: SheetProps) {
               {checked.length > 0 && (
                 <button
                   type="button"
-                  disabled={!current}
+                  disabled={!current || current.startsWith('default|')}
                   onClick={() => {
                     set(Object.fromEntries(checked.map((k) => [k, current])));
                     setChecked([]);
@@ -213,7 +245,7 @@ function Assignments(props: SheetProps) {
               sheet={props}
               usage={usage}
               value={current}
-              onChange={(v) => set({ [key]: v })}
+              onChange={(v) => set({ [key]: v || null })}
             />
           </div>
         )}

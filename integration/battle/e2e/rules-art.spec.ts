@@ -1,14 +1,23 @@
 import { test, expect } from './fixtures';
+import type { Page } from '@playwright/test';
+
+// Isolate these UI cases from the real shared symbols and reusable worker profile.
+async function configureSymbols(page: Page, values: Record<string,string> = {}) {
+  await page.route('**/api/configuration', route => route.fulfill({
+    json: {version:1,base:{},packs:[]}, headers:{etag:'"test"'}
+  }));
+  await page.route('**/api/profile-configuration', async (route) => {
+    if (route.request().method() === 'PUT') values = route.request().postDataJSON().values;
+    await route.fulfill({ json:{version:1,packId:'base',values,favourites:[]}, headers:{etag:'"test"'} });
+  });
+  return () => values;
+}
 
 test.describe('Rules unit art', () => {
   test('assigns Drukhari branches and saves a shared transport insignia', async ({ page }) => {
-    let assignments = { version: 1, models: {}, weapons: {} };
-    await page.route('**/api/symbol-assignments', async (route) => {
-      if (route.request().method() === 'PUT') assignments = route.request().postDataJSON();
-      await route.fulfill({ json: assignments, headers: { etag: '"test"' } });
-    });
+    await configureSymbols(page);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/settings/symbols');
+    await page.goto('/settings/configuration?sheet=factions');
     await page.getByLabel('Model faction').selectOption('Drukhari');
     const search = page.getByRole('searchbox', { name: 'Find models' });
     const targets = page.getByRole('region', { name: 'Assignment targets' });
@@ -26,9 +35,9 @@ test.describe('Rules unit art', () => {
     const symbol = picker.getByRole('button', { name: 'Wych Cult', exact: true });
     await expect(picker.getByRole('button', { name: 'Use automatic' })).toHaveAttribute('aria-pressed', 'true');
     await symbol.click();
-    const save = page.getByRole('button', { name: 'Save to repo' });
+    const save = page.getByRole('button', { name: 'Save changes' });
     await save.click();
-    await expect(page.getByRole('status')).toContainText('Saved to data/symbols/assignments.json');
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
     await page.reload();
     await page.getByLabel('Model faction').selectOption('Drukhari');
     await search.fill('Raider');
@@ -37,18 +46,14 @@ test.describe('Rules unit art', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await picker.getByRole('button', { name: 'Use automatic' }).click();
     await save.click();
-    await expect(page.getByRole('status')).toContainText('Saved to data/symbols/assignments.json');
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
     await expect(targets.getByRole('button', { name: /^Raider/ }).locator('[data-glyph="drukhari"]')).toBeVisible();
   });
 
   test('saves and displays two copies of the same symbol', async ({ page }) => {
-    let assignments = { version: 1, models: {}, weapons: {} };
-    await page.route('**/api/symbol-assignments', async (route) => {
-      if (route.request().method() === 'PUT') assignments = route.request().postDataJSON();
-      await route.fulfill({ json: assignments, headers: { etag: '"test"' } });
-    });
+    const assignments = await configureSymbols(page);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/settings/symbols');
+    await page.goto('/settings/configuration?sheet=factions');
     const target = page.getByRole('searchbox', { name: 'Find models' });
     const picker = page.getByRole('region', { name: 'Choose symbol' });
     const search = picker.getByRole('textbox', { name: 'Search symbols' });
@@ -58,9 +63,9 @@ test.describe('Rules unit art', () => {
     await rokkit.click();
     await picker.getByRole('button', { name: 'Add second symbol' }).click();
     await rokkit.click();
-    await page.getByRole('button', { name: 'Save to repo' }).click();
-    await expect(page.getByRole('status')).toContainText('Saved to data/symbols/assignments.json');
-    expect(assignments.models).toEqual({ 'megatrakk-scrapjet': ['glyph:rokkit:0', 'glyph:rokkit:0'] });
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
+    expect(assignments()).toEqual({ 'model:megatrakk-scrapjet': 'glyph:rokkit:0|glyph:rokkit:0' });
 
     await page.reload();
     await target.fill('Megatrakk Scrapjet');
@@ -68,16 +73,12 @@ test.describe('Rules unit art', () => {
   });
 
   test('appends a second symbol to the existing default', async ({ page }) => {
-    let assignments = { version: 1, models: {}, weapons: {} };
-    await page.route('**/api/symbol-assignments', async (route) => {
-      if (route.request().method() === 'PUT') assignments = route.request().postDataJSON();
-      await route.fulfill({ json: assignments, headers: { etag: '"test"' } });
-    });
+    const assignments = await configureSymbols(page);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/settings/symbols');
+    await page.goto('/settings/configuration?sheet=factions');
     const target = page.getByRole('searchbox', { name: 'Find models' });
     const picker = page.getByRole('region', { name: 'Choose symbol' });
-    const save = page.getByRole('button', { name: 'Save to repo' });
+    const save = page.getByRole('button', { name: 'Save changes' });
     const pair = picker.locator('[data-symbol-pair]');
     await target.fill('Megatrakk Scrapjet');
     await expect(picker.getByText('Default symbol', { exact: true })).toBeVisible();
@@ -87,29 +88,25 @@ test.describe('Rules unit art', () => {
     await expect(pair.locator('[data-glyph]')).toHaveCount(2);
     await expect(pair.locator('[data-glyph="ork-buggy"]')).toBeVisible();
     await save.click();
-    await expect(page.getByRole('status')).toContainText('Saved to data/symbols/assignments.json');
-    expect(assignments.models).toEqual({ 'megatrakk-scrapjet': ['default', 'glyph:rokkit:0'] });
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
+    expect(assignments()).toEqual({ 'model:megatrakk-scrapjet': 'default|glyph:rokkit:0' });
     await page.reload();
     await target.fill('Megatrakk Scrapjet');
     await expect(pair.locator('[data-glyph="glyph:rokkit:0"]')).toBeVisible();
     await picker.getByRole('button', { name: 'Remove second symbol' }).click();
     await expect(picker.getByText('Default symbol', { exact: true })).toBeVisible();
     await save.click();
-    await expect(page.getByRole('status')).toContainText('Saved to data/symbols/assignments.json');
-    expect(assignments.models).toEqual({});
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
+    expect(assignments()).toEqual({});
   });
 
   test('saves and removes a second symbol for the Megatrakk Scrapjet', async ({ page }) => {
-    let assignments = { version: 1, models: {}, weapons: {} };
-    await page.route('**/api/symbol-assignments', async (route) => {
-      if (route.request().method() === 'PUT') assignments = route.request().postDataJSON();
-      await route.fulfill({ json: assignments, headers: { etag: '"test"' } });
-    });
-    await page.goto('/settings/symbols');
+    const assignments = await configureSymbols(page);
+    await page.goto('/settings/configuration?sheet=factions');
     const target = page.getByRole('region', { name: 'Assignment targets' });
     const picker = page.getByRole('region', { name: 'Choose symbol' });
     const rokkit = picker.getByRole('button', { name: 'Rokkit', exact: true });
-    const save = page.getByRole('button', { name: 'Save to repo' });
+    const save = page.getByRole('button', { name: 'Save changes' });
     await target.getByRole('searchbox', { name: 'Find models' }).fill('Megatrakk Scrapjet');
     await picker.getByRole('textbox', { name: 'Search symbols' }).fill('Trukk');
     await picker.getByRole('button', { name: 'Trukk', exact: true }).click();
@@ -119,8 +116,8 @@ test.describe('Rules unit art', () => {
     await expect(rokkit).toHaveAttribute('aria-pressed', 'true');
     await expect(picker.getByText('Trukk + Rokkit', { exact: true })).toBeVisible();
     await save.click();
-    await expect(page.getByRole('status')).toContainText('Saved to data/symbols/assignments.json');
-    expect(assignments.models).toEqual({ 'megatrakk-scrapjet': ['model:trukk', 'glyph:rokkit:0'] });
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
+    expect(assignments()).toEqual({ 'model:megatrakk-scrapjet': 'model:trukk|glyph:rokkit:0' });
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
@@ -132,21 +129,13 @@ test.describe('Rules unit art', () => {
 
     await picker.getByRole('button', { name: 'Remove second symbol' }).click();
     await save.click();
-    await expect(page.getByRole('status')).toContainText('Saved to data/symbols/assignments.json');
-    expect(assignments.models).toEqual({ 'megatrakk-scrapjet': 'model:trukk' });
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
+    expect(assignments()).toEqual({ 'model:megatrakk-scrapjet': 'model:trukk' });
   });
 
   test('groups alternate Ork model names into one symbol assignment', async ({ page }) => {
-    let assignments = {
-      version: 1,
-      models: { 'mega-nobz': 'glyph:dakka:2', meganobz: 'glyph:bad-moons:1' },
-      weapons: {}
-    };
-    await page.route('**/api/symbol-assignments', async (route) => {
-      if (route.request().method() === 'PUT') assignments = route.request().postDataJSON();
-      await route.fulfill({ json: assignments, headers: { etag: '"test"' } });
-    });
-    await page.goto('/settings/symbols');
+    const assignments = await configureSymbols(page, {'model:mega-nobz':'glyph:dakka:2','model:meganobz':'glyph:bad-moons:1'});
+    await page.goto('/settings/configuration?sheet=factions');
     const targets = page.getByRole('region', { name: 'Assignment targets' });
     const search = targets.getByRole('searchbox', { name: 'Find models' });
     const row = targets.getByRole('button', { name: /^Meganob\b/ });
@@ -160,16 +149,16 @@ test.describe('Rules unit art', () => {
     await row.click();
     await expect(page.getByText('Multiple saved symbols')).toBeVisible();
     await page.getByRole('button', { name: 'Dakka · 1', exact: true }).click();
-    await page.getByRole('button', { name: 'Save to repo' }).click();
-    await expect(page.getByRole('status').getByText('Saved to data/symbols/assignments.json')).toBeVisible();
-    expect(assignments.models).toEqual({ meganob: 'glyph:dakka:0' });
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
+    expect(assignments()).toEqual({ 'model:meganob': 'glyph:dakka:0' });
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(row).toBeVisible();
     await page.getByRole('button', { name: 'Add second symbol' }).click();
     await page.getByRole('button', { name: 'Dakka · 2', exact: true }).click();
-    await page.getByRole('button', { name: 'Save to repo' }).click();
-    await expect(page.getByRole('status').getByText('Saved to data/symbols/assignments.json')).toBeVisible();
-    expect(assignments.models).toEqual({ meganob: ['glyph:dakka:0', 'glyph:dakka:1'] });
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
+    expect(assignments()).toEqual({ 'model:meganob': 'glyph:dakka:0|glyph:dakka:1' });
 
     await page.goto('/faction/orks?q=Meganobz');
     const squad = page.locator('a[href="/faction/orks/datasheet/meganobz"]');
@@ -179,23 +168,17 @@ test.describe('Rules unit art', () => {
   });
 
   test('saves and resets unit group layouts from the Models tab', async ({ page }) => {
-    let assignments: { version: number; models: object; weapons: object; unitGroups?: Record<string, boolean> } = {
-      version: 1, models: {}, weapons: {}
-    };
-    await page.route('**/api/symbol-assignments', async (route) => {
-      if (route.request().method() === 'PUT') assignments = route.request().postDataJSON();
-      await route.fulfill({ json: assignments, headers: { etag: '"test"' } });
-    });
+    const assignments = await configureSymbols(page);
     await page.setViewportSize({ width: 390, height: 844 });
     const findModel = (name: string) => page.getByRole('searchbox', { name: 'Find models' }).fill(name);
     const save = async () => {
-      await page.getByRole('button', { name: 'Save to repo' }).click();
-      await expect(page.getByRole('status')).toContainText('Saved to data/symbols/assignments.json');
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await expect(page.getByText('Saved to your profile.')).toBeVisible();
     };
     const layout = (name: string) => page.getByRole('group', { name, exact: true });
     const toggle = (name: string) => layout(name).getByRole('switch', { name: 'Show as a group' });
     const group = '[data-unit-symbol="group"]';
-    await page.goto('/settings/symbols');
+    await page.goto('/settings/configuration?sheet=factions');
     await expect(page.getByRole('button', { name: /^models$/i })).toHaveAttribute('aria-pressed', 'true');
     await findModel('Breaka Boy');
     await expect(page.getByRole('heading', { name: 'Breaka Boy', level: 2, exact: true })).toBeVisible();
@@ -208,7 +191,7 @@ test.describe('Rules unit art', () => {
     await expect(toggle('Warboss')).not.toBeChecked();
     await toggle('Warboss').check();
     await save();
-    expect(assignments.unitGroups).toEqual({ '000000001': true, '000003861': false });
+    expect(assignments()).toEqual({ 'group:000000001': 'true', 'group:000003861': 'false' });
 
     await page.reload();
     await findModel('Breaka Boyz');
@@ -226,24 +209,24 @@ test.describe('Rules unit art', () => {
     const model = page.getByTestId('rules-model').filter({ hasText: /^Breaka Boy\b/ });
     await expect(model.locator('.model-glyph')).toHaveCount(1);
 
-    await page.goto('/settings/symbols');
+    await page.goto('/settings/configuration?sheet=factions');
     await findModel('Breaka Boyz');
     await layout('Breaka Boyz').getByRole('button', { name: 'Use automatic' }).click();
     await expect(toggle('Breaka Boyz')).toBeChecked();
     await save();
-    expect(assignments.unitGroups).toEqual({ '000000001': true });
+    expect(assignments()).toEqual({ 'group:000000001': 'true' });
     await page.goto('/faction/orks?q=Breaka%20Boyz');
     await expect(squad.locator(`${group} .model-glyph`)).toHaveCount(3);
     await expect(squad.locator('[data-unit-symbol-leader="Nob"] [data-glyph="ork-nob"]')).toBeVisible();
     await expect(squad.locator(`${group} [data-glyph="ork-breaka"]`)).toHaveCount(2);
 
-    await page.goto('/settings/symbols');
+    await page.goto('/settings/configuration?sheet=factions');
     await page.getByLabel('Model faction').selectOption('Space Marines');
     await findModel('Intercessor Squad');
     await page.getByRole('region', { name: 'Assignment targets' }).getByRole('button', { name: 'Intercessor Squad', exact: true }).click();
     await toggle('Intercessor Squad').uncheck();
     await save();
-    expect(assignments.unitGroups).toEqual({ '000000001': true, '000001157': false });
+    expect(assignments()).toEqual({ 'group:000000001': 'true', 'group:000001157': 'false' });
   });
 
   for (const { width, view, hideLore } of [

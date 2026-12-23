@@ -5,6 +5,12 @@ import weapons from './weapons.json';
 import units from './units.json';
 import { slugify } from '@depot/core/utils/slug';
 import { orkIconFor } from '@/unit-art/ork-glyph';
+import { aeldariModelSymbol, aeldariWeaponSymbol } from '@/weapon-icons/aeldari-defaults';
+import { defaultDrukhariSymbol } from '@/weapon-icons/drukhari-defaults';
+import { orkModelKeys } from '@/unit-art/ork-model-names';
+import atlas from '@/weapon-icons/drukhari-symbols.json';
+import catalogue from '@/weapon-icons/catalogue.json';
+import { weaponClass } from '@/weapon-icons/weapon-class';
 import type { Values } from './schema';
 
 export type SymbolIndexEntry = {
@@ -29,6 +35,26 @@ export const symbolIndex: SymbolIndexEntry[] = symbolGroups.map((group) => ({
   values: group.options.map((option) => option.value),
   aliases: []
 }));
+
+// Faction-specific artwork is read-only in the general picker. Usage links to its controls.
+export const automaticSymbols = new Map<string, SymbolIndexEntry & { path: string }>();
+function artwork(category: string, id: string, path: string, label = title(id)) {
+  const key = category.toLowerCase() + ':' + id;
+  if (!automaticSymbols.has(key))
+    automaticSymbols.set(key, {
+      id: key,
+      family: key,
+      category,
+      label,
+      path,
+      meaning: category + ' symbol',
+      values: [key],
+      aliases: []
+    });
+  return key;
+}
+for (const [id, symbol] of Object.entries(atlas))
+  artwork('Drukhari', id, symbol.path, symbol.label);
 
 for (const [, [role, ...aliases]] of orkGlyphRoles) {
   const id = `model:${role}`;
@@ -65,7 +91,13 @@ export function fuzzyScore(
   return best;
 }
 
-export type Target = { name: string; kind: string; fallback: string; uses: Set<string> };
+export type Target = {
+  name: string;
+  kind: string;
+  fallback: string;
+  aeldari?: string;
+  uses: Set<string>;
+};
 export const targets = new Map<string, Target>();
 function add(key: string, name: string, kind: string, fallback: string, source: string) {
   if (!targets.has(key)) targets.set(key, { name, kind, fallback, uses: new Set() });
@@ -82,14 +114,42 @@ for (const u of units) {
     model(u.name, unit);
     for (const role of u.roles) model(role.name, unit);
   }
+  if (u.faction === 'aeldari') {
+    const matches = new Set<string>();
+    for (const name of [u.name, ...u.roles.map((role) => role.name)]) {
+      const symbol = aeldariModelSymbol(name, u.name);
+      if (symbol) matches.add(artwork('Aeldari', symbol.id, symbol.path));
+    }
+    if (matches.size) add('aeldari:' + u.unit, u.name, 'Aeldari', [...matches].join('|'), unit);
+  }
+  if (u.faction === 'drukhari') {
+    const id = defaultDrukhariSymbol(u.name);
+    add('drukhari:' + slugify(u.name), u.name, 'Drukhari', id ? 'drukhari:' + id : '', unit);
+  }
   add('faction:' + u.faction, title(u.faction), 'Factions', '', unit);
 }
 for (const [name, kind, source] of weapons) {
-  const fallback = weaponGlyphs(name, kind === 'melee' ? 'melee' : 'ranged')
+  const glyphFallback = weaponGlyphs(name, kind === 'melee' ? 'melee' : 'ranged')
     .map(({ id, variant }) => 'glyph:' + id + ':' + variant)
     .join('|');
-  add('weapon:' + name.trim().toLowerCase(), name, 'Weapons', fallback, source);
   const base = name.split(' – ')[0];
+  const key = 'weapon:' + name.trim().toLowerCase();
+  if (source.startsWith('aeldari/')) {
+    const profiles: Record<string, { keywords: string[] }> = catalogue.aeldariWeapons;
+    const primary = weaponClass(
+      name,
+      kind === 'melee' ? 'melee' : 'ranged',
+      profiles[name]?.keywords ?? profiles[base]?.keywords ?? []
+    );
+    const badge = aeldariWeaponSymbol(base);
+    const forms = [artwork('Class', primary.id, primary.path)];
+    if (badge) forms.push(artwork('Aeldari', badge.id, badge.path));
+    add(key, name, 'Weapons', forms.join('|'), source);
+    targets.get(key)!.aeldari = forms.join('|');
+  } else {
+    add(key, name, 'Weapons', glyphFallback, source);
+    targets.get(key)!.fallback = glyphFallback;
+  }
   if (base !== name)
     add(
       'weapon:' + base.trim().toLowerCase(),
@@ -106,23 +166,39 @@ for (const name of ['Home', 'Rules', 'Armies', 'Settings']) {
 }
 
 export function effectiveSymbol(key: string, values: Values) {
-  return (
-    values[key] ??
-    (key.startsWith('model:') ? values['faction:orks'] : undefined) ??
-    targets.get(key)?.fallback ??
-    ''
-  );
+  const target = targets.get(key);
+  if (key.startsWith('drukhari:'))
+    return values[key]
+      ? 'drukhari:' + values[key]
+      : (values['faction:drukhari'] ?? target?.fallback ?? '');
+  if (key.startsWith('aeldari:')) return values['faction:aeldari'] ?? target?.fallback ?? '';
+  const inherited = key.startsWith('model:')
+    ? (orkModelKeys(key.slice(6))
+        .map((name) => values['model:' + name])
+        .find(Boolean) ?? values['faction:orks'])
+    : undefined;
+  return values[key] ?? inherited ?? target?.fallback ?? '';
 }
 export function indexUsage(values: Values) {
   const usage = new Map<string, string[]>();
-  for (const key of targets.keys()) {
-    for (const part of effectiveSymbol(key, values).split('|')) {
+  for (const [key, target] of targets) {
+    const active = effectiveSymbol(key, values);
+    const forms = new Set(active.split('|'));
+    if (forms.delete('default') || !values[key]) {
+      if (active.startsWith('default|')) target.fallback.split('|').forEach((id) => forms.add(id));
+      target.aeldari?.split('|').forEach((id) => forms.add(id));
+    }
+    for (const part of forms) {
       if (!part) continue;
       if (!usage.has(part)) usage.set(part, []);
       usage.get(part)!.push(key);
     }
   }
   return usage;
+}
+
+export function targetSheet(key: string) {
+  return /^(aeldari|drukhari):/.test(key) ? 'factions' : 'symbols';
 }
 
 export function symbolEntries(

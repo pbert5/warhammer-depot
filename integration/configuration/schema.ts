@@ -126,6 +126,8 @@ export function resolve(book: Workbook, personal: Personal): Values {
     // choice masks the previous layer's model exceptions, preserving the source.
     if (layer['faction:orks'])
       for (const key of Object.keys(result)) if (key.startsWith('model:')) delete result[key];
+    if (layer['faction:drukhari'])
+      for (const key of Object.keys(result)) if (key.startsWith('drukhari:')) delete result[key];
     Object.assign(result, layer);
   }
   return result;
@@ -145,7 +147,6 @@ const text = (s: unknown, max: number): s is string =>
 // Compact inventory for the profile API, which does not ship the artwork.
 // The atlas parity test guards changes to the built-in library.
 const symbols = new Set<string>();
-symbols.add('default');
 const variants = [
   'grot-rebels boiler bomm brooza busta buzz chukk ded dredd drill duppy eavy eavy-weapon epik fink flakka flya freek fung garg gobbla gork grot-helpa grub gunrunt junka kapsul kommando kook kopta krawler krew kroozer kult lokk loota lug lurk manik mega meganob miff mork mutie naa nar odd orky pigdok rig rok rokkit roolz rot rukk shokka skorch skruff skum skumbo skuzz slag sleez snazz snog soopa speshul speshul-weapon splatta squiggoth squighog stikk stompa stormboy stunti tank tellyport thug tin-ead trak trappa troopa trukka ug urd urty waaagh wag wagon wazza weirdboy wizza wobbly wort yoof zikh zod rune-a rune-ag rune-ar rune-b rune-ch rune-d rune-du rune-e-ee-i rune-f rune-g rune-ga rune-go rune-gr rune-gu rune-h rune-j-dz rune-k-c-q rune-l rune-m rune-ma rune-mo rune-n rune-na rune-nt rune-o rune-og rune-ork rune-ot rune-p rune-r rune-s rune-sh rune-sk rune-sn rune-t-th rune-u-ou rune-ug-uk rune-ur rune-uz rune-v rune-w rune-wa rune-x-ax rune-y rune-z-az rune-zu rune-word-divider rune-name-starter rune-0-zero rune-1 rune-2 rune-3 rune-4 rune-5 rune-6 rune-lotz',
   'feral-orks bad bitz bog boss boy bugeye digga dreg duff git gob gof gog gor gribbly grim grod gutz kart kop krump madboy mob naff naz nosh og painboy razza ripoff rokk runtherd shuv skar skraga skrap skul smak snik spikee-boy stash stomp teef tin tuf unki uz villun wurr zog zzap',
@@ -165,7 +166,9 @@ roleIds.split(' ').forEach((role) => symbols.add('model:' + role));
 // This file is copied independently into the API image, so it cannot import
 // the JSON atlas at runtime.
 const drukhariSymbols = new Set(
-  'kabal wych-cult haemonculus-coven black-heart poisoned-tongue cult-of-strife prophets-of-flesh vehicle-glyph slashed-eye obsidian-rose flayed-skull last-hatred baleful-gaze dying-sun broken-sigil lords-of-iron-thorn black-myriad everspiral the-altered dark-creed the-hex blade-denied red-grief cursed-blade seventh-woe pain-eternal'.split(' ')
+  'kabal wych-cult haemonculus-coven black-heart poisoned-tongue cult-of-strife prophets-of-flesh vehicle-glyph slashed-eye obsidian-rose flayed-skull last-hatred baleful-gaze dying-sun broken-sigil lords-of-iron-thorn black-myriad everspiral the-altered dark-creed the-hex blade-denied red-grief cursed-blade seventh-woe pain-eternal'.split(
+    ' '
+  )
 );
 const families = new Set([...symbols].map((s) => s.replace(/:\d+$/, '')));
 export function validateCell(key: string, value: string): void {
@@ -210,7 +213,18 @@ export function validateCell(key: string, value: string): void {
     case 'action':
     case 'faction': {
       const parts = value.split('|');
-      if (parts.length > 2 || !parts.every((part) => symbols.has(part))) fail();
+      if (
+        parts.length > 2 ||
+        !parts.every(
+          (part, index) =>
+            symbols.has(part) ||
+            (index === 0 &&
+              parts.length === 2 &&
+              part === 'default' &&
+              (kind === 'model' || kind === 'weapon'))
+        )
+      )
+        fail();
       if (kind === 'weapon' && target !== target.toLowerCase()) fail();
       if (kind === 'action' && !['home', 'rules', 'armies', 'settings'].includes(target)) fail();
       if (kind !== 'weapon' && !/^[a-z0-9-]+$/.test(target)) fail();

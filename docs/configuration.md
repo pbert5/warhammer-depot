@@ -14,6 +14,7 @@ Depot applies built-in values, shared defaults, the selected pack and personal o
 ## Audit the catalogue
 
 - **Symbols** lists targets by type. Search for a target, choose a family and compare variants. Select **+ Pair** to add a second form. Check several targets to apply one assignment to them together.
+- **Faction symbols** combines equivalent Ork names, Drukhari insignia, Aeldari weapon previews and per-unit group switches. Use **Add second symbol** before picking a first symbol to keep the automatic one. The Symbols CSV stores ordered pairs with a pipe, such as `default|glyph:squighog:0`. Group overrides use `group:<datasheet ID>`. Keep leading zeroes in IDs. In **Appearance**, Color symbols controls the palette and Group unit symbols controls automatic grouping. An explicit unit layout takes precedence on catalogue cards.
 - **Usage** shows each form, including unused forms and built-in assignments. Select a reference to open its target. Edit family aliases to add search terms. Favourites belong to your profile.
 - **Units** compares model roles, labels, grouping, headings and portrait assignments. Search for Boyz to compare Boyz and Breaka Boyz. Counts come from the catalogue, independently of the photos. A missing portrait falls back to a symbol.
 - **Images** uses the published gallery. Shared files store logical references. Keep original images in the unit-art repository. After changing the catalogue or gallery, rebuild the web image and check the overview for unresolved references.
@@ -23,7 +24,7 @@ Depot applies built-in values, shared defaults, the selected pack and personal o
 
 Use **Import & export**. Select **CSV sheet** to edit one sheet in a spreadsheet. Preserve the four columns `scope,packId,key,value` as text. A row such as `pack,tabletop,catalogueSize,28` sets a 28 px glyph size in Tabletop. A sheet import merges supplied rows. Omitting a row leaves it alone. Reset a field in the editor or use a whole-pack replacement to remove it.
 
-The shared ZIP contains `manifest.json`, `packs.csv` and `values.csv`. Pack IDs join the two tables. A whole-pack import replaces the selected pack, including deletions. The full shared ZIP replaces the shared workbook. Review the import, apply it as a draft, then review and publish. Legacy version 1 assignment JSON covers model and weapon mappings in shared defaults. A personal ZIP contains only the chosen pack ID, personal values and favourites. Keep it private.
+The shared ZIP contains `manifest.json`, `packs.csv` and `values.csv`. Pack IDs join the two tables. A whole-pack import replaces the selected pack, including deletions. The full shared ZIP replaces the shared workbook. Review the import, apply it as a draft, then review and publish. Legacy version 1 assignment JSON covers model and weapon mappings, ordered pairs, Drukhari insignia and group overrides in shared defaults. Sharing a roster or collection leaves each viewer’s personal appearance and pack settings private. A personal ZIP contains only the chosen pack ID, personal values and favourites. Keep it private.
 
 Publication writes the parent checkout's `data/configuration/`. Review and commit the changes there with Git. Depot never commits automatically. To move a configuration between installations, export the full shared ZIP and import it on the destination. Valid external changes to the three files are picked up on the next shared read. Avoid editing the directory while someone is publishing.
 
@@ -37,7 +38,7 @@ Publication writes the parent checkout's `data/configuration/`. Review and commi
 
 ## Back up shared tables and recovery state
 
-The Docker volume `depot-configuration-state` contains the last good snapshot, previous revision, publication journal when a write is pending, and legacy import marker. Back it up each time you back up the shared files. Use a maintenance window with shared editing paused. The following commands use the integrated project with its existing Compose environment.
+The Docker volume `depot-configuration-state` contains the last good snapshot, previous revision, publication journal when a write is pending, and legacy import marker. Back it up each time you back up the shared files. Use a maintenance window with shared editing paused. The following commands use the integrated project with its existing Compose environment. For standalone Depot, substitute `docker compose --env-file vendor/depot/.env -p depot -f vendor/depot/compose.yaml -f compose.unit-art.yaml` for `docker compose --env-file .env.local` and `web` for `depot-web`. When rolling back to the legacy editor, restore the prior Compose overlay as well as the images so the old service regains its writable JSON mount.
 
 ```sh
 umask 077
