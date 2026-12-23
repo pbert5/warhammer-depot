@@ -4,9 +4,17 @@ import { byValue } from '@/weapon-icons/assignments';
 import { symbolEntries, symbolIndex } from './symbol-index';
 import type { SheetProps } from './schema';
 
-const categories = [...new Set(symbolIndex.map(entry => entry.category))];
-export function SymbolPicker({ value, onChange, sheet, usage }: {
-  value: string; onChange: (value: string) => void; sheet: SheetProps; usage: Map<string,string[]>;
+const categories = [...new Set(symbolIndex.map((entry) => entry.category))];
+export function SymbolPicker({
+  value,
+  onChange,
+  sheet,
+  usage
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  sheet: SheetProps;
+  usage: Map<string, string[]>;
 }) {
   const [query, search] = useState('');
   const [category, filter] = useState('');
@@ -18,8 +26,10 @@ export function SymbolPicker({ value, onChange, sheet, usage }: {
   const { personal, values, updatePersonal, scope } = sheet;
   const family = active?.replace(/:\d+$/, '');
   const entries = useMemo(() => {
-    const found = symbolEntries(query, category, values).filter(entry => !onlyStars || personal.favourites.includes(entry.id));
-    if (!query && family) found.sort((a,b) => Number(b.id === family) - Number(a.id === family));
+    const found = symbolEntries(query, category, values).filter(
+      (entry) => !onlyStars || personal.favourites.includes(entry.id)
+    );
+    if (!query && family) found.sort((a, b) => Number(b.id === family) - Number(a.id === family));
     return found;
   }, [query, category, family, onlyStars, personal.favourites, values]);
   function choose(next: string) {
@@ -29,44 +39,103 @@ export function SymbolPicker({ value, onChange, sheet, usage }: {
   }
   function star(id: string) {
     const favourites = personal.favourites.includes(id)
-      ? personal.favourites.filter(key => key !== id) : [...personal.favourites, id];
+      ? personal.favourites.filter((key) => key !== id)
+      : [...personal.favourites, id];
     updatePersonal({ ...personal, favourites });
   }
-  return <>
-    <div className="cfg-tools">
-      {parts.map((v,i) => <button key={i} type="button" aria-pressed={slot === i} onClick={() => setSlot(i)}>
-        <AssignedSymbol value={v} size={24} /> {byValue.get(v)?.label}
-      </button>)}
-      {parts.length === 1 && <button type="button" aria-pressed={slot === 1} onClick={() => setSlot(1)}>+ Pair</button>}
-      {parts.length === 2 && <button type="button" onClick={() => { onChange(parts[1-slot]); setSlot(0); }}>Remove selected</button>}
-    </div>
-    <div className="cfg-tools">
-      <input type="search" placeholder="Find a symbol or meaning" aria-label="Search symbols" value={query} onChange={e => search(e.target.value)} />
-      <select aria-label="Symbol category" value={category} onChange={e=>filter(e.target.value)}>
-        <option value="">All categories</option>
-        {categories.map(c => <option key={c} value={c}>{c}</option>)}
-      </select>
-      <button type="button" aria-pressed={onlyStars} onClick={()=>setStars(!onlyStars)}>★ Favourites</button>
-      <button type="button" aria-pressed={flat} onClick={()=>setFlat(!flat)}>All variants</button>
-    </div>
-    <div key={query + category + flat + onlyStars} className={'configuration-symbol-picker' + (flat ? ' cfg-flat' : '')}>
-      {entries.map(entry => {
-        const variants = entry.values.map(symbol =>
-          <button key={symbol} type="button" aria-pressed={active === symbol} title={entry.meaning}
-            onClick={() => choose(symbol)}>
-            <AssignedSymbol value={symbol} size={32} />
-            <span>{byValue.get(symbol)?.label}</span><small>{usage.get(symbol)?.length ?? 0} targets</small>
-          </button>);
-        if (flat) return variants;
-        return <section key={entry.id} className="configuration-symbol-family">
-          <header><strong>{entry.label}</strong>
-            <small>{entry.meaning}</small>
-            {scope === 'personal' && <button type="button" aria-label={'Favourite ' + entry.label} aria-pressed={personal.favourites.includes(entry.id)} onClick={() => star(entry.id)}>★</button>}
-          </header>
-          <div className="configuration-symbol-variants">{variants}</div>
-        </section>;
-      })}
-      {!entries.length && <p>No matching symbols.</p>}
-    </div>
-  </>;
+  return (
+    <>
+      <div className="cfg-tools">
+        {parts.map((v, i) => (
+          <button key={i} type="button" aria-pressed={slot === i} onClick={() => setSlot(i)}>
+            <AssignedSymbol value={v} size={24} /> {byValue.get(v)?.label}
+          </button>
+        ))}
+        {parts.length === 1 && (
+          <button type="button" aria-pressed={slot === 1} onClick={() => setSlot(1)}>
+            + Pair
+          </button>
+        )}
+        {parts.length === 2 && (
+          <button
+            type="button"
+            onClick={() => {
+              onChange(parts[1 - slot]);
+              setSlot(0);
+            }}
+          >
+            Remove selected
+          </button>
+        )}
+      </div>
+      <div className="cfg-tools">
+        <input
+          type="search"
+          placeholder="Find a symbol or meaning"
+          aria-label="Search symbols"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+        <select
+          aria-label="Symbol category"
+          value={category}
+          onChange={(e) => filter(e.target.value)}
+        >
+          <option value="">All categories</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <button type="button" aria-pressed={onlyStars} onClick={() => setStars(!onlyStars)}>
+          ★ Favourites
+        </button>
+        <button type="button" aria-pressed={flat} onClick={() => setFlat(!flat)}>
+          All variants
+        </button>
+      </div>
+      <div
+        key={query + category + flat + onlyStars}
+        className={'configuration-symbol-picker' + (flat ? ' cfg-flat' : '')}
+      >
+        {entries.map((entry) => {
+          const variants = entry.values.map((symbol) => (
+            <button
+              key={symbol}
+              type="button"
+              aria-pressed={active === symbol}
+              title={entry.meaning}
+              onClick={() => choose(symbol)}
+            >
+              <AssignedSymbol value={symbol} size={32} />
+              <span>{byValue.get(symbol)?.label}</span>
+              <small>{usage.get(symbol)?.length ?? 0} targets</small>
+            </button>
+          ));
+          if (flat) return variants;
+          return (
+            <section key={entry.id} className="configuration-symbol-family">
+              <header>
+                <strong>{entry.label}</strong>
+                <small>{entry.meaning}</small>
+                {scope === 'personal' && (
+                  <button
+                    type="button"
+                    aria-label={'Favourite ' + entry.label}
+                    aria-pressed={personal.favourites.includes(entry.id)}
+                    onClick={() => star(entry.id)}
+                  >
+                    ★
+                  </button>
+                )}
+              </header>
+              <div className="configuration-symbol-variants">{variants}</div>
+            </section>
+          );
+        })}
+        {!entries.length && <p>No matching symbols.</p>}
+      </div>
+    </>
+  );
 }

@@ -1,23 +1,61 @@
 import { expect, it } from 'vitest';
-import { initialBook, initialPersonal, resolve, validateBook, validateCell, validatePersonal } from './schema';
+import {
+  initialBook,
+  initialPersonal,
+  resolve,
+  validateBook,
+  validateCell,
+  validatePersonal
+} from './schema';
 
 it('retains explicit booleans and zero across pack changes, and resets one sparse value', () => {
   const book = { ...initialBook, base: { catalogueSize: '25' } };
-  const p = { ...initialPersonal, packId: 'tabletop', values: { showFluff: 'false', spacing: '0', catalogueSize: '32' } };
+  const p = {
+    ...initialPersonal,
+    packId: 'tabletop',
+    values: { showFluff: 'false', spacing: '0', catalogueSize: '32' }
+  };
   expect(resolve(book, p)).toMatchObject(p.values);
   expect(resolve(book, { ...p, packId: 'compact' })).toMatchObject(p.values);
   expect(resolve(book, { ...p, values: {} }).catalogueSize).toBe('28');
   expect(resolve(book, { ...p, packId: 'absent', values: {} }).catalogueSize).toBe('25');
-  expect(resolve({ ...book, packs: book.packs.map(pack => ({ ...pack, archived: true })) }, { ...p, values: {} }).catalogueSize).toBe('25');
+  expect(
+    resolve(
+      { ...book, packs: book.packs.map((pack) => ({ ...pack, archived: true })) },
+      { ...p, values: {} }
+    ).catalogueSize
+  ).toBe('25');
 });
 it('rejects invalid values, duplicates and cross-scope writes', () => {
   expect(validateBook(initialBook)).toEqual(initialBook);
   expect(validatePersonal(initialPersonal)).toEqual(initialPersonal);
-  expect(() => validateBook({ ...initialBook, packs: [...initialBook.packs, ...initialBook.packs] })).toThrow();
+  expect(() =>
+    validateBook({ ...initialBook, packs: [...initialBook.packs, ...initialBook.packs] })
+  ).toThrow();
   expect(() => validatePersonal({ ...initialPersonal, base: {} })).toThrow();
   expect(() => validateBook({ ...initialBook, base: { spacing: 0 } })).toThrow();
-  for (const [key, value] of [['font', 'evil()'], ['catalogueSize', '-1'], ['accent', 'url(x)'], ['showFluff', 'no'], ['model:boy', 'glyph:dakka:3'], ['__proto__', 'x'], ['image:orks/boyz/Boy','../bad']]) {
+  for (const [key, value] of [
+    ['font', 'evil()'],
+    ['catalogueSize', '-1'],
+    ['accent', 'url(x)'],
+    ['showFluff', 'no'],
+    ['model:boy', 'glyph:dakka:3'],
+    ['__proto__', 'x'],
+    ['image:orks/boyz/Boy', '../bad']
+  ]) {
     expect(() => validateCell(key, value)).toThrow();
   }
   expect(() => validateCell('weapon:kombi-skorcha', 'glyph:nob:0|glyph:skorch:0')).not.toThrow();
+});
+
+it('prefers layer priority before model specificity and leaves the hidden row intact', () => {
+  const book = { ...initialBook, base: { 'model:boy': 'model:grot' } };
+  const profile = { ...initialPersonal, values: { 'faction:orks': 'model:nob' } };
+  expect(resolve(book, profile)['model:boy']).toBeUndefined();
+  expect(resolve(book, initialPersonal)['model:boy']).toBe('model:grot');
+  expect(
+    resolve(book, { ...profile, values: { ...profile.values, 'model:boy': 'model:boy' } })[
+      'model:boy'
+    ]
+  ).toBe('model:boy');
 });

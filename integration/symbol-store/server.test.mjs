@@ -1,13 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chmod, cp, mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 
 const root = new URL('./', import.meta.url).pathname;
 
-async function startServer({ seed = false, legacy = { version: 1, models: {}, weapons: {} }, readonly = false } = {}) {
+async function startServer({
+  seed = false,
+  interrupted = false,
+  damaged = false,
+  legacy = { version: 1, models: {}, weapons: {} },
+  readonly = false
+} = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'depot-symbol-store-'));
   const configuration = join(dir, 'configuration');
   const state = join(dir, 'state');
@@ -18,16 +24,50 @@ async function startServer({ seed = false, legacy = { version: 1, models: {}, we
   if (seed) {
     await cp(join(root, '../../data/configuration'), seedConfiguration, { recursive: true });
   }
+  if (interrupted) {
+    const before = {};
+    for (const name of ['manifest.json', 'packs.csv', 'values.csv']) {
+      before[name] = await readFile(join(seedConfiguration, name), 'utf8');
+      await writeFile(join(configuration, name), before[name]);
+    }
+    await writeFile(
+      join(state, 'publication.json'),
+      JSON.stringify({ before, targetDigest: '0'.repeat(64) })
+    );
+    // A valid, partly written generation must not take priority over the journal.
+    await writeFile(
+      join(configuration, 'values.csv'),
+      before['values.csv'] + 'base,base,textScale,131\n'
+    );
+  }
+  if (damaged) await writeFile(join(state, 'publication.json'), '{}');
   if (readonly) await chmod(configuration, 0o555);
   const port = 18000 + Math.floor(Math.random() * 1000);
   const child = spawn(process.execPath, [join(root, 'server.mjs')], {
-    env: { ...process.env, PORT: String(port), ASSIGNMENTS_FILE: join(dir, 'assignments.json'), CONFIGURATION_DIR: configuration, CONFIGURATION_SEED_DIR: seedConfiguration, STATE_DIR: state },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    env: {
+      ...process.env,
+      PORT: String(port),
+      ASSIGNMENTS_FILE: join(dir, 'assignments.json'),
+      CONFIGURATION_DIR: configuration,
+      CONFIGURATION_SEED_DIR: seedConfiguration,
+      STATE_DIR: state
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
   });
   await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('server did not start')), 3000);
-    child.stdout.on('data', (chunk) => { if (chunk.toString().includes('listening')) { clearTimeout(timer); resolve(); } });
-    child.stderr.on('data', (chunk) => { if (chunk.toString().includes('listening')) { clearTimeout(timer); resolve(); } });
+    child.stdout.on('data', (chunk) => {
+      if (chunk.toString().includes('listening')) {
+        clearTimeout(timer);
+        resolve();
+      }
+    });
+    child.stderr.on('data', (chunk) => {
+      if (chunk.toString().includes('listening')) {
+        clearTimeout(timer);
+        resolve();
+      }
+    });
     child.once('error', reject);
   });
   const url = `http://127.0.0.1:${port}`;
@@ -47,13 +87,23 @@ test('bootstraps a v1 workbook and supports a conditional CSV-backed PUT', async
   changed.base.textScale = '110';
   const saved = await fetch(`${app.url}/api/configuration`, {
     method: 'PUT',
-    headers: { Origin: app.url, 'Content-Type': 'application/json', 'If-Match': first.headers.get('etag') },
-    body: JSON.stringify(changed),
+    headers: {
+      Origin: app.url,
+      'Content-Type': 'application/json',
+      'If-Match': first.headers.get('etag')
+    },
+    body: JSON.stringify(changed)
   });
   assert.equal(saved.status, 200);
   assert.equal((await saved.json()).base.textScale, '110');
   const stale = await fetch(`${app.url}/api/configuration`, {
-    method: 'PUT', headers: { Origin: app.url, 'Content-Type': 'application/json', 'If-Match': first.headers.get('etag') }, body: JSON.stringify(book),
+    method: 'PUT',
+    headers: {
+      Origin: app.url,
+      'Content-Type': 'application/json',
+      'If-Match': first.headers.get('etag')
+    },
+    body: JSON.stringify(book)
   });
   assert.equal(stale.status, 412);
 });
@@ -63,7 +113,13 @@ test('rejects an invalid workbook without changing the last good snapshot', asyn
   t.after(app.stop);
   const before = await fetch(`${app.url}/api/configuration`);
   const invalid = await fetch(`${app.url}/api/configuration`, {
-    method: 'PUT', headers: { Origin: app.url, 'Content-Type': 'application/json', 'If-Match': before.headers.get('etag') }, body: JSON.stringify({ version: 99 }),
+    method: 'PUT',
+    headers: {
+      Origin: app.url,
+      'Content-Type': 'application/json',
+      'If-Match': before.headers.get('etag')
+    },
+    body: JSON.stringify({ version: 99 })
   });
   assert.equal(invalid.status, 400);
   const after = await fetch(`${app.url}/api/configuration`);
@@ -72,18 +128,25 @@ test('rejects an invalid workbook without changing the last good snapshot', asyn
 });
 
 test('recovers the previous valid generation after an interrupted staged save', async (t) => {
-  const app = await startServer();
+  const app = await startServer({ seed: true, interrupted: true });
   t.after(app.stop);
-  const first = await fetch(`${app.url}/api/configuration`);
-  const book = await first.json();
-  await writeFile(join(app.dir, 'state', 'configuration.pending.json'), JSON.stringify({ version: 1, base: { textScale: 'broken' }, packs: [] }));
-  const second = await fetch(`${app.url}/api/configuration`);
-  assert.equal(second.status, 200);
-  assert.deepEqual(await second.json(), book);
+  const response = await fetch(app.url + '/api/configuration');
+  assert.equal(response.status, 200);
+  const book = await response.json();
+  assert.equal(book.base.textScale, undefined);
+  assert.equal(book.packs.length, 2);
+  assert.equal(
+    await readFile(join(app.dir, 'configuration', 'values.csv'), 'utf8'),
+    await readFile(join(app.dir, 'seed', 'values.csv'), 'utf8')
+  );
+  await assert.rejects(readFile(join(app.dir, 'state', 'publication.json')), { code: 'ENOENT' });
 });
 
 test('merges legacy assignments into seeded packs once and projects current assignments', async (t) => {
-  const app = await startServer({ seed: true, legacy: { version: 1, models: { boy: 'glyph:grot:0' }, weapons: {} } });
+  const app = await startServer({
+    seed: true,
+    legacy: { version: 1, models: { boy: 'glyph:grot:0' }, weapons: {} }
+  });
   t.after(app.stop);
   const response = await fetch(`${app.url}/api/configuration`);
   const book = await response.json();
@@ -98,10 +161,24 @@ test('only one concurrent save with the same ETag succeeds', async (t) => {
   t.after(app.stop);
   const initial = await fetch(`${app.url}/api/configuration`);
   const book = await initial.json();
-  const headers = { Origin: app.url, 'Content-Type': 'application/json', 'If-Match': initial.headers.get('etag') };
-  const a = structuredClone(book); a.base.textScale = '110';
-  const b = structuredClone(book); b.base.textScale = '120';
-  const results = await Promise.all([a, b].map((candidate) => fetch(`${app.url}/api/configuration`, { method: 'PUT', headers, body: JSON.stringify(candidate) })));
+  const headers = {
+    Origin: app.url,
+    'Content-Type': 'application/json',
+    'If-Match': initial.headers.get('etag')
+  };
+  const a = structuredClone(book);
+  a.base.textScale = '110';
+  const b = structuredClone(book);
+  b.base.textScale = '120';
+  const results = await Promise.all(
+    [a, b].map((candidate) =>
+      fetch(`${app.url}/api/configuration`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(candidate)
+      })
+    )
+  );
   assert.deepEqual(results.map((result) => result.status).sort(), [200, 412]);
 });
 
@@ -114,9 +191,67 @@ test('a read-only configuration directory keeps the last good book and rejects p
   changed.base.textScale = '110';
   const response = await fetch(`${app.url}/api/configuration`, {
     method: 'PUT',
-    headers: { Origin: app.url, 'Content-Type': 'application/json', 'If-Match': initial.headers.get('etag') },
-    body: JSON.stringify(changed),
+    headers: {
+      Origin: app.url,
+      'Content-Type': 'application/json',
+      'If-Match': initial.headers.get('etag')
+    },
+    body: JSON.stringify(changed)
   });
   assert.equal(response.status, 500);
   assert.deepEqual(await (await fetch(`${app.url}/api/configuration`)).json(), book);
+});
+
+test('two publications retain the immediate predecessor and a corrected Git edit unblocks publication', async (t) => {
+  const app = await startServer({ seed: true });
+  t.after(app.stop);
+  const url = app.url + '/api/configuration';
+  const get = () => fetch(url);
+  async function publish(textScale) {
+    const response = await get();
+    const book = await response.json();
+    book.base.textScale = textScale;
+    return fetch(url, {
+      method: 'PUT',
+      headers: {
+        Origin: app.url,
+        'Content-Type': 'application/json',
+        'If-Match': response.headers.get('etag')
+      },
+      body: JSON.stringify(book)
+    });
+  }
+  assert.equal((await publish('112')).status, 200);
+  assert.equal((await publish('120')).status, 200);
+  assert.equal((await (await fetch(url + '/previous')).json()).base.textScale, '112');
+  const path = join(app.dir, 'configuration', 'values.csv');
+  const valid = await readFile(path);
+  await writeFile(path, 'invalid');
+  assert.equal((await publish('115')).status, 409);
+  await writeFile(path, valid);
+  assert.equal((await publish('115')).status, 200);
+});
+
+test('preserves valid files and blocks writes when a journal is damaged', async (t) => {
+  const app = await startServer({ seed: true, interrupted: true, damaged: true });
+  t.after(app.stop);
+  const url = app.url + '/api/configuration';
+  const response = await fetch(url);
+  const book = await response.json();
+  assert.equal(book.base.textScale, '131');
+  assert.equal(
+    (
+      await fetch(url, {
+        method: 'PUT',
+        headers: {
+          Origin: app.url,
+          'Content-Type': 'application/json',
+          'If-Match': response.headers.get('etag')
+        },
+        body: JSON.stringify(book)
+      })
+    ).status,
+    409
+  );
+  assert.equal(await readFile(join(app.dir, 'state', 'publication.json'), 'utf8'), '{}');
 });

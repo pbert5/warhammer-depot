@@ -1,0 +1,61 @@
+# Depot configuration
+
+Open **Settings → Configuration**. The old `/settings/symbols` link opens the Symbols sheet. Changing display rows leaves roster contents, loadouts, rules, points and legal model counts alone.
+
+## Edit a profile or a shared pack
+
+1. Pick **Shared defaults**, **Compact**, **Tabletop**, or another active pack. Settings saves a pack selection immediately. Configuration stages the selection until you choose **Save changes**.
+2. Choose the editing scope. **My overrides** starts a personal draft. Shared defaults and the selected shared pack affect other users. Save or discard a personal draft before editing shared data.
+3. Change a cell. An empty override inherits. The numbers zero and false switches keep their own values. In Appearance, paste two tab-separated columns containing the setting key and value. Use **Preview without my overrides** to check a pack while retaining your overrides.
+4. Use **Review** for before and after values. Shared saves require **Publish reviewed changes**. If someone saves first, export your drafts before discarding and reloading the latest data. Unsaved work lives in this tab.
+
+Depot applies built-in values, shared defaults, the selected pack and personal overrides in order. A more specific model wins within a layer. Personal overrides follow you between packs. An archived or absent pack falls back to defaults and retains its ID so restoration can reactivate it. The previous browser settings prompt lets you choose which fields to copy to the confirmed profile.
+
+## Audit the catalogue
+
+- **Symbols** lists targets by type. Search for a target, choose a family and compare variants. Select **+ Pair** to add a second form. Check several targets to apply one assignment to them together.
+- **Usage** shows each form, including unused forms and built-in assignments. Select a reference to open its target. Edit family aliases to add search terms. Favourites belong to your profile.
+- **Units** compares model roles, labels, grouping, headings and portrait assignments. Search for Boyz to compare Boyz and Breaka Boyz. Counts come from the catalogue, independently of the photos. A missing portrait falls back to a symbol.
+- **Images** uses the published gallery. Shared files store logical references. Keep original images in the unit-art repository. After changing the catalogue or gallery, rebuild the web image and check the overview for unresolved references.
+- **Overview** downloads read-only audit CSVs for unit roles, images and symbol usage. These include the current preview and may reflect personal choices.
+
+## Spreadsheet and Git round trip
+
+Use **Import & export**. Select **CSV sheet** to edit one sheet in a spreadsheet. Preserve the four columns `scope,packId,key,value` as text. A row such as `pack,tabletop,catalogueSize,28` sets a 28 px glyph size in Tabletop. A sheet import merges supplied rows. Omitting a row leaves it alone. Reset a field in the editor or use a whole-pack replacement to remove it.
+
+The shared ZIP contains `manifest.json`, `packs.csv` and `values.csv`. Pack IDs join the two tables. A whole-pack import replaces the selected pack, including deletions. The full shared ZIP replaces the shared workbook. Review the import, apply it as a draft, then review and publish. Legacy version 1 assignment JSON covers model and weapon mappings in shared defaults. A personal ZIP contains only the chosen pack ID, personal values and favourites. Keep it private.
+
+Publication writes the parent checkout's `data/configuration/`. Review and commit the changes there with Git. Depot never commits automatically. To move a configuration between installations, export the full shared ZIP and import it on the destination. Valid external changes to the three files are picked up on the next shared read. Avoid editing the directory while someone is publishing.
+
+## Operations and recovery
+
+- The existing private network boundary applies. Selectable profiles identify preferences. Anyone with access to Depot can explicitly publish shared changes. Keep Depot on its trusted network.
+- Before upgrading a live installation, save a copy of `data/configuration/`, `data/symbols/assignments.json` and the current Git revision. Run `./scripts/backup-postgres.sh` and verify the dump in a disposable database. `./scripts/backup-depot.sh` exports roster and collection data only.
+- Rebuild the web, API and symbols services together. Migration 005 adds `profile_configuration` in PostgreSQL. The symbols service reads the old JSON once and writes its migration marker and recovery records to the configuration state volume. The named volume is separate from Git and PostgreSQL. Back it up with the shared tables as described below. The old JSON stays read-only.
+- Under **Packs & history**, load the previous shared revision into a draft and review before publishing. For older versions use the committed tables or an earlier shared export. If the CSVs are invalid, repair them from the last good triplet. The service retains its last valid snapshot and blocks publication until the files validate.
+- To roll back the application, preserve current tables and the database, then run the previous images and previous integration files with the original assignments JSON. Leave the additive profile table intact. A full database restore also replaces roster and collection changes, so reserve it for recovery from a verified backup.
+
+## Back up shared tables and recovery state
+
+The Docker volume `depot-configuration-state` contains the last good snapshot, previous revision, publication journal when a write is pending, and legacy import marker. Back it up each time you back up the shared files. Use a maintenance window with shared editing paused. The following commands use the integrated project with its existing Compose environment.
+
+```sh
+umask 077
+mkdir -p runtime/backups/configuration
+archive="runtime/backups/configuration/shared-$(date -u +%Y%m%dT%H%M%SZ).tar"
+docker compose --env-file .env.local exec -T symbols tar -C / -cf - configuration state data/assignments.json > "$archive.tmp" &&
+  docker compose --env-file .env.local exec -T symbols tar -tf - < "$archive.tmp" &&
+  mv "$archive.tmp" "$archive"
+```
+
+Check the archive listing for all three tables, the state directory and the legacy JSON. Keep a copy outside the checkout. A pre-upgrade installation with no configuration service yet only needs the original JSON, Git revision and database backup.
+
+For recovery, first back up the current state. Use a clean checkout and a fresh configuration state volume in an isolated project to verify the archive. With shared editing stopped, restore the matching `configuration` and `state` directories together from a trusted backup. The legacy JSON is mounted read-only and stays unchanged.
+
+```sh
+docker compose --env-file .env.local stop symbols
+docker compose --env-file .env.local run --rm --no-deps -T symbols tar -C / -xf - configuration state < "$archive"
+docker compose --env-file .env.local up -d --wait symbols depot-web
+```
+
+Use an empty recovery volume to avoid retaining a newer journal or migration marker. If a damaged journal blocks publication, preserve that volume for diagnosis, then recover to a clean one. Verify the shared pack list, previous revision and profile selections before directing users to the restored service. Keep the PostgreSQL volume intact during this procedure.

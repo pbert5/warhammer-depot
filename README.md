@@ -4,6 +4,8 @@ Private self-hosted deployment of Ash's [Depot fork](https://github.com/pbert5/d
 
 This repository is the deployment layer. See `AGENTS.md` for project boundaries and the deployment documentation for the Docker workflow.
 
+See [Depot configuration](docs/configuration.md) for display packs, personal settings, symbol usage, unit portraits and CSV round trips.
+
 ## Clone and update
 
 Clone all pinned dependencies with:

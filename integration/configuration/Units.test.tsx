@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { getUnitRows, orderedRoles, resolveUnitPresentation, roleOrderValue, type CatalogueUnit } from './Units';
+import {
+  getUnitRows,
+  orderedRoles,
+  resolveUnitPresentation,
+  roleOrderValue,
+  type CatalogueUnit
+} from './Units';
 
 const boyz: CatalogueUnit = {
   faction: 'orks',
@@ -31,13 +37,18 @@ describe('unit configuration sheet', () => {
   });
 
   it('keeps curated Boyz coverage while leaving an unknown role unresolved', () => {
-    const result = resolveUnitPresentation({ ...boyz, roles: [...boyz.roles, { name: 'Unlabelled' }] }, {});
+    const result = resolveUnitPresentation(
+      { ...boyz, roles: [...boyz.roles, { name: 'Unlabelled' }] },
+      {}
+    );
     expect(result.unresolvedRoles).toEqual(['Unlabelled']);
     expect(result.images.map(([role]) => role)).toEqual(['Nob', 'Boy']);
   });
 
   it('normalizes role ordering to known pipe-delimited IDs', () => {
-    expect(roleOrderValue(orderedRoles(' Boy | Missing | Nob | Boy ', ['Boy', 'Nob']))).toBe('Boy|Nob');
+    expect(roleOrderValue(orderedRoles(' Boy | Missing | Nob | Boy ', ['Boy', 'Nob']))).toBe(
+      'Boy|Nob'
+    );
   });
 
   it('keeps Breaka Boyz role-specific assets and does not infer extra models', () => {
@@ -55,7 +66,10 @@ describe('unit configuration sheet', () => {
 
   it('marks an unknown role as unresolved instead of borrowing a portrait', () => {
     const result = resolveUnitPresentation(
-      { ...boyz, roles: [...boyz.roles, { name: 'Unlabelled', profile: 'unknown', modelCount: 0 }] },
+      {
+        ...boyz,
+        roles: [...boyz.roles, { name: 'Unlabelled', profile: 'unknown', modelCount: 0 }]
+      },
       {}
     );
     expect(result.unresolvedRoles).toEqual(['Unlabelled']);

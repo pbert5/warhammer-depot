@@ -16,7 +16,10 @@ const send = (res: ServerResponse, status: number, value: unknown, tag: string) 
 };
 
 const error = (res: ServerResponse, status: number, message: string) => {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store'
+  });
   res.end(JSON.stringify({ error: message }));
 };
 
@@ -31,7 +34,11 @@ const readBody = async (req: IncomingMessage): Promise<unknown> => {
     body += decoder.decode(bytes, { stream: true });
   }
   body += decoder.decode();
-  try { return JSON.parse(body || '{}'); } catch { throw Object.assign(new Error('invalid JSON'), { status: 400 }); }
+  try {
+    return JSON.parse(body || '{}');
+  } catch {
+    throw Object.assign(new Error('invalid JSON'), { status: 400 });
+  }
 };
 
 export const handleProfileConfiguration = async (
@@ -69,17 +76,18 @@ export const handleProfileConfiguration = async (
     return true;
   }
   const candidate = validatePersonal(await readBody(req));
-  const updated = revision === 0
-    ? await pool.query(
-      `INSERT INTO profile_configuration(user_id, personal, revision)
+  const updated =
+    revision === 0
+      ? await pool.query(
+          `INSERT INTO profile_configuration(user_id, personal, revision)
          VALUES ($1, $2, 1) ON CONFLICT (user_id) DO NOTHING RETURNING revision`,
-      [userId, candidate]
-    )
-    : await pool.query(
-      `UPDATE profile_configuration SET personal = $2, revision = revision + 1, updated_at = now()
+          [userId, candidate]
+        )
+      : await pool.query(
+          `UPDATE profile_configuration SET personal = $2, revision = revision + 1, updated_at = now()
        WHERE user_id = $1 AND revision = $3 RETURNING revision`,
-      [userId, candidate, revision]
-    );
+          [userId, candidate, revision]
+        );
   if (!updated.rowCount) {
     error(res, 412, 'stale revision');
     return true;

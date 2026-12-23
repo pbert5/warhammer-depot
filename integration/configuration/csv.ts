@@ -33,7 +33,7 @@ export function decodeCSV(text: string): string[][] {
     else if (char === '"' && value === '') {
       quoted = true;
       closedQuote = false;
-    } else if(char==='"') throw new Error('Unexpected quote inside CSV field');
+    } else if (char === '"') throw new Error('Unexpected quote inside CSV field');
     else if (char === ',') {
       row.push(value);
       value = '';
@@ -117,7 +117,8 @@ export function decodeBook(files: Record<string, string>): Workbook {
     if (
       row.length !== 4 ||
       !['base', 'pack'].includes(row[0]) ||
-      !row[2] || row[2] in Object.prototype ||
+      !row[2] ||
+      row[2] in Object.prototype ||
       seen.has(`${row[0]}:${row[1]}:${row[2]}`)
     )
       throw new Error('Invalid value row');

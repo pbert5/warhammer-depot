@@ -29,7 +29,9 @@ export function Presentation() {
       variables['--line-accent'] = values.accent;
     }
     for (const [name, value] of Object.entries(variables)) style.setProperty(name, value);
-    return () => { for (const name of Object.keys(variables)) style.removeProperty(name); };
+    return () => {
+      for (const name of Object.keys(variables)) style.removeProperty(name);
+    };
   }, [values]);
   return null;
 }
@@ -44,84 +46,150 @@ function BrowserPreferences() {
   useEffect(() => {
     if (loading || !profileId) return;
     let current = true;
-    void offlineStorage.getSettings().then(stored => {
+    void offlineStorage.getSettings().then((stored) => {
       if (!current) return;
       const old: Values = {};
-      if (stored) for (const key of preferences) {
-        if (stored[key] !== undefined && fields[key].options?.includes(String(stored[key]))) {
-          old[key] = String(stored[key]);
+      if (stored)
+        for (const key of preferences) {
+          if (stored[key] !== undefined && fields[key].options?.includes(String(stored[key]))) {
+            old[key] = String(stored[key]);
+          }
         }
-      }
       let offered = false;
       try {
         offered = localStorage.getItem(copiedKey) === 'done';
         const group = localStorage.getItem('depot-group-unit-symbols');
         if (group === 'true' || group === 'false') old.groupUnitSymbols = group;
-      } catch { /* Storage may be disabled. Keep manual import available. */ }
-      const differences = Object.keys(old).filter(key => values[key] !== old[key]);
+      } catch {
+        /* Storage may be disabled. Keep manual import available. */
+      }
+      const differences = Object.keys(old).filter((key) => values[key] !== old[key]);
       setLegacy(old);
       setSelected(differences);
       setOpen(!offered && differences.length > 0);
     });
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [profileId, loading]);
   if (loading || !profileId || !Object.keys(legacy).length) return null;
   function close() {
-    try { localStorage.setItem(copiedKey, 'done'); } catch { /* Session only. */ }
+    try {
+      localStorage.setItem(copiedKey, 'done');
+    } catch {
+      /* Session only. */
+    }
     setOpen(false);
   }
   async function copy() {
     setBusy(true);
     try {
-      const edits = Object.fromEntries(selected.map(key => [key, legacy[key]]));
+      const edits = Object.fromEntries(selected.map((key) => [key, legacy[key]]));
       await savePersonal({ ...personal, values: { ...personal.values, ...edits } });
       close();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Could not save preferences.'); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save preferences.');
+    } finally {
+      setBusy(false);
+    }
   }
-  if (!open) return <button type="button" className="focus-ring-primary text-left text-sm text-accent" onClick={() => setOpen(true)}>Review previous browser settings</button>;
-  return <fieldset className="surface-card flex flex-col gap-2 p-3" disabled={busy}>
-    <legend className="font-semibold">Copy browser settings to this profile</legend>
-    <p className="text-sm text-muted">Each line shows the current value followed by the previous browser value.</p>
-    {Object.entries(legacy).map(([key,value]) => <label key={key} className="flex items-center gap-2 text-sm">
-      <input type="checkbox" checked={selected.includes(key)}
-        onChange={e => setSelected(e.target.checked ? [...selected,key] : selected.filter(k => k !== key))} />
-      {fields[key].label} · {values[key]} → {value}
-    </label>)}
-    {error && <p role="alert">{error}</p>}
-    <div className="flex gap-4"><button className="text-accent" type="button" onClick={copy} disabled={!selected.length}>Copy selected</button>
-      <button type="button" onClick={close}>Skip</button></div>
-  </fieldset>;
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="focus-ring-primary text-left text-sm text-accent"
+        onClick={() => setOpen(true)}
+      >
+        Review previous browser settings
+      </button>
+    );
+  return (
+    <fieldset className="surface-card flex flex-col gap-2 p-3" disabled={busy}>
+      <legend className="font-semibold">Copy browser settings to this profile</legend>
+      <p className="text-sm text-muted">
+        Each line shows the current value followed by the previous browser value.
+      </p>
+      {Object.entries(legacy).map(([key, value]) => (
+        <label key={key} className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={selected.includes(key)}
+            onChange={(e) =>
+              setSelected(e.target.checked ? [...selected, key] : selected.filter((k) => k !== key))
+            }
+          />
+          {fields[key].label} · {values[key]} → {value}
+        </label>
+      ))}
+      {error && <p role="alert">{error}</p>}
+      <div className="flex gap-4">
+        <button className="text-accent" type="button" onClick={copy} disabled={!selected.length}>
+          Copy selected
+        </button>
+        <button type="button" onClick={close}>
+          Skip
+        </button>
+      </div>
+    </fieldset>
+  );
 }
 
 export function ConfigurationLink() {
   const { personal, profileId, book, savePersonal, loading, error } = useConfiguration();
-  const [busy,setBusy] = useState(false);
-  const [message,setMessage] = useState('');
-  const packs = book.packs.filter(p => !p.archived);
-  const valid = personal.packId === 'base' || packs.some(p => p.id === personal.packId);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const packs = book.packs.filter((p) => !p.archived);
+  const valid = personal.packId === 'base' || packs.some((p) => p.id === personal.packId);
   async function switchPack(packId: string) {
     setBusy(true);
     setMessage('');
-    try { await savePersonal({ ...personal, packId }); }
-    catch (e) { setMessage(e instanceof Error ? e.message : 'Could not switch pack.'); }
-    finally { setBusy(false); }
+    try {
+      await savePersonal({ ...personal, packId });
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Could not switch pack.');
+    } finally {
+      setBusy(false);
+    }
   }
-  return <section className="flex flex-col gap-2">
-    <Link to="/settings/configuration" className="surface-card focus-ring-primary flex items-center gap-3 p-4">
-      <SlidersHorizontal size={24} className="text-accent" />
-      <span className="flex flex-1 flex-col"><strong>Configuration</strong>
-        <span className="text-sm text-muted">Appearance, symbol assignments, unit portraits and packs</span></span>
-      <ChevronRight size={18} />
-    </Link>
-    <label className="flex flex-wrap items-center justify-between gap-2 text-sm">Configuration pack
-      <select className="input-base max-w-full" hidden={loading} disabled={busy || !profileId} value={valid ? personal.packId : 'base'} onChange={e => void switchPack(e.target.value)}>
-        <option value="base">Shared defaults</option>
-        {packs.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-      </select>
-    </label>
-    {!valid && <p role="status">Your pack is unavailable. Shared defaults apply until it returns or you choose another.</p>}
-    {(error || message) && <p role="alert">{message || error}</p>}
-    <BrowserPreferences key={profileId} />
-  </section>;
+  return (
+    <section className="flex flex-col gap-2">
+      <Link
+        to="/settings/configuration"
+        className="surface-card focus-ring-primary flex items-center gap-3 p-4"
+      >
+        <SlidersHorizontal size={24} className="text-accent" />
+        <span className="flex flex-1 flex-col">
+          <strong>Configuration</strong>
+          <span className="text-sm text-muted">
+            Appearance, symbol assignments, unit portraits and packs
+          </span>
+        </span>
+        <ChevronRight size={18} />
+      </Link>
+      <label className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        Configuration pack
+        <select
+          className="input-base max-w-full"
+          hidden={loading}
+          disabled={busy || !profileId}
+          value={valid ? personal.packId : 'base'}
+          onChange={(e) => void switchPack(e.target.value)}
+        >
+          <option value="base">Shared defaults</option>
+          {packs.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {!valid && (
+        <p role="status">
+          Your pack is unavailable. Shared defaults apply until it returns or you choose another.
+        </p>
+      )}
+      {(error || message) && <p role="alert">{message || error}</p>}
+      <BrowserPreferences key={profileId} />
+    </section>
+  );
 }

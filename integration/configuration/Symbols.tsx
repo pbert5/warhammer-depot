@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { AssignedSymbol } from '@/unit-art/model-glyph';
 import { byValue } from '@/weapon-icons/assignments';
 import { SymbolPicker } from './symbol-picker';
-import { indexUsage, targets, symbolIndex } from './symbol-index';
+import { effectiveSymbol, indexUsage, targets, symbolIndex } from './symbol-index';
 import type { SheetProps } from './schema';
 import './configuration-symbols.css';
 
@@ -10,39 +10,87 @@ function Usage({ values, filter, go, layer, set }: SheetProps) {
   const usage = useMemo(() => indexUsage(values), [values]);
   const [show, select] = useState('all');
   const [selected, setSelected] = useState('');
-  const rows = useMemo(() => symbolIndex.flatMap(entry => entry.values.map(value => ({
-    entry, value, uses: usage.get(value) ?? []
-  }))).filter(({entry, uses}) => (show === 'all' || (show === 'used') === Boolean(uses.length)) &&
-      [entry.label, entry.meaning, entry.category, values['alias:' + entry.id] ?? '', ...uses]
-        .some(text => text.toLowerCase().includes(filter.toLowerCase()))), [usage, show, filter, values]);
-  const item = rows.find(row => row.value === selected) ?? rows[0];
+  const rows = useMemo(
+    () =>
+      symbolIndex
+        .flatMap((entry) =>
+          entry.values.map((value) => ({
+            entry,
+            value,
+            uses: usage.get(value) ?? []
+          }))
+        )
+        .filter(
+          ({ entry, uses }) =>
+            (show === 'all' || (show === 'used') === Boolean(uses.length)) &&
+            [
+              entry.label,
+              entry.meaning,
+              entry.category,
+              values['alias:' + entry.id] ?? '',
+              ...uses
+            ].some((text) => text.toLowerCase().includes(filter.toLowerCase()))
+        ),
+    [usage, show, filter, values]
+  );
+  const item = rows.find((row) => row.value === selected) ?? rows[0];
   const key = item && 'alias:' + item.entry.id;
-  return <section className="configuration-symbol-sheet">
-    <div className="cfg-tools"><h2>Where used</h2>
-      <select aria-label="Filter use" value={show} onChange={e => select(e.target.value)}>
-        <option value="all">All forms</option><option value="used">In use</option><option value="unused">Unused</option>
-      </select>
-      <span>{rows.length} forms</span>
-    </div>
-    <p className="text-sm text-muted">Counts include inferred defaults. Select a target to edit its assignment.</p>
-    <div className="configuration-symbol-layout">
-      <div className="configuration-symbol-targets">{rows.map(row =>
-        <button key={row.value} type="button" aria-pressed={item?.value === row.value} onClick={() => setSelected(row.value)}>
-          <AssignedSymbol value={row.value} size={22} /> {byValue.get(row.value)?.label}
-          <small>{row.uses.length}</small>
-        </button>)}</div>
-      {item && <div className="configuration-symbol-editor">
-        <div className="cfg-tools"><AssignedSymbol value={item.value} size={48} /><h3>{byValue.get(item.value)?.label}</h3></div>
-        <p>{item.entry.meaning}</p>
-        <label>Family aliases <input value={layer[key] ?? ''} placeholder={values[key] ?? 'Search terms'} onChange={e => set({[key]:e.target.value || null})} /></label>
-        <h3>{item.uses.length} matching targets</h3>
-        <div className="configuration-symbol-targets">{item.uses.map(target =>
-          <button key={target} type="button" onClick={() => go('symbols',target)}>
-            {targets.get(target)?.name} <small>{targets.get(target)?.kind}</small>
-          </button>)}</div>
-      </div>}
-    </div>
-  </section>;
+  return (
+    <section className="configuration-symbol-sheet">
+      <div className="cfg-tools">
+        <h2>Where used</h2>
+        <select aria-label="Filter use" value={show} onChange={(e) => select(e.target.value)}>
+          <option value="all">All forms</option>
+          <option value="used">In use</option>
+          <option value="unused">Unused</option>
+        </select>
+        <span>{rows.length} forms</span>
+      </div>
+      <p className="text-sm text-muted">
+        Counts include inferred defaults. Select a target to edit its assignment.
+      </p>
+      <div className="configuration-symbol-layout">
+        <div className="configuration-symbol-targets">
+          {rows.map((row) => (
+            <button
+              key={row.value}
+              type="button"
+              aria-pressed={item?.value === row.value}
+              onClick={() => setSelected(row.value)}
+            >
+              <AssignedSymbol value={row.value} size={22} /> {byValue.get(row.value)?.label}
+              <small>{row.uses.length}</small>
+            </button>
+          ))}
+        </div>
+        {item && (
+          <div className="configuration-symbol-editor">
+            <div className="cfg-tools">
+              <AssignedSymbol value={item.value} size={48} />
+              <h3>{byValue.get(item.value)?.label}</h3>
+            </div>
+            <p>{item.entry.meaning}</p>
+            <label>
+              Family aliases{' '}
+              <input
+                value={layer[key] ?? ''}
+                placeholder={values[key] ?? 'Search terms'}
+                onChange={(e) => set({ [key]: e.target.value || null })}
+              />
+            </label>
+            <h3>{item.uses.length} matching targets</h3>
+            <div className="configuration-symbol-targets">
+              {item.uses.map((target) => (
+                <button key={target} type="button" onClick={() => go('symbols', target)}>
+                  {targets.get(target)?.name} <small>{targets.get(target)?.kind}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
 }
 
 function Assignments(props: SheetProps) {
@@ -51,53 +99,129 @@ function Assignments(props: SheetProps) {
   const [selected, setSelected] = useState('');
   const [checked, setChecked] = useState<string[]>([]);
   const [limit, setLimit] = useState(80);
-  const keys = useMemo(() => [...targets].filter(([key,target]) =>
-    (!category || target.kind === category) && (targets.has(filter) ? key === filter :
-      (key + ' ' + target.name).toLowerCase().includes(filter.toLowerCase())))
-    .sort((a,b) => a[1].name.localeCompare(b[1].name)), [filter, category]);
-  const key = keys.find(([k])=>selected===k)?.[0] ?? keys[0]?.[0];
+  const keys = useMemo(
+    () =>
+      [...targets]
+        .filter(
+          ([key, target]) =>
+            (!category || target.kind === category) &&
+            (targets.has(filter)
+              ? key === filter
+              : (key + ' ' + target.name).toLowerCase().includes(filter.toLowerCase()))
+        )
+        .sort((a, b) => a[1].name.localeCompare(b[1].name)),
+    [filter, category]
+  );
+  const key = keys.find(([k]) => selected === k)?.[0] ?? keys[0]?.[0];
   const target = targets.get(key);
-  const current = values[key] ?? target?.fallback ?? '';
+  const current = key ? effectiveSymbol(key, values) : '';
   const usage = useMemo(() => indexUsage(values), [values]);
-  return <section className="configuration-symbol-sheet">
-    <div className="cfg-tools">
-      <h2>Symbol assignments</h2>
-      <select aria-label="Assignment type" value={category} onChange={e=>setCategory(e.target.value)}>
-        <option value="">All targets</option>
-        {['Models','Weapons','Factions','Navigation'].map(s => <option key={s}>{s}</option>)}
-      </select>
-      <span>{keys.length} targets</span>
-    </div>
-    <div className="configuration-symbol-layout">
-      <div className="configuration-symbol-targets" aria-label="Symbol assignments">
-        {keys.slice(0,limit).map(([k, row]) => <div key={k} className="configuration-symbol-target-row">
-          <input type="checkbox" aria-label={'Select ' + row.name} checked={checked.includes(k)}
-            onChange={() => setChecked(old=>old.includes(k) ? old.filter(id=>id!==k) : [...old,k])} />
-          <button type="button" aria-pressed={key===k} onClick={()=>setSelected(k)}>
-            {(values[k] || row.fallback).split('|').filter(Boolean).map((symbol,i)=><AssignedSymbol key={i} value={symbol} size={21} />)}
-            <span>{row.name}<small>{row.kind}{layer[k] && ' · Edited'}</small></span>
-          </button>
-        </div>)}
-        {keys.length>limit && <button type="button" onClick={()=>setLimit(n=>n+100)}>Show more targets</button>}
-        {!keys.length && <p role="status">No assignments match this search.</p>}
+  return (
+    <section className="configuration-symbol-sheet">
+      <div className="cfg-tools">
+        <h2>Symbol assignments</h2>
+        <select
+          aria-label="Assignment type"
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+        >
+          <option value="">All targets</option>
+          {['Models', 'Weapons', 'Factions', 'Navigation'].map((s) => (
+            <option key={s}>{s}</option>
+          ))}
+        </select>
+        <span>{keys.length} targets</span>
       </div>
-      {target && <div className="configuration-symbol-editor">
-        <div className="cfg-tools">
-          <h3>{target.name}</h3>
-          <button type="button" disabled={!layer[key]} onClick={()=>set({[key]:null})}>Reset</button>
-          {checked.length>0 && <button type="button" disabled={!current} onClick={() => {
-            set(Object.fromEntries(checked.map(k=>[k,current]))); setChecked([]);
-          }}>Apply current to {checked.length} selected</button>}
+      <div className="configuration-symbol-layout">
+        <div className="configuration-symbol-targets" aria-label="Symbol assignments">
+          {keys.slice(0, limit).map(([k, row]) => (
+            <div key={k} className="configuration-symbol-target-row">
+              <input
+                type="checkbox"
+                aria-label={'Select ' + row.name}
+                checked={checked.includes(k)}
+                onChange={() =>
+                  setChecked((old) =>
+                    old.includes(k) ? old.filter((id) => id !== k) : [...old, k]
+                  )
+                }
+              />
+              <button type="button" aria-pressed={key === k} onClick={() => setSelected(k)}>
+                {effectiveSymbol(k, values)
+                  .split('|')
+                  .filter(Boolean)
+                  .map((symbol, i) => (
+                    <AssignedSymbol key={i} value={symbol} size={21} />
+                  ))}
+                <span>
+                  {row.name}
+                  <small>
+                    {row.kind}
+                    {layer[k] && ' · Edited'}
+                  </small>
+                </span>
+              </button>
+            </div>
+          ))}
+          {keys.length > limit && (
+            <button type="button" onClick={() => setLimit((n) => n + 100)}>
+              Show more targets
+            </button>
+          )}
+          {!keys.length && <p role="status">No assignments match this search.</p>}
         </div>
-        <details><summary>{values[key] ? 'Configured' : 'Default'} · {target.uses.size} catalogue references</summary>
-          <div className="max-h-36 overflow-y-auto text-sm">{[...target.uses].map(u=><div key={u}>{u}</div>)}</div>
-        </details>
-        <SymbolPicker key={key} sheet={props} usage={usage} value={current} onChange={v=>set({[key]:v})} />
-      </div>}
-    </div>
-  </section>;
+        {target && (
+          <div className="configuration-symbol-editor">
+            <div className="cfg-tools">
+              <h3>{target.name}</h3>
+              <button type="button" disabled={!layer[key]} onClick={() => set({ [key]: null })}>
+                Reset
+              </button>
+              {checked.length > 0 && (
+                <button
+                  type="button"
+                  disabled={!current}
+                  onClick={() => {
+                    set(Object.fromEntries(checked.map((k) => [k, current])));
+                    setChecked([]);
+                  }}
+                >
+                  Apply current to {checked.length} selected
+                </button>
+              )}
+            </div>
+            <details>
+              <summary>
+                {values[key] ? 'Configured' : 'Default'} · {target.uses.size} catalogue references
+              </summary>
+              <div className="max-h-36 overflow-y-auto text-sm">
+                {[...target.uses].map((u) => (
+                  <div key={u}>{u}</div>
+                ))}
+              </div>
+            </details>
+            <label className="text-sm">
+              Reason for exception{' '}
+              <input
+                value={layer['reason:' + key] ?? ''}
+                placeholder={values['reason:' + key] ?? 'Optional'}
+                onChange={(e) => set({ ['reason:' + key]: e.target.value || null })}
+              />
+            </label>
+            <SymbolPicker
+              key={key}
+              sheet={props}
+              usage={usage}
+              value={current}
+              onChange={(v) => set({ [key]: v })}
+            />
+          </div>
+        )}
+      </div>
+    </section>
+  );
 }
 
-export default function Symbols(props: SheetProps & { sheet:string }) {
-  return props.sheet==='usage' ? <Usage {...props}/> : <Assignments {...props}/>;
+export default function Symbols(props: SheetProps & { sheet: string }) {
+  return props.sheet === 'usage' ? <Usage {...props} /> : <Assignments {...props} />;
 }

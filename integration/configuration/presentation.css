@@ -12,5 +12,11 @@
   width: var(--depot-card, 2rem);
   height: var(--depot-card, 2rem);
 }
-:root .unit-catalogue-card, :root [data-testid="rules-model"] { gap: var(--depot-gap, .5rem); }
-:root .weapon-glyph { inline-size: var(--depot-weapon, 1.5em); block-size: var(--depot-weapon, 1.5em); }
+:root .unit-catalogue-card,
+:root [data-testid='rules-model'] {
+  gap: var(--depot-gap, 0.5rem);
+}
+:root .weapon-glyph {
+  inline-size: var(--depot-weapon, 1.5em);
+  block-size: var(--depot-weapon, 1.5em);
+}

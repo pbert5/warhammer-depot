@@ -53,21 +53,33 @@ const storageKey = (scope: string, profile = '') => `depot:configuration:${scope
 const readStored = <T,>(key: string): T | undefined => {
   try {
     const value = window.localStorage.getItem(key);
-    return value ? JSON.parse(value) as T : undefined;
+    return value ? (JSON.parse(value) as T) : undefined;
   } catch {
     return undefined;
   }
 };
 const writeStored = (key: string, value: unknown): void => {
-  try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* offline/private mode */ }
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* offline/private mode */
+  }
 };
 const validBook = (snapshot: { book: Workbook; etag: string | null } | undefined) => {
   if (!snapshot) return undefined;
-  try { return { ...snapshot, book: validateBook(snapshot.book) }; } catch { return undefined; }
+  try {
+    return { ...snapshot, book: validateBook(snapshot.book) };
+  } catch {
+    return undefined;
+  }
 };
 const validPersonal = (snapshot: { personal: Personal; etag: string | null } | undefined) => {
   if (!snapshot) return undefined;
-  try { return { ...snapshot, personal: validatePersonal(snapshot.personal) }; } catch { return undefined; }
+  try {
+    return { ...snapshot, personal: validatePersonal(snapshot.personal) };
+  } catch {
+    return undefined;
+  }
 };
 
 export const clearConfigurationCache = (): void => {
@@ -78,7 +90,9 @@ export const clearConfigurationCache = (): void => {
       const key = window.localStorage.key(index);
       if (key?.startsWith('depot:configuration:')) window.localStorage.removeItem(key);
     }
-  } catch { /* unavailable storage */ }
+  } catch {
+    /* unavailable storage */
+  }
 };
 
 const responseError = async (response: Response): Promise<Error> => {
@@ -100,7 +114,12 @@ const getJson = async <T,>(url: string, headers: HeadersInit = {}) => {
   return { value: (await response.json()) as T, etag: response.headers.get('etag') };
 };
 
-const putJson = async <T,>(url: string, value: T, etag: string | null, headers: HeadersInit = {}) => {
+const putJson = async <T,>(
+  url: string,
+  value: T,
+  etag: string | null,
+  headers: HeadersInit = {}
+) => {
   const requestHeaders = new Headers(headers);
   requestHeaders.set('content-type', 'application/json');
   if (etag) requestHeaders.set('if-match', etag);
@@ -121,26 +140,34 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
   };
   const { profileId } = profileContext;
   const [book, setBook] = useState<Workbook>(initialBook);
-  const [loaded, setLoaded] = useState({id:'', data: initialPersonal});
+  const [loaded, setLoaded] = useState({ id: '', data: initialPersonal });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const generation = useRef(0);
-  const profileConfirmed = !profileContext.loading && !!profileId && profileContext.profile?.id === profileId;
+  const profileConfirmed =
+    !profileContext.loading && !!profileId && profileContext.profile?.id === profileId;
   const activeProfile = profileConfirmed ? profileId : '';
   const personal = loaded.id === activeProfile ? loaded.data : initialPersonal;
-  const setPersonal = (data:Personal) => setLoaded({id:activeProfile,data});
+  const setPersonal = (data: Personal) => setLoaded({ id: activeProfile, data });
 
   const reload = useCallback(() => setRevision((value) => value + 1), []);
 
   useEffect(() => {
     const requestGeneration = ++generation.current;
-    // Clear effective state synchronously. A response from the previous
-    // identity must never remain visible while the new identity is loading.
-    const cachedBook = validBook(bookCache.get('shared') ?? readStored<{ book: Workbook; etag: string | null }>(storageKey('book')));
-    const cachedPersonal = profileConfirmed && activeProfile
-      ? validPersonal(personalCache.get(activeProfile) ?? readStored<{ personal: Personal; etag: string | null }>(storageKey('personal', activeProfile)))
-      : undefined;
+    const cachedBook = validBook(
+      bookCache.get('shared') ??
+        readStored<{ book: Workbook; etag: string | null }>(storageKey('book'))
+    );
+    const cachedPersonal =
+      profileConfirmed && activeProfile
+        ? validPersonal(
+            personalCache.get(activeProfile) ??
+              readStored<{ personal: Personal; etag: string | null }>(
+                storageKey('personal', activeProfile)
+              )
+          )
+        : undefined;
     setBook(cachedBook?.book ?? initialBook);
     setPersonal(cachedPersonal?.personal ?? initialPersonal);
     setError('');
@@ -156,6 +183,8 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
           bookEtag = bookResult.etag;
         } catch (cause) {
           if (!cachedBook) throw cause;
+          if (requestGeneration === generation.current)
+            setError('Using the last shared settings saved on this device.');
           nextBook = cachedBook.book;
           bookEtag = cachedBook.etag;
         }
@@ -178,6 +207,8 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
           personalEtag = personalResult.etag;
         } catch (cause) {
           if (!cachedPersonal) throw cause;
+          if (requestGeneration === generation.current)
+            setError('Using this profile’s last settings saved on this device.');
           nextPersonal = cachedPersonal.personal;
           personalEtag = cachedPersonal.etag;
         }
@@ -225,40 +256,61 @@ export const ConfigurationProvider: FC<{ children: ReactNode }> = ({ children })
     }
   }, []);
 
-  const savePersonal = useCallback(async (next: Personal) => {
-    if (!profileConfirmed || !activeProfile) throw new Error('A confirmed profile is required to save personal configuration');
-    const current = personalCache.get(activeProfile);
-    const requestGeneration = generation.current;
-    try {
-      const result = await putJson('/api/profile-configuration', next, current?.etag ?? null, {
-        'x-depot-profile-id': activeProfile
-      });
-      const saved = validatePersonal(result.value);
-      const snapshot = { personal: saved, etag: result.etag };
-      personalCache.set(activeProfile, snapshot);
-      writeStored(storageKey('personal', activeProfile), snapshot);
-      // Do not update state if the profile switched during the write.
-      if (requestGeneration === generation.current && activeProfile === profileId) setPersonal(saved);
-      if (requestGeneration === generation.current && activeProfile === profileId) setError('');
-    } catch (cause) {
-      if (requestGeneration === generation.current && activeProfile === profileId) {
-        setError(cause instanceof Error ? cause.message : 'Unable to save personal configuration');
+  const savePersonal = useCallback(
+    async (next: Personal) => {
+      if (!profileConfirmed || !activeProfile)
+        throw new Error('A confirmed profile is required to save personal configuration');
+      const current = personalCache.get(activeProfile);
+      const requestGeneration = generation.current;
+      try {
+        const result = await putJson('/api/profile-configuration', next, current?.etag ?? null, {
+          'x-depot-profile-id': activeProfile
+        });
+        const saved = validatePersonal(result.value);
+        const snapshot = { personal: saved, etag: result.etag };
+        personalCache.set(activeProfile, snapshot);
+        writeStored(storageKey('personal', activeProfile), snapshot);
+        // Do not update state if the profile switched during the write.
+        if (requestGeneration === generation.current && activeProfile === profileId)
+          setPersonal(saved);
+        if (requestGeneration === generation.current && activeProfile === profileId) setError('');
+      } catch (cause) {
+        if (requestGeneration === generation.current && activeProfile === profileId) {
+          setError(
+            cause instanceof Error ? cause.message : 'Unable to save personal configuration'
+          );
+        }
+        throw cause;
       }
-      throw cause;
-    }
-  }, [activeProfile, profileConfirmed, profileId]);
+    },
+    [activeProfile, profileConfirmed, profileId]
+  );
 
-  const value = useMemo(() => ({
-    book,
-    personal,
-    values: resolve(book, personal),
-    loading: loading || !!profileContext.loading || loaded.id !== activeProfile,
-    error,
-    profileId: activeProfile,
-    saveBook,
-    savePersonal,
-    reload
-  }), [book, personal, loading, profileContext.loading, loaded.id, error, activeProfile, saveBook, savePersonal, reload]);
+  const value = useMemo(
+    () => ({
+      book,
+      personal,
+      values: resolve(book, personal),
+      loading: loading || !!profileContext.loading || loaded.id !== activeProfile,
+      error,
+      profileId: activeProfile,
+      saveBook,
+      savePersonal,
+      reload
+    }),
+    [
+      book,
+      personal,
+      loading,
+      profileContext.loading,
+      loaded.id,
+      error,
+      activeProfile,
+      saveBook,
+      savePersonal,
+      reload
+    ]
+  );
 
   return <ConfigurationContext.Provider value={value}>{children}</ConfigurationContext.Provider>;
 };

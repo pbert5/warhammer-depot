@@ -27,14 +27,12 @@
 +import { preferences, fromProfile, preferenceDelta } from '@/configuration/preferences';
  import { createContext, useCallback, useContext, useEffect, useState } from 'react';
  import type { depot } from '@depot/core';
-@@ -19,3 +21,6 @@
- export const SettingsProvider: FC<SettingsProviderProps> = ({ children }) => {
+@@ -20,1 +22,4 @@
 -  const [settings, setSettings] = useState<depot.Settings>(DEFAULT_SETTINGS);
 +  const [local, setSettings] = useState<depot.Settings>(DEFAULT_SETTINGS);
 +  const config = useConfiguration();
 +  const scoped = Boolean(config.profileId || config.loading || config.error);
 +  const settings = scoped ? fromProfile(local, config.values) : local;
- 
 @@ -50,4 +55,14 @@
    const updateSettings = useCallback(async (next: depot.Settings) => {
      const merged = mergeSettingsWithDefaults(next);
@@ -50,12 +48,9 @@
 +
      try {
        await offlineStorage.setSettings(merged);
-@@ -57,4 +72,4 @@
-     setSettings(merged);
+@@ -59,1 +74,1 @@
 -  }, []);
 +  }, [scoped, settings, config, local]);
- 
-   return (
 --- a/packages/web/src/routes.tsx
 +++ b/packages/web/src/routes.tsx
 @@ -11,3 +11,7 @@

@@ -25,7 +25,11 @@ async function readPersonal(request: APIRequestContext, profileId: string) {
 }
 
 test.describe('Depot configuration', () => {
-  test('switches packs and persists profile-local overrides, including reset', async ({ page, request, e2eProfileId }) => {
+  test('switches packs and persists profile-local overrides, including reset', async ({
+    page,
+    request,
+    e2eProfileId
+  }) => {
     const initial = await readPersonal(request, e2eProfileId);
     expect(initial.value.packId).toBe('base');
 
@@ -59,7 +63,7 @@ test.describe('Depot configuration', () => {
     await page.reload();
     await expect(page.getByTestId('configuration-editor')).toBeVisible();
     await page.getByRole('button', { name: 'Appearance' }).click();
-    const scale = page.getByLabel('Edit Text scale',{exact:true});
+    const scale = page.getByLabel('Edit Text scale', { exact: true });
     await expect(scale).toHaveValue('123');
     await page.getByRole('button', { name: 'Reset Text scale' }).click();
     await page.getByRole('button', { name: 'Save changes' }).click();
@@ -70,7 +74,10 @@ test.describe('Depot configuration', () => {
     expect(reset.value.values).not.toHaveProperty('textScale');
   });
 
-  test('rejects stale profile writes without changing the last good profile data', async ({ request, e2eProfileId }) => {
+  test('rejects stale profile writes without changing the last good profile data', async ({
+    request,
+    e2eProfileId
+  }) => {
     const current = await readPersonal(request, e2eProfileId);
     const first = await request.put('/api/profile-configuration', {
       headers: profileHeaders(e2eProfileId, {
@@ -89,7 +96,9 @@ test.describe('Depot configuration', () => {
       data: { ...current.value, values: { ...current.value.values, modelSize: '99' } }
     });
     expect(stale.status()).toBe(412);
-    await expect(stale.json()).resolves.toEqual(expect.objectContaining({ error: expect.stringMatching(/stale/i) }));
+    await expect(stale.json()).resolves.toEqual(
+      expect.objectContaining({ error: expect.stringMatching(/stale/i) })
+    );
 
     const after = await readPersonal(request, e2eProfileId);
     expect(after.value.values.modelSize).toBe('31');
@@ -113,11 +122,11 @@ test.describe('Depot configuration', () => {
     expect(personalDownload.suggestedFilename()).toBe('depot-personal.zip');
     const path = (await personalDownload.path())!;
     await page.getByLabel('Configuration pack').selectOption('compact');
-    await page.getByRole('button',{name:'Save changes'}).click();
+    await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('Saved to your profile.')).toBeVisible();
     await page.getByLabel('Import file').setInputFiles(path);
-    await page.getByRole('button',{name:'Apply import'}).click();
-    await page.getByRole('button',{name:'Save changes'}).click();
+    await page.getByRole('button', { name: 'Apply import' }).click();
+    await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('Saved to your profile.')).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('Configuration pack')).not.toHaveValue('compact');
@@ -141,4 +150,100 @@ test.describe('Depot configuration', () => {
     await expect(breaka).toContainText('Nob');
     await expect(breaka.locator('td').nth(0)).toHaveText('6');
   });
+});
+
+test('shared defaults stay unpublished until reviewed and can be restored', async ({
+  page,
+  request
+}) => {
+  await page.goto('/settings/configuration?sheet=appearance');
+  const read = async () => (await (await request.get('/api/configuration')).json()).base.spacing;
+  const original = await read();
+  const value = original === '13' ? '14' : '13';
+  await page.getByLabel('Configuration scope').selectOption('base');
+  await page.getByLabel('Edit Card spacing', { exact: true }).fill(value);
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  const review = page.getByRole('dialog', { name: 'Review shared changes' });
+  await expect(review).toContainText('spacing');
+  await expect(review).toContainText(value);
+  expect(await read()).toBe(original);
+  await review.getByRole('button', { name: 'Publish reviewed changes' }).click();
+  await expect(page.getByText('Shared configuration published.')).toBeVisible();
+  expect(await read()).toBe(value);
+  await page.getByRole('button', { name: 'Packs & history' }).click();
+  await page.getByRole('button', { name: 'Restore previous revision' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await review.getByRole('button', { name: 'Publish reviewed changes' }).click();
+  await expect(page.getByText('Shared configuration published.')).toBeVisible();
+  expect(await read()).toBe(original);
+});
+
+for (const width of [390, 360]) {
+  test('edits a symbol pair on a narrow screen at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/settings/symbols');
+    await page.getByLabel('Search configuration').fill('model:boy');
+    const reset = page.getByRole('button', { name: 'Reset', exact: true });
+    if (await reset.isEnabled()) await reset.click();
+    await page.getByLabel('Search symbols').fill('dkka');
+    const picker = page.locator('.configuration-symbol-picker');
+    await picker.getByRole('button', { name: /Dakka · 2/ }).click();
+    await page.getByRole('button', { name: '+ Pair' }).click();
+    await picker.getByRole('button', { name: width === 390 ? /Dakka · 3/ : /Dakka · 1/ }).click();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Saved to your profile.')).toBeVisible();
+    await page.goto('/faction/orks/datasheet/boyz');
+    await expect(
+      page.getByTestId('rules-model').locator('[data-symbol-pair]').first()
+    ).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width
+    );
+  });
+}
+
+test('Breaka Boyz portraits and a profile-only heading change survive navigation and stay isolated', async ({
+  page,
+  request,
+  context,
+  e2eProfileId,
+  baseURL
+}) => {
+  const sheet = '/faction/orks/datasheet/breaka-boyz';
+  await page.goto(sheet);
+  const titles = page.getByTestId('rules-model');
+  await expect(titles).toHaveCount(2);
+  await expect(titles.locator('img')).toHaveCount(4);
+  await expect
+    .poll(() =>
+      titles
+        .locator('img')
+        .evaluateAll((images) =>
+          images.every((image) => (image as HTMLImageElement).naturalWidth > 0)
+        )
+    )
+    .toBe(true);
+  await page.goto('/settings/configuration?sheet=units');
+  await page.getByLabel('Search units').fill('Breaka Boyz');
+  await page.getByLabel('Breaka Boyz headings', { exact: true }).selectOption('hide');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Saved to your profile.')).toBeVisible();
+  const stored = await readPersonal(request, e2eProfileId);
+  expect(stored.value.values['headings:orks/breaka-boyz']).toBe('hide');
+  await page.goto(sheet);
+  await expect(titles).toHaveCount(2);
+  await expect(titles.locator('img')).toHaveCount(0);
+  await expect(titles.filter({ hasText: 'Breaka Boy' })).toBeVisible();
+  const second = await request.post('/api/profiles', {
+    data: { displayName: 'E2E configuration comparison', kind: 'e2e' }
+  });
+  expect(second.ok()).toBeTruthy();
+  const { id } = await second.json();
+  await context.setExtraHTTPHeaders(profileHeaders(id));
+  await context.addCookies([{ name: 'depot_profile_id', value: id, url: baseURL! }]);
+  await page.goto('/settings/configuration?sheet=units');
+  await page.getByLabel('Search units').fill('Breaka Boyz');
+  await expect(page.getByLabel('Breaka Boyz headings', { exact: true })).toHaveValue('auto');
+  await page.goto(sheet);
+  await expect(titles.locator('img')).toHaveCount(4);
 });

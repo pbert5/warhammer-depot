@@ -1,6 +1,7 @@
+import { zipSync, strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { decodeCSV, encodeCSV } from './csv';
-import { exportArchive, importArchive } from './Transfer';
+import { exportArchive, importArchive, exportCSVSheet, importCSVSheet } from './Transfer';
 import type { Personal, Workbook } from './schema';
 
 const book: Workbook = {
@@ -98,4 +99,45 @@ describe('configuration transfer', () => {
     const rows = [['key', 'quoted, "text"\n日本語', '0012']];
     expect(decodeCSV(encodeCSV(rows))).toEqual(rows);
   });
+});
+
+it('keeps sheet CSV editable as individual columns and merges a single edited row', () => {
+  const csv = exportCSVSheet(book, 'appearance');
+  expect(csv.split('\r\n')[0]).toBe('scope,packId,key,value');
+  const next = importCSVSheet(
+    'scope,packId,key,value\npack,compact,catalogueSize,21\n',
+    book,
+    'appearance'
+  );
+  expect(next.book?.packs[0].values).toEqual({ ...book.packs[0].values, catalogueSize: '21' });
+  expect(next.book?.base).toEqual(book.base);
+});
+it('keeps apostrophes distinct from formula escaping and rejects dangerous keys', () => {
+  const cells = [["'=already", "'quoted", '=1+1', '-3', '@text']];
+  expect(decodeCSV(encodeCSV(cells))).toEqual(cells);
+  expect(() =>
+    importCSVSheet('scope,packId,key,value\nbase,base,__proto__,oops\n', book, 'appearance')
+  ).toThrow();
+});
+it('refuses unexpected ZIP members and checks declarations', () => {
+  const payload = (text: string) => Uint8Array.from(strToU8(text));
+  const bad = zipSync({ 'manifest.json': payload('{}'), 'unexpected.txt': payload('bad') });
+  expect(() => importArchive(bad, book)).toThrow(/unsafe/);
+  const missing = zipSync({
+    'manifest.json': payload(
+      JSON.stringify({
+        version: 1,
+        transferKind: 'all',
+        format: 'depot-configuration',
+        tables: ['packs.csv', 'values.csv']
+      })
+    )
+  });
+  expect(() => importArchive(missing, book)).toThrow(/missing/);
+});
+it('shows removals for a whole pack and keeps other packs untouched', () => {
+  const next = { ...book, packs: [{ ...book.packs[0], values: {} }] };
+  const result = importArchive(exportArchive(next, { kind: 'pack', packId: 'compact' }), book);
+  expect(result.removed).toContain('pack:compact:catalogueSize');
+  expect(result.book?.packs[1]).toEqual(book.packs[1]);
 });

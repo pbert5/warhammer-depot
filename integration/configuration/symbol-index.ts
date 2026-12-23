@@ -17,7 +17,8 @@ export type SymbolIndexEntry = {
   aliases: string[];
 };
 
-const title = (value: string) => value.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+const title = (value: string) =>
+  value.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 export const symbolIndex: SymbolIndexEntry[] = symbolGroups.map((group) => ({
   id: group.id,
@@ -37,10 +38,15 @@ for (const [, [role, ...aliases]] of orkGlyphRoles) {
 
 export const symbolByValue = byValue;
 
-export function fuzzyScore(query: string, entry: Pick<SymbolIndexEntry, 'label'|'meaning'|'aliases'>): number {
+export function fuzzyScore(
+  query: string,
+  entry: Pick<SymbolIndexEntry, 'label' | 'meaning' | 'aliases'>
+): number {
   const needle = query.trim().toLocaleLowerCase();
   if (!needle) return 0;
-  const fields = [entry.label, entry.meaning, ...entry.aliases].map((field) => field.toLocaleLowerCase());
+  const fields = [entry.label, entry.meaning, ...entry.aliases].map((field) =>
+    field.toLocaleLowerCase()
+  );
   let best = -1;
   for (const field of fields) {
     if (field === needle) best = Math.max(best, 1000);
@@ -67,7 +73,7 @@ function add(key: string, name: string, kind: string, fallback: string, source: 
 }
 function model(name: string, source: string) {
   const icon = orkIconFor(name);
-  const role = orkGlyphRoles.find(([glyph,,mark]) => glyph === icon.glyph && mark === icon.mark);
+  const role = orkGlyphRoles.find(([glyph, , mark]) => glyph === icon.glyph && mark === icon.mark);
   add('model:' + slugify(name), name, 'Models', 'model:' + (role?.[1][0] ?? 'boy'), source);
 }
 for (const u of units) {
@@ -80,17 +86,37 @@ for (const u of units) {
 }
 for (const [name, kind, source] of weapons) {
   const fallback = weaponGlyphs(name, kind === 'melee' ? 'melee' : 'ranged')
-    .map(({id, variant}) => 'glyph:' + id + ':' + variant).join('|');
+    .map(({ id, variant }) => 'glyph:' + id + ':' + variant)
+    .join('|');
   add('weapon:' + name.trim().toLowerCase(), name, 'Weapons', fallback, source);
+  const base = name.split(' – ')[0];
+  if (base !== name)
+    add(
+      'weapon:' + base.trim().toLowerCase(),
+      base,
+      'Weapons',
+      weaponGlyphs(base)
+        .map(({ id, variant }) => 'glyph:' + id + ':' + variant)
+        .join('|'),
+      source
+    );
 }
 for (const name of ['Home', 'Rules', 'Armies', 'Settings']) {
   add('action:' + name.toLowerCase(), name, 'Navigation', '', 'Navigation bar');
 }
 
+export function effectiveSymbol(key: string, values: Values) {
+  return (
+    values[key] ??
+    (key.startsWith('model:') ? values['faction:orks'] : undefined) ??
+    targets.get(key)?.fallback ??
+    ''
+  );
+}
 export function indexUsage(values: Values) {
-  const usage = new Map<string,string[]>();
-  for (const [key, target] of targets) {
-    for (const part of (values[key] ?? target.fallback).split('|')) {
+  const usage = new Map<string, string[]>();
+  for (const key of targets.keys()) {
+    for (const part of effectiveSymbol(key, values).split('|')) {
       if (!part) continue;
       if (!usage.has(part)) usage.set(part, []);
       usage.get(part)!.push(key);
@@ -99,12 +125,21 @@ export function indexUsage(values: Values) {
   return usage;
 }
 
-export function symbolEntries(query: string, category = '', values: Values = {}): SymbolIndexEntry[] {
+export function symbolEntries(
+  query: string,
+  category = '',
+  values: Values = {}
+): SymbolIndexEntry[] {
   return symbolIndex
-    .filter(entry => !category || entry.category === category)
-    .map((entry, order) => ({ entry, score: fuzzyScore(query, {
-      ...entry, aliases: [...entry.aliases, entry.category, values['alias:' + entry.id] ?? '']
-    }), order }))
+    .filter((entry) => !category || entry.category === category)
+    .map((entry, order) => ({
+      entry,
+      score: fuzzyScore(query, {
+        ...entry,
+        aliases: [...entry.aliases, entry.category, values['alias:' + entry.id] ?? '']
+      }),
+      order
+    }))
     .filter(({ score }) => !query.trim() || score >= 0)
     .sort((a, b) => b.score - a.score || a.order - b.order)
     .map(({ entry }) => entry);
