@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ModelGlyph } from '@/unit-art/model-glyph';
-import { parseAssignments, SymbolProvider } from './assignments';
+import { assignmentValues, parseAssignments, SymbolProvider } from './assignments';
 import { WeaponIcon } from './weapon-icon';
 import { getOrkGlyph, orkGlyphMask } from './ork-glyph';
 
@@ -19,6 +19,13 @@ it('round-trips assignment maps and rejects broken imports before replacing eith
     expect(() => parseAssignments({ ...sample, weapons })).toThrow();
   }
   expect(() => parseAssignments({ ...sample, version: 2 })).toThrow();
+});
+
+it('preserves ordered paired glyph assignments for export and rendering', () => {
+  const pair = 'glyph:dakka:0|glyph:skorch:0';
+  expect(assignmentValues(pair)).toEqual(['glyph:dakka:0', 'glyph:skorch:0']);
+  expect(parseAssignments({ ...sample, weapons: { 'kombi-skorcha': pair } }).weapons['kombi-skorcha']).toBe(pair);
+  expect(() => parseAssignments({ ...sample, weapons: { 'kombi-skorcha': 'glyph:dakka:0|' } })).toThrow();
 });
 
 it('uses the saved form across models and weapons and keeps unrelated defaults', async () => {

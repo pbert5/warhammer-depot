@@ -12,21 +12,32 @@ export type Assignments = {
 export const roleName = (role: string) =>
   role.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-export const choices = [
-  ...orkGlyphs.flatMap((glyph) => Array.from({ length: glyph.variants }, (_, variant) => ({
-    value: `glyph:${glyph.id}:${variant}`,
-    label: glyph.variants > 1 ? `${glyph.label} · ${variant + 1}` : glyph.label,
-    meaning: glyph.meaning,
-    category: glyph.category
-  }))),
+export const symbolGroups = [
+  ...orkGlyphs.map(({ id, label, meaning, category, variants }) => ({
+    id: `glyph:${id}`, label, meaning, category,
+    options: Array.from({ length: variants }, (_, variant) => ({
+      value: `glyph:${id}:${variant}`, label: variants > 1 ? `${label} · ${variant + 1}` : label
+    }))
+  })),
   ...orkGlyphRoles.map(([, [role, ...aliases]]) => ({
-    value: `model:${role}`,
-    label: roleName(role),
-    meaning: aliases.map(roleName).join(', '),
-    category: 'models'
+    id: `model:${role}`, label: roleName(role), meaning: aliases.map(roleName).join(', '), category: 'models',
+    options: [{ value: `model:${role}`, label: roleName(role) }]
   }))
 ];
+export const choices = symbolGroups.flatMap(({ options, meaning, category }) => options.map((item) => ({ ...item, meaning, category })));
 export const byValue = new Map(choices.map((item) => [item.value, item]));
+
+/** Assignment values are deliberately kept as strings for CSV compatibility.
+ * A pair is an ordered list of ordinary symbol values separated by `|`.
+ */
+export function assignmentValues(value: string): string[] {
+  return value.split('|').filter(Boolean);
+}
+
+export function isAssignmentValue(value: unknown): value is string {
+  return typeof value === 'string' && assignmentValues(value).length > 0 &&
+    assignmentValues(value).every((part) => byValue.has(part));
+}
 
 export function parseAssignments(data: unknown): Assignments {
   const error = new Error('Invalid assignments file. Check the version, names and symbol IDs.');
@@ -38,7 +49,7 @@ export function parseAssignments(data: unknown): Assignments {
     for (const [key, value] of Object.entries(map).sort()) {
       if (!key || key !== key.trim().toLowerCase() || key.length > 160 || /[\x00-\x1f]/.test(key) || key in Object.prototype ||
           (group === 'models' && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)) ||
-          typeof value !== 'string' || !byValue.has(value)) throw error;
+          !isAssignmentValue(value)) throw error;
       result[group][key] = value;
     }
   }
