@@ -91,6 +91,31 @@ test.describe('Roster casualties and attack summary', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
+  test('remembers when W1 labels are hidden and keeps higher wound labels', async ({ page }) => {
+    const { rosterBaseUrl } = await addBoyz(page, true);
+    const roles = page.getByTestId('roster-unit-card-boyz').getByTestId('attack-model-roles');
+    await expect(roles.getByText('W1', { exact: true })).toBeVisible();
+
+    await page.goto('/settings');
+    const toggle = page.getByRole('switch', { name: 'Hide W1 labels' });
+    await expect(toggle).not.toBeChecked();
+    await toggle.press('Space');
+    await expect(toggle).toBeChecked();
+    await page.reload();
+    await expect(toggle).toBeChecked();
+
+    await page.goto(rosterBaseUrl);
+    await expect(roles.getByRole('button', { name: 'Boy, Boyz', exact: true })).toBeVisible();
+    await expect(roles.getByText('W1', { exact: true })).toHaveCount(0);
+    await expect(roles.getByText('W3', { exact: true })).toBeVisible();
+
+    await page.goto('/settings');
+    await toggle.press('Space');
+    await expect(toggle).not.toBeChecked();
+    await page.goto(rosterBaseUrl);
+    await expect(roles.getByText('W1', { exact: true })).toBeVisible();
+  });
+
   test('shows equipped weapon icons and marks only multi-wound models in the casualty picker', async ({ page }) => {
     await addBoyz(page, true);
     await casualtyButton(page).click();

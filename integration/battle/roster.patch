@@ -323,7 +323,8 @@
        label: detachments.length === 1 ? 'Detachment' : detachment.name,
 --- a/packages/core/src/types/depot.ts
 +++ b/packages/core/src/types/depot.ts
-@@ -212,3 +212,5 @@
+@@ -212,3 +212,6 @@
++  hideSingleWoundLabels?: boolean;
 +  attackDiceFirst?: boolean;
    useNativeShare?: boolean;
 +  weaponRange?: 'bars' | 'inches';
@@ -331,7 +332,8 @@
  }
 --- a/packages/web/src/constants/settings.ts
 +++ b/packages/web/src/constants/settings.ts
-@@ -9,3 +9,5 @@
+@@ -9,3 +9,6 @@
++  hideSingleWoundLabels: false,
 +  attackDiceFirst: true,
    useNativeShare: true,
 +  weaponRange: 'bars',
@@ -344,10 +346,16 @@
 +import { WeaponRangePicker } from '@/battle/attack-summary';
  import BackupPanel from './_components/backup-panel';
  import ProfileSelector from './_components/profile-selector';
-@@ -73,6 +74,13 @@
+@@ -73,6 +74,19 @@
              value={settings.theme ?? 'system'}
              onChange={(theme) => handleSettingsChange('theme', theme)}
            />
++          <SettingToggleItem
++            title="Hide W1 labels"
++            description="Show wound labels on roster cards only for models with two or more wounds."
++            enabled={settings.hideSingleWoundLabels ?? false}
++            onChange={(value) => handleSettingsChange('hideSingleWoundLabels', value)}
++          />
 +          <SettingToggleItem
 +            title="Dice first"
 +            description="Show Dice, Hit, and Strength before weapon names and details on roster cards and unit sheets."
