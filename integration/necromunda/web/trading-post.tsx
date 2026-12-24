@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { ArrowDown, Coins, ShoppingBag, X } from 'lucide-react';
+import { ArrowDown, Coins, X } from 'lucide-react';
 import { Button, Card, SectionHeader } from '@/components/ui';
 import { EquipmentBrowser } from './equipment-browser';
+import { EquipmentCard } from './equipment-card';
+import catalogue from './catalogue.json';
 import type { Gang, Item } from './model';
 import { buyItem, moveEquipmentToStash, moveStashItem, sellStashItem } from './transactions';
 
@@ -34,6 +36,7 @@ export function TradingPost({ gang, initialItem, onSave, onCancel }: Props) {
     setDraft(next);
   };
   const total = draft.stash.reduce((sum, item) => sum + item.cost, 0);
+  const entryFor = (name: string) => catalogue.equipment.find((entry) => entry.name === name);
   return (
     <div className="grid min-w-0 gap-5 text-sm text-body [overflow-wrap:anywhere]">
       <Card className="grid gap-3" padding="sm">
@@ -85,13 +88,12 @@ export function TradingPost({ gang, initialItem, onSave, onCancel }: Props) {
         <SectionHeader title="Stash" count={draft.stash.length} />
         {draft.stash.length === 0 && <p className="text-sm text-muted">Your stash is empty.</p>}
         {draft.stash.map((item, index) => (
-          <Card key={`${item.name}-${index}`} className="grid gap-2" padding="sm">
-            <div className="flex items-center gap-2">
-              <ShoppingBag size={15} className="text-muted" />
-              <span className="min-w-0 flex-1 font-medium">{item.name}</span>
-              <span>{item.cost} cr</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+          <EquipmentCard
+            key={`${item.name}-${index}`}
+            item={item}
+            entry={entryFor(item.name)}
+            actions={
+              <div className="flex flex-wrap items-center gap-2">
               {fighters.length > 0 && (
                 <select
                   aria-label={`Move ${item.name} to fighter`}
@@ -163,34 +165,35 @@ export function TradingPost({ gang, initialItem, onSave, onCancel }: Props) {
               >
                 <X size={15} />
               </Button>
-            </div>
-          </Card>
+              </div>
+            }
+          />
         ))}
       </section>
       {fighters.map((fighter) => (
         <section className="grid gap-2" key={fighter.id}>
           <SectionHeader title={fighter.name + ' equipment'} count={fighter.equipment.length} />
           {fighter.equipment.map((item, index) => (
-            <div
-              className="flex items-center gap-2 border-b border-border-subtle py-2"
+            <EquipmentCard
               key={`${item.name}-${index}`}
-            >
-              <span className="flex-1">{item.name}</span>
-              <span>{item.cost} cr</span>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={draft.stash.length >= 200}
-                aria-label={`Move ${item.name} to stash`}
-                onClick={() => {
-                  setFeedback('');
-                  setDraft(moveEquipmentToStash(draft, fighter.id, index));
-                }}
-              >
-                <ArrowDown size={15} /> To stash
-              </Button>
-            </div>
+              item={item}
+              entry={entryFor(item.name)}
+              actions={
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={draft.stash.length >= 200}
+                  aria-label={`Move ${item.name} to stash`}
+                  onClick={() => {
+                    setFeedback('');
+                    setDraft(moveEquipmentToStash(draft, fighter.id, index));
+                  }}
+                >
+                  <ArrowDown size={15} /> To stash
+                </Button>
+              }
+            />
           ))}
         </section>
       ))}

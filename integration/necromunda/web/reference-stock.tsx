@@ -1,7 +1,6 @@
 import { useEquipment, availabilityLabel, type Source } from './equipment-search';
 import { useState } from 'react';
-import { Card } from '@/components/ui';
-import { Picture } from './photos';
+import { EquipmentCard } from './equipment-card';
 import catalogue from './catalogue.json';
 
 const gangs = [...new Set(catalogue.equipment.flatMap((item) => item.houses))].sort();
@@ -189,82 +188,38 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
                       const defaults = catalogue.fighters
                         .filter((fighter) => fighter.equipment.includes(item.name))
                         .map((fighter) => fighter.name);
-                      return (
-                        <Card key={item.name} padding="sm" className="grid min-w-0 gap-2">
-                          <div className="flex min-w-0 items-center gap-3">
-                            <Picture name={item.name} />
-                            <div className="min-w-0 flex-1">
-                              <h3 className="break-words font-bold text-foreground">{item.name}</h3>
-                              <p className="text-xs text-muted">
-                                {availabilityLabel(item)} · {item.edition} · {item.market}
-                                {item.restriction ? ` · ${item.restriction}` : ''}
-                              </p>
-                            </div>
-                            <span className="shrink-0 font-mono text-sm font-bold text-accent">
-                              {item.priceText || (item.variable ? 'Variable' : `${item.cost} cr`)}
-                            </span>
-                          </div>
-                          {item.profiles.map((profile, profileIndex) => (
-                            <div
-                              key={`${item.name}-${profile.name}-${profileIndex}`}
-                              className="space-y-0.5 text-xs text-body"
-                            >
-                              <p className="font-semibold">{profile.name}</p>
-                              <p>
-                                Range {profile.short} / {profile.long} · Accuracy{' '}
-                                {profile.accuracyShort} / {profile.accuracyLong}
-                              </p>
-                              <p>
-                                {[
-                                  profile.priceText && `Price ${profile.priceText}`,
-                                  profile.availability && `Availability ${profile.availability}`,
-                                  profile.strength && `S ${profile.strength}`,
-                                  profile.ap && `AP ${profile.ap}`,
-                                  profile.damage && `D ${profile.damage}`,
-                                  profile.ammo && `Ammo ${profile.ammo}`,
-                                  profile.lethality && `Lethality ${profile.lethality}`
-                                ]
-                                  .filter(Boolean)
-                                  .join(' · ')}
-                              </p>
-                              {profile.traits !== '-' && (
-                                <p className="font-bold">{profile.traits}</p>
-                              )}
-                            </div>
-                          ))}
-                          {eligible.length > 0 && (
-                            <details className="text-xs text-muted">
-                              <summary className="cursor-pointer py-1 font-semibold text-foreground">
-                                Fighter lists ({eligible.length})
-                              </summary>
-                              {eligible.join(', ')}
-                            </details>
-                          )}
-                          {defaults.length > 0 && (
-                            <p className="text-xs text-muted">
-                              Starting gear · {defaults.join(', ')}
-                            </p>
-                          )}
-                          {onTrade && (
-                            <button
-                              type="button"
-                              className="focus-ring-primary min-h-10 justify-self-start text-sm font-bold text-accent hover:underline"
-                              onClick={() => onTrade(item.name)}
-                            >
-                              Trade {item.name}
-                            </button>
-                          )}
-                          {item.source && (
-                            <a
-                              className="text-xs text-accent underline"
-                              href={item.source}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              Source
-                            </a>
-                          )}
-                        </Card>
+                        return (
+                          <EquipmentCard
+                            key={item.name}
+                            item={{ name: item.name, cost: item.cost }}
+                            entry={item}
+                            actions={
+                              <>
+                                {eligible.length > 0 && (
+                                  <details className="text-xs text-muted">
+                                    <summary className="cursor-pointer py-1 font-semibold text-foreground">
+                                      Fighter lists ({eligible.length})
+                                    </summary>
+                                    {eligible.join(', ')}
+                                  </details>
+                                )}
+                                {defaults.length > 0 && (
+                                  <p className="text-xs text-muted">
+                                    Starting gear · {defaults.join(', ')}
+                                  </p>
+                                )}
+                                {onTrade && (
+                                  <button
+                                    type="button"
+                                    className="focus-ring-primary min-h-10 justify-self-start text-sm font-bold text-accent hover:underline"
+                                    onClick={() => onTrade(item.name)}
+                                  >
+                                    Trade {item.name}
+                                  </button>
+                                )}
+                              </>
+                            }
+                          />
                       );
                     })}
                   </div>
