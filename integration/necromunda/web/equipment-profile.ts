@@ -7,6 +7,9 @@ type Edition = '2023' | '2026';
 
 const normalise = (value: string) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
 
+const exactEntries = new Map<string, EquipmentEntry>();
+const baseEntries = new Map<string, EquipmentEntry[]>();
+
 /*
  * buildStock qualifies house, Nomad and N26 offers in their display name. A
  * saved fighter, however, keeps the name from its list (for example, plain
@@ -19,9 +22,21 @@ function unqualifiedName(entry: EquipmentEntry) {
   return entry.name.replace(/\s+\[[^\]]+\]$/, '');
 }
 
-function hasHouse(entry: EquipmentEntry, house: string | undefined) {
-  return !house || entry.houses.some((candidate) => normalise(candidate) === normalise(house));
+function addIndexed(map: Map<string, EquipmentEntry[]>, key: string, entry: EquipmentEntry) {
+  const entries = map.get(key) ?? [];
+  entries.push(entry);
+  map.set(key, entries);
 }
+
+for (const entry of catalogue.equipment) {
+  exactEntries.set(normalise(entry.name), entry);
+  addIndexed(baseEntries, normalise(unqualifiedName(entry)), entry);
+}
+
+const isQualified = (name: string) => /\s+\[[^\]]+\]\s*$/.test(name.trim());
+const forHouse = (entry: EquipmentEntry, house: string | undefined) =>
+  !!house && entry.houses.some((candidate) => normalise(candidate) === normalise(house));
+const isGeneral = (entry: EquipmentEntry) => entry.houses.length === 0;
 
 /** Find an authoritative catalogue entry for a saved equipment name. */
 export function equipmentFor(
@@ -32,23 +47,32 @@ export function equipmentFor(
   const requested = normalise(name);
   if (!requested) return undefined;
 
-  let candidates = catalogue.equipment.filter(
-    (entry) => (!edition || entry.edition === edition) && hasHouse(entry, house)
-  );
+  const exact = exactEntries.get(requested);
+  // A qualified saved name carries its own list identity. It must not be
+  // rejected merely because the current fighter context differs (Trading
+  // Post equipment can be bought by any fighter).
+  if (exact && (isQualified(name) || !edition || exact.edition === edition)) return exact;
 
-  // Qualified names are authoritative and should win before list-name
-  // matching. Keep the edition and house guards above to prevent a stale card
-  // from silently borrowing another edition's profile.
-  const exact = candidates.filter((entry) => normalise(entry.name) === requested);
-  if (exact.length === 1) return exact[0];
-  if (exact.length > 1) return undefined;
-
-  candidates = candidates.filter((entry) => normalise(unqualifiedName(entry)) === requested);
+  let candidates = baseEntries.get(requested) ?? [];
+  candidates = candidates.filter((entry) => !edition || entry.edition === edition);
   if (!candidates.length) return undefined;
 
-  // A plain name is safe only when the local catalogue identifies one entry.
-  // In particular, do not guess between 2023 and 2026 (or between two house
-  // lists) when callers did not provide enough context.
-  const identities = new Set(candidates.map((entry) => `${entry.edition}\u0000${entry.name}`));
-  return identities.size === 1 ? candidates[0] : undefined;
+  // For N26 recruits, the list entry for the fighter's house is more specific
+  // than the general N26 stock entry. General stock has no house restrictions
+  // and remains a valid fallback for an unknown owner.
+  if (edition === '2026') {
+    const houseEntry = candidates.filter((entry) => forHouse(entry, house));
+    if (houseEntry.length === 1) return houseEntry[0];
+    const general = candidates.filter(isGeneral);
+    return general.length === 1 ? general[0] : undefined;
+  }
+
+  // Without an edition, never infer a list across editions. This also keeps
+  // imported/custom names from borrowing a plausible-looking profile.
+  const editions = new Set(candidates.map((entry) => entry.edition));
+  if (editions.size !== 1) return undefined;
+  const houseEntry = candidates.filter((entry) => forHouse(entry, house));
+  if (houseEntry.length === 1) return houseEntry[0];
+  const general = candidates.filter(isGeneral);
+  return general.length === 1 ? general[0] : candidates.length === 1 ? candidates[0] : undefined;
 }
