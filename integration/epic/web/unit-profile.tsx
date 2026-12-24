@@ -82,11 +82,13 @@ function statInfo(unit: EpicProfile, stat: Stat) {
 export function RuleChip({
   label,
   name,
-  specialist = false
+  specialist = false,
+  expanded = false
 }: {
   label: string;
   name: string;
   specialist?: boolean;
+  expanded?: boolean;
 }) {
   const title = specialist && label === 'Assault' ? 'Assault (specialist)' : label;
   const transport = label.startsWith('Transport (');
@@ -96,8 +98,12 @@ export function RuleChip({
       title={title}
       subtitle={name}
       variant="primary"
-      className="relative z-10 min-h-8 items-center"
-      tagClassName="min-h-7 hover:underline"
+      className="relative z-10 min-h-8"
+      tagClassName={
+        expanded
+          ? 'w-full flex-col items-start! gap-1 p-3! group-hover:border-border-accent'
+          : 'min-h-8 group-hover:underline'
+      }
       details={
         <>
           {transport && (
@@ -109,7 +115,12 @@ export function RuleChip({
         </>
       }
     >
-      {label}
+      <span className="font-bold">{label}</span>
+      {expanded && (
+        <span className="text-left text-sm font-normal leading-snug text-body" aria-hidden>
+          {terms[title].summary}
+        </span>
+      )}
     </InfoChip>
   );
 }
@@ -138,9 +149,13 @@ function ProfileStats({ unit, large = false }: { unit: EpicProfile; large?: bool
         ))}
       </div>
       {!!rules.length && (
-        <div className="flex flex-wrap gap-x-1.5 gap-y-1">
+        <div
+          className={
+            large ? 'grid min-w-0 gap-2 sm:grid-cols-2' : 'flex flex-wrap gap-x-1.5 gap-y-1'
+          }
+        >
           {rules.map((rule) => (
-            <RuleChip key={rule} label={rule} name={unit.name} />
+            <RuleChip key={rule} label={rule} name={unit.name} expanded={large} />
           ))}
         </div>
       )}
@@ -179,13 +194,43 @@ function Variants({ unit }: { unit: EpicProfile }) {
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map((v) => (
           <Card key={v.name} padding="sm" className="grid content-start gap-1">
-            <h3 className="text-sm font-bold text-foreground">{v.name}</h3>
+            <InfoChip
+              title={v.name}
+              subtitle={unit.group}
+              className="w-full"
+              tagClassName="flex w-full justify-between gap-2 border-0! bg-transparent! p-0! text-sm! font-bold! text-foreground! group-hover:text-accent!"
+              details={
+                <div className="grid gap-3">
+                  <p>
+                    Base profile · <strong>{unit.name}</strong>
+                  </p>
+                  <p>{stats.map((k) => statLabel(k) + ' ' + unit[k]).join(' · ')}</p>
+                  {v.changes
+                    .replace(/^\+/, '')
+                    .split(', ')
+                    .map((change) => {
+                      const info = terms[change === 'Assault' ? 'Assault (specialist)' : change];
+                      return info ? (
+                        <div key={change} className="grid gap-1">
+                          <strong className="text-accent">{change}</strong>
+                          <Explanation term={info} />
+                        </div>
+                      ) : (
+                        <p key={change}>{change}</p>
+                      );
+                    })}
+                </div>
+              }
+            >
+              {v.name}
+              <ChevronRight size={16} className="shrink-0 text-accent" />
+            </InfoChip>
             <div className="flex flex-wrap items-center gap-1">
               {v.changes
                 .replace(/^\+/, '')
                 .split(', ')
                 .map((rule) =>
-                  rule === 'No listed stat change' || rule.startsWith('no ') ? (
+                  rule === 'No listed stat change' ? (
                     <span key={rule} className="text-xs text-muted">
                       {rule}
                     </span>
@@ -221,11 +266,6 @@ export function UnitPage({ unit }: { unit: EpicProfile }) {
           <Card padding="sm" className="grid min-w-0 gap-2">
             <p className="text-sm font-medium text-muted">{unit.group}</p>
             <ProfileStats unit={unit} large />
-            {abilities(unit).map((rule) => (
-              <p key={rule} className="text-sm leading-relaxed text-body">
-                <strong>{rule}</strong> · {terms[rule].summary}
-              </p>
-            ))}
           </Card>
         </section>
         <Variants unit={unit} />

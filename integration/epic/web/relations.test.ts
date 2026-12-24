@@ -26,13 +26,13 @@ describe('Epic reference relations', () => {
     expect(names('Orks', 'Ork Gretchin Unit')).toEqual(['Gretchin']);
   });
 
-  it('keeps faction boundaries and unrelated mount choices safe', () => {
+  it('links mounts only within the same faction', () => {
     expect(names('Chaos', 'Leman Russ Battle Tank')).toEqual([]);
-    expect(names('Imperium', 'Mount in a Rhino')).toEqual([]);
+    expect(names('Imperium', 'Mount in a Rhino')).toEqual(['Rhino']);
     expect(names('Orks', 'Chaos Space Marine Unit')).toEqual([]);
   });
 
-  it('returns multiple profiles where a choice names multiple units', () => {
+  it('maps a multi-unit choice to one base profile', () => {
     expect(names('Imperium', '2 Space Marine Units')).toEqual(['Space Marines']);
   });
 

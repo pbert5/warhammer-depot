@@ -27,7 +27,7 @@ describe('Epic faction reference', () => {
       for (const rule of unitRules(unit)) labels.add(rule);
       for (const option of variantsFor(unit)) {
         for (const rule of option.changes.replace(/^\+/, '').split(', ')) {
-          if (!rule.startsWith('no ') && rule !== 'No listed stat change')
+          if (rule !== 'No listed stat change')
             labels.add(rule === 'Assault' ? 'Assault (specialist)' : rule);
         }
       }

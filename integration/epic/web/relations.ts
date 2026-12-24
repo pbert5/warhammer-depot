@@ -79,7 +79,7 @@ export function profilesForChoice(
   detachmentId?: string
 ): EpicProfile[] {
   const choice = clean(choiceName);
-  if (!choice || /^mount in\b/.test(choice)) return [];
+  if (!choice) return [];
   const matched = candidates
     .filter(({ profile, names }) => {
       if (profile.faction !== faction) return false;

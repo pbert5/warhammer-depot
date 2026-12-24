@@ -152,6 +152,12 @@ export const terms: Record<string, EpicTerm> = {
       'If the unit also has Heavy Weapons, keep the 45cm range. Add 1 to Assault before halving and rounding up.'
     ]
   },
+  'no Rapid Fire': {
+    summary: 'This variant loses the Rapid Fire ability of its base profile.',
+    details: [
+      'Heavy Weapons troops use their improved Firepower on Overwatch without the Rapid Fire multiplier.'
+    ]
+  },
   Stubborn: {
     summary: 'A unit that refuses to give way.',
     details: ['A Stubborn unit may re-roll a failed Leadership test. The second result stands.']

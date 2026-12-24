@@ -48,6 +48,17 @@ function ChoiceDetails({ choice, detachment }: { choice: Choice; detachment: Det
   return (
     <div className="grid gap-3">
       <p>{roles[choice.role]}</p>
+      {composition[detachment.id as keyof typeof composition]
+        .filter(
+          (line) =>
+            line.toLowerCase().startsWith(choice.role.toLowerCase() + ':') ||
+            line.toLowerCase().startsWith(choice.role.toLowerCase() + ' choice:')
+        )
+        .map((line) => (
+          <p key={line} className="font-semibold">
+            {line}
+          </p>
+        ))}
       <p>One selection costs {choice.points} pts, including all units named together.</p>
       {!!rules.length && (
         <div className="flex flex-wrap gap-2">
