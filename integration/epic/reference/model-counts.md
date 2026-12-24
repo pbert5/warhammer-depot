@@ -1,30 +1,29 @@
-# Epic 40,000 model counts
+# Epic 40,000 model counts (1997)
 
 These are physical miniatures represented by one profile unit. They are not
-the number of units purchased in a detachment, and they are not an attempt to
-count models in an artwork. Epic 40,000 treats infantry as a base/stand and
-vehicles as individual models; the exact unit composition can still vary by
-army list and by the miniatures a player owns.
+the number of units bought in a detachment, and they are not an attempt to
+count models in artwork. This reference is limited to the 1997 *Epic 40,000*
+rules and army lists.
 
-The 1997 *Epic 40,000* Compendium's army-list guidance gives the concrete
-Space Marine example of a ten-man squad split into two units, each with five
-Space Marine models on one base. It then defines a unit as one infantry base,
-one vehicle, one piece of field artillery, or three cavalry models on one base
+The 1997 Compendium's army-list guidance gives the concrete Space Marine
+example of a ten-man squad split into two units, each with five Space Marine
+models on one base. It then defines a unit as one infantry base, one vehicle,
+one piece of field artillery, or three cavalry models on one base
 ([Compendium, Armies Book p. 9–10](https://thehobby.zone/resources/Downloads/E40kCompendiumPDF.pdf#page=230)).
-The same book warns that many entries are catch-all categories and intentionally
-does not prescribe an exhaustive miniature list for every profile
+Accordingly, the app reports five infantry as a typical example, three mounted
+models as the defined cavalry count, one field-gun model, and one vehicle model.
+The infantry five is marked `typical` because the same book says army-list
+entries are catch-all categories and deliberately does not prescribe an
+exhaustive miniature list for every profile
 ([Compendium, Armies Book p. 7–8](https://thehobby.zone/resources/Downloads/E40kCompendiumPDF.pdf#page=228)).
 
-For the practical stand bounds shown in the app, the Epic stand guidance gives:
+Mobile artillery profiles such as the Griffon mortar remain vehicles: their
+unit is one vehicle model. Foot guns such as Heavy Artillery, Siege Artillery,
+Big Gunz, Support Weapons and Squat artillery use the one-piece field-artillery
+definition. The Compendium explicitly describes Gargoyles as flying infantry,
+not conventional aircraft, and does not prescribe a physical count for one
+Gargoyle unit ([Tyranid Gargoyles](https://thehobby.zone/resources/Downloads/E40kCompendiumPDF.pdf#page=393)).
 
-- infantry: 3–7 models on one stand;
-- infantry mounted on bikes or horses: 2–4 models on one stand;
-- artillery: 1–2 artillery pieces and up to 6 crew models on one stand.
-
-([Epic stand rules, section 1.1.2](https://epic-uk.co.uk/rules/m1320000_EPIC_updated_rulebook-sections_1-4_Oct09.pdf#page=3)).
-Those bounds are a basing convention cross-reference, not a claim that every
-1997 army-list entry had a fixed production sprue. Flyers and vehicles are
-shown as one miniature because the Compendium's unit definition treats each as
-an individual unit model. Distinctive creatures and named profiles use unknown
-bounds where the source does not state a universal physical count; the app
-deliberately reports that uncertainty instead of inventing roster data.
+Distinctive creatures and profiles for which the 1997 material gives no fixed
+physical count intentionally use `null` bounds. The app must not infer counts
+from generated or catalogue artwork, or import later-edition basing limits.
