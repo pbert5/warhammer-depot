@@ -2,29 +2,27 @@ import type { Gang, Item } from './model';
 const MAX = 200;
 const validInt = (value: number) => Number.isSafeInteger(value) && value >= 0 && value <= 9999999;
 const validItem = (item: Item) =>
-  typeof item.name === 'string' && item.name.trim() !== '' && validInt(item.cost);
+  typeof item.name === 'string' &&
+  item.name.trim() !== '' &&
+  item.name.length <= 100 &&
+  validInt(item.cost);
 
 /** Apply a Trading Post purchase to a draft gang. Returns the unchanged draft when funds are insufficient. */
-export function buyItem(
-  gang: Gang,
-  item: Item,
-  quantity: number,
-  destination: 'stash' | string = 'stash'
-): Gang {
+export function buyItem(gang: Gang, item: Item, quantity: number, destination = ''): Gang {
   if (!validItem(item) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX)
     return gang;
   const fighter =
-    destination === 'stash' ? undefined : gang.fighters.find((entry) => entry.id === destination);
-  if (destination !== 'stash' && !fighter) return gang;
+    destination === '' ? undefined : gang.fighters.find((entry) => entry.id === destination);
+  if (destination !== '' && !fighter) return gang;
   const count = quantity;
   const cost = item.cost * count;
   if (!validInt(cost) || cost > gang.credits) return gang;
   const copies = Array.from({ length: count }, () => ({ ...item }));
-  if (destination === 'stash') {
+  if (destination === '') {
     if (gang.stash.length + count > MAX) return gang;
     return { ...gang, credits: gang.credits - cost, stash: [...gang.stash, ...copies] };
   }
-  if (fighter!.equipment.length + count > MAX) return gang;
+  if (!fighter || fighter.equipment.length + count > MAX) return gang;
   return {
     ...gang,
     credits: gang.credits - cost,
@@ -66,11 +64,10 @@ export function moveEquipmentToStash(gang: Gang, fighterId: string, index: numbe
 
 export function sellStashItem(gang: Gang, index: number, salePrice: number): Gang {
   const item = gang.stash[index];
-  const price = salePrice;
-  if (!item || !validInt(price) || gang.credits + price > 9999999) return gang;
+  if (!item || !validInt(salePrice) || gang.credits + salePrice > 9999999) return gang;
   return {
     ...gang,
-    credits: gang.credits + price,
+    credits: gang.credits + salePrice,
     stash: gang.stash.filter((_, position) => position !== index)
   };
 }

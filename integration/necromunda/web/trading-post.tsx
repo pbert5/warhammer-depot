@@ -13,7 +13,7 @@ interface Props {
 
 export function TradingPost({ gang, onSave, onCancel }: Props) {
   const [draft, setDraft] = useState(gang);
-  const [destination, setDestination] = useState('stash');
+  const [destination, setDestination] = useState('');
   const [salePrices, setSalePrices] = useState<Record<number, string>>({});
   const [feedback, setFeedback] = useState('');
   const fighters = useMemo(
@@ -45,15 +45,15 @@ export function TradingPost({ gang, onSave, onCancel }: Props) {
         <p className="text-xs text-muted">
           General Trading Post · 2023 sample. Save to apply purchases, sales and transfers.
         </p>
-        <label className="grid gap-1 font-medium">
+        <label className="grid min-w-0 gap-1 font-medium">
           Add purchases to
           <select
             aria-label="Purchase destination"
-            className="input-base"
+            className="input-base min-w-0"
             value={destination}
             onChange={(event) => setDestination(event.target.value)}
           >
-            <option value="stash">Gang stash</option>
+            <option value="">Gang stash</option>
             {fighters.map((fighter) => (
               <option
                 disabled={fighter.equipment.length >= 200}
@@ -185,7 +185,7 @@ export function TradingPost({ gang, onSave, onCancel }: Props) {
                   setDraft(moveEquipmentToStash(draft, fighter.id, index));
                 }}
               >
-                <ArrowDown size={15} />
+                <ArrowDown size={15} /> To stash
               </Button>
             </div>
           ))}

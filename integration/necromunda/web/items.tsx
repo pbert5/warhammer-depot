@@ -1,9 +1,9 @@
+import { EquipmentBrowser } from './equipment-browser';
 import { Picture } from './photos';
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui';
 import type { Item } from './model';
-import { EquipmentBrowser } from './equipment-browser';
 
 interface Props {
   label: string;
@@ -13,19 +13,9 @@ interface Props {
   skills?: boolean;
   browser?: boolean;
   fighterType?: string;
-  tradingPost?: boolean;
 }
 
-export function Items({
-  label,
-  options,
-  items,
-  onChange,
-  skills,
-  browser,
-  fighterType,
-  tradingPost
-}: Props) {
+export function Items({ label, options, items, onChange, skills, browser, fighterType }: Props) {
   const [selected, select] = useState('');
   const [custom, setCustom] = useState('');
   const name = selected === 'custom' ? custom.trim() : selected;
@@ -37,18 +27,16 @@ export function Items({
   };
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      {browser && !skills && (
+      {browser ? (
         <EquipmentBrowser
-          key={`${label}-${fighterType ?? ''}`}
+          key={fighterType}
           fighterType={fighterType}
-          tradingPost={tradingPost}
-          capacity={Math.max(0, 200 - items.length)}
+          capacity={200 - items.length}
           onAdd={(item, quantity) =>
-            onChange([...items, ...Array.from({ length: quantity }, () => item)])
+            onChange([...items, ...Array.from({ length: quantity }, () => ({ ...item }))])
           }
         />
-      )}
-      {(!browser || skills) && (
+      ) : (
         <>
           <div className="flex items-center gap-2">
             <select
@@ -89,83 +77,41 @@ export function Items({
               placeholder={`Custom ${label.toLowerCase()} name`}
             />
           )}
-          {items.map((item, index) => (
-            <div
-              key={index}
-              className="flex items-center gap-2 border-b border-border-subtle text-sm"
-            >
-              {!skills && <Picture name={item.name} size="item" />}
-              <span className="min-w-0 flex-1 break-words">{item.name}</span>
-              {!skills && (
-                <>
-                  <input
-                    aria-label={`${item.name} cost`}
-                    name={`${label}-cost-${index}`}
-                    type="number"
-                    min={0}
-                    max={9999999}
-                    className="input-base h-9 max-w-24 text-right text-sm"
-                    value={item.cost}
-                    onChange={(e) =>
-                      onChange(
-                        items.map((v, i) =>
-                          i === index ? { ...v, cost: Number(e.target.value) } : v
-                        )
-                      )
-                    }
-                  />
-                  <span className="type-label">cr</span>
-                </>
-              )}
-              <button
-                type="button"
-                aria-label={`Remove ${item.name}`}
-                className="focus-ring-primary grid size-10 cursor-pointer place-items-center text-muted hover:text-danger-fg"
-                onClick={() => onChange(items.filter((_, i) => i !== index))}
-              >
-                <X size={16} />
-              </button>
-            </div>
-          ))}
         </>
       )}
-      {browser &&
-        !skills &&
-        items.map((item, index) => (
-          <div
-            key={`browser-${index}`}
-            className="flex items-center gap-2 border-b border-border-subtle text-sm"
-          >
-            <Picture name={item.name} size="item" />
-            <span className="min-w-0 flex-1 break-words">{item.name}</span>
-            <input
-              aria-label={`${item.name} cost`}
-              type="number"
-              min={0}
-              max={9999999}
-              className="input-base h-9 max-w-24 text-right text-sm"
-              value={item.cost}
-              onChange={(e) =>
-                onChange(
-                  items.map((v, i) =>
-                    i === index
-                      ? { ...v, cost: Math.max(0, Math.trunc(Number(e.target.value) || 0)) }
-                      : v
+      {items.map((item, index) => (
+        <div key={index} className="flex items-center gap-2 border-b border-border-subtle text-sm">
+          {!skills && <Picture name={item.name} size="item" />}
+          <span className="min-w-0 flex-1 break-words">{item.name}</span>
+          {!skills && (
+            <>
+              <input
+                aria-label={`${item.name} cost`}
+                name={`${label}-cost-${index}`}
+                type="number"
+                min={0}
+                max={9999999}
+                className="input-base h-9 max-w-24 text-right text-sm"
+                value={item.cost}
+                onChange={(e) =>
+                  onChange(
+                    items.map((v, i) => (i === index ? { ...v, cost: Number(e.target.value) } : v))
                   )
-                )
-              }
-            />
-            <span className="type-label">cr</span>
-            <button
-              type="button"
-              aria-label={`Remove ${item.name}`}
-              className="focus-ring-primary grid size-10 cursor-pointer place-items-center text-muted hover:text-danger-fg"
-              onClick={() => onChange(items.filter((_, i) => i !== index))}
-            >
-              <X size={16} />
-            </button>
-          </div>
-        ))}
+                }
+              />
+              <span className="type-label">cr</span>
+            </>
+          )}
+          <button
+            type="button"
+            aria-label={`Remove ${item.name}`}
+            className="focus-ring-primary grid size-10 cursor-pointer place-items-center text-muted hover:text-danger-fg"
+            onClick={() => onChange(items.filter((_, i) => i !== index))}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

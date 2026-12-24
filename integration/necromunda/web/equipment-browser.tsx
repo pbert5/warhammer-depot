@@ -47,10 +47,11 @@ export function EquipmentBrowser({
   const [query, setQuery] = useState('');
   const [availability, setAvailability] = useState('');
   const [selected, setSelected] = useState<CatalogueEquipment | null>(null);
-  const [quantity, setQuantity] = useState(1);
+  const [quantityText, setQuantity] = useState('1');
+  const quantity = Number(quantityText);
   const [custom, setCustom] = useState(false);
   const [customName, setCustomName] = useState('');
-  const [customCost, setCustomCost] = useState(0);
+  const [customCost, setCustomCost] = useState('0');
   const [maxPrice, setMaxPrice] = useState('');
   const [source, setSource] = useState<'fighter' | 'trading' | 'all'>(
     fighterType ? 'fighter' : tradingPost === true ? 'trading' : 'all'
@@ -67,7 +68,7 @@ export function EquipmentBrowser({
           (!query.trim() || text(entry).includes(query.trim().toLowerCase()))
         );
       }),
-    [availability, fighterType, maxPrice, query, source, tradingPost]
+    [availability, fighterType, maxPrice, query, source]
   );
   const groups = useMemo(() => {
     const grouped = new Map<string, Map<string, CatalogueEquipment[]>>();
@@ -81,14 +82,14 @@ export function EquipmentBrowser({
     });
     return grouped;
   }, [filtered]);
-  const cost = custom ? customCost : (selected?.cost ?? 0);
+  const cost = custom ? Number(customCost) : (selected?.cost ?? 0);
   const canAdd =
     capacity > 0 &&
     Number.isSafeInteger(cost) &&
     cost >= 0 &&
     cost <= 9999999 &&
     Number.isSafeInteger(quantity) &&
-    Boolean(custom ? customName.trim() : selected && filtered.includes(selected)) &&
+    Boolean(custom ? customName.trim() && customCost : selected && filtered.includes(selected)) &&
     quantity > 0 &&
     quantity <= capacity &&
     (credits === undefined || cost * quantity <= credits);
@@ -101,8 +102,8 @@ export function EquipmentBrowser({
     setSelected(null);
     setCustom(false);
     setCustomName('');
-    setCustomCost(0);
-    setQuantity(1);
+    setCustomCost('0');
+    setQuantity('1');
   };
   return (
     <div
@@ -188,6 +189,7 @@ export function EquipmentBrowser({
                   {categoryEntries.map((entry) => (
                     <button
                       key={entry.name}
+                      aria-pressed={selected === entry}
                       type="button"
                       className={`flex min-w-0 items-center justify-between gap-2 rounded-sm border px-2 py-1.5 text-left text-sm ${selected?.name === entry.name ? 'border-border-accent bg-surface-muted' : 'border-transparent hover:border-border-subtle'}`}
                       onClick={() => {
@@ -254,7 +256,7 @@ export function EquipmentBrowser({
                 min={0}
                 max={9999999}
                 value={customCost}
-                onChange={(event) => setCustomCost(Math.max(0, Number(event.target.value) || 0))}
+                onChange={(event) => setCustomCost(event.target.value)}
               />{' '}
               cr
             </label>
@@ -266,11 +268,9 @@ export function EquipmentBrowser({
               className="input-base h-9 w-16"
               type="number"
               min={1}
-              max={99}
-              value={quantity}
-              onChange={(event) =>
-                setQuantity(Math.max(1, Math.min(99, Number(event.target.value) || 1)))
-              }
+              max={capacity}
+              value={quantityText}
+              onChange={(event) => setQuantity(event.target.value)}
             />
           </label>
           <Button type="button" variant="secondary" size="sm" disabled={!canAdd} onClick={add}>
