@@ -1,0 +1,297 @@
+{
+  "E40K_ChaosBlackCrusade_CSM_Detachment": [
+    "Chain of command: Chaos Lord > Chaos Sorcerer > CSM Terminators > CSM > any other unit.",
+    "Detachment HQ: exactly 1 selection.",
+    "Chaos Lord: up to 1 selection.",
+    "Chaos Sorcerer: up to 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 10 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_ChaosBlackCrusade_Cultist_Detachment": [
+    "Chain of command: Coven > Chaos Cultists > any other unit.",
+    "Coven: exactly 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 5 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_ChaosBlackCrusade_Daemon_Detachment": [
+    "Chain of command: Greater Daemon > Daemon.",
+    "HQ: exactly 1 selection.",
+    "Daemon Packs: up to 5 selections."
+  ],
+  "E40K_ChaosBlackCrusade_Flyer": [
+    "Chain of command: Firelord > Doomwing.",
+    "HQ: exactly 1 selection.",
+    "Main Force: up to 5 selections."
+  ],
+  "E40K_ChaosBlackCrusade_Chaos_Engines_Detachment": [
+    "Chain of command: Detachment HQ > any Main Force unit > any other unit.",
+    "Detachment HQ: exactly 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 10 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_ChaosBlackCrusade_CSM_Armoured_Detachment": [
+    "Chain of command: Land Raider > Predator > Chaos Space Marines.",
+    "Detachment HQ: exactly 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 10 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_ChaosBlackCrusade_War_Engine": [
+    "War Engine: up to 1 selection."
+  ],
+  "E40K_ChaosBlackCrusade_Supreme_Commander": [
+    "Commander: up to 1 selection.",
+    "Bodyguard: up to 1 selection."
+  ],
+  "E40K_Imperium_IG_Tank": [
+    "Chain of command: Leman Russ > Demolisher/Griffon/Hellhound > any other unit.",
+    "Detachment HQ: exactly 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 10 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Imperium_IG_Artillery": [
+    "Chain of command: Basilisk/Bombard/Manticore/Deathstrike/Griffon > any other unit.",
+    "Detachment HQ: exactly 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 10 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Imperium_IG_Commander": [
+    "Commander: up to 1 selection.",
+    "Bodyguards: up to 2 selections."
+  ],
+  "E40K_Imperium_IG_Detachment_Firepower": [
+    "Chain of command: Captain > Command Squad > any squad with a Commissar > Imperial Guard > any non-Tank.",
+    "Command Squad: 1-3 selections.",
+    "Main Force choices: up to 3 selections per Command Squad.",
+    "Main: up to 9 selections.",
+    "Support: up to 9 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Imperium_Superheavy_Tank": [
+    "Chain of command: HQ > any other unit.",
+    "Detachment HQ: exactly 1 selection.",
+    "War Engine: up to 1 selection."
+  ],
+  "E40K_Imperium_SM_Detachment": [
+    "Chain of command: Captain > Librarian > Terminators > Space Marines > any other unit.",
+    "Detachment HQ tax: 25 points.",
+    "Detachment HQ: exactly 1 selection.",
+    "Captain: up to 1 selection.",
+    "Librarian: up to 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 10 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Imperium_SM_Armoured": [
+    "Chain of command: Captain > Librarian > Land Raider > Land Speeder > any other unit.",
+    "Detachment HQ tax: 25 points.",
+    "Detachment HQ: exactly 1 selection.",
+    "Captain: up to 1 selection.",
+    "Librarian: up to 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 10 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Imperium_SM_Commander": [
+    "Commander: up to 1 selection.",
+    "Bodyguard: up to 1 selection."
+  ],
+  "E40K_Imperium_SM_Deathwing": [
+    "Chain of command: Master of the Deathwing > Librarian > Terminators > any other unit.",
+    "Detachment HQ tax: 25 points.",
+    "Detachment HQ: exactly 1 selection.",
+    "Master of the Deathwing: up to 1 selection.",
+    "Deathwing Librarian: up to 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 5 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Imperium_SM_Ravenwing": [
+    "Chain of command: Master of the Ravenwing > Librarian > Land Speeder > any other unit.",
+    "Detachment HQ tax: 25 points.",
+    "Detachment HQ: exactly 1 selection.",
+    "Commander: up to 1 selection.",
+    "Main Force: up to 10 selections."
+  ],
+  "E40K_Imperium_SM_White_Scars": [
+    "Chain of command: Khan > Brother Priest > Terminators > White Scars > any other unit.",
+    "Detachment HQ tax: 25 points.",
+    "Detachment HQ: exactly 1 selection.",
+    "Khan: up to 1 selection.",
+    "Brother Priest: up to 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 10 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Imperium_Titan_Legion": [
+    "Chain of command: HQ > any other unit.",
+    "War Engine: up to 1 selection."
+  ],
+  "E40K_Imperium_Air": [
+    "Chain of command: HQ > any other unit.",
+    "HQ: exactly 1 selection.",
+    "Main Force: up to 10 selections."
+  ],
+  "E40K_Imperium_Tunneller": [
+    "Chain of command: HQ > Mole > Termite.",
+    "Detachment HQ tax: 25 points.",
+    "Detachment HQ: exactly 1 selection.",
+    "Main Force: up to 10 selections."
+  ],
+  "E40K_Imperium_Hellbore": [
+    "Chain of command: Hellbore.",
+    "Detachment HQ: exactly 1 selection.",
+    "Main Force: up to 1 selection."
+  ],
+  "E40K_Tyranid_Swarm": [
+    "Chain of command: Hive Tyrant > Tyranid Warrior > any other unit.",
+    "Synapse: at least 3 selections.",
+    "Broods: up to 10 selections."
+  ],
+  "E40K_Tyranid_Mycetic_Swarm": [
+    "Chain of command: Hive Tyrant > Tyranid Warrior > any other unit.",
+    "Synapse: at least 3 selections.",
+    "Broods: up to 10 selections."
+  ],
+  "E40K_Tyranid_Bio-Titan": [
+    "Broods: up to 1 selection."
+  ],
+  "E40K_Tyranid_Nexus": [
+    "Dominatrix: exactly 1 selection."
+  ],
+  "E40K_Eldar_Warhost": [
+    "Chain of command: Farseer > any unit with a Warlock > any unit with an Exarch > Aspect Warrior > any other unit.",
+    "Detachment HQ tax: 25 points.",
+    "Detachment HQ: exactly 1 selection.",
+    "Farseers: up to 1 selection.",
+    "Main Force: up to 5 selections.",
+    "Support: up to 5 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Eldar_Harlequins": [
+    "Chain of command: Great Harlequin > Shadowseer > any unit with Solitaire/Warlock/Death Jester > Aspect Warrior > any Harlequin unit.",
+    "Detachment HQ tax: 25 points.",
+    "Detachment HQ: exactly 1 selection.",
+    "Great Harlequin: up to 1 selection.",
+    "Shadowseer: up to 1 selection.",
+    "Main Force: up to 5 selections."
+  ],
+  "E40K_Eldar_Titans": [
+    "Chain of command: HQ > any other unit.",
+    "War Engine: up to 1 selection."
+  ],
+  "E40K_Tyranid_Cult": [
+    "Patriarch: exactly 1 selection.",
+    "Magus: up to 1 selection.",
+    "Bodyguard: up to 1 selection per Patriarch/Magus.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 5 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Eldar_Engines": [
+    "Chain of command: HQ > any other unit.",
+    "Detachment HQ: exactly 1 selection.",
+    "War Engine: exactly 1 selection."
+  ],
+  "E40K_Eldar_Fleet": [
+    "Chain of command: HQ > any other unit.",
+    "HQ: exactly 1 selection.",
+    "Main Force: up to 5 selections."
+  ],
+  "E40K_Eldar_Commander": [
+    "Chain of command: Commander > any unit with a Warlock > any unit with an Exarch > Aspect Warrior > any other unit.",
+    "Avatar: up to 1 selection.",
+    "Farseers: up to 1 selection.",
+    "Bodyguards: up to 4 selections."
+  ],
+  "E40K_Ork_Warband": [
+    "Chain of command: Warboss > Nobz > Orks.",
+    "Warboss: up to 1 selection.",
+    "Weirdboy: up to 1 selection.",
+    "Stormboyz: up to 1 selection.",
+    "Kommandos: up to 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 10 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Ork_KoS": [
+    "Chain of command: Warboss > Battlewagons > Buggies/Bikerboyz > Nobz.",
+    "Warboss: up to 1 selection.",
+    "Weirdboy: up to 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 10 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Ork_Gargants": [
+    "War Engines: up to 1 selection."
+  ],
+  "E40K_Ork_Fortress": [
+    "Chain of command: HQ > any other unit.",
+    "War Engines: 1-5 selections."
+  ],
+  "E40K_Ork_Flyers": [
+    "Chain of command: HQ > any other unit.",
+    "HQ: exactly 1 selection.",
+    "Main Force: 1-10 selections."
+  ],
+  "E40K_Ork_Warlord": [
+    "Chain of command: Warlord > Nobz > Orks.",
+    "Warlord: up to 1 selection.",
+    "Weirdboy: up to 1 selection.",
+    "Bodyguard: up to 4 selections."
+  ],
+  "E40K_Ork_Gargant_Warlord": [
+    "War Engines: up to 1 selection."
+  ],
+  "E40K_Squat_Lord": [
+    "Chain of command: HQ > any other non-Robot unit.",
+    "Lord: up to 1 selection.",
+    "Bodyguards: up to 4 selections."
+  ],
+  "E40K_Squat_Stronghold": [
+    "Chain of command: Warlord > Living Ancestor > Hearthguard > any other non-Robot unit.",
+    "Detachment HQ tax: 25 points.",
+    "Detachment HQ: exactly 1 selection.",
+    "Warlord: up to 1 selection.",
+    "Ancestor: up to 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 10 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Squat_Artillery": [
+    "Chain of command: Goliath/Thudd Gun/Thunderfire > any other unit.",
+    "Detachment HQ tax: 25 points.",
+    "Detachment HQ: exactly 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 10 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Squat_Tunnellers": [
+    "Chain of command: Warlord > Living Ancestor > Hearthguard > any other non-Robot unit.",
+    "Detachment HQ tax: 25 points.",
+    "Detachment HQ: exactly 1 selection.",
+    "Warlord: up to 1 selection.",
+    "Ancestor: up to 1 selection.",
+    "Main Force: up to 10 selections.",
+    "Support: up to 10 selections.",
+    "Support choice: up to 1 selection per Main Force choice."
+  ],
+  "E40K_Squat_Super_Heavy": [
+    "War Engine: up to 1 selection."
+  ],
+  "E40K_Squat_Land_Train": [
+    "Engine: exactly 1 selection.",
+    "Battlecars: up to 4 selections."
+  ],
+  "E40K_Squat_Airwing": [
+    "Chain of command: Overlord > Iron Eagle.",
+    "Detachment HQ tax: 25 points.",
+    "Detachment HQ: exactly 1 selection.",
+    "Main Force: up to 10 selections."
+  ]
+}

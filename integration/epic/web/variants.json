@@ -1,0 +1,401 @@
+[
+  {
+    "faction": "Imperium",
+    "group": "Imperial Guard infantry",
+    "base": "Imperial Guard",
+    "name": "Colonel / Commissar General",
+    "changes": "+Hero, Supreme Commander"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Imperial Guard infantry",
+    "base": "Imperial Guard",
+    "name": "Heavy Weapon squad",
+    "changes": "+Heavy Weapons"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Imperial Guard infantry",
+    "base": "Imperial Guard",
+    "name": "Rough Riders",
+    "changes": "+Cavalry, Assault"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Imperial Guard infantry",
+    "base": "Imperial Guard",
+    "name": "Ratlings",
+    "changes": "+Infiltrators"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Chapter Master",
+    "changes": "+Hero, Supreme Commander"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Captain",
+    "changes": "+Hero"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Librarian",
+    "changes": "+Hero, Psyker"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Devastator Squad",
+    "changes": "+Heavy Weapons, no Rapid Fire"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Assault Squad",
+    "changes": "+Assault, Jump Packs"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Terminators",
+    "changes": "+Save"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Scouts",
+    "changes": "+Infiltrators"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Blood Angels Chaplain",
+    "changes": "+Hero"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Blood Angels Death Company",
+    "changes": "+Save, Assault, Rampage"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine vehicle",
+    "base": "Bike",
+    "name": "Dark Angels Master of Ravenwing",
+    "changes": "+Hero, Ravenwing"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine vehicle",
+    "base": "Bike",
+    "name": "Dark Angels Librarian",
+    "changes": "+Psyker, Hero, Ravenwing"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine vehicle",
+    "base": "Bike",
+    "name": "Dark Angels Ravenwing Bike",
+    "changes": "+Ravenwing"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine vehicle",
+    "base": "Land Speeder",
+    "name": "Dark Angels Ravenwing Land Speeder",
+    "changes": "+Ravenwing"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine vehicle",
+    "base": "Attack Bike",
+    "name": "Dark Angels Attack Bike",
+    "changes": "+Ravenwing"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "White Scars Khan",
+    "changes": "+Hero"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "White Scars Brother Priest",
+    "changes": "+Psyker, Hero"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Space Wolves Wolf Lord",
+    "changes": "+Hero, Space Wolves"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Space Wolves Rune-Priest",
+    "changes": "+Psyker, Hero, Space Wolves"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Space Wolves Wolf Guard Terminators",
+    "changes": "+Save, Space Wolves"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Space Wolves Grey Hunters",
+    "changes": "+Space Wolves"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Space Wolves Blood Claws",
+    "changes": "+Assault, Rampage, Space Wolves"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine infantry",
+    "base": "Space Marines",
+    "name": "Space Wolves Long Fangs",
+    "changes": "+Space Wolves, Heavy Weapons"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine vehicle",
+    "base": "Land Speeder",
+    "name": "Space Wolves Blood Land Speeder",
+    "changes": "+Space Wolves"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Space Marine vehicle",
+    "base": "Attack Bike",
+    "name": "Space Wolves Attack Bike",
+    "changes": "+Space Wolves"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Imperial Guard vehicle",
+    "base": "Leman Russ battle tank",
+    "name": "Leman Russ Vanquisher",
+    "changes": "+Tank Destroyer"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Imperial Guard vehicle",
+    "base": "Leman Russ battle tank",
+    "name": "Leman Russ Executioner",
+    "changes": "+Anti-personnel"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Imperial Guard vehicle",
+    "base": "Leman Russ battle tank",
+    "name": "Leman Russ Conqueror",
+    "changes": "+Fast"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Imperial Guard vehicle",
+    "base": "Leman Russ battle tank",
+    "name": "Leman Russ Destroyer",
+    "changes": "+Tank Destroyer"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Imperial Guard vehicle",
+    "base": "Leman Russ battle tank",
+    "name": "Leman Russ Thunderer siege tank",
+    "changes": "+Siege"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Imperial Lightning",
+    "base": "Lightning",
+    "name": "Lightning Strike",
+    "changes": "+Tank Destroyer"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Adeptus Mechanicus infantry",
+    "base": "Hypasist",
+    "name": "Sagitarii",
+    "changes": "+Heavy Weapons"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Adeptus Mechanicus infantry",
+    "base": "Hypasist",
+    "name": "Praetorians",
+    "changes": "+Assault, Stubborn"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Adeptus Arbites infantry",
+    "base": "Adeptus Arbites",
+    "name": "Shock Squad",
+    "changes": "+Assault"
+  },
+  {
+    "faction": "Imperium",
+    "group": "Adeptus Arbites infantry",
+    "base": "Adeptus Arbites",
+    "name": "Judge",
+    "changes": "+Hero"
+  },
+  {
+    "faction": "Eldar",
+    "group": "Eldar infantry",
+    "base": "Guardians",
+    "name": "Farseer",
+    "changes": "+Hero, Psyker"
+  },
+  {
+    "faction": "Eldar",
+    "group": "Eldar infantry",
+    "base": "Guardians",
+    "name": "Warlock",
+    "changes": "+Psyker"
+  },
+  {
+    "faction": "Eldar",
+    "group": "Eldar infantry",
+    "base": "Aspect Warriors",
+    "name": "Swooping Hawks / Warp Spiders",
+    "changes": "+Jump Packs"
+  },
+  {
+    "faction": "Eldar",
+    "group": "Eldar infantry",
+    "base": "Aspect Warriors",
+    "name": "Dark Reapers",
+    "changes": "+Heavy Weapons"
+  },
+  {
+    "faction": "Eldar",
+    "group": "Eldar infantry",
+    "base": "Aspect Warriors",
+    "name": "Exarch",
+    "changes": "+Assault"
+  },
+  {
+    "faction": "Eldar",
+    "group": "Eldar infantry",
+    "base": "Aspect Warriors",
+    "name": "Harlequins",
+    "changes": "No listed stat change"
+  },
+  {
+    "faction": "Eldar",
+    "group": "Eldar infantry",
+    "base": "Aspect Warriors",
+    "name": "Great Harlequin",
+    "changes": "+Hero"
+  },
+  {
+    "faction": "Eldar",
+    "group": "Eldar infantry",
+    "base": "Aspect Warriors",
+    "name": "Shadow Seer",
+    "changes": "+Hero, Psyker"
+  },
+  {
+    "faction": "Eldar",
+    "group": "Eldar infantry",
+    "base": "Aspect Warriors",
+    "name": "Death Jester",
+    "changes": "+Heavy Weapons"
+  },
+  {
+    "faction": "Eldar",
+    "group": "Eldar infantry",
+    "base": "Aspect Warriors",
+    "name": "Solitaire",
+    "changes": "+Assault"
+  },
+  {
+    "faction": "Tyranids",
+    "group": "Tyranid infantry",
+    "base": "Genestealers",
+    "name": "Patriarch",
+    "changes": "+Psyker, Hero"
+  },
+  {
+    "faction": "Squats",
+    "group": "Squat infantry",
+    "base": "Warriors",
+    "name": "Veterans",
+    "changes": "+Stubborn"
+  },
+  {
+    "faction": "Squats",
+    "group": "Squat infantry",
+    "base": "Warriors",
+    "name": "Thunderers",
+    "changes": "+Heavy Weapons"
+  },
+  {
+    "faction": "Squats",
+    "group": "Squat infantry",
+    "base": "Warriors",
+    "name": "Berserkers",
+    "changes": "+Assault"
+  },
+  {
+    "faction": "Squats",
+    "group": "Squat infantry",
+    "base": "Warriors",
+    "name": "Hearthguard",
+    "changes": "+Save"
+  },
+  {
+    "faction": "Squats",
+    "group": "Squat infantry",
+    "base": "Warriors",
+    "name": "Warlord",
+    "changes": "+Hero"
+  },
+  {
+    "faction": "Squats",
+    "group": "Squat infantry",
+    "base": "Warriors",
+    "name": "Living Ancestor",
+    "changes": "+Psyker"
+  },
+  {
+    "faction": "Squats",
+    "group": "Squat infantry",
+    "base": "Warriors",
+    "name": "Ancestor Lord",
+    "changes": "+Hero, Supreme Commander, Psyker"
+  },
+  {
+    "faction": "Squats",
+    "group": "Squat infantry",
+    "base": "Warriors",
+    "name": "Stronghold Lord",
+    "changes": "+Hero, Supreme Commander"
+  }
+]

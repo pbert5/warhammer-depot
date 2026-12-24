@@ -46,3 +46,22 @@ for (const profile of profiles) {
 if (!profiles.some(p => p.faction === 'Orks' && p.name === 'Stompa' && p.firepower === '4' && p.range === '45cm'))
   throw new Error('missing Stompa profile');
 console.log('validated ' + profiles.length + ' Epic 40,000 unit profiles');
+
+const variants = JSON.parse(await readFile(new URL('../web/variants.json', import.meta.url)));
+const composition = JSON.parse(await readFile(new URL('../web/composition.json', import.meta.url)));
+const variantKeys = new Set();
+for (const { faction, group, base, name, changes } of variants) {
+  const parent = [faction, group, base].join('/');
+  const id = parent + '/' + name;
+  if (!seenProfiles.has(parent) || !name || !changes || variantKeys.has(id))
+    throw new Error('invalid Epic variant ' + id);
+  variantKeys.add(id);
+}
+if (variants.length !== 57) throw new Error('Epic variant count changed');
+for (const { id } of catalogue.detachments) {
+  const notes = composition[id];
+  if (!Array.isArray(notes) || !notes.length || notes.some(line =>
+    typeof line !== 'string' || !line.trim() || /<|https?:/i.test(line)))
+    throw new Error('missing or invalid composition notes for ' + id);
+}
+console.log('validated Epic variants and detachment composition');
