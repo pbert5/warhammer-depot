@@ -314,7 +314,16 @@ export function MobLibrary({ initial = orks }: { initial?: string }) {
         </span>
       </label>
       <div className="flex flex-wrap gap-1" role="group" aria-label="Gorkamunda reference">
-        {['Fighters', 'Equipment', 'Vehicles', 'Mob rules', 'Campaign', 'Keywords', 'Sources'].map(
+        {[
+          'Fighters',
+          'Equipment',
+          'Vehicles',
+          'Mob rules',
+          'Campaign',
+          'Keywords',
+          'Sources',
+          'Rules PDF'
+        ].map(
           (name) => (
             <Button
               size="sm"
@@ -338,6 +347,33 @@ export function MobLibrary({ initial = orks }: { initial?: string }) {
           house={house}
           section={view === 'Campaign' ? 'campaign' : view === 'Keywords' ? 'reference' : 'rules'}
         />
+      )}
+      {view === 'Rules PDF' && (
+        <section className="grid min-w-0 gap-3" aria-labelledby="gorkamunda-pdf-heading">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h3 id="gorkamunda-pdf-heading" className="font-bold">
+                Gorkamorkamunda 26 rules PDF
+              </h3>
+              <p className="text-sm text-muted">
+                Read the original supplement here, with the same page numbers used by the reference.
+              </p>
+            </div>
+            <a
+              className="text-sm font-bold text-accent underline"
+              href={supplement}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open PDF in new tab
+            </a>
+          </div>
+          <iframe
+            className="h-[min(75vh,900px)] min-h-[32rem] w-full rounded-sm border border-slate-700 bg-white"
+            title="Gorkamorkamunda 26 rules PDF"
+            src={supplement}
+          />
+        </section>
       )}
       {view === 'Sources' && (
         <>
