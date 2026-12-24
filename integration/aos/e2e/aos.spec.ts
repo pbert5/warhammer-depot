@@ -104,3 +104,73 @@ test.describe('Age of Sigmar', () => {
     await expect(page.getByRole('heading', { name })).toBeVisible();
   });
 });
+
+test('plans a regiment from a hero, charges for lore, and deletes a duplicate safely', async ({
+  page
+}) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const name = 'AoS regiment ' + Date.now();
+  await page.goto('/age-of-sigmar/reference?faction=Stormcast+Eternals');
+  await page.getByLabel('Search units').fill('Knight-Arcanum');
+  await page.getByRole('link', { name: 'Start army with Knight-Arcanum', exact: true }).click();
+  await page.getByLabel('Army name').fill(name);
+  await page.getByLabel('Points limit').fill('120');
+  await page.getByText('Faction rules & notes', { exact: true }).click();
+  await page.getByLabel('Manifestation lore', { exact: true }).fill('Forbidden Power');
+  await expect(page.getByLabel('Manifestation lore points')).toHaveValue('20');
+  await button('Create army').click();
+  await expect(page.getByText('General', { exact: true })).toBeVisible();
+  await expect(page.getByText('10 pts over limit')).toBeVisible();
+  await button('Edit Knight-Arcanum').click();
+  await page.getByRole('combobox', { name: 'Regiment', exact: true }).selectOption('0');
+  await button('Save unit').click();
+  await expect(page.getByRole('heading', { name: 'Auxiliaries' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('10 pts over limit')).toBeVisible();
+  await button('Duplicate army').click();
+  await button('Save copy').click();
+  await expect(page.getByRole('heading', { name: name + ' (copy)' })).toBeVisible();
+  await button('Remove Knight-Arcanum').click();
+  await button('Remove unit').click();
+  await expect(page.getByText('100 pts remaining')).toBeVisible();
+  await button('Delete army').click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Delete army' }).click();
+  await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(1);
+  await noOverflow(page);
+});
+
+test('saves a custom faction, edits a custom hero and rejects a wrong-system file', async ({
+  page
+}) => {
+  await page.goto('/age-of-sigmar');
+  await page
+    .getByTestId('import-input')
+    .setInputFiles({
+      name: 'wrong.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ gameSystem: 'necromunda', version: 1 }))
+    });
+  await expect(page.getByRole('alert')).toContainText('Age of Sigmar army');
+  await page.getByRole('button', { name: 'New army', exact: true }).click();
+  await page.getByLabel('Army name').fill('Test custom ' + Date.now());
+  const faction = page.getByRole('combobox', { name: 'Faction', exact: true });
+  await faction.selectOption('Skaven');
+  await page.getByLabel('Battle formation', { exact: true }).fill('Test formation');
+  await page.getByLabel('Battle formation points').fill('30');
+  await faction.selectOption('custom');
+  await expect(page.getByLabel('Battle formation', { exact: true })).toHaveValue('');
+  await page.getByLabel('Custom faction', { exact: true }).fill('Test faction');
+  await page.getByRole('button', { name: 'Create army' }).click();
+  await page.getByRole('button', { name: 'Add unit', exact: true }).click();
+  await page.getByLabel('Unit name').fill('Test commander');
+  await page.getByLabel('Base points').fill('150');
+  await page.getByLabel('Hero', { exact: true }).check();
+  await expect(page.getByLabel('Regiment leader')).toBeChecked();
+  await page.getByRole('button', { name: 'Save unit' }).click();
+  await expect(page.getByText('1850 pts remaining')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit Test commander' }).click();
+  await page.getByLabel('Base points').fill('130');
+  await page.getByRole('button', { name: 'Save unit' }).click();
+  await expect(page.getByText('1870 pts remaining')).toBeVisible();
+  await noOverflow(page);
+});

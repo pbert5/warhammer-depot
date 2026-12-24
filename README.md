@@ -18,7 +18,17 @@ When building a roster, another unit can use a model if its type and full equipm
 
 ## Choosing a game
 
-Use **Game system** in the desktop sidebar or at the top of a mobile tab. The default route `/` opens Warhammer 40,000. Bookmark `/necromunda` for gangs, `/necromunda/reference` for the searchable catalogue, or `/age-of-sigmar` for rules and download links. Age of Sigmar has no roster editor.
+Use **Game system** in the desktop sidebar or at the top of a mobile tab. The default route `/` opens Warhammer 40,000. Bookmark `/necromunda` for gangs, `/necromunda/reference` for the searchable catalogue, or `/age-of-sigmar` for armies and `/age-of-sigmar/reference` for battle profiles.
+
+### Building an Age of Sigmar army
+
+Open **Age of Sigmar → New army** to choose a faction and points limit. In an empty library you can also pick a Grand Alliance and faction directly. **Reference** searches units, keywords and hero regiment options. **Start army** preselects the faction and adds that unit when you save. Turn on **Include Legends** for discontinued units.
+
+Use **Add unit** to choose a battle profile or enter a custom unit. Assign a hero as the leader of the general’s regiment, then add other regiments or auxiliaries. Reinforcement doubles the base models and points. The editor also counts priced formations, terrain, lores, heroic traits and artefacts. Review the editable costs when changing a name or using house rules. The general, regiment capacity, Unique flags, Legends and points checks are planning aids. Check warscrolls, eligibility, linked units and battlepack restrictions before play.
+
+**Export army** saves a Depot JSON file. **Import army** previews that file and creates a fresh copy. **Text list** produces a readable roster. Armies are private to the selected profile and need the Depot API to save. Migration `009_aos_armies.sql` adds profile-scoped storage with revision checks. Version 1 JSON and YAML profile backups include an optional `aosArmies` array. Restoring an older backup leaves existing armies intact.
+
+The catalogue uses the [December 2026 Battle Profiles](https://assets.warhammer-community.com/eng_aos_battle_profiles_and_rules_updates_december_2026_profiles-3w1uzxhjsl-2dxdlebyik.pdf). Saved armies keep their own costs when the catalogue changes. See the [snapshot guide](integration/aos/reference/README.md) for coverage and regeneration.
 
 ### Managing a Necromunda gang
 
@@ -134,7 +144,7 @@ Stop the service with:
 ```
 
 The supported topology is a small launcher on `19095`, Depot on `19096`, and
-Munda Manager on `19097`. Depot's mutable rosters, collections and gangs are stored
+Munda Manager on `19097`. Depot's mutable rosters, collections, gangs and Age of Sigmar armies are stored
 by its internal Node API in the named `depot-db-data` PostgreSQL volume;
 Wahapedia reference data remains generated and static in the Depot web image.
 Normal saves never require GitHub or the private lists repository.
@@ -168,7 +178,7 @@ transport startup probe is desired.
 
 `./scripts/purge-e2e.sh` is a dry-run by default. Use
 `./scripts/purge-e2e.sh --apply` to remove only the reserved parent's rosters,
-collections and gangs. The script verifies the bootstrap row before mutation and
+collections, gangs and Age of Sigmar armies. The script verifies the bootstrap row before mutation and
 the zero-document postcondition afterward; it never removes a volume and
 refuses non-`warhammer-e2e*` project names.
 
