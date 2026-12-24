@@ -115,3 +115,74 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
   await expect(stash.getByTestId('weapon-profile')).toHaveCount(0);
   await noOverflow(page);
 });
+
+test('opens local equipment art inside fighter details and keeps a traded profile through export', async ({
+  page
+}) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const name = 'Equipment trade ' + Date.now();
+  await page.goto('/necromunda');
+  await button('New gang').click();
+  await page.getByLabel('Gang name').fill(name);
+  await page
+    .getByRole('combobox', { name: 'Gang type', exact: true })
+    .selectOption('House Goliath');
+  await page.getByText('Campaign & notes', { exact: true }).click();
+  await page.getByLabel('Credits on hand').fill('25');
+  await button('Create gang').click();
+  await button('Add fighter').click();
+  await page.getByLabel('Fighter name').fill('Torch');
+  await page
+    .getByRole('combobox', { name: 'Fighter type', exact: true })
+    .selectOption('Goliath Bully');
+  await page.getByRole('combobox', { name: 'Equipment', exact: true }).selectOption('Flamer');
+  await button('Add equipment').click();
+  await button('Save fighter').click();
+  await button('Open details for Torch').click();
+  const details = page.getByRole('dialog', { name: 'Torch', exact: true });
+  const zoom = details.getByRole('button', { name: 'Enlarge photo for Flamer' });
+  await zoom.click();
+  const photo = page.getByTestId('necromunda-photo-dialog');
+  await expect(photo).toBeVisible();
+  await expect
+    .poll(() =>
+      photo
+        .locator('img')
+        .evaluate(
+          (image: HTMLImageElement) =>
+            image.naturalWidth > 0 && new URL(image.currentSrc).origin === location.origin
+        )
+    )
+    .toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(photo).toHaveCount(0);
+  await expect(zoom).toBeFocused();
+  await details.getByRole('button', { name: 'Close' }).click();
+  const id = page.url().split('/').pop()!;
+
+  await page.goto('/necromunda/reference?section=trading-post');
+  await page.getByLabel('Trading gang').selectOption(id);
+  await page.getByLabel('Search reference').fill('Autogun [N26]');
+  await button('Trade Autogun [N26]').click();
+  await button('Buy · 20 cr').click();
+  await page.getByLabel('Move Autogun [N26] to fighter').selectOption({ label: 'Torch' });
+  await button('Save Trading Post').click();
+  await expect(page.getByText(name + ' saved · 5 cr on hand')).toBeVisible();
+  await page.getByRole('link', { name: 'Open gang', exact: true }).click();
+  await button('Manage loadout for Torch').click();
+  const cost = page.getByLabel('Autogun [N26] cost');
+  await expect(cost).toHaveValue('20');
+  await cost.fill('17');
+  await button('Save fighter').click();
+  const owned = page.getByTestId('equipment-card').filter({ hasText: 'Autogun [N26]' });
+  await expect(owned).toContainText('17 cr');
+  const download = page.waitForEvent('download');
+  await button('Export gang').click();
+  const file = await (await download).path();
+  await page.goto('/necromunda');
+  await page.getByTestId('import-input').setInputFiles(file!);
+  await button('Import as new gang').click();
+  await expect(owned).toContainText('17 cr');
+  await expect(owned.getByTestId('weapon-profile').first()).toContainText('Lethality');
+  await noOverflow(page);
+});
