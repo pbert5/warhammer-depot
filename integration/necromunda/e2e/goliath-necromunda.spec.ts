@@ -27,6 +27,11 @@ test('recruits and persists a House Goliath N26 Forge Patcher', async ({ page })
   await expect(page.getByLabel('Experience')).toHaveValue('19');
   await expect(page.getByLabel('Armour save')).toHaveValue('6');
   await expect(page.getByRole('button', { name: 'Remove Medicate' })).toBeVisible();
+  const equipment = page.getByRole('combobox', { name: 'Equipment', exact: true });
+  await equipment.selectOption('Chem slugger');
+  await expect(page.getByRole('button', { name: 'Enlarge photo for Chem slugger' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add equipment', exact: true }).click();
+  await expect(page.getByLabel('Chem slugger cost')).toHaveValue('45');
   await page.getByRole('button', { name: 'Save fighter', exact: true }).click();
   await expect(page.getByText('Patch', { exact: true })).toBeVisible();
 
@@ -35,6 +40,33 @@ test('recruits and persists a House Goliath N26 Forge Patcher', async ({ page })
   await expect(page.getByLabel('Experience')).toHaveValue('19');
   await expect(page.getByLabel('Armour save')).toHaveValue('6');
   await expect(page.getByRole('button', { name: 'Remove Medicate' })).toBeVisible();
+  await expect(page.getByLabel('Chem slugger cost')).toHaveValue('45');
+  await noOverflow(page);
+});
+
+test('offers the correct variant and starting equipment when recruiting', async ({ page }) => {
+  await page.goto('/necromunda');
+  await page.getByRole('button', { name: 'New gang', exact: true }).click();
+  await page.getByLabel('Gang name').fill('Goliath variant test');
+  await page
+    .getByRole('combobox', { name: 'Gang type', exact: true })
+    .selectOption('House Goliath');
+  await page.locator('[name="variant"]').fill('Unborn');
+  await page.getByRole('button', { name: 'Create gang', exact: true }).click();
+  await page.getByRole('button', { name: 'Add fighter', exact: true }).click();
+  const types = page.getByRole('combobox', { name: 'Fighter type', exact: true });
+  await expect(types.locator('optgroup[label^="N26"] option')).toHaveCount(12);
+  await expect(types.locator('option[value="Goliath Forge Despot"]')).toHaveCount(0);
+  await types.selectOption('Goliath Unborn Doc');
+  const gear = page.getByRole('combobox', { name: 'Equipment', exact: true });
+  await expect(gear.locator('option[value="Medi skull"]')).toHaveCount(1);
+  await types.selectOption('Goliath Malformed');
+  await expect(gear.locator('option[value="Medi skull"]')).toHaveCount(0);
+  await expect(gear.locator('option[value="Stub gun"]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Remove Ground Pound' })).toBeVisible();
+  await types.selectOption('Forge Tyrant');
+  await expect(page.getByLabel('Armour save')).toHaveCount(0);
+  await expect(page.getByLabel('Experience')).toHaveValue('0');
   await noOverflow(page);
 });
 
@@ -82,5 +114,33 @@ test('reviews the House Goliath guide at desktop and narrow widths', async ({ pa
     return loaded.every((image) => image.naturalWidth > 0);
   });
   expect(decoded).toBe(true);
+  await expect(fighters.locator('img')).toHaveCount(12);
+  for (const [button, heading, count] of [
+    ['Armoury', 'Repurposed tools', 10],
+    ['Skills & tactics', 'Muscle skills', 2],
+    ['Heraldry', 'Gangs of legend', 7],
+    ['Campaign', 'Side jobs', 0]
+  ] as const) {
+    await page.getByRole('button', { name: button, exact: true }).click();
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    const images = page.locator('main section img');
+    await expect(images).toHaveCount(count);
+    await images.evaluateAll(async (nodes) =>
+      Promise.all(
+        (nodes as HTMLImageElement[]).map(async (img) => {
+          img.loading = 'eager';
+          await img.decode();
+          if (!img.naturalWidth || new URL(img.src).origin !== location.origin)
+            throw new Error('Missing local journal photo');
+        })
+      )
+    );
+    await noOverflow(page);
+  }
+  await search.fill('Regrowth Treatments');
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(page.getByRole('article')).toContainText('Amneo-vats');
+  await search.fill('not a name here');
+  await expect(page.getByText(/No matches. Try a fighter/)).toBeVisible();
   await noOverflow(page);
 });

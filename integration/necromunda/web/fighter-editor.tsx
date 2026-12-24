@@ -5,14 +5,23 @@ import { Items } from './items';
 import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { fighterCost, newId, statLabels, statuses, type Fighter } from './model';
-import { muscle } from './goliath-rules';
-import { goliathFighters, type GoliathFighter } from './goliath-fighters';
+import { recruitmentGear, updateGoliathGear } from './goliath-equipment';
+import { skillSets } from './skills-2026';
+import {
+  goliathFighters,
+  goliathFor,
+  goliathVariant,
+  variantLists,
+  shortName,
+  type GoliathFighter
+} from './goliath-fighters';
 
 type CatalogueFighter = (typeof catalogue.fighters)[number];
 type Equipment = Fighter['equipment'][number];
 
 interface Props {
   house: string;
+  variant?: string;
   initial?: Fighter;
   onSave: (fighter: Fighter) => void;
   onCancel: () => void;
@@ -64,13 +73,19 @@ const copyEquipment = (equipment: string[]): Equipment[] =>
 type Preset = CatalogueFighter | GoliathFighter;
 const isGoliath = (house: string) => house === 'House Goliath';
 
-export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props) => {
+export const FighterEditor = ({ house, variant, initial, onSave, onCancel, busy }: Props) => {
   const [fighter, setFighter] = useState<Fighter>(() => initial ?? blankFighter());
   const [error, setError] = useState('');
-  const presets = useMemo<Preset[]>(
-    () => [...(isGoliath(house) ? goliathFighters : []), ...optionsForHouse(house)],
-    [house]
-  );
+  const list = goliathVariant(variant);
+  const goliaths = useMemo(() => {
+    if (!isGoliath(house)) return [];
+    const available = goliathFor(list);
+    // A gang may have changed variant since this fighter was recruited.
+    const existing = goliathFighters.find((p) => p.name === initial?.type);
+    return existing && !available.includes(existing) ? [...available, existing] : available;
+  }, [house, list, initial?.type]);
+  const classic = optionsForHouse(house);
+  const presets: Preset[] = [...goliaths, ...classic];
   const total = fighterCost(fighter);
 
   const update = <K extends keyof Fighter>(key: K, value: Fighter[K]) =>
@@ -172,17 +187,20 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
           >
             <option value="">Custom fighter…</option>
             {isGoliath(house) && (
-              <optgroup label="2026 core / variants">
-                {goliathFighters.map((preset) => (
+              <optgroup label={'N26 · ' + (list ?? 'House Goliath')}>
+                {goliaths.map((preset) => (
                   <option key={`2026-${preset.name}`} value={preset.name}>
                     {preset.name}
-                    {preset.variant ? ` · ${preset.variant}` : ''}
+                    {preset.variant ? ' · ' + preset.variant : ''}
+                    {list &&
+                      variantLists[list][shortName(preset.name)] &&
+                      ' · ' + variantLists[list][shortName(preset.name)]}
                   </option>
                 ))}
               </optgroup>
             )}
             <optgroup label="2023 fighter types">
-              {optionsForHouse(house).map((preset) => (
+              {classic.map((preset) => (
                 <option key={`2023-${preset.house}-${preset.name}`} value={preset.name}>
                   {preset.name}
                   {preset.hired ? ' · hired gun' : ''}
@@ -286,7 +304,7 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
           )}
           {selectedGoliath.freeSkill && (
             <p className="mt-1">
-              Choose one extra skill from {selectedGoliath.primary.join(', ')}.
+              You may choose one additional skill from {selectedGoliath.primary.join(', ')}.
             </p>
           )}
           <a
@@ -330,26 +348,41 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
         <h3 className={labelClass}>Equipment</h3>
         {selectedGoliath && (
           <p className="text-xs text-muted">
-            The equipment browser uses 2023 prices. Check the N26 list for this gang and use custom
-            equipment to record other items.
+            N26 · {list ?? house} recruitment prices.{' '}
+            {fighter.type === 'Sumpkroc'
+              ? 'Sumpkrocs carry only their jaws.'
+              : 'Recruit Sumpkrocs as separate fighters.'}
           </p>
         )}
         <Items
+          key={fighter.type}
           label="Equipment"
-          browser
-          fighterType={selectedGoliath ? undefined : selectedPreset?.name}
-          options={catalogue.equipment}
+          browser={!selectedGoliath}
+          fighterType={selectedPreset?.name}
+          options={
+            selectedGoliath
+              ? recruitmentGear(fighter.type, list, fighter.equipment)
+              : catalogue.equipment
+          }
           items={fighter.equipment}
-          onChange={(items) => update('equipment', items)}
+          onChange={(items) =>
+            update('equipment', selectedGoliath ? updateGoliathGear(fighter.type, items) : items)
+          }
         />
       </section>
       <section className="grid gap-2">
         <h3 className={labelClass}>Skills</h3>
+        {selectedGoliath && list === 'Unborn' && fighter.type !== 'Sumpkroc' && (
+          <p className="text-xs text-muted">
+            Outsiders · Choose an extra secondary skill set and record it in Notes.
+          </p>
+        )}
         <Items
+          key={fighter.type}
           label="Skill"
           skills
           options={(selectedGoliath
-            ? [...new Set([...muscle.map((skill) => skill.name), ...catalogue.skills])]
+            ? selectedGoliath.primary.flatMap((set) => Object.keys(skillSets[set] ?? {}))
             : catalogue.skills
           ).map((name) => ({ name, cost: 0 }))}
           items={fighter.skills.map((name) => ({ name, cost: 0 }))}

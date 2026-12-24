@@ -294,7 +294,14 @@ export const variantLists: Record<Variant, Record<string, string>> = {
 
 export const shortName = (name: string) => name.replace(/^Goliath /, '');
 
+export function goliathVariant(value?: string): Variant | undefined {
+  return (Object.keys(variantLists) as Variant[]).find(
+    (key) => key.toLowerCase() === value?.trim().toLowerCase()
+  );
+}
+
 export function goliathFor(variant?: string): GoliathFighter[] {
+  variant = goliathVariant(variant);
   if (variant !== 'Furnace Brutes' && variant !== 'Unborn')
     return goliathFighters.filter((f) => !f.variant);
   const available = Object.keys(variantLists[variant]);

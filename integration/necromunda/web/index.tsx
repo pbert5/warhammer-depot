@@ -427,6 +427,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
           {gang && (panel.title === 'Add fighter' || panel.title === 'Edit fighter') && (
             <FighterEditor
               house={gang.house}
+              variant={gang.variant}
               initial={panel.fighter}
               busy={busy}
               onCancel={() => show()}

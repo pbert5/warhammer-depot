@@ -15,47 +15,70 @@ export interface JournalEntry {
 export const genes: JournalEntry[] = [
   {
     name: 'Adaptive Biology',
+    flavor: 'The worst poisons in the sump meet a body that can adapt in moments.',
     cost: 15,
     text: 'Reroll any Strength or Toughness check. Against this fighter, successful wound rolls from Toxin (X+) hits must be rerolled.'
   },
   {
     name: 'Adaptive Mind',
+    flavor: 'Memories carried in the blood offer a dozen ways to win a fight.',
     cost: 5,
     text: 'When rolling Advancements, treat secondary skill sets as primary.'
   },
   {
     name: 'Data-slug Overlay',
+    flavor: 'A faulty slug feeds the fighter memories of battles they never fought.',
     cost: -10,
     text: 'On the first activation of each battle, pass an Intelligence check or gain Insanity.'
   },
-  { name: 'Iron Flesh', cost: 30, text: 'Increase Wounds by 1.' },
+  {
+    name: 'Iron Flesh',
+    flavor: 'Generations at the furnace have left skin that can turn a blade.',
+    cost: 30,
+    text: 'Increase Wounds by 1.'
+  },
   {
     name: 'Overdeveloped Musculature',
+    flavor: 'Even by Goliath standards, that much muscle is hard to move.',
     cost: 10,
     text: 'Increase Strength by 1. Reduce Movement by 1″ and Initiative by 1.'
   },
   {
     name: 'Over-engineered',
+    flavor: 'One gift from the vats can betray another at the worst possible moment.',
     cost: -10,
     text: 'Roll twice for a Lasting Injury and apply the higher roll. Incompatible with Redundant Organs.'
   },
-  { name: 'Reduced Bone Density', cost: -10, text: 'Reduce Toughness by 1.' },
+  {
+    name: 'Reduced Bone Density',
+    flavor: 'A flaw in the gene-strain leaves the bones brittle.',
+    cost: -10,
+    text: 'Reduce Toughness by 1.'
+  },
   {
     name: 'Redundant Organs',
+    flavor: 'Pierce one heart and another can take up the work.',
     cost: 15,
     text: 'Roll twice for a Lasting Injury and apply the lower roll. Incompatible with Over-engineered.'
   },
   {
     name: 'Scar Tissue',
+    flavor: 'Old wounds have hardened into a second layer of armour.',
     cost: 15,
     text: 'Reduce the Lethality of incoming attacks by 1, to a minimum of 1.'
   },
   {
     name: 'Stimm Implant',
+    flavor: 'A measured trickle of chems becomes a flood on demand.',
     cost: 10,
     text: 'On activation, the fighter can take +2 Strength for the rest of the round. If they do, roll a D6 during Bottle Checks in the End phase. On 4+ they suffer an automatic wounding hit at Lethality 1 with no saves.'
   },
-  { name: 'Survivor', cost: 10, text: 'Reroll one Injury die when making a Recovery test.' }
+  {
+    name: 'Survivor',
+    flavor: 'Every scar marks a fight the gang thought this one would never walk away from.',
+    cost: 10,
+    text: 'Reroll one Injury die when making a Recovery test.'
+  }
 ];
 
 // The order within each of these four lists is the roll on the printed D6 table.
@@ -192,7 +215,7 @@ export const jobs: JournalEntry[] = [
   {
     name: 'Wreck the Place!',
     timing: 'Vandalise · Single',
-    text: 'An Active fighter in the enemy deployment zone may roll D6 + Strength. Use the area within 6″ of the centre if there is no enemy zone. Score 6 or more at least twice by the end of the battle.'
+    text: 'An Active fighter in the enemy deployment zone may roll D6 + Strength. Use the area within 6″ of the centre if there is no enemy zone. Each total of 6 or more succeeds. Succeed at least twice by the end of the battle.'
   },
   {
     name: 'Maximum Force',

@@ -9,7 +9,10 @@ const journal = (id: string, caption: string): Plate => ({ file: 'g26-' + id + '
 
 const fighters: Record<string, Plate[]> = {
   'Goliath Forge Tyrant': [
-    { file: 'g26-tyrant.webp', caption: 'Forge Tyrant and heavy flamer Forge Boss' }
+    {
+      file: 'g26-tyrant.webp',
+      caption: 'Forge Tyrant with renderizer and Forge Boss with heavy flamer'
+    }
   ],
   'Goliath Forge Boss': [
     journal('boss-hammer', 'Forge Boss with stub gun and forge hammer'),
@@ -63,6 +66,7 @@ const equipment: Record<string, Plate> = {
 };
 
 const scenes: Record<string, Plate> = {
+  'Furnace plate': journal('armour', 'Goliath axe and armour detail'),
   'Muscle skills': journal('muscle', 'Goliath with a towering mohawk'),
   'Gang tactics': journal('tactics', 'A crate of grenades'),
   'Personal equipment': journal('medic', 'Goliath fighter in a respirator'),
@@ -77,6 +81,8 @@ const scenes: Record<string, Plate> = {
 
 export const goliathGear = Object.keys(equipment);
 const gearByName = new Map(goliathGear.map((name) => [name.toLowerCase(), equipment[name]]));
+gearByName.set('“krumper” rivet cannon', equipment['Rivet cannon']);
+gearByName.set('“pulverizer” serrated axe', equipment['Serrated axe']);
 
 export function goliathPhotos(name: string, house?: string): Plate[] | undefined {
   if (house) {

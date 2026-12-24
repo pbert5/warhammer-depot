@@ -86,8 +86,7 @@ export function GoliathStats({ stats, save }: Pick<Fighter, 'stats' | 'save'>) {
               (key === 'Sv'
                 ? 'bg-surface-elevated text-accent'
                 : 'bg-surface-muted text-foreground') +
-              (i > 8 ? ' col-span-2 sm:col-span-1' : '') +
-              (i === 12 ? ' col-span-3' : '')
+              (i === 12 ? ' col-span-3 sm:col-span-1' : i > 8 ? ' col-span-2 sm:col-span-1' : '')
             }
           >
             <dt className="text-[10px] font-semibold text-muted">{key}</dt>
@@ -113,7 +112,7 @@ const gearNotes: Record<string, string> = {
   'Goliath Malformed':
     'Choose weapons only from Primitive Weapons on the Unborn list or at the Trading Post.',
   "Goliath 'Zerker":
-    'At recruitment only, swap open fists for mutated fists and bone spurs (+45 cr) or take a stimm-slug stash (+25 cr). No other gear.',
+    'At recruitment only, you may swap open fists for mutated fists and bone spurs (+45 cr) and may take a stimm-slug stash (+25 cr). No other gear.',
   Sumpkroc: 'Cannot buy or carry additional gear.'
 };
 
@@ -136,8 +135,8 @@ function FighterCard({ fighter: f, variant }: { fighter: GoliathFighter; variant
           {f.variant && <p className="text-xs font-semibold text-muted">{f.variant}</p>}
         </div>
       </div>
-      <p className={bodyStyle}>{f.guidance}</p>
       <GoliathStats {...f} />
+      <p className={bodyStyle}>{f.guidance}</p>
       <div className="grid gap-1 text-sm leading-relaxed text-body">
         {f.skills.length > 0 && (
           <p>
@@ -262,26 +261,26 @@ const groups: Group[] = [
     intro:
       'A forge-enclave miles from the next settlement cannot wait for reinforcements. When the gang is short, workers leave their furnaces and pick up arms.',
     entries: gangs
-  }
-];
-
-const stories: JournalEntry[] = [
-  {
-    name: 'Armour of the forge',
-    text: 'Vatborn workers wear furnace plate to turn aside molten metal. On a raid, the same plate can catch a chainblade. The heaviest suits go to the most dangerous jobs, and the fighter wearing one has earned the right to be heard.'
   },
   {
-    name: 'Colours of the Goliath',
-    text: 'A new recruit paints their own armour. Reds, oranges and yellows stand out across a smoky forge. Old rivets, spikes and spare blades get welded on wherever there’s room. Short hair is harder for a flame or a drive belt to catch.'
+    section: 'Heraldry',
+    title: 'Furnace plate',
+    pages: '12',
+    illustration: true,
+    intro:
+      'A veteran’s armour tells you which jobs they have worked and where their loyalties lie.',
+    entries: [
+      {
+        name: 'Armour of the forge',
+        text: 'Vatborn workers wear furnace plate to turn aside molten metal. On a raid, the same plate can catch a chainblade. The heaviest suits go to the most dangerous jobs, and the fighter wearing one has earned the right to be heard.'
+      },
+      {
+        name: 'Colours of the Goliath',
+        text: 'A new recruit paints their own armour. Reds, oranges and yellows stand out across a smoky forge. Old rivets, spikes and spare blades get welded on wherever there’s room. Short hair is harder for a flame or a drive belt to catch.'
+      }
+    ]
   }
 ];
-groups.push({
-  section: 'Heraldry',
-  title: 'Furnace plate',
-  pages: '12',
-  intro: '',
-  entries: stories
-});
 
 const scenes = ['High ground', 'The forge floor', 'Convoy'];
 const normalize = (text: string) =>
@@ -295,7 +294,9 @@ const match = (needle: string, ...parts: unknown[]) =>
 function Entries({ group, query }: { group: Group; query: string }) {
   const rows = group.entries
     .map((entry, index) => ({ entry, number: index + 1 }))
-    .filter(({ entry }) => match(query, group.section, group.title, Object.values(entry)));
+    .filter(({ entry }) =>
+      match(query, group.section, group.title, group.intro, Object.values(entry))
+    );
   if (!rows.length) return null;
   return (
     <section className="grid min-w-0 gap-3">
@@ -310,7 +311,11 @@ function Entries({ group, query }: { group: Group; query: string }) {
         </div>
         {group.illustration && <Picture name={group.title} size="portrait" />}
       </div>
-      <div className="grid min-w-0 gap-3 md:grid-cols-2">
+      <div
+        className={
+          'grid min-w-0 gap-3 ' + (group.entries === gangs ? 'md:grid-cols-3' : 'md:grid-cols-2')
+        }
+      >
         {rows.map(({ entry: e, number }) => (
           <article
             key={e.name}
@@ -400,7 +405,7 @@ export function GoliathGuide() {
               Underhive Journal · N26
             </p>
             <h2 className="text-2xl font-black leading-tight tracking-tight sm:text-4xl">{book}</h2>
-            <blockquote className="max-w-[29ch] text-sm leading-snug text-stone-100 sm:text-base">
+            <blockquote className="max-w-[23ch] text-sm leading-snug text-stone-100 sm:max-w-[29ch] sm:text-base">
               “We’re Goliaths. Strong as plasteel and twice as tough.”
             </blockquote>
             <p className="text-xs font-bold text-stone-300">Forge Factor Nathan Skor</p>
@@ -475,7 +480,7 @@ export function GoliathGuide() {
                     aria-label="Gang list"
                     value={list}
                     onChange={(event) => setList(event.target.value)}
-                    className="input-base max-w-full text-sm"
+                    className="input-base max-w-44 text-sm"
                   >
                     <option value="">All fighters</option>
                     {Object.keys(descriptions).map((name) => (
@@ -500,8 +505,8 @@ export function GoliathGuide() {
                     </p>
                   ) : (
                     <p>
-                      Choose a gang list to see who can join. The miniatures show example builds.
-                      Only listed starting equipment comes with a fighter.
+                      Choose a list for recruitment limits. Photos show example builds, including
+                      optional gear.
                     </p>
                   )}
                   {variant && (

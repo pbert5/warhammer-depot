@@ -73,6 +73,27 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
         </select>
       </label>
       <Picture name={house} size="preview" />
+      {house === 'House Goliath' && (
+        <label className="grid gap-1 font-medium">
+          Gang variant
+          <input
+            className="input-base"
+            name="variant"
+            list="goliath-variants"
+            maxLength={100}
+            defaultValue={initial?.variant}
+            placeholder="Standard House Goliath"
+          />
+          <datalist id="goliath-variants">
+            <option value="Furnace Brutes" />
+            <option value="Unborn" />
+          </datalist>
+          <span className="text-xs font-normal text-muted">
+            Leave blank for the standard list or choose Furnace Brutes or Unborn for the N26 variant
+            fighters.
+          </span>
+        </label>
+      )}
       {house === 'custom' && (
         <input
           name="custom"
@@ -126,7 +147,8 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
             />
           </label>
           <p className="col-span-2 text-xs text-muted">
-            Trading Post sales and purchases update credits on hand. Record other income and expenses here.
+            Trading Post sales and purchases update credits on hand. Record other income and
+            expenses here.
           </p>
           <label className="col-span-2">
             Campaign
@@ -143,18 +165,20 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
               <option key={c} value={c} />
             ))}
           </datalist>
-          <label className="col-span-2">
-            Gang variant
-            <input
-              className="input-base"
-              list="variants"
-              name="variant"
-              maxLength={100}
-              defaultValue={initial?.variant}
-            />
-          </label>
+          {house !== 'House Goliath' && (
+            <label className="col-span-2">
+              Gang variant
+              <input
+                className="input-base"
+                list="variants"
+                name="variant"
+                maxLength={100}
+                defaultValue={initial?.variant}
+              />
+            </label>
+          )}
           <datalist id="variants">
-            {(house === 'House Goliath' ? [...catalogue.variants, 'Furnace Brutes', 'Unborn'] : catalogue.variants).map((v) => (
+            {catalogue.variants.map((v) => (
               <option key={v} value={v} />
             ))}
           </datalist>

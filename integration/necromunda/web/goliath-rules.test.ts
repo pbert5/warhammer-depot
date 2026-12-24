@@ -44,3 +44,32 @@ it('preserves the D6 outcomes, signed credit modifiers and exclusive weapon prof
   expect(tools[0].profile).toBe('5″ / 10″ · S 6 · AP −2 · L 2');
   expect(tools.every((entry) => entry.cost === undefined)).toBe(true);
 });
+
+import { recruitmentGear, updateGoliathGear } from './goliath-equipment';
+
+it('offers N26 equipment at recruitment prices for the selected gang and fighter', () => {
+  const gear = (type: string, list?: 'Furnace Brutes' | 'Unborn') =>
+    Object.fromEntries(
+      recruitmentGear('Goliath ' + type, list, []).map((item) => [item.name, item.cost])
+    );
+  expect(gear('Forge Patcher')).toMatchObject({
+    'Chem slugger': 45,
+    'Servo-medicae': 30,
+    'Ignition cannon': 110
+  });
+  expect(gear('Forge Breaker', 'Furnace Brutes')).toMatchObject({
+    'Crucible hooks': 60,
+    'Forge axe': 45,
+    'Forge hammer': 45
+  });
+  expect(gear('Forge Breaker', 'Furnace Brutes')).not.toHaveProperty('Hand flamer');
+  expect(gear('Unborn Doc', 'Unborn')).toMatchObject({ 'Medi skull': 45, 'Chem slugger': 45 });
+  expect(gear('Forge Patcher', 'Unborn')).not.toHaveProperty('Medi skull');
+  expect(gear('Malformed', 'Unborn')).not.toHaveProperty('Stub gun');
+  expect(gear('Malformed', 'Unborn')).toHaveProperty('Cleaver', 25);
+  expect(recruitmentGear('Sumpkroc', undefined, [])).toEqual([]);
+  const fists = { name: 'Open fists', cost: 0 },
+    spurs = { name: 'Mutated fists and bone spurs', cost: 45 };
+  expect(updateGoliathGear("Goliath 'Zerker", [fists, spurs])).toEqual([spurs]);
+  expect(updateGoliathGear("Goliath 'Zerker", [])).toEqual([fists]);
+});

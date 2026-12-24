@@ -46,11 +46,15 @@ Open **Collection** to track fighters, vehicles and equipment you own, including
 
 Choose **New gang**, select a house or a custom gang type, then use **Add fighter**. A preset fills in editable characteristics and costs. Track XP, status, skills and equipment on each fighter. **Manage gang, stash & vehicles** also holds campaign notes, credits and reputation. The roster total counts the stash, vehicles and all fighters except dead or retired ones. Your credit limit is a planning aid. Set your starting balance in **Credits on hand**. Adding or removing equipment in a roster editor changes the roster value without spending campaign credits.
 
+Open **Reference → The House of Chains** or bookmark `/necromunda/reference?guide=goliath`. Search all 17 House Goliath fighter profiles, compare the three gang lists, or browse the armoury, gene-smithing, skills, tactics, campaign tables and heraldry. Tap a portrait to see the model and use the arrows to compare alternate builds.
+
+For an N26 Goliath gang, leave **Gang variant** blank for the standard list or choose **Furnace Brutes** or **Unborn**. In **Add fighter**, pick a fighter from the N26 group. The N26 equipment choices and recruitment prices follow the selected list and fighter. Changing the gang variant leaves saved fighters and costs intact. Check gang composition and apply campaign effects and gene-smithing changes manually.
+
 From **Reference**, choose **Trading Post** or open a fighter’s equipment list. Browse by class, category, availability and price without a gang. Select a gang to trade directly from an item card or manage the stash. Bookmark `/necromunda/reference?section=trading-post` for direct access. Reference also lists vehicles, skills, campaigns and gang variants.
 
 Open **Trading Post** on a gang to buy equipment for the stash or a fighter, transfer individual items between them, or sell from the stash at a price you enter. **Save Trading Post** saves the revised inventory and credits together. Cancel discards the draft. Record other campaign income and expenses in **Edit gang**.
 
-Browse weapons and wargear by category or search for an item or weapon trait. A preset fighter’s list uses the eligibility rules in the pinned 2023 sample. Its General Trading Post includes all 14 sample items, so the unrestricted catalogue currently has the same entries. Check availability and campaign restrictions before buying. Use custom equipment for missing items.
+Browse weapons and wargear by category or search for an item or weapon trait. For 2023 presets the equipment browser uses eligibility rules from the pinned 2023 sample. Its General Trading Post includes all 14 sample items, so the unrestricted catalogue currently has the same entries. Check availability and campaign restrictions before buying. Use custom equipment for missing items.
 
 Select a house photo in an empty library to start a gang with that house. Tap a photo in the reference or editor for a larger view. Photos show examples, including shared gang kits and representative equipment. Arbelesta Raen Catallus is illustrated by her weapon. The [photo guide](docs/unit-photos.md#necromunda) covers local storage and verification.
 
