@@ -138,7 +138,7 @@
      <Route path="/" element={<Home />} />
 +    <Route path="/epic-40k" element={<GameRoute><Epic /></GameRoute>} />
 +    <Route path="/epic-40k/armies/:armyId" element={<GameRoute><Epic /></GameRoute>} />
-+    <Route path="/epic-40k/reference" element={<GameRoute><Epic /></GameRoute>} />
++    <Route path="/epic-40k/reference/:epicFaction?/:section?/:entry?" element={<GameRoute><Epic /></GameRoute>} />
 +    <Route path="/epic-40k/settings" element={<Settings />} />
 +    <Route path="/necromunda" element={<GameRoute><Necromunda /></GameRoute>} />
 +    <Route path="/necromunda/gangs/:gangId" element={<GameRoute><Necromunda /></GameRoute>} />

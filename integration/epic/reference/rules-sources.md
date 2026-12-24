@@ -1,0 +1,40 @@
+# Epic 40,000 rules glossary sources
+
+The following sources support the original explanations in `../web/terms.ts`.
+
+- [Epic 40,000 Compendium, Armies](https://thehobby.zone/resources/e40k-compendium/Content/Armies/Armies.htm)
+- [Data sheets](https://thehobby.zone/resources/e40k-compendium/Content/CoreRules/DataSheets.htm)
+- [Epic 40,000 Compendium special rules index](https://thehobby.zone/resources/Downloads/E40kCompendiumPDF.pdf#page=97)
+- [Close Support](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/CloseSupport.htm)
+- [Rapid Fire](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/RapidFire.htm)
+- [Skimmer](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Skimmer.htm)
+- [Anti-tank](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SuperHeavyWeapons/AntiTank.htm)
+- [Anti-Personnel weapon](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SuperHeavyWeapons/AntiPersonnel.htm)
+- [Barrage](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SuperHeavyWeapons/Barrage.htm)
+- [Heavy Barrage](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SuperHeavyWeapons/HeavyBarrage.htm)
+- [Disrupt](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SuperHeavyWeapons/Disrupt.htm)
+- [Deathstrike Missile](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SuperHeavyWeapons/DeathstrikeMissile.htm)
+- [Transport](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/TransportX.htm)
+- [Flyers](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/Flyers/Flyers.htm)
+- [Ground Attack](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/Flyers/GroundAttack.htm)
+- [Flak](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/Flyers/Flak.htm)
+- [Supreme Commander](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/SupremeCommander.htm)
+- [Infiltrators](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Infiltrators.htm)
+- [Jump Packs](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/JumpPacks.htm)
+
+Additional rules and profiles
+
+- [Movement orders](https://thehobby.zone/resources/e40k-compendium/Content/CoreRules/SpecialMoves.htm)
+- [Dogfight values](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/Flyers/Intercepting.htm)
+- [Mega Cannon](https://thehobby.zone/resources/e40k-compendium/Content/More/QuestionsAndAnswers/QA_MegaCannon.htm)
+- [Chaos Black Crusade army list](https://thehobby.zone/resources/e40k-compendium/Content/Armies/ArmiesOfChaos/ChaosBlackCrusadeArmyList.htm)
+- [Ork army list](https://thehobby.zone/resources/e40k-compendium/Content/Armies/WaaaghArmiesOfTheOrks/OrkArmyList.htm)
+- [Hero](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Hero.htm)
+- [Assault](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Assault.htm)
+- [Heavy Weapons](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/HeavyWeapons.htm)
+- [Psyker](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Psyker.htm)
+- [Open Top](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/OpenTop.htm)
+- [Tunneller](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Tunneller.htm)
+- [Artillery](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Artillery.htm)
+- [Cavalry](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Cavalry.htm)
+- [Stubborn](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Stubborn.htm)

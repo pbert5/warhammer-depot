@@ -7,7 +7,7 @@ import type { EpicArmy } from './epic-model';
 import { EpicPortrait, epicFactionPhoto } from './epic-art';
 
 export const factions = [...new Set(catalogue.detachments.map((d) => d.faction))].sort();
-const icons: Record<string, typeof Shield> = {
+export const icons: Record<string, typeof Shield> = {
   Chaos: Flame,
   Eldar: Orbit,
   Imperium: Shield,

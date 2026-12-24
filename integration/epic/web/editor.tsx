@@ -245,13 +245,13 @@ function UnitPicker({
         {matches?.map((e) => (
           <div key={[e.name, e.role, e.points].join('/')} className="flex min-w-0 items-center gap-2 rounded-sm border border-border-subtle p-2 hover:border-border-accent">
             <EpicPortrait
-              asset={epicPhotoFor(preset?.faction ?? faction, 'choices', `${detachment.template}/${e.role}/${e.name}`)}
+              asset={epicPhotoFor(epicFactionForTemplate(detachment.template) ?? faction, 'choice', `${detachment.template}/${e.role}/${e.name}`)}
               name={e.name}
               className="size-12 shrink-0"
             />
             <button
               type="button"
-              className="focus-ring-primary flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 text-left"
+              className="focus-ring-primary flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
               onClick={() => select({ ...e, id: newId(), quantity: 1, notes: '' })}
             >
               <span className="grid min-w-0">
@@ -333,7 +333,7 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3">
               <EpicPortrait
-                asset={epicPhotoFor(epicFactionForTemplate(d.template) ?? army.faction, 'detachments', d.template)}
+                asset={epicPhotoFor(epicFactionForTemplate(d.template) ?? army.faction, 'detachment', d.template)}
                 name={d.name}
                 className="size-14 shrink-0"
               />
@@ -350,7 +350,7 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
               className="flex items-center gap-1 border-t border-border-subtle pt-2 text-sm"
             >
               <EpicPortrait
-                asset={epicPhotoFor(epicFactionForTemplate(d.template) ?? army.faction, 'choices', `${d.template}/${e.role}/${e.name}`)}
+                asset={epicPhotoFor(epicFactionForTemplate(d.template) ?? army.faction, 'choice', `${d.template}/${e.role}/${e.name}`)}
                 name={e.name}
                 className="size-12 shrink-0"
               />

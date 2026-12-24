@@ -27,11 +27,13 @@ const manifestFor = (faction: string) => manifests[`../unit-art/epic/${slug(fact
 
 export function epicPhotoFor(
   faction: string,
-  section: 'profiles' | 'detachments' | 'choices',
+  kind: 'profile' | 'detachment' | 'choice',
   key: string
 ) {
   const manifest = manifestFor(faction);
-  const id = manifest?.[section][key];
+  const records = manifest?.[kind === 'profile' ? 'profiles' : kind === 'detachment' ? 'detachments' : 'choices'];
+  const choiceKey = kind === 'choice' ? key.replace('/Support<sup>1</sup>/', '/Support/') : key;
+  const id = records?.[choiceKey];
   const photo = id && manifest?.photos[id];
   if (!id || !photo) return undefined;
   const base = `/epic-art/${slug(faction)}`;
@@ -47,7 +49,7 @@ export const epicFactionForTemplate = (template: string) =>
 
 export function epicFactionPhoto(faction: string) {
   const template = catalogue.detachments.find((detachment) => detachment.faction === faction);
-  return template && epicPhotoFor(faction, 'detachments', template.id);
+  return template && epicPhotoFor(faction, 'detachment', template.id);
 }
 
 export function EpicPortrait({

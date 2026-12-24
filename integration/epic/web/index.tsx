@@ -171,32 +171,32 @@ function Library({ profileId, armyId }: { profileId: string; armyId?: string }) 
                   const cover = a.detachments
                     .map(({ template }) => epicPhotoFor(
                       epicFactionForTemplate(template) ?? a.faction,
-                      'detachments',
+                      'detachment',
                       template
                     ))
                     .find(Boolean) ?? epicFactionPhoto(a.faction);
                   return (
-                    <div key={a.id} className="flex min-w-0 items-center gap-2">
-                      <EpicPortrait
-                        asset={cover}
-                        name={a.name}
-                        className="size-16 shrink-0"
-                      />
-                      <Link to={detail(a.id)} className="min-w-0 flex-1 focus-ring-primary">
-                        <Card interactive className="flex h-full items-center justify-between gap-3">
-                          <div className="grid min-w-0 gap-1">
-                            <span className="type-label">{a.faction}</span>
-                            <h2 className="font-bold text-foreground">{a.name}</h2>
-                            <p className="text-sm text-muted">
-                              {a.detachments.length}{' '}
-                              {a.detachments.length === 1 ? 'detachment' : 'detachments'} ·{' '}
-                              {armyPoints(a).toLocaleString()} pts
-                            </p>
-                          </div>
-                          <ArrowRight className="shrink-0 text-accent" size={16} />
-                        </Card>
-                      </Link>
-                    </div>
+                  <div key={a.id} className="flex min-w-0 items-center gap-2">
+                    <EpicPortrait
+                      asset={cover}
+                      name={a.name}
+                      className="size-16 shrink-0"
+                    />
+                    <Link to={detail(a.id)} className="min-w-0 flex-1 focus-ring-primary">
+                      <Card interactive className="flex h-full items-center justify-between gap-3">
+                        <div className="grid min-w-0 gap-1">
+                          <span className="type-label">{a.faction}</span>
+                          <h2 className="font-bold text-foreground">{a.name}</h2>
+                          <p className="text-sm text-muted">
+                            {a.detachments.length}{' '}
+                            {a.detachments.length === 1 ? 'detachment' : 'detachments'} ·{' '}
+                            {armyPoints(a).toLocaleString()} pts
+                          </p>
+                        </div>
+                        <ArrowRight className="shrink-0 text-accent" size={16} />
+                      </Card>
+                    </Link>
+                  </div>
                   );
                 })}
               </section>
@@ -294,7 +294,7 @@ export default function Epic() {
   const { armyId } = useParams();
   const { pathname } = useLocation();
   const { profile, loading, refresh } = useProfileContext();
-  if (pathname.replace(/\/$/, '') === home + '/reference') return <Reference />;
+  if (pathname.startsWith(home + '/reference')) return <Reference />;
   if (!profile)
     return (
       <AppLayout title="Epic 40,000" heading={{ title: 'Epic 40,000' }}>
