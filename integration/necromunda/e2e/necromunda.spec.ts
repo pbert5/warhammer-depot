@@ -158,21 +158,29 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   expect(externalImages).toEqual([]);
 });
 
-test('adds Necromunda collection stock and keeps it after reload', async ({ page }) => {
+test('manages Necromunda collection entries independently of gangs', async ({ page }) => {
   await page.goto('/necromunda/collection');
-  await expect(page.getByRole('heading', { name: /collection/i })).toBeVisible();
-  const add = page.getByRole('button', { name: /add (item|fighter)/i }).first();
-  await add.click();
-  const itemName = `Rivet ${Date.now()}`;
-  await page.getByLabel('Name', { exact: true }).fill(itemName);
-  await page.getByLabel('Kind', { exact: true }).selectOption('Fighter');
-  await page.getByLabel('House', { exact: true }).fill('House Orlock');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Add model').click();
+  await page.getByLabel('House or faction', { exact: true }).selectOption('House Orlock');
+  await page.getByLabel('Model name').fill('Road Boss');
   await page.getByLabel('Quantity', { exact: true }).fill('2');
-  await page.getByLabel('State', { exact: true }).selectOption('Built');
-  await page.getByRole('button', { name: /save (item|collection)/i }).click();
-  await expect(page.getByText(itemName, { exact: true })).toBeVisible();
-  await expect(page.getByText('2', { exact: true })).toBeVisible();
+  await page.getByLabel('Build state').selectOption('Built');
+  await noOverflow(page);
+  await button('Add to collection').click();
+  const entry = page.getByRole('heading', { name: 'Road Boss', exact: true });
+  await expect(entry).toBeVisible();
   await page.reload();
-  await expect(page.getByText(itemName, { exact: true })).toBeVisible();
-  await expect(page.getByText('House Orlock', { exact: true })).toBeVisible();
+  await expect(page.getByText('House Orlock · Fighter · ×2')).toBeVisible();
+  await noOverflow(page);
+  await button('Edit').click();
+  await page.getByLabel('Model name').fill('Rivet');
+  await button('Save changes').click();
+  await expect(entry).toHaveCount(0);
+  await page.getByLabel('Search collection').fill('unrelated');
+  await expect(button('Remove')).toHaveCount(0);
+  await page.getByLabel('Search collection').clear();
+  page.once('dialog', (dialog) => dialog.accept());
+  await button('Remove').click();
+  await expect(button('Remove')).toHaveCount(0);
 });

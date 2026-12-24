@@ -229,5 +229,20 @@ test.describe('Necromunda gang API', () => {
     });
     expect(updated.status()).toBe(200);
     expect(await updated.json()).toMatchObject({ items: [{ id: item.id, quantity: 3 }] });
+    const bundle = await (await request.get("/api/export", { headers })).json();
+    expect(bundle.necromundaCollection.items[0].quantity).toBe(3);
+    const target = profileHeaders(otherId);
+    const restore = () => request.post("/api/import?conflict=create", { headers: target, data: bundle });
+    expect((await restore()).status()).toBe(200);
+    expect((await restore()).status()).toBe(409);
+    const yaml = await (await request.get("/api/export.yaml", { headers })).text();
+    expect(yaml).toContain("necromundaCollection:");
+    expect((await request.post("/api/import?conflict=replace", {
+      headers: { ...target, "content-type": "application/yaml" }, data: yaml
+    })).status()).toBe(200);
+    const legacy = { format: "depot-user-data", formatVersion: 1, rosters: [], collections: [] };
+    expect((await request.post("/api/import?conflict=replace", { headers: target, data: legacy })).status()).toBe(200);
+    const restored = await (await request.get("/api/necromunda/collection", { headers: target })).json();
+    expect(restored.items).toEqual(bundle.necromundaCollection.items);
   });
 });
