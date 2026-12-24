@@ -1,0 +1,112 @@
+import { test, expect, type Page } from './fixtures';
+
+const noOverflow = async (page: Page) => {
+  expect(
+    await page.evaluate(() =>
+      [...document.querySelectorAll('main, dialog[open], [data-testid="necromunda-context"]')]
+        .filter((element) => element.scrollWidth > element.clientWidth + 1)
+        .map((element) => element.tagName)
+    )
+  ).toEqual([]);
+};
+
+const recruitBully = async (page: Page) => {
+  await page.goto('/necromunda');
+  await page.getByRole('button', { name: 'New gang', exact: true }).click();
+  await page.getByLabel('Gang name').fill(`Weapon context ${Date.now()}`);
+  await page.getByRole('combobox', { name: 'Gang type', exact: true }).selectOption('House Goliath');
+  await page.getByRole('button', { name: 'Create gang', exact: true }).click();
+  await page.getByRole('button', { name: 'Add fighter', exact: true }).click();
+  await page.getByLabel('Fighter name').fill('Bully');
+  await page.getByRole('combobox', { name: 'Fighter type', exact: true }).selectOption('Goliath Bully');
+  await page.getByRole('combobox', { name: 'Equipment', exact: true }).selectOption('Bolt pistol');
+  await page.getByRole('button', { name: 'Add equipment', exact: true }).click();
+  await expect(page.getByLabel('Bolt pistol cost')).toHaveValue('45');
+  await page.getByRole('button', { name: 'Save fighter', exact: true }).click();
+  return page.getByTestId('equipment-card').filter({ hasText: 'Bolt pistol' }).first();
+};
+
+test('opens N26 Bolt pistol range and trait context from roster and fighter details', async ({ page }) => {
+  const weapon = await recruitBully(page);
+  const profile = weapon.getByTestId('weapon-profile');
+  await expect(profile.locator('svg.weapon-range')).toHaveCount(1);
+  await expect(profile.locator('svg.weapon-range path.range-bars')).toHaveCount(1);
+  await expect(profile.locator('svg.weapon-range path.range-effects')).toHaveCount(1);
+  await expect(profile).toContainText('6"');
+  await expect(profile).toContainText('12"');
+  await expect(profile).toContainText('4');
+  await expect(profile).toContainText('-1');
+  await expect(profile).toContainText('2');
+  await expect(profile.locator('dt[aria-label="Armour penetration"]')).toBeVisible();
+
+  for (const trait of ['Light', 'Rapid Fire (1)', 'Ammo (3+)']) {
+    const traitButton = weapon.getByRole('button', { name: trait, exact: true });
+    await expect(traitButton).toBeVisible();
+    await traitButton.click();
+    const context = page.getByTestId('necromunda-context');
+    await expect(context).toContainText(trait);
+    await expect(context).toContainText('Bolt pistol');
+    await expect(context).toContainText('N26');
+    if (trait === 'Light') await expect(context).toContainText(/close combat/i);
+    if (trait === 'Rapid Fire (1)') await expect(context).toContainText(/firepower/i);
+    if (trait === 'Ammo (3+)') await expect(context).toContainText('3+');
+    await noOverflow(page);
+    await page.keyboard.press('Escape');
+    await expect(context).toHaveCount(0);
+    await expect(traitButton).toBeFocused();
+  }
+
+  await page.getByRole('button', { name: 'Open details for Bully', exact: true }).click();
+  const details = page.getByRole('dialog').last();
+  const detailWeapon = details.getByTestId('equipment-card').filter({ hasText: 'Bolt pistol' });
+  await expect(detailWeapon).toBeVisible();
+  const detailTrait = detailWeapon.getByRole('button', { name: 'Light', exact: true });
+  await detailTrait.click();
+  await expect(page.getByTestId('necromunda-context')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('necromunda-context')).toHaveCount(0);
+  await expect(page.getByRole('dialog').last()).toContainText('Bully');
+  await noOverflow(page);
+});
+
+test('keeps Compare gear salvo filter while opening Knockback context', async ({ page }) => {
+  await recruitBully(page);
+  await page.getByRole('button', { name: 'Manage loadout for Bully', exact: true }).click();
+  await page.getByRole('button', { name: /^Compare gear/ }).click();
+  const filter = page.getByLabel('Filter recruitment gear', { exact: true });
+  await filter.fill('salvo');
+  const shotgun = page
+    .getByTestId('equipment-card')
+    .filter({ hasText: 'Combat shotgun with salvo and shredder ammo' })
+    .first();
+  await expect(shotgun).toBeVisible();
+  const knockback = shotgun.getByRole('button', { name: 'Knockback (6+)', exact: true });
+  await knockback.click();
+  const context = page.getByTestId('necromunda-context');
+  await expect(context).toContainText('Knockback (6+)');
+  await expect(context).toContainText('Combat shotgun with salvo and shredder ammo');
+  await expect(context).toContainText('N26');
+  await expect(context).toContainText(/Armour penetration|Lethality/i);
+  await noOverflow(page);
+  await page.keyboard.press('Escape');
+  await expect(filter).toHaveValue('salvo');
+  await expect(knockback).toBeFocused();
+});
+
+test('opens 2023 Autogun trait context from Reference cards', async ({ page }) => {
+  await page.goto('/necromunda/reference?section=trading-post');
+  await page.getByLabel('Search reference', { exact: true }).fill('Autogun');
+  await page.getByLabel('Edition', { exact: true }).selectOption('2023');
+  const autogun = page.getByTestId('equipment-card').filter({ hasText: 'Autogun' }).first();
+  await expect(autogun).toBeVisible();
+  const rapidFire = autogun.getByRole('button', { name: 'Rapid Fire (1)', exact: true });
+  await rapidFire.click();
+  const context = page.getByTestId('necromunda-context');
+  await expect(context).toContainText('Autogun');
+  await expect(context).toContainText('2023');
+  await expect(context).toContainText('Rapid Fire (1)');
+  await noOverflow(page);
+  await page.keyboard.press('Escape');
+  await expect(context).toHaveCount(0);
+  await expect(rapidFire).toBeFocused();
+});
