@@ -1,6 +1,8 @@
 # Collections and physical models
 
-Open a collection and choose **Add models**. Find the datasheet, tap **Add**, and enter the number you own. You can leave the model type and loadout unsorted. A thumbnail opens a larger [miniature photo](unit-photos.md) where one is available. It illustrates the datasheet and may show different equipment.
+Open a collection and choose **Add models**. Find a model type, tap **Add**, and enter the number you own. You can leave the model type and loadout unsorted. A thumbnail opens a larger [miniature photo](unit-photos.md) where one is available. It illustrates the datasheet and may show different equipment.
+
+For squads, open **Bulk add by unit** and choose the unit sizes in the catalogue. Tap **Add** for each copy, then **Review models**. The review groups matching units by size. **Split one** assigns a specialist in each copy. Check the total and save once to add the models to inventory. The original unit selections are templates and do not add extra copies to the collection.
 
 Use **Sort models** to move a quantity into a model type, loadout or build state. For example, move one Boy with a Rokkit Launcha out of 23 unsorted Boyz. You now have 22 unsorted models and one specialist. Sorting preserves the total. **Remove…** reduces it after confirmation.
 
@@ -12,7 +14,7 @@ Use **Custom loadout** for conversions or options the catalogue cannot resolve. 
 
 Choose **Create roster from collection**, select a datasheet and unit size, then choose specialists. Standard models fill the remaining places by type. The draft reserves only the models selected for that roster. Removing a draft unit releases them. Creating a roster leaves the collection unchanged.
 
-Guided assembly uses the same composition and equipment rules as the unit editor. It checks supported combinations and quantities. Check additional datasheet restrictions when finishing the roster. Unsorted models and those with only a text description stay out of automatic selection. To use them, sort them into a listed type and loadout. For unsupported compositions, the configured unit editor remains available under **Add configured units**. A configured unit counts as additional models, so avoid entering the same miniatures twice.
+Guided assembly uses the same composition and equipment rules as the unit editor. It checks supported combinations and quantities. Check additional datasheet restrictions when finishing the roster. Unsorted models and those with only a text description stay out of automatic selection. To use them, sort them into a listed type and loadout. For unsupported compositions, the configured unit editor remains available under **Bulk add by unit → Keep as configured units instead**. A configured unit counts as additional models, so avoid entering the same miniatures twice.
 
 ## Compatibility and verification
 

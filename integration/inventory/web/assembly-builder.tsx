@@ -135,7 +135,7 @@ function BuildUnit({
       )}
       <div aria-live="polite" className="text-sm text-muted">
         {!composition.length
-          ? 'This composition needs manual review. Use Add configured units in Collections.'
+          ? 'This composition needs manual review. Choose Bulk add by unit and Keep as configured units instead.'
           : missing.length
             ? 'Still needed · ' + missing.join(', ')
             : !unit

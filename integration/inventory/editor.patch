@@ -1,17 +1,30 @@
 --- a/packages/web/src/components/shared/add-units-view.tsx
 +++ b/packages/web/src/components/shared/add-units-view.tsx
-@@ -28,4 +28,5 @@
+@@ -28,4 +28,6 @@
    /** Budget context pinned above the list — e.g. the roster points bar. */
    headerStats?: ReactNode;
++  reviewModels?: (groups: SelectionGroup[], selection: ReturnType<typeof useRosterUnitSelection>) => ReactNode;
 +  renderModels?: (sheets: depot.Datasheet[]) => ReactNode;
    effectiveKeywordAbilities?: EffectiveKeywordAbility[];
    /** Noun used in the info alert copy, e.g. "roster" or "collection". */
-@@ -41,4 +42,5 @@
+@@ -41,4 +42,6 @@
    subtitle,
    headerStats,
++  reviewModels,
 +  renderModels,
    onConfirm,
    effectiveKeywordAbilities
+@@ -55,3 +59,4 @@
+
++  const selection = useRosterUnitSelection();
+   const {
+     selectedUnits,
+@@ -64,4 +69,4 @@
+     clearSelection
+-  } = useRosterUnitSelection();
++  } = selection;
+
+   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
 @@ -145,4 +147,6 @@
              </div>
 +          ) : renderModels ? (
@@ -19,11 +32,35 @@
            ) : (
              <DatasheetBrowser
                datasheets={factionDatasheets}
+@@ -165,4 +173,4 @@
+-          <SelectionSummary
++          {reviewModels ? (hasSelections && reviewModels(aggregatedSelection, selection)) : <SelectionSummary
+             groups={aggregatedSelection}
+             selectedUnitsCount={selectedUnits.length}
+             totalPoints={totalSelectedPoints}
+@@ -174,5 +182,5 @@
+             isOpen={isSummaryOpen}
+             onOpenChange={setIsSummaryOpen}
+-          />
++          />}
+         </div>
+       </div>
+--- a/packages/web/src/components/shared/datasheet/datasheet-browser.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-browser.tsx
+@@ -237,4 +237,6 @@
+-  const normalizedQuery = debouncedQuery.trim().toLowerCase();
++  const normalizedQuery = filteredBySettings.some((sheet) => sheet.slug === 'lootas')
++    ? debouncedQuery.trim().toLowerCase().replace(/\bluda(s?)\b/g, 'loota$1')
++    : debouncedQuery.trim().toLowerCase();
+   const searchedDatasheets = useMemo(() => {
+     const matches = normalizedQuery
+       ? searchItems(filteredBySettings, normalizedQuery, {
 --- a/packages/web/src/routes/collections/[collectionId]/add-units/index.tsx
 +++ b/packages/web/src/routes/collections/[collectionId]/add-units/index.tsx
-@@ -1,3 +1,8 @@
+@@ -1,3 +1,9 @@
 -import type { FC } from 'react';
 +import { useState, type FC } from 'react';
++import BulkAdd from '@/inventory/bulk-add';
 +import ModelPicker from '@/inventory/model-picker';
 +import LegendsToggle from '@/inventory/legends-toggle';
 +import { ModelForm } from '@/inventory/stock';
@@ -31,31 +68,46 @@
 +import { Button } from '@/components/ui';
  import { useParams, useSearchParams } from 'react-router-dom';
  import { useNavigate } from '@/lib/navigation';
-@@ -17,4 +20,6 @@
+@@ -17,4 +20,7 @@
    const navigate = useNavigate();
    const [searchParams] = useSearchParams();
-+  const [configured, setConfigured] = useState(false);
++  const [bulk, setBulk] = useState(false);
++  const [keepUnits, setKeepUnits] = useState(false);
 +  const [selected, setSelected] = useState<{ sheet: depot.Datasheet; role?: string; loadout?: string }>();
    const { showToast } = useToast();
    const { collection, loading, error, save } = useCollection(collectionId);
-@@ -85,7 +92,17 @@
+@@ -85,7 +92,31 @@
        backTo={`/collections/${collection.id}`}
        backLabel={collection.name}
 -      documentTitle={pageTitle}
 -      title="Add units"
 -      subtitle={`${collection.name} · ${subtitle}`}
-+      documentTitle={configured ? pageTitle : collection.name + ' - Add models'}
-+      title={configured ? 'Add units' : 'Add models'}
-+      subtitle={collection.name + ' · ' + (configured ? subtitle : factionLabel)}
-+      headerStats={configured ? <LegendsToggle /> : <div className="flex flex-wrap items-center justify-between gap-2">
++      documentTitle={bulk ? pageTitle : collection.name + ' - Add models'}
++      title={bulk ? 'Bulk add by unit' : 'Add models'}
++      subtitle={collection.name + ' · ' + (bulk && keepUnits ? subtitle : factionLabel)}
++      headerStats={<div className="flex flex-wrap items-center justify-between gap-2">
 +        <LegendsToggle />
-+        <Button variant="secondary" onClick={() => setConfigured(true)}>Add configured units</Button>
++        <Button variant="secondary" onClick={() => setBulk(!bulk)}>
++          {bulk ? 'Back to individual models' : 'Bulk add by unit'}
++        </Button>
++        {bulk && <div className="w-full space-y-1">
++          <p className="text-sm text-muted">Pick units and sizes, then review their individual models before saving.</p>
++          <label className="flex items-center gap-2 text-sm">
++            <input type="checkbox" checked={keepUnits} onChange={(e) => setKeepUnits(e.target.checked)} />
++            Keep as configured units instead
++          </label>
++        </div>}
 +        {selected && <ModelForm sheet={selected.sheet} reference={selected.sheet} initialRole={selected.role} initialLoadout={selected.loadout} collection={collection} save={save}
 +          initialState={searchParams.get('state')} onClose={()=>setSelected(undefined)}
 +          onSaved={()=>navigate('/collections/' + collection.id)}/>}
 +      </div>}
-+      renderModels={configured ? undefined : (sheets) => (
-+        <ModelPicker sheets={sheets} collection={collection} save={save} initialState={searchParams.get('state')} onSaved={()=>navigate('/collections/' + collection.id)} onAdd={(sheet, role, loadout) => setSelected({ sheet, role, loadout })} />
++      renderModels={bulk ? undefined : (sheets) => (
++        <ModelPicker sheets={sheets} collection={collection} onAdd={(sheet, role, loadout) => setSelected({ sheet, role, loadout })} />
++      )}
++      reviewModels={!bulk ? () => null : keepUnits ? undefined : (groups, selection) => (
++        <BulkAdd groups={groups} increase={selection.addToSelection} decrease={selection.removeLatestUnit}
++          clear={selection.clearSelection} collection={collection} save={save}
++          initialState={searchParams.get('state')} onSaved={() => navigate('/collections/' + collection.id)} />
 +      )}
        onConfirm={handleAddSelectedUnits}
      />

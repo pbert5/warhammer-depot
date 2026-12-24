@@ -1,15 +1,16 @@
 --- a/packages/web/e2e/utils.ts
 +++ b/packages/web/e2e/utils.ts
-@@ -52,6 +52,14 @@
+@@ -52,6 +52,15 @@
    }, profileId);
  };
 
 +/** Keep legacy collection-unit scenarios on the configured-unit editor. */
 +export const openConfiguredCollectionUnits = async (page: Page) => {
 +  await page.getByTestId('add-collection-units-button').click();
-+  const configured = page.getByRole('button', { name: /Add configured units/i });
++  const configured = page.getByRole('button', { name: /Bulk add by unit/i });
 +  await expect(configured).toBeVisible();
 +  await configured.click();
++  await page.getByLabel('Keep as configured units instead').check();
 +};
 +
  export const selectFactionAndDetachment = async (

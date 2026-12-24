@@ -77,7 +77,7 @@ async function checkArmyViews(page) {
   await page.getByTestId('add-collection-units-button').click();
   await preview(page, page.getByTestId('inventory-card-battlewagon'));
   await layout(page, 'List');
-  await page.getByRole('button', { name: 'Add configured units' }).click();
+  await page.getByRole('button', { name: 'Bulk add by unit' }).click();
   const boyz = page.getByTestId('datasheet-card-boyz');
   const size = boyz.getByRole('combobox');
   const addBoyz = boyz.getByRole('button', { name: 'Add', exact: true });

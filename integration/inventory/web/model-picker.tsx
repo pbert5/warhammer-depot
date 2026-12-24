@@ -5,22 +5,15 @@ import { inventoryOptions } from '@depot/core/utils/collection';
 import { Button } from '@/components/ui';
 import { ModelPortrait } from '@/unit-art/model-glyph';
 import { InventoryCard } from './stock';
-import BulkAdd from './bulk-add';
 import { matchesModel, modelName } from './model-identity';
 
 export default function ModelPicker({
   sheets,
   collection,
-  save,
-  initialState,
-  onSaved,
   onAdd
 }: {
   sheets: depot.Datasheet[];
   collection: depot.Collection;
-  save: (next: depot.Collection) => Promise<void>;
-  initialState: string | null;
-  onSaved: () => void;
   onAdd: (sheet: depot.Datasheet, role?: string, loadout?: string) => void;
 }) {
   const [query, setQuery] = useState('');
@@ -54,14 +47,6 @@ export default function ModelPicker({
 
   return (
     <>
-      <BulkAdd
-        sheets={sheets}
-        collection={collection}
-        save={save}
-        initialState={initialState}
-        onSaved={onSaved}
-        query={query}
-      />
       <input
         type="search"
         className="input-base w-full"

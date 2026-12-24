@@ -7,148 +7,96 @@ import {
   inventoryOptions,
   inventoryUnitSizes
 } from '@depot/core/utils/collection';
-import { Button, SelectField, Sheet } from '@/components/ui';
+import { Button, SelectField, Sheet, QuantityStepper } from '@/components/ui';
 import { useToast } from '@/contexts/toast/context';
 import { COLLECTION_STATE_META } from '@/utils/collection';
-import LegendsToggle from './legends-toggle';
-import { modelName, modelQuery } from './model-identity';
+import type { SelectionGroup } from '@/components/shared/selection-summary';
+import { modelName } from './model-identity';
 
-type Props = {
+type Row = { role: string; count: string; kit: string };
+type Adjust = (sheet: depot.Datasheet, cost: depot.ModelCost) => void;
+
+function preset({ datasheet: sheet, modelCost }: SelectionGroup) {
+  const option = inventoryUnitSizes(sheet).find((s) =>
+    new RegExp('^' + s.size + ' models?$', 'i').test(modelCost.description.trim())
+  );
+  const size = option?.size ?? 0;
+  const rows: Row[] = option?.rows.length
+    ? option.rows.map(({ role, quantity }) => ({ role, count: String(quantity), kit: '' }))
+    : [{ role: '', count: String(size || 1), kit: '' }];
+  return {
+    sheet,
+    size,
+    rows,
+    roles: inventoryOptions(sheet),
+    key: sheet.id + ':' + modelCost.line,
+    manual: !option?.rows.length
+  };
+}
+
+type Batch = ReturnType<typeof preset> & {
+  group: SelectionGroup;
+  perUnit: number;
+  valid: boolean;
+};
+
+const whole = (n: number) => Number.isSafeInteger(n) && n > 0;
+const variantsFor = (batch: Batch, role: string) =>
+  batch.roles.find((r) => r.role === role)?.variants ?? [];
+
+export default function BulkAdd({
+  groups,
+  increase,
+  decrease,
+  clear,
+  collection,
+  save,
+  initialState,
+  onSaved
+}: {
+  groups: SelectionGroup[];
+  increase: Adjust;
+  decrease: Adjust;
+  clear: () => void;
   collection: depot.Collection;
   save: (next: depot.Collection) => Promise<void>;
   initialState: string | null;
   onSaved: () => void;
-};
-type Row = { role: string; count: string; kit: string };
-
-export default function BulkAdd({
-  sheets,
-  query,
-  ...props
-}: Props & {
-  sheets: depot.Datasheet[];
-  query: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const [sheet, setSheet] = useState<depot.Datasheet>();
-  const [busy, setBusy] = useState(false);
-  const close = () => {
-    if (busy) return;
-    setOpen(false);
-    setSheet(undefined);
-  };
-  const unitMatches = (s: depot.Datasheet, term: string) =>
-    s.name
-      .toLowerCase()
-      .includes(s.factionSlug === 'orks' ? modelQuery(term) : term.trim().toLowerCase());
-  const matches = sheets.filter((s) => unitMatches(s, search));
-  return (
-    <>
-      <Button
-        variant="secondary"
-        onClick={() => {
-          setSearch(sheets.some((s) => unitMatches(s, query)) ? query : '');
-          setOpen(true);
-        }}
-      >
-        Bulk add by unit
-      </Button>
-      <Sheet open={open} title="Bulk add by unit" onClose={close} data-testid="bulk-unit">
-        {sheet ? (
-          <UnitBatch
-            {...props}
-            sheet={sheet}
-            busy={busy}
-            setBusy={setBusy}
-            back={() => setSheet(undefined)}
-          />
-        ) : (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm text-muted">
-              Choose a unit to add its individual models to your collection.
-            </p>
-            <LegendsToggle />
-            <input
-              type="search"
-              aria-label="Search units"
-              placeholder="Search units"
-              className="input-base"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            {!matches.length && <p>No matching units.</p>}
-            {matches.map((s) => (
-              <Button variant="secondary" key={s.id} onClick={() => setSheet(s)}>
-                {s.name}
-                {s.isLegends && ' · Legends'}
-              </Button>
-            ))}
-          </div>
-        )}
-      </Sheet>
-    </>
-  );
-}
-
-function UnitBatch({
-  sheet,
-  collection,
-  save,
-  onSaved,
-  initialState,
-  busy,
-  setBusy,
-  back
-}: Props & {
-  sheet: depot.Datasheet;
-  busy: boolean;
-  setBusy: (value: boolean) => void;
-  back: () => void;
 }) {
   const { showToast } = useToast();
-  const sizes = useMemo(() => inventoryUnitSizes(sheet), [sheet]);
-  const roles = useMemo(() => inventoryOptions(sheet), [sheet]);
-  const [size, setSize] = useState(sizes[0]?.size ?? 0);
-  const [units, setUnits] = useState('1');
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [state, setState] = useState(getCollectionUnitState(initialState ?? 'built'));
   const [error, setError] = useState('');
-  const defaults = (n: number): Row[] => {
-    const mix = sizes.find((option) => option.size === n)?.rows;
-    if (!mix?.length) return [{ role: '', count: String(n || 1), kit: '' }];
-    return mix.map(({ role, quantity }) => ({ role, count: String(quantity), kit: '' }));
-  };
-  const [rows, setRows] = useState(() => defaults(size));
-  const names = Array.from(
-    new Set([...roles.map((r) => r.role), ...rows.map((r) => r.role)].filter(Boolean))
-  );
-  const variants = (role: string) => roles.find((r) => r.role === role)?.variants ?? [];
-  const update = (index: number, change: Partial<Row>) =>
-    setRows(rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
-  const perUnit = rows.reduce((sum, row) => sum + Number(row.count), 0);
-  const total = Number(units) * perUnit;
-  const whole = (n: number) => Number.isSafeInteger(n) && n > 0;
-  const valid =
-    whole(Number(units)) &&
-    whole(total) &&
-    (!size || perUnit === size) &&
-    rows.every((row) => whole(Number(row.count)));
+  const [edits, setEdits] = useState<Record<string, Row[]>>({});
+  const presets = useMemo(() => groups.map(preset), [groups]);
+  const batches = presets.map((base, i) => {
+    const rows = edits[base.key] ?? base.rows;
+    const perUnit = rows.reduce((n, r) => n + Number(r.count), 0);
+    const valid =
+      (!base.size || perUnit === base.size) && rows.every((r) => whole(Number(r.count)));
+    return { ...base, rows, perUnit, valid, group: groups[i] };
+  });
+  const total = batches.reduce((sum, b) => sum + b.group.count * b.perUnit, 0);
+  const valid = whole(total) && batches.every((b) => b.valid);
   const submit = async () => {
     if (busy || !valid) return;
     setBusy(true);
     setError('');
     try {
       let inventory = collection.inventory ?? [];
-      for (const row of rows) {
-        const kit = row.kit ? variants(row.role)[Number(row.kit)] : undefined;
-        inventory = addModels(inventory, {
-          datasheet: sheet,
-          state,
-          role: row.role,
-          quantity: Number(row.count) * Number(units),
-          loadout: kit?.loadout ?? null,
-          equipment: kit?.equipment ?? []
-        });
+      for (const batch of batches) {
+        for (const row of batch.rows) {
+          const kit = row.kit ? variantsFor(batch, row.role)[Number(row.kit)] : undefined;
+          inventory = addModels(inventory, {
+            datasheet: batch.sheet,
+            state,
+            role: row.role,
+            quantity: Number(row.count) * batch.group.count,
+            loadout: kit?.loadout ?? null,
+            equipment: kit?.equipment ?? []
+          });
+        }
       }
       await save({ ...collection, inventory });
       showToast({
@@ -162,50 +110,35 @@ function UnitBatch({
     }
   };
   return (
-    <form
-      className="flex min-w-0 shrink-0 flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="break-words text-lg font-bold">{sheet.name}</h3>
-        <Button type="button" variant="ghost" disabled={busy} onClick={back}>
-          Change unit
-        </Button>
-      </div>
-      <fieldset className="grid min-w-0 grid-cols-2 gap-3" disabled={busy}>
-        {sizes.length > 0 && (
-          <SelectField
-            label="Unit size"
-            value={String(size)}
-            options={sizes.map((s) => ({
-              value: String(s.size),
-              label: s.size + (s.size === 1 ? ' model' : ' models')
-            }))}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              setSize(n);
-              setRows(defaults(n));
-            }}
-          />
-        )}
-        <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
-          Number of units
-          <input
-            className="input-base"
-            type="number"
-            required
-            min="1"
-            step="1"
-            value={units}
-            onChange={(e) => setUnits(e.target.value)}
-          />
-        </label>
-        <div className="col-span-full">
+    <>
+      <Button
+        className="fixed bottom-4 right-4 z-40 shadow-e3 md:bottom-6"
+        variant="accent"
+        onClick={() => setOpen(true)}
+      >
+        Review models · {valid ? total : 'Check counts'}
+      </Button>
+      <Sheet
+        open={open}
+        title="Review models"
+        onClose={() => {
+          if (!busy) setOpen(false);
+        }}
+        data-testid="bulk-unit"
+      >
+        <form
+          className="flex min-w-0 shrink-0 flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <p className="text-sm text-muted">
+            Each unit adds individual models. Split off specialists or leave equipment unsorted.
+          </p>
           <SelectField
             label="Build state"
+            disabled={busy}
             value={state}
             options={COLLECTION_UNIT_STATES.map((value) => ({
               value,
@@ -213,14 +146,81 @@ function UnitBatch({
             }))}
             onChange={(e) => setState(getCollectionUnitState(e.target.value))}
           />
-        </div>
-      </fieldset>
-      <h4 className="font-bold">Models per unit</h4>
-      <p className="text-sm text-muted">
-        {!sizes.find((s) => s.size === size)?.rows.length
-          ? 'Check the counts and model types manually. No reliable breakdown is available.'
-          : 'Adjust each group or split off a specialist. Leave equipment unsorted if unsure.'}
+          {batches.map((batch) => (
+            <UnitBatch
+              key={batch.key}
+              batch={batch}
+              busy={busy}
+              increase={increase}
+              decrease={decrease}
+              setRows={(rows) => setEdits({ ...edits, [batch.key]: rows })}
+            />
+          ))}
+          {error && <p role="alert">{error}</p>}
+          <div className="sticky -bottom-4 z-10 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-surface-elevated py-3">
+            <Button type="button" variant="ghost" disabled={busy} onClick={clear}>
+              Clear selection
+            </Button>
+            <Button type="submit" variant="accent" disabled={busy || !valid}>
+              {valid ? 'Add ' + total + (total === 1 ? ' model' : ' models') : 'Check counts'}
+            </Button>
+          </div>
+        </form>
+      </Sheet>
+    </>
+  );
+}
+
+function UnitBatch({
+  batch,
+  busy,
+  increase,
+  decrease,
+  setRows
+}: {
+  batch: Batch;
+  busy: boolean;
+  increase: Adjust;
+  decrease: Adjust;
+  setRows: (rows: Row[]) => void;
+}) {
+  const { sheet, group, roles, rows, size, perUnit } = batch;
+  const variants = (role: string) => variantsFor(batch, role);
+  const names = Array.from(
+    new Set([...roles.map((r) => r.role), ...rows.map((r) => r.role)].filter(Boolean))
+  );
+  const update = (index: number, change: Partial<Row>) =>
+    setRows(rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
+  return (
+    <fieldset
+      className="flex min-w-0 flex-col gap-2 border-t border-border-subtle pt-3"
+      disabled={busy}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="break-words font-bold">
+          {sheet.name} · {group.modelCost.description}
+        </h3>
+        <QuantityStepper
+          value={group.count}
+          decreaseLabel={'Remove one ' + sheet.name + ' unit'}
+          increaseLabel={'Add one ' + sheet.name + ' unit'}
+          onDecrease={() => decrease(sheet, group.modelCost)}
+          onIncrease={() => increase(sheet, group.modelCost)}
+        />
+      </div>
+      <p aria-live="polite" className="text-sm">
+        {batch.valid
+          ? group.count + ' × ' + perUnit + ' = ' + group.count * perUnit + ' models'
+          : size
+            ? 'Counts must add up to ' + size + ' per unit.'
+            : 'Enter positive whole numbers.'}
       </p>
+      <h4 className="font-bold">Models per unit</h4>
+      {batch.manual && (
+        <p className="text-sm text-muted">
+          Check model types and counts manually. No reliable breakdown is available.
+        </p>
+      )}
       {rows.map((row, index) => (
         <fieldset
           key={index}
@@ -228,7 +228,7 @@ function UnitBatch({
           className="grid min-w-0 grid-cols-[minmax(0,1fr)_5rem] gap-2 rounded-md border border-border-subtle p-3"
         >
           <SelectField
-            id={'bulk-role-' + index}
+            id={'bulk-role-' + batch.key + index}
             label="Model type"
             value={row.role}
             options={[
@@ -252,7 +252,7 @@ function UnitBatch({
           <div className="col-span-full min-w-0">
             {variants(row.role).length > 0 && (
               <SelectField
-                id={'bulk-kit-' + index}
+                id={'bulk-kit-' + batch.key + index}
                 label="Loadout"
                 value={row.kit}
                 options={[
@@ -308,19 +308,6 @@ function UnitBatch({
       >
         Add model group
       </Button>
-      {error && <p role="alert">{error}</p>}
-      <div className="sticky -bottom-4 z-10 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-surface-elevated py-3">
-        <span aria-live="polite" className="text-sm">
-          {size && perUnit !== size
-            ? 'Counts must add up to ' + size + ' per unit.'
-            : valid
-              ? units + ' × ' + perUnit + ' = ' + total + ' models'
-              : 'Enter positive whole numbers.'}
-        </span>
-        <Button type="submit" variant="accent" disabled={busy || !valid}>
-          Add models
-        </Button>
-      </div>
-    </form>
+    </fieldset>
   );
 }
