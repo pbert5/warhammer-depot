@@ -123,6 +123,7 @@ export default function ModelPicker({
                           ? kits.length + (kits.length === 1 ? ' loadout' : ' loadouts')
                           : 'Custom loadout'
                         : sheet.name}
+                      {sheet.isLegends && <span className="text-xs text-muted"> · Legends</span>}
                       {!direct && (
                         <p className="text-muted">
                           {kits

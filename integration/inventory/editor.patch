@@ -21,10 +21,11 @@
                datasheets={factionDatasheets}
 --- a/packages/web/src/routes/collections/[collectionId]/add-units/index.tsx
 +++ b/packages/web/src/routes/collections/[collectionId]/add-units/index.tsx
-@@ -1,3 +1,7 @@
+@@ -1,3 +1,8 @@
 -import type { FC } from 'react';
 +import { useState, type FC } from 'react';
 +import ModelPicker from '@/inventory/model-picker';
++import LegendsToggle from '@/inventory/legends-toggle';
 +import { ModelForm } from '@/inventory/stock';
 +import type { depot } from '@depot/core';
 +import { Button } from '@/components/ui';
@@ -37,7 +38,7 @@
 +  const [selected, setSelected] = useState<{ sheet: depot.Datasheet; role?: string; loadout?: string }>();
    const { showToast } = useToast();
    const { collection, loading, error, save } = useCollection(collectionId);
-@@ -85,7 +90,17 @@
+@@ -85,7 +92,17 @@
        backTo={`/collections/${collection.id}`}
        backLabel={collection.name}
 -      documentTitle={pageTitle}
@@ -46,8 +47,8 @@
 +      documentTitle={configured ? pageTitle : collection.name + ' - Add models'}
 +      title={configured ? 'Add units' : 'Add models'}
 +      subtitle={collection.name + ' · ' + (configured ? subtitle : factionLabel)}
-+      headerStats={!configured && <div className="flex flex-wrap items-center justify-between gap-2">
-+        <span className="text-sm text-muted">Choose a loadout or add unsorted models.</span>
++      headerStats={configured ? <LegendsToggle /> : <div className="flex flex-wrap items-center justify-between gap-2">
++        <LegendsToggle />
 +        <Button variant="secondary" onClick={() => setConfigured(true)}>Add configured units</Button>
 +        {selected && <ModelForm sheet={selected.sheet} reference={selected.sheet} initialRole={selected.role} initialLoadout={selected.loadout} collection={collection} save={save}
 +          initialState={searchParams.get('state')} onClose={()=>setSelected(undefined)}

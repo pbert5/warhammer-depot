@@ -10,7 +10,8 @@ import {
 import { Button, SelectField, Sheet } from '@/components/ui';
 import { useToast } from '@/contexts/toast/context';
 import { COLLECTION_STATE_META } from '@/utils/collection';
-import { modelName } from './model-identity';
+import LegendsToggle from './legends-toggle';
+import { modelName, modelQuery } from './model-identity';
 
 type Props = {
   collection: depot.Collection;
@@ -37,17 +38,17 @@ export default function BulkAdd({
     setOpen(false);
     setSheet(undefined);
   };
-  const matches = sheets.filter((s) => s.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const unitMatches = (s: depot.Datasheet, term: string) =>
+    s.name
+      .toLowerCase()
+      .includes(s.factionSlug === 'orks' ? modelQuery(term) : term.trim().toLowerCase());
+  const matches = sheets.filter((s) => unitMatches(s, search));
   return (
     <>
       <Button
         variant="secondary"
         onClick={() => {
-          setSearch(
-            sheets.some((s) => s.name.toLowerCase().includes(query.trim().toLowerCase()))
-              ? query
-              : ''
-          );
+          setSearch(sheets.some((s) => unitMatches(s, query)) ? query : '');
           setOpen(true);
         }}
       >
@@ -67,6 +68,7 @@ export default function BulkAdd({
             <p className="text-sm text-muted">
               Choose a unit to add its individual models to your collection.
             </p>
+            <LegendsToggle />
             <input
               type="search"
               aria-label="Search units"
@@ -79,6 +81,7 @@ export default function BulkAdd({
             {matches.map((s) => (
               <Button variant="secondary" key={s.id} onClick={() => setSheet(s)}>
                 {s.name}
+                {s.isLegends && ' · Legends'}
               </Button>
             ))}
           </div>

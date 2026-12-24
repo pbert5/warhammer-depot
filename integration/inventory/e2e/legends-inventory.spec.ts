@@ -1,0 +1,51 @@
+import { test, expect } from './fixtures';
+import { resetClientState } from './utils';
+
+test('includes Legends in model and unit searches without hiding owned Lootas', async ({
+  page
+}) => {
+  await resetClientState(page);
+  await page.goto('/collections');
+  await page.getByTestId('create-collection-button').click();
+  await page.getByLabel('Name', { exact: true }).fill('Legends ' + Date.now());
+  await page.getByLabel('Faction').selectOption('orks');
+  await page.getByTestId('create-collection-submit').click();
+  const add = page.getByTestId('add-collection-units-button');
+  await add.click();
+  const search = page.getByTestId('datasheet-search');
+  const toggle = page.getByRole('switch', { name: 'Include Legends' });
+  const loota = page.getByTestId('model-type-Loota');
+  await search.fill('Lootas');
+  await expect(toggle).not.toBeChecked();
+  await expect(loota).toHaveCount(0);
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(loota).toContainText('Legends');
+  await page.reload();
+  await expect(toggle).toBeChecked();
+  await search.fill('Ludas');
+  await expect(loota).toBeVisible();
+  await page.getByRole('button', { name: 'Bulk add by unit' }).click();
+  const sheet = page.getByTestId('bulk-unit');
+  const unit = sheet.getByRole('button', { name: /Lootas/ });
+  await expect(unit).toBeVisible();
+  const bulkToggle = sheet.getByRole('switch', { name: 'Include Legends' });
+  await bulkToggle.click();
+  await expect(bulkToggle).not.toBeChecked();
+  await expect(unit).toHaveCount(0);
+  await bulkToggle.click();
+  await expect(bulkToggle).toBeChecked();
+  await unit.click();
+  await expect(sheet.getByLabel('Unit size')).toHaveValue('5');
+  await sheet.getByRole('button', { name: 'Add models', exact: true }).click();
+  await expect(page.getByTestId('inventory-loota')).toContainText('4 models');
+  await expect(page.getByTestId('inventory-spanner')).toContainText('1 model');
+  await add.click();
+  await search.fill('Lootas');
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(loota).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByTestId('inventory-loota')).toContainText('4 models');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

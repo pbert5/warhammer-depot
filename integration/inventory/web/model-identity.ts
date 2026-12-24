@@ -26,6 +26,12 @@ const words = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
+export const modelQuery = (query: string) =>
+  query
+    .trim()
+    .toLowerCase()
+    .replace(/\bluda(s?)\b/g, 'loota$1');
+
 export function matchesModel(
   sheet: depot.DatasheetRef,
   role: string,
@@ -54,7 +60,7 @@ export function matchesModel(
     }
   }
   const haystack = words(terms.join(' '));
-  return words(query)
+  return words(sheet.factionSlug === 'orks' ? modelQuery(query) : query)
     .split(' ')
     .every((word) => haystack.includes(word));
 }
