@@ -1,3 +1,4 @@
+import { RuleDetail } from './rule-detail';
 import { Picture } from './photos';
 import catalogue from './catalogue.json';
 import { useEffect, useState } from 'react';
@@ -92,9 +93,11 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
   };
   const save = (next: Gang) =>
     void run(async () => {
+      const body = JSON.stringify(validateGang(next));
+      if (new Blob([body]).size > 1_000_000) throw new Error('Gang exceeds 1 MB. Remove a photo or shorten notes before saving.');
       const saved = await request<Gang>(profileId, gang ? '/' + gang.id : '', {
         method: gang ? 'PUT' : 'POST',
-        body: JSON.stringify(validateGang(next))
+        body
       });
       show();
       if (gang) setGangs([saved]);
@@ -157,7 +160,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
               {
                 icon: <Download size={16} />,
                 ariaLabel: 'Export gang',
-                onClick: () => downloadFile(gang.name + '.json', JSON.stringify(gang, null, 2))
+                onClick: () => downloadFile(gang.name + '.json', JSON.stringify(gang))
               },
               {
                 icon: <Trash2 size={16} />,
@@ -305,14 +308,14 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             </div>
             {gang.fighters.length === 0 && (
               <p className="text-sm text-muted">
-                Start with an editable 2023 preset or enter a custom fighter. Check rules and prices
+                Choose a 2023 or 2026 preset or enter a custom fighter. Check rules and prices
                 against your edition.
               </p>
             )}
             {gang.fighters.map((f) => (
               <Card key={f.id} className="grid min-w-0 gap-2" padding="sm">
                 <div className="flex items-start justify-between gap-2">
-                  <Picture name={f.type} house={gang.house} size="portrait" />
+                  <Picture name={f.type} customPhoto={f.photo} house={gang.house} size="portrait" />
                   <div className="grid min-w-0 flex-1 gap-1">
                     <h3 className="font-bold text-foreground">{f.name}</h3>
                     <p className="text-xs text-muted">
@@ -333,12 +336,12 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                     </Button>
                   </div>
                 </div>
-                <Profile stats={f.stats} />
+                <Profile stats={f.stats} edition={f.edition} save={f.save} />
                 {f.equipment.length > 0 && (
-                  <p className="text-sm">{f.equipment.map((e) => e.name).join(' · ')}</p>
+                  <div className="flex flex-wrap gap-2">{f.equipment.map((e,i) => <RuleDetail key={i} name={e.name} edition={f.edition} />)}</div>
                 )}
                 {f.skills.length > 0 && (
-                  <p className="text-xs text-muted">Skills · {f.skills.join(', ')}</p>
+                  <div className="flex flex-wrap gap-2">{f.skills.map((name,i) => <RuleDetail key={i} name={name} edition={f.edition} />)}</div>
                 )}
                 {f.notes && <p className="whitespace-pre-wrap text-sm text-body">{f.notes}</p>}
                 <div className="flex items-center gap-2">

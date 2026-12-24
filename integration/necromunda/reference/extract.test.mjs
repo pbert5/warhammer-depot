@@ -15,6 +15,8 @@ test('extracts the pinned Munda Manager reference contract', async () => {
     'House Orlock'
   ]);
   assert.equal(data.fighters.length, 27);
+  assert.equal(data.fighters.find((f) => f.name === "Road Boss").freeSkill, true);
+  assert.deepEqual(data.fighters.find((f) => f.hired).rules, ["Unique Partnership", "Bounty Hunter", "Slotted"]);
   assert.equal(data.fighters.filter((fighter) => fighter.hired).length, 1);
   assert.deepEqual(
     data.fighters.find((fighter) => fighter.name === 'Road Boss').stats,

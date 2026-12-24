@@ -1,3 +1,5 @@
+import { RuleDetail } from './rule-detail';
+import type { Edition } from './presets';
 import { Picture } from './photos';
 import { useState } from 'react';
 import { X } from 'lucide-react';
@@ -5,6 +7,8 @@ import { Button } from '@/components/ui';
 import type { Item } from './model';
 
 interface Props {
+  edition?: Edition;
+  url?: string;
   label: string;
   options: Item[];
   items: Item[];
@@ -12,7 +16,7 @@ interface Props {
   skills?: boolean;
 }
 
-export function Items({ label, options, items, onChange, skills }: Props) {
+export function Items({ edition, url, label, options, items, onChange, skills }: Props) {
   const [selected, select] = useState('');
   const [custom, setCustom] = useState('');
   const name = selected === 'custom' ? custom.trim() : selected;
@@ -52,6 +56,7 @@ export function Items({ label, options, items, onChange, skills }: Props) {
         </Button>
       </div>
       {!skills && selected && <Picture name={selected} size="preview" />}
+      {selected && selected !== 'custom' && <RuleDetail name={selected} edition={edition} url={url} />}
       {selected === 'custom' && (
         <input
           aria-label={`Custom ${label.toLowerCase()}`}
@@ -66,7 +71,7 @@ export function Items({ label, options, items, onChange, skills }: Props) {
       {items.map((item, index) => (
         <div key={index} className="flex items-center gap-2 border-b border-border-subtle text-sm">
           {!skills && <Picture name={item.name} size="item" />}
-          <span className="min-w-0 flex-1 break-words">{item.name}</span>
+          <div className="min-w-0 flex-1"><RuleDetail name={item.name} edition={edition} url={url} /></div>
           {!skills && (
             <>
               <input

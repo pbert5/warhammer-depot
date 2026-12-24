@@ -18,7 +18,7 @@ function pictureFor(name: string, house?: string) {
   const preset = catalogue.fighters.find(
     (f) => f.name === name && (f.house === house || f.hired)
   );
-  if (!preset) return;
+  if (!preset) return entries.get(house);
   return entries.get(preset.house + '/' + name) ?? entries.get(preset.house);
 }
 
@@ -53,7 +53,7 @@ export function Picture({
   const thumb = (
     <img
       src={src}
-      alt={interactive ? (photo?.caption ?? name) : ''}
+      alt={interactive ? (customPhoto ? name : photo?.caption ?? name) : ''}
       className="size-full object-contain"
       loading="lazy"
       onError={() => setFailed(src)}
@@ -82,10 +82,10 @@ export function Picture({
           closeLabel="Close photo"
           dismiss={() => setOpen(false)}
           photos={[{
-            name: photo?.caption ?? name,
+            name: customPhoto ? name : photo?.caption ?? name,
             image: (
               <div className="unit-photo-frame">
-                <img src={src} alt={photo?.caption ?? name} className="max-h-[70dvh] w-full object-contain" />
+                <img src={src} alt={customPhoto ? name : photo?.caption ?? name} className="max-h-[70dvh] w-full object-contain" />
               </div>
             )
           }]}
@@ -95,21 +95,21 @@ export function Picture({
   );
 }
 
-const maxPhotoBytes = 400_000;
+const maxPhotoBytes = 50_000;
 
 /** Selects a portrait and compresses it before storing it in the gang document. */
 export function FighterPhotoEditor({
   fighter,
-  house: _house,
+  setWorking,
   onChange
 }: {
   fighter: Fighter;
-  house?: string;
+  setWorking: (value: boolean) => void;
   onChange: (photo: Fighter['photo']) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
-  const [working, setWorking] = useState(false);
+  const [working, markWorking] = useState(false);
 
   const select = async (file: File | undefined) => {
     if (!file) return;
@@ -122,7 +122,7 @@ export function FighterPhotoEditor({
       setError('Images must be 10 MB or smaller.');
       return;
     }
-    setWorking(true);
+    markWorking(true); setWorking(true);
     try {
       const source = await new Promise<HTMLImageElement>((resolve, reject) => {
         const url = URL.createObjectURL(file);
@@ -131,7 +131,7 @@ export function FighterPhotoEditor({
         image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read image.')); };
         image.src = url;
       });
-      const scale = Math.min(1, 800 / Math.max(source.naturalWidth, source.naturalHeight));
+      const scale = Math.min(1, 440 / Math.max(source.naturalWidth, source.naturalHeight));
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(source.naturalWidth * scale));
       canvas.height = Math.max(1, Math.round(source.naturalHeight * scale));
@@ -139,16 +139,16 @@ export function FighterPhotoEditor({
       if (!context) throw new Error('Could not prepare image.');
       context.drawImage(source, 0, 0, canvas.width, canvas.height);
       let result = '';
-      for (const quality of [0.82, 0.7, 0.58, 0.46]) {
+      for (const quality of [0.82, 0.7, 0.58, 0.46, 0.32, 0.2]) {
         result = canvas.toDataURL('image/jpeg', quality);
         if (result.length <= maxPhotoBytes) break;
       }
-      if (result.length > maxPhotoBytes) throw new Error('That image could not be compressed below 400 KB.');
+      if (result.length > maxPhotoBytes) throw new Error('That image could not be compressed below 50 KB.');
       onChange(result);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not process image.');
     } finally {
-      setWorking(false);
+      markWorking(false); setWorking(false);
       if (input.current) input.current.value = '';
     }
   };
@@ -168,7 +168,7 @@ export function FighterPhotoEditor({
         <input ref={input} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void select(event.currentTarget.files?.[0])} />
       </div>
       {error && <p className="text-sm text-danger-fg" role="alert">{error}</p>}
-      <p className="text-xs text-muted">Images are resized to 800 px and stored in this gang only.</p>
+      <p className="text-xs text-muted">Images are resized to 440 px and stored in this gang only.</p>
     </section>
   );
 }

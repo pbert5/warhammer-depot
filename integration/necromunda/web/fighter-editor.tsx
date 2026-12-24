@@ -1,12 +1,15 @@
-import { Picture } from './photos';
-import React, { useMemo, useState } from 'react';
+import { Dice5, ArrowLeft } from 'lucide-react';
+import { PresetPicker } from './preset-picker';
+import { presetsFor, randomName, type Edition, type Preset } from './presets';
+import { RuleDetail } from './rule-detail';
+import { FighterPhotoEditor, Picture } from './photos';
+import React, { useState } from 'react';
 
 import { Items } from './items';
 import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { fighterCost, newId, statLabels, statuses, type Fighter } from './model';
 
-type CatalogueFighter = (typeof catalogue.fighters)[number];
 type Equipment = Fighter['equipment'][number];
 
 interface Props {
@@ -53,36 +56,37 @@ const FieldTitle = ({ children }: { children: React.ReactNode }) => (
   <span className={labelClass}>{children}</span>
 );
 
-const optionsForHouse = (house: string) =>
-  catalogue.fighters.filter((fighter) => fighter.house === house || fighter.hired);
-
 const copyEquipment = (equipment: string[]): Equipment[] =>
   equipment.map((name) => ({ name, cost: 0 }));
 
 export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props) => {
   const [fighter, setFighter] = useState<Fighter>(() => initial ?? blankFighter());
   const [error, setError] = useState('');
-  const presets = useMemo(() => optionsForHouse(house), [house]);
+  const [edition, setEdition] = useState<Edition>(initial?.edition ?? '2023');
+  const [choosing, setChoosing] = useState(!initial);
+  const [processing, setProcessing] = useState(false);
+  const [preset, setPreset] = useState(() => presetsFor(house, edition).find(p => p.name === initial?.type));
   const total = fighterCost(fighter);
 
   const update = <K extends keyof Fighter>(key: K, value: Fighter[K]) =>
     setFighter((current) => ({ ...current, [key]: value }));
 
-  const applyPreset = (value: string) => {
-    if (!value) return update('type', '');
-    const preset = presets.find((candidate) => candidate.name === value) as
-      CatalogueFighter | undefined;
-    if (!preset) return;
-    setFighter((current) => ({
-      ...current,
-      type: preset.name,
-      role: preset.role,
-      cost: preset.cost,
-      stats: preset.stats.map((stat) => stat ?? null),
-      equipment: current.equipment.length ? current.equipment : copyEquipment(preset.equipment),
-      skills: current.skills.length ? current.skills : [...preset.skills]
-    }));
-  };
+  if (choosing) return <PresetPicker house={house} edition={edition} onEdition={setEdition}
+    onPick={(next?: Preset) => {
+      if (next !== preset || edition !== fighter.edition) {
+        setFighter({
+          ...blankFighter(), edition, name: fighter.name, photo: fighter.photo,
+          ...(next && {
+            type: next.name, role: next.role, cost: next.cost, xp: next.xp ?? 0,
+            stats: [...next.stats], save: next.save,
+            equipment: copyEquipment(next.equipment), skills: [...next.skills]
+          })
+        });
+      }
+      setPreset(next);
+      setError('');
+      setChoosing(false);
+    }} />;
 
   const save = () => {
     const name = fighter.name.trim();
@@ -96,11 +100,14 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-editor">
+      {!initial && <button type="button" disabled={busy || processing} className="focus-ring-primary flex w-fit items-center gap-1 text-sm font-bold text-accent" onClick={() => setChoosing(true)}>
+        <ArrowLeft size={16} /> Back to presets
+      </button>}
       <div className="flex items-center justify-between gap-3">
-        <Picture name={fighter.type} house={house} size="portrait" />
+        <Picture name={fighter.type || 'Custom fighter'} customPhoto={fighter.photo} house={house} size="portrait" />
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
-            {house} · 2023 presets
+            {house} · {edition}
           </p>
         </div>
         <div className="shrink-0 text-right">
@@ -110,46 +117,23 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
       </div>
 
       <div className="grid min-w-0 grid-cols-2 gap-3">
-        <FieldLabel htmlFor="fighter-name">
-          <FieldTitle>Fighter name</FieldTitle>
-          <input
-            id="fighter-name"
-            className={inputClass}
-            maxLength={100}
-            value={fighter.name}
-            onChange={(event) => update('name', event.target.value)}
-          />
-        </FieldLabel>
+        <div className="col-span-2">
+          <label className={labelClass} htmlFor="fighter-name">Fighter name</label>
+          <div className="mt-1 flex gap-2">
+            <input id="fighter-name" autoFocus className={inputClass} maxLength={100}
+              value={fighter.name} onChange={(event) => update('name', event.target.value)} />
+            <Button type="button" variant="secondary" aria-label="Randomize name" title="Randomize name"
+              onClick={() => update('name', randomName(fighter.name))}><Dice5 size={19} /></Button>
+          </div>
+        </div>
+        <div className="col-span-2">
+          <FighterPhotoEditor fighter={fighter} setWorking={setProcessing} onChange={(value) => update('photo',value)} />
+        </div>
         <FieldLabel htmlFor="fighter-type">
           <FieldTitle>Fighter type</FieldTitle>
-          <select
-            id="fighter-type"
-            className={inputClass}
-            value={presets.some((preset) => preset.name === fighter.type) ? fighter.type : ''}
-            onChange={(event) => applyPreset(event.target.value)}
-          >
-            <option value="">Custom fighter…</option>
-            {presets.map((preset) => (
-              <option key={`${preset.house}-${preset.name}`} value={preset.name}>
-                {preset.name}
-                {preset.hired ? ' · hired gun' : ''}
-              </option>
-            ))}
-          </select>
+          <input id="fighter-type" className={inputClass} maxLength={100} value={fighter.type}
+            onChange={(event) => update('type',event.target.value)} placeholder="e.g. Hive Scum" />
         </FieldLabel>
-        {!presets.some((p) => p.name === fighter.type) && (
-          <FieldLabel htmlFor="fighter-custom-type">
-            <FieldTitle>Custom fighter type</FieldTitle>
-            <input
-              id="fighter-custom-type"
-              className={inputClass}
-              maxLength={100}
-              value={fighter.type}
-              onChange={(event) => update('type', event.target.value)}
-              placeholder="e.g. Hive Scum"
-            />
-          </FieldLabel>
-        )}
         <FieldLabel htmlFor="fighter-role">
           <FieldTitle>Role</FieldTitle>
           <input
@@ -200,6 +184,11 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
             ))}
           </select>
         </FieldLabel>
+        {edition === '2026' && <FieldLabel htmlFor="fighter-save">
+          <FieldTitle>Armour save (Sv)</FieldTitle>
+          <input id="fighter-save" type="number" min={0} max={99} className={inputClass} value={fighter.save ?? ''}
+            onChange={e => update('save',e.target.value ? clampNumber(e.target.value,99) : undefined)} />
+        </FieldLabel>}
       </div>
 
       <section className="flex flex-col gap-2">
@@ -230,7 +219,8 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
 
       <section className="grid gap-2">
         <h3 className={labelClass}>Equipment</h3>
-        <Items
+        {edition === '2026' && <p className="text-xs text-muted">Optional gear uses 2023 sample prices. Check the 2026 list and edit costs as needed.</p>}
+        <Items edition={edition} url={preset?.url}
           label="Equipment"
           options={catalogue.equipment}
           items={fighter.equipment}
@@ -238,8 +228,12 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
         />
       </section>
       <section className="grid gap-2">
-        <h3 className={labelClass}>Skills</h3>
-        <Items
+        <h3 className={labelClass}>Skills &amp; rules</h3>
+        {preset?.freeSkill && <p className="text-sm text-muted">Choose a starting skill. Use Custom skill for one outside the list.</p>}
+        {preset?.primary?.length ? <p className="text-sm">Primary skill sets · {preset.primary.join(', ')}</p> : null}
+        {preset?.rules?.map(name => <RuleDetail key={name} name={name} url={preset.url} edition={edition} />)}
+        {preset?.url && <a className="text-sm text-accent underline" href={preset.url} target="_blank" rel="noreferrer">View fighter rules ↗</a>}
+        <Items edition={edition} url={preset?.url}
           label="Skill"
           skills
           options={catalogue.skills.map((name) => ({ name, cost: 0 }))}
@@ -272,7 +266,7 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
         <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>
           Cancel
         </Button>
-        <Button type="button" onClick={save} disabled={busy}>
+        <Button type="button" onClick={save} disabled={busy || processing}>
           {busy ? 'Saving…' : 'Save fighter'}
         </Button>
       </div>

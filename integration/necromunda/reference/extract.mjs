@@ -28,10 +28,10 @@ function tuples(value) {
     }
     if (char === "'") {
       quote = !quote;
-    } else if (!quote && char === '(') {
+    } else if (!quote && (char === '(' || char === '[')) {
       if (depth === 0) start = index + 1;
       depth += 1;
-    } else if (!quote && char === ')') {
+    } else if (!quote && (char === ')' || char === ']')) {
       depth -= 1;
       if (depth === 0 && start >= 0) result.push(splitValues(value.slice(start, index)));
     }
@@ -51,8 +51,8 @@ function splitValues(value) {
       continue;
     }
     if (char === "'") quote = !quote;
-    else if (!quote && char === '(') depth += 1;
-    else if (!quote && char === ')') depth -= 1;
+    else if (!quote && (char === '(' || char === '[')) depth += 1;
+    else if (!quote && (char === ')' || char === ']')) depth -= 1;
     else if (!quote && depth === 0 && char === ',') {
       result.push(value.slice(start, index).trim());
       start = index + 1;
@@ -145,6 +145,8 @@ function extract(source) {
       house: required(row.gang_type, 'fighter missing gang'),
       name: required(row.fighter_type, 'fighter missing name'),
       role: subtypes[0] ?? 'Fighter',
+      freeSkill: row.free_skill === true,
+      rules: [...String(row.special_rules ?? "").matchAll(/"([^"]+)"/g)].map((match) => match[1]),
       cost: Number(row.cost),
       stats: [
         'movement',

@@ -1,5 +1,4 @@
-import { ExternalLink, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { ExternalLink, Plus } from 'lucide-react';
 import { Picture } from './photos';
 import { Profile } from './reference';
 import { presetsFor, type Preset } from './presets';
@@ -24,11 +23,9 @@ export function PresetPicker({ house, edition, onEdition, onPick }: Props) {
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-preset-picker">
       <div className="flex min-w-0 items-start gap-3 border-b border-border-subtle pb-3">
         <div className="min-w-0 flex-1">
-          <p className="type-label text-accent">Start with a profile</p>
-          <h2 className="mt-1 text-lg font-bold text-foreground">Choose a fighter preset</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted">
-            Review the profile, starting equipment and skills, then customize anything in the next step.
-          </p>
+          <p className="type-label text-accent">{house}</p>
+          <h2 className="mt-1 text-lg font-bold text-foreground">Choose a fighter</h2>
+
         </div>
         <label className="flex w-32 shrink-0 flex-col gap-1" htmlFor="fighter-preset-edition">
           <span className="type-label">Edition</span>
@@ -52,11 +49,11 @@ export function PresetPicker({ house, edition, onEdition, onPick }: Props) {
         onClick={() => onPick()}
       >
         <span className="grid size-14 shrink-0 place-items-center rounded-sm border border-border-accent bg-surface-card text-accent">
-          <Sparkles size={23} aria-hidden="true" />
+          <Plus size={23} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-bold text-foreground">Add custom</span>
-          <span className="mt-0.5 block text-sm text-muted">Create a blank fighter and enter every profile detail yourself.</span>
+          <span className="mt-0.5 block text-sm text-muted">Start with a blank profile.</span>
         </span>
         <span className="text-xl text-accent transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
       </button>
@@ -75,18 +72,17 @@ export function PresetPicker({ house, edition, onEdition, onPick }: Props) {
 }
 
 function PresetCard({ preset, house, onPick }: { preset: Preset; house: string; onPick: (preset: Preset) => void }) {
-  const details = preset as Preset & { flavor?: string; description?: string; rules?: string[]; url?: string; primary?: string | string[]; freeSkill?: boolean };
   const equipment = list(preset.equipment);
   const skills = list(preset.skills);
   return (
     <article className="relative flex min-w-0 flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface-card shadow-sm transition-shadow hover:shadow-md">
-      <button type="button" aria-label={`Choose ${preset.name}`} className="absolute inset-0 z-0 cursor-pointer rounded-sm focus-ring-primary" onClick={() => onPick(preset)} />
+      <button type="button" aria-label={`Choose ${preset.name}`} className="absolute inset-0 z-0 cursor-pointer rounded-sm focus-ring-primary hover:ring-2 hover:ring-inset hover:ring-accent" onClick={() => onPick(preset)} />
       <div className="relative z-10 flex min-w-0 gap-3 p-3 pointer-events-none">
-        <span className="pointer-events-auto"><Picture name={preset.name} house={house} size="reference" /></span>
+        <span className="pointer-events-auto"><Picture name={preset.name} house={house} size="portrait" /></span>
         <div className="min-w-0 flex-1">
           <p className="type-label text-accent">{preset.role}{preset.hired ? ' · Hired gun' : ''}</p>
           <h3 className="mt-1 break-words text-base font-bold text-foreground">{preset.name}</h3>
-          <p className="mt-1 text-sm text-muted">{details.flavor ?? details.description ?? flavorFor(preset)}</p>
+          <p className="mt-1 text-sm text-muted">{flavorFor(preset)}</p>
         </div>
         <div className="shrink-0 text-right">
           <span className="type-label">Base</span>
@@ -95,20 +91,18 @@ function PresetCard({ preset, house, onPick }: { preset: Preset; house: string; 
       </div>
       <div className="relative z-10 grid gap-3 border-t border-border-subtle bg-surface-muted p-3 text-sm pointer-events-none">
         <div>
-          <h4 className="type-label mb-1">Profile</h4>
-          <Profile stats={preset.stats} />
+          <h4 className="type-label mb-1">Profile · {preset.xp ?? 0} XP</h4>
+          <Profile stats={preset.stats} edition={preset.url?.includes('/n26/') ? '2026' : '2023'} save={preset.save} />
         </div>
-        <DetailList title="Default weapons" values={equipment} />
-        <DetailList title="Skills" values={skills} />
-        {details.rules?.length ? <DetailList title="Rules" values={details.rules} links={details.url} /> : null}
-        {details.primary ? <p className="text-xs text-muted"><span className="font-bold text-foreground">Primary weapon</span> {Array.isArray(details.primary) ? details.primary.join(', ') : details.primary}</p> : null}
-        {details.freeSkill ? <p className="text-xs text-muted"><span className="font-bold text-foreground">Special rule</span> Choose one skill during customization.</p> : null}
+        <DetailList title="Starting weapons & gear" values={equipment} links={preset.url} />
+        <DetailList title="Starting skills" values={skills} links={preset.url} />
+        {preset.rules?.length ? <DetailList title="Rules" values={preset.rules} links={preset.url} /> : null}
+        {preset.primary?.length ? <DetailList title="Primary skill sets" values={preset.primary} links={preset.url} /> : null}
+        {preset.freeSkill ? <p className="text-xs text-muted"><span className="font-bold text-foreground">Free skill</span> Choose one skill during customization.</p> : null}
       </div>
       <div className="relative z-10 flex items-center gap-2 border-t border-border-subtle p-3 pointer-events-none">
-        {details.url ? <a className="pointer-events-auto focus-ring-primary inline-flex min-h-9 items-center gap-1 text-xs font-bold text-accent hover:underline" href={details.url} target="_blank" rel="noreferrer">Source <ExternalLink size={13} aria-hidden="true" /></a> : null}
-        <Button type="button" size="sm" className="pointer-events-auto ml-auto" onClick={() => onPick(preset)} aria-label={`Choose ${preset.name}`}>
-          Choose
-        </Button>
+        {preset.url ? <a className="pointer-events-auto focus-ring-primary inline-flex min-h-9 items-center gap-1 text-xs font-bold text-accent hover:underline" href={preset.url} target="_blank" rel="noreferrer">Source <ExternalLink size={13} aria-hidden="true" /></a> : null}
+        <span className="ml-auto text-sm font-bold text-accent">Choose {preset.name} →</span>
       </div>
     </article>
   );
@@ -118,13 +112,15 @@ function DetailList({ title, values, links }: { title: string; values: string[];
   return (
     <div>
       <h4 className="type-label mb-1">{title}</h4>
-      {values.length ? <ul className="flex flex-wrap gap-1.5">{values.map((value) => <li className="pointer-events-auto" key={value}><RuleDetail name={value} url={links} /></li>)}</ul> : <p className="text-xs text-muted">None</p>}
+      {values.length ? <ul className="flex flex-wrap gap-1.5">{values.map((value) => <li className="pointer-events-auto" key={value}><RuleDetail name={value} url={links} /></li>)}</ul> : <p className="text-xs text-muted">None listed</p>}
     </div>
   );
 }
 
 function flavorFor(preset: Preset) {
   const role = preset.role.toLowerCase();
+  if (preset.hired) return 'A patient hunter who knows the value of a clear sightline and a quiet exit.';
+  if (role.includes('pet') || role.includes('beast')) return 'A loyal shadow at its handler’s heels, ready to pounce.';
   if (role.includes('leader') || role.includes('boss') || role.includes('champion')) return 'A veteran commander whose presence keeps the gang focused when the shooting starts.';
   if (role.includes('special')) return 'A specialist built around a distinctive battlefield job and a carefully chosen loadout.';
   if (role.includes('prospect') || role.includes('juve')) return 'A fast-rising recruit with room to grow into a dangerous and dependable fighter.';
