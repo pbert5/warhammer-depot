@@ -1,0 +1,19 @@
+{
+  "squat-artillery": [[0, 1, 1032, 330]],
+  "squat-bikes": [[0, 21, 787, 314]],
+  "squat-brotherhoods": [[68, 56, 1209, 190]],
+  "squat-colossus": [[0, 6, 399, 274]],
+  "squat-cyclops": [[0, 8, 308, 172]],
+  "squat-gotreks-anvil": [[0, 0, 1600, 585]],
+  "squat-iron-eagle": [[5, 19, 303, 215]],
+  "squat-leviathan": [[0, 0, 817, 661]],
+  "squat-mole-tunnelers": [[165, 26, 557, 287]],
+  "squat-overlord": [[30, 14, 412, 220]],
+  "squat-robots": [[211, 9, 481, 178]],
+  "squat-thunderers": [[0, 14, 635, 230]],
+  "squat-thunderfire": [[220, 15, 474, 218]],
+  "squat-train-engines": [[0, 0, 1085, 643]],
+  "squat-trikes": [[0, 22, 652, 281]],
+  "squat-warlord": [[0, 1, 723, 179]],
+  "squat-warriors": [[0, 14, 1026, 268]]
+}
