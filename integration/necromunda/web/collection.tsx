@@ -120,10 +120,10 @@ function EditForm({
           name="collection-name"
           className="input-base"
           required
-          maxLength={120}
+          maxLength={100}
           value={value.name}
           onChange={(event) => set('name', event.target.value)}
-          placeholder="e.g. Orlock Road Captain"
+          placeholder="e.g. Road Captain"
           list="necromunda-collection-models"
         />
         <datalist id="necromunda-collection-models">
@@ -184,7 +184,7 @@ function EditForm({
           name="collection-custom-house"
           className="input-base"
           required
-          maxLength={80}
+          maxLength={100}
           value={value.house}
           onChange={(event) => set('house', event.target.value)}
           placeholder="Custom house or faction"
@@ -210,14 +210,14 @@ function EditForm({
           aria-label="Notes"
           name="collection-notes"
           className="input-base min-h-24 resize-y"
-          maxLength={1000}
+          maxLength={4000}
           value={value.notes}
           onChange={(event) => set('notes', event.target.value)}
           placeholder="Paint scheme, storage location, or anything else to remember"
         />
       </label>
       <div className="flex flex-wrap justify-end gap-2 border-t border-border-subtle pt-4">
-        {error && <p className="mr-auto self-center text-sm text-danger-fg">{error}</p>}
+        {error && <p role="alert" className="mr-auto self-center text-sm text-danger-fg">{error}</p>}
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
@@ -277,7 +277,7 @@ export default function Collection({ profileId }: { profileId: string }) {
     setPanel(item);
   };
   const save = async () => {
-    if (!collection || !panel || !draft.name.trim() || !draft.house.trim()) return;
+    if (busy || !collection || !panel || !draft.name.trim() || !draft.house.trim()) return;
     setBusy(true);
     setError('');
     const nextItem: CollectionItem = { ...draft, id: panel === 'new' ? newId() : panel.id };
@@ -291,6 +291,7 @@ export default function Collection({ profileId }: { profileId: string }) {
         body: JSON.stringify({ ...collection, items: nextItems })
       });
       setCollection(next);
+      if (house && !next.items.some((item) => item.house === house)) setHouse('');
       setPanel(undefined);
     } catch (cause) {
       setError(message(cause));
@@ -299,7 +300,7 @@ export default function Collection({ profileId }: { profileId: string }) {
     }
   };
   const remove = async (item: CollectionItem) => {
-    if (!collection || !window.confirm(`Remove ${item.name} from your collection?`)) return;
+    if (busy || !collection || !window.confirm(`Remove ${item.name} from your collection?`)) return;
     setBusy(true);
     setError('');
     try {
@@ -311,6 +312,7 @@ export default function Collection({ profileId }: { profileId: string }) {
         })
       });
       setCollection(next);
+      if (house && !next.items.some((item) => item.house === house)) setHouse('');
     } catch (cause) {
       setError(message(cause));
     } finally {
@@ -477,7 +479,7 @@ export default function Collection({ profileId }: { profileId: string }) {
             busy={busy}
             error={error}
             onChange={setDraft}
-            onCancel={() => setPanel(undefined)}
+            onCancel={() => !busy && setPanel(undefined)}
             onSubmit={save}
           />
         </Sheet>
