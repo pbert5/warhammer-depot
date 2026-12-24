@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowDown, Coins, ShoppingBag, X } from 'lucide-react';
 import { Button, Card, SectionHeader } from '@/components/ui';
-import catalogue from './catalogue.json';
 import { EquipmentBrowser } from './equipment-browser';
 import type { Gang, Item } from './model';
 import { buyItem, moveEquipmentToStash, moveStashItem, sellStashItem } from './transactions';
@@ -16,8 +15,9 @@ export function TradingPost({ gang, onSave, onCancel }: Props) {
   const [draft, setDraft] = useState(gang);
   const [destination, setDestination] = useState('stash');
   const [salePrices, setSalePrices] = useState<Record<number, string>>({});
+  const [feedback, setFeedback] = useState('');
   const fighters = useMemo(() => draft.fighters.filter((fighter) => fighter.status !== 'Dead' && fighter.status !== 'Retired'), [draft.fighters]);
-  const buy = (item: Item, quantity: number) => setDraft((current) => buyItem(current, item, quantity, destination));
+  const buy = (item: Item, quantity: number) => { setFeedback(''); setDraft((current) => { const next = buyItem(current, item, quantity, destination); if (next === current) setFeedback('Purchase unavailable. Check quantity, capacity and credits.'); return next; }); };
   const total = draft.stash.reduce((sum, item) => sum + item.cost, 0);
   return (
     <div className="grid gap-5 text-sm text-body">
@@ -35,7 +35,8 @@ export function TradingPost({ gang, onSave, onCancel }: Props) {
           </select>
         </label>
       </Card>
-      <EquipmentBrowser options={catalogue.equipment} credits={draft.credits} onAdd={buy} action="Buy" tradingPost />
+      {feedback && <p role="alert" className="text-sm text-danger-fg">{feedback}</p>}
+      <EquipmentBrowser credits={draft.credits} capacity={200} onAdd={buy} action="Buy" tradingPost />
       <section className="grid gap-2">
         <SectionHeader title="Stash" count={draft.stash.length} />
         {draft.stash.length === 0 && <p className="text-sm text-muted">Your stash is empty.</p>}
@@ -43,16 +44,16 @@ export function TradingPost({ gang, onSave, onCancel }: Props) {
           <Card key={`${item.name}-${index}`} className="grid gap-2" padding="sm">
             <div className="flex items-center gap-2"><ShoppingBag size={15} className="text-muted" /><span className="min-w-0 flex-1 font-medium">{item.name}</span><span>{item.cost} cr</span></div>
             <div className="flex flex-wrap items-center gap-2">
-              {fighters.length > 0 && <select aria-label={`Move ${item.name} to fighter`} className="input-base min-w-0 flex-1" defaultValue="" onChange={(event) => { if (event.target.value) setDraft((current) => moveStashItem(current, index, event.target.value)); }}><option value="">Move to fighter…</option>{fighters.map((fighter) => <option key={fighter.id} value={fighter.id}>{fighter.name}</option>)}</select>}
+              {fighters.length > 0 && <select aria-label={`Move ${item.name} to fighter`} className="input-base min-w-0 flex-1" value="" onChange={(event) => { const fighterId = event.target.value; if (fighterId) { setDraft((current) => moveStashItem(current, index, fighterId)); setSalePrices((prices) => { const next = { ...prices }; delete next[index]; return next; }); } }}><option value="">Move to fighter…</option>{fighters.map((fighter) => <option key={fighter.id} value={fighter.id}>{fighter.name}</option>)}</select>}
               <input aria-label={`Sale price for ${item.name}`} className="input-base w-24" type="number" min="0" max="9999999" placeholder="Sale cr" value={salePrices[index] ?? ''} onChange={(event) => setSalePrices((prices) => ({ ...prices, [index]: event.target.value }))} />
-              <Button type="button" size="sm" variant="secondary" onClick={() => { const price = salePrices[index] === undefined || salePrices[index] === '' ? Math.floor(item.cost / 2) : Number(salePrices[index]); setDraft((current) => sellStashItem(current, index, price)); }}>Sell</Button>
+              <Button type="button" size="sm" variant="secondary" disabled={!/^\d+$/.test(salePrices[index] ?? '')} onClick={() => { const price = Number(salePrices[index]); setDraft((current) => sellStashItem(current, index, price)); setSalePrices((prices) => { const next = { ...prices }; delete next[index]; return next; }); }}>Sell</Button>
               <Button type="button" size="sm" variant="ghost" aria-label={`Remove ${item.name}`} onClick={() => setDraft((current) => ({ ...current, stash: current.stash.filter((_, position) => position !== index) }))}><X size={15} /></Button>
             </div>
           </Card>
         ))}
       </section>
       {fighters.map((fighter) => <section className="grid gap-2" key={fighter.id}><SectionHeader title={fighter.name + ' equipment'} count={fighter.equipment.length} />{fighter.equipment.map((item, index) => <div className="flex items-center gap-2 border-b border-border-subtle py-2" key={`${item.name}-${index}`}><span className="flex-1">{item.name}</span><span>{item.cost} cr</span><Button type="button" size="sm" variant="ghost" aria-label={`Move ${item.name} to stash`} onClick={() => setDraft((current) => moveEquipmentToStash(current, fighter.id, index))}><ArrowDown size={15} /></Button></div>)}</section>)}
-      <div className="flex items-center justify-between gap-3 border-t border-border-subtle pt-3"><span className="text-xs text-muted">Stash value {total} cr</span><div className="flex gap-2"><Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button><Button type="button" onClick={() => onSave(draft)}>Save Trading Post</Button></div></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-3"><span className="text-xs text-muted">Stash value {total} cr</span><div className="flex flex-wrap gap-2"><Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button><Button type="button" onClick={() => onSave(draft)}>Save Trading Post</Button></div></div>
     </div>
   );
 }

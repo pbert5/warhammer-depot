@@ -1,4 +1,7 @@
 import type { Gang, Item } from './model';
+const MAX = 200;
+const validInt = (value: number) => Number.isSafeInteger(value) && value >= 0 && value <= 9999999;
+const validItem = (item: Item) => typeof item.name === 'string' && item.name.trim() !== '' && validInt(item.cost);
 
 /** Apply a Trading Post purchase to a draft gang. Returns the unchanged draft when funds are insufficient. */
 export function buyItem(
@@ -7,11 +10,18 @@ export function buyItem(
   quantity: number,
   destination: 'stash' | string = 'stash'
 ): Gang {
-  const count = Math.max(1, Math.floor(quantity));
+  if (!validItem(item) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX) return gang;
+  const fighter = destination === 'stash' ? undefined : gang.fighters.find((entry) => entry.id === destination);
+  if (destination !== 'stash' && !fighter) return gang;
+  const count = quantity;
   const cost = item.cost * count;
-  if (cost > gang.credits) return gang;
+  if (!validInt(cost) || cost > gang.credits) return gang;
   const copies = Array.from({ length: count }, () => ({ ...item }));
-  if (destination === 'stash') return { ...gang, credits: gang.credits - cost, stash: [...gang.stash, ...copies] };
+  if (destination === 'stash') {
+    if (gang.stash.length + count > MAX) return gang;
+    return { ...gang, credits: gang.credits - cost, stash: [...gang.stash, ...copies] };
+  }
+  if (fighter!.equipment.length + count > MAX) return gang;
   return {
     ...gang,
     credits: gang.credits - cost,
@@ -25,7 +35,8 @@ export function buyItem(
 
 export function moveStashItem(gang: Gang, index: number, fighterId: string): Gang {
   const item = gang.stash[index];
-  if (!item || !gang.fighters.some((fighter) => fighter.id === fighterId)) return gang;
+  const fighter = gang.fighters.find((entry) => entry.id === fighterId);
+  if (!item || !fighter || fighter.equipment.length >= MAX) return gang;
   return {
     ...gang,
     stash: gang.stash.filter((_, position) => position !== index),
@@ -38,7 +49,7 @@ export function moveStashItem(gang: Gang, index: number, fighterId: string): Gan
 export function moveEquipmentToStash(gang: Gang, fighterId: string, index: number): Gang {
   const fighter = gang.fighters.find((entry) => entry.id === fighterId);
   const item = fighter?.equipment[index];
-  if (!fighter || !item) return gang;
+  if (!fighter || !item || gang.stash.length >= MAX) return gang;
   return {
     ...gang,
     stash: [...gang.stash, item],
@@ -52,7 +63,7 @@ export function moveEquipmentToStash(gang: Gang, fighterId: string, index: numbe
 
 export function sellStashItem(gang: Gang, index: number, salePrice: number): Gang {
   const item = gang.stash[index];
-  const price = Number.isFinite(salePrice) ? Math.max(0, Math.floor(salePrice)) : 0;
-  if (!item) return gang;
+  const price = salePrice;
+  if (!item || !validInt(price) || gang.credits + price > 9999999) return gang;
   return { ...gang, credits: gang.credits + price, stash: gang.stash.filter((_, position) => position !== index) };
 }
