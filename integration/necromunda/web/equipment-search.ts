@@ -29,7 +29,9 @@ export function useEquipment(
   source: Source,
   fighterType: string | undefined,
   availability: string,
-  maxPrice: string
+  maxPrice: string,
+  edition = '',
+  market = ''
 ) {
   const filtered = useMemo(
     () =>
@@ -37,6 +39,8 @@ export function useEquipment(
         if (source === 'fighter' && fighterType && !entry.fighterTypes.includes(fighterType))
           return false;
         if (source === 'trading' && !entry.tradingPost) return false;
+        if (edition && entry.edition !== edition) return false;
+        if (market && entry.market !== market) return false;
         return (
           (!availability || availabilityLabel(entry) === availability) &&
           (!maxPrice || entry.cost <= Number(maxPrice)) &&

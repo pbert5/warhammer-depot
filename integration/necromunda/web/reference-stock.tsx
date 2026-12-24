@@ -12,11 +12,13 @@ interface Props {
 }
 
 export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }: Props) {
-  const [source, setSource] = useState<Source>(fighterType ? 'fighter' : 'trading');
+  const [source, setSource] = useState<Source>(fighterType ? 'fighter' : 'all');
   const [availability, setAvailability] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
+  const [edition, setEdition] = useState('');
+  const [market, setMarket] = useState('');
   const normalizedQuery = query.trim().toLowerCase();
-  const { filtered, groups } = useEquipment(query, source, fighterType, availability, maxPrice);
+  const { filtered, groups } = useEquipment(query, source, fighterType, availability, maxPrice, edition, market);
   const none = <p className="py-4 text-sm text-muted">No matching equipment.</p>;
   return (
     <div className="grid min-w-0 gap-3">
@@ -27,7 +29,7 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
           value={fighterType}
           onChange={(event) => {
             onFighterChange(event.target.value);
-            setSource(event.target.value ? 'fighter' : 'trading');
+            setSource(event.target.value ? 'fighter' : 'all');
           }}
         >
           <option value="">All fighters</option>
@@ -72,6 +74,9 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
           value={maxPrice}
           onChange={(event) => setMaxPrice(event.target.value.replace(/\D/g, ''))}
         />
+        <select aria-label="Edition" className="input-base min-w-0 text-sm" value={edition} onChange={(event) => setEdition(event.target.value)}><option value="">All editions</option><option value="2023">2023</option><option value="2026">2026 · N26</option></select>
+        <select aria-label="Market" className="input-base min-w-0 text-sm" value={market} onChange={(event) => setMarket(event.target.value)}><option value="">All markets · unrestricted</option><option value="General">General</option><option value="Restricted">Restricted</option><option value="Nomad">Nomad</option><option value="House">House</option></select>
+        <button type="button" className="text-xs font-semibold text-accent underline" onClick={() => { setEdition(''); setMarket(''); setAvailability(''); setMaxPrice(''); setSource(fighterType ? 'fighter' : 'all'); }}>Reset filters</button>
       </div>
       <p role="status" className="text-xs text-muted">
         {filtered.length} of {catalogue.equipment.length} items
@@ -80,7 +85,7 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
         ? none
         : [...groups.entries()].map(([kind, categories]) => (
             <details
-              key={`${kind}-${fighterType}-${normalizedQuery}-${source}-${availability}-${maxPrice}`}
+              key={`${kind}-${fighterType}-${normalizedQuery}-${source}-${availability}-${maxPrice}-${edition}-${market}`}
               open
             >
               <summary className="cursor-pointer py-2 text-xs font-bold uppercase tracking-wide text-accent">
@@ -105,12 +110,11 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
                             <div className="min-w-0 flex-1">
                               <h3 className="break-words font-bold text-foreground">{item.name}</h3>
                               <p className="text-xs text-muted">
-                                {availabilityLabel(item)}
-                                {item.category ? ` · ${item.category}` : ''}
+                                {item.priceText || (item.variable ? 'Variable price' : `${item.cost} cr`)} · {availabilityLabel(item)} · {item.edition} · {item.market}
                               </p>
                             </div>
                             <span className="shrink-0 font-mono text-sm font-bold text-accent">
-                              {item.cost} cr
+                              {item.priceText || (item.variable ? 'Variable' : `${item.cost} cr`)}
                             </span>
                           </div>
                           {item.profiles.map((profile) => (
@@ -120,10 +124,7 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
                                 Range {profile.short} / {profile.long} · Accuracy{' '}
                                 {profile.accuracyShort} / {profile.accuracyLong}
                               </p>
-                              <p>
-                                S {profile.strength} · AP {profile.ap} · D {profile.damage} · Ammo{' '}
-                                {profile.ammo}
-                              </p>
+                              <p>{[profile.strength && `S ${profile.strength}`, profile.ap && `AP ${profile.ap}`, profile.damage && `D ${profile.damage}`, profile.ammo && `Ammo ${profile.ammo}`, profile.lethality && `Lethality ${profile.lethality}`].filter(Boolean).join(' · ')}</p>
                               {profile.traits !== '-' && (
                                 <p className="font-bold">{profile.traits}</p>
                               )}
@@ -151,6 +152,7 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
                               Trade {item.name}
                             </button>
                           )}
+                          {item.source && <a className="text-xs text-accent underline" href={item.source} target="_blank" rel="noreferrer">Source</a>}
                         </Card>
                       );
                     })}
