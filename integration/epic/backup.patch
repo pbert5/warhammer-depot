@@ -170,4 +170,3 @@ index 2bb2e9f..193ce54 100644
 +  for (const army of bundle.epicArmies ?? []) if (existingIds.has(army.id)) ids.add(army.id);
 +  return ids;
 +};
-
