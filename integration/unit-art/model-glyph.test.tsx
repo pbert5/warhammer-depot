@@ -1,8 +1,14 @@
 import { fireEvent, render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { factionGlyphs } from './faction-glyphs';
 import { CatalogueModels, ModelGlyph, ModelPortrait, RulesModelTitle } from './model-glyph';
 import { orkGlyphPaths } from './ork-glyph-paths';
+
+// These checks cover the built-in glyphs. The user's saved overrides can change
+// independently, including replacing a single glyph with a pair.
+vi.mock('@/weapon-icons/assignments.json', () => ({
+  default: { version: 1, models: {}, weapons: {} }
+}));
 
 describe('model art', () => {
   it('uses readable default and catalogue icon sizes', () => {

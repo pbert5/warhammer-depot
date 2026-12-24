@@ -1,0 +1,460 @@
+import { useState, type ReactNode } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Alert, Button, Card, Search, SectionHeader, Sheet, Tag } from '@/components/ui';
+import { createId as newId } from '@/utils/id';
+import catalogue from './catalogue.json';
+import {
+  armyPoints,
+  detachmentPoints,
+  type EpicArmy,
+  type EpicDetachment,
+  type EpicEntry
+} from './epic-model';
+
+type Props = {
+  army: EpicArmy;
+  busy: boolean;
+  save: (next: EpicArmy) => Promise<boolean>;
+  error: string;
+};
+type Panel =
+  | { title: 'Add detachment' | 'Edit detachment'; detachment?: EpicDetachment }
+  | { title: 'Add unit' | 'Edit unit'; detachment: EpicDetachment; entry?: EpicEntry }
+  | { title: 'Remove detachment' | 'Remove unit'; detachment: EpicDetachment; entry?: EpicEntry };
+const input = 'input-base w-full';
+
+function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+  return (
+    <label className="grid min-w-0 gap-1 text-sm font-medium text-body">
+      <span>{label}</span>
+      {children}
+      {hint && <span className="text-xs font-normal text-muted">{hint}</span>}
+    </label>
+  );
+}
+
+function UnitForm({
+  initial,
+  busy,
+  onCancel,
+  onSave
+}: {
+  initial?: EpicEntry;
+  busy: boolean;
+  onCancel: () => void;
+  onSave: (entry: EpicEntry) => void;
+}) {
+  return (
+    <form
+      className="grid gap-4 text-sm"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const value = (name: string) => data.get(name);
+        onSave({
+          id: initial?.id ?? newId(),
+          name: String(value('name')).trim(),
+          role: String(value('role')).trim(),
+          quantity: Number(value('quantity')),
+          points: Number(value('points')),
+          notes: String(value('notes')).trim()
+        });
+      }}
+    >
+      <Field label="Unit name">
+        <input
+          className={input}
+          name="name"
+          required
+          maxLength={100}
+          defaultValue={initial?.name}
+          autoFocus
+        />
+      </Field>
+      <Field label="Role">
+        <input
+          className={input}
+          name="role"
+          required
+          maxLength={60}
+          defaultValue={initial?.role || 'Main force'}
+        />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Quantity">
+          <input
+            className={input}
+            name="quantity"
+            type="number"
+            required
+            min="1"
+            max="999"
+            defaultValue={initial?.quantity ?? 1}
+          />
+        </Field>
+        <Field label="Points each">
+          <input
+            className={input}
+            name="points"
+            type="number"
+            required
+            min="0"
+            max="999999"
+            defaultValue={initial?.points ?? 0}
+          />
+        </Field>
+      </div>
+      <Field label="Notes">
+        <textarea
+          className={`${input} h-24 py-2`}
+          name="notes"
+          maxLength={4000}
+          defaultValue={initial?.notes}
+          placeholder="Unit options or reminders"
+        />
+      </Field>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={busy}>
+          {busy ? 'Saving…' : 'Save unit'}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function DetachmentForm({
+  initial,
+  faction,
+  busy,
+  onSave
+}: {
+  initial?: EpicDetachment;
+  faction: string;
+  busy: boolean;
+  onSave: (detachment: EpicDetachment) => void;
+}) {
+  const presets = catalogue.detachments.filter(
+    (d) => d.faction === faction || d.id === initial?.template
+  );
+  const [template, select] = useState(initial?.template ?? '');
+  const [name, setName] = useState(initial?.name ?? '');
+  return (
+    <form
+      className="grid gap-4 text-sm"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave({
+          id: initial?.id ?? newId(),
+          name,
+          template,
+          notes: String(new FormData(event.currentTarget).get('notes') ?? ''),
+          entries: initial?.entries ?? []
+        });
+      }}
+    >
+      {presets.length > 0 && (
+        <Field label="Detachment template">
+          <select
+            className={input}
+            value={template}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (!name || name === presets.find((d) => d.id === template)?.name)
+                setName(presets.find((d) => d.id === next)?.name ?? '');
+              select(next);
+            }}
+          >
+            <option value="">Custom detachment</option>
+            {presets.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      <Field label="Detachment name">
+        <input
+          className={input}
+          required
+          maxLength={100}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </Field>
+      <Field label="Notes">
+        <textarea
+          className={input + ' h-20 py-2'}
+          name="notes"
+          maxLength={4000}
+          defaultValue={initial?.notes}
+        />
+      </Field>
+      <Button type="submit" disabled={busy}>
+        {initial ? 'Save detachment' : 'Create detachment'}
+      </Button>
+    </form>
+  );
+}
+
+function UnitPicker({
+  detachment,
+  select
+}: {
+  detachment: EpicDetachment;
+  select: (entry: EpicEntry) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const preset = catalogue.detachments.find((d) => d.id === detachment.template);
+  const matches = preset?.entries.filter((e) =>
+    (e.name + ' ' + e.role).toLowerCase().includes(query.trim().toLowerCase())
+  );
+  return (
+    <div className="grid gap-3">
+      {preset && (
+        <>
+          <p className="text-sm text-muted">
+            {preset.name} · Points are per listed choice. Include any required command and upgrade
+            costs.
+          </p>
+          <Search
+            label="Search units"
+            placeholder="Search by name or role"
+            value={query}
+            onChange={setQuery}
+            clearable
+          />
+        </>
+      )}
+      <Button
+        variant="secondary"
+        onClick={() =>
+          select({ id: newId(), name: '', role: 'Main force', points: 0, quantity: 1, notes: '' })
+        }
+      >
+        Enter unit manually
+      </Button>
+      {matches?.length === 0 && <p className="text-sm text-muted">No units match this search.</p>}
+      <div className="grid gap-1">
+        {matches?.map((e) => (
+          <button
+            type="button"
+            key={[e.name, e.role, e.points].join('/')}
+            className="focus-ring-primary flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-sm border border-border-subtle p-2 text-left hover:border-border-accent"
+            onClick={() => select({ ...e, id: newId(), quantity: 1, notes: '' })}
+          >
+            <span className="grid">
+              <span className="type-label">{e.role}</span>
+              <strong className="text-sm text-foreground">{e.name}</strong>
+            </span>
+            <span className="shrink-0 font-mono text-sm font-bold text-accent">{e.points} pts</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function ArmyEditor({ army, busy, save, error }: Props) {
+  const [panel, open] = useState<Panel>();
+  const total = armyPoints(army);
+  const over = army.budget > 0 && total > army.budget;
+  const commit = async (detachments: EpicDetachment[]) => {
+    if (await save({ ...army, detachments })) open(undefined);
+  };
+  const update = (d: EpicDetachment) =>
+    void commit(
+      army.detachments.some((item) => item.id === d.id)
+        ? army.detachments.map((item) => (item.id === d.id ? d : item))
+        : [...army.detachments, d]
+    );
+  const saveUnit = (d: EpicDetachment, e: EpicEntry) =>
+    update({
+      ...d,
+      entries:
+        panel?.title === 'Edit unit'
+          ? d.entries.map((item) => (item.id === e.id ? e : item))
+          : [...d.entries, e]
+    });
+  return (
+    <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
+      <Card className="grid gap-3" padding="sm">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <span className="type-label">Army total</span>
+            <p className={'text-xl font-bold ' + (over ? 'text-danger-fg' : 'text-foreground')}>
+              {total.toLocaleString()} pts
+            </p>
+          </div>
+          <span className="text-sm text-muted">
+            {army.budget > 0 ? army.budget.toLocaleString() + ' pts limit' : 'No limit'}
+          </span>
+        </div>
+        {army.budget > 0 && (
+          <div className="grid gap-1">
+            <div className="h-1.5 overflow-hidden rounded-xs bg-surface-soft">
+              <div
+                className={'h-full ' + (over ? 'bg-danger-fg' : 'bg-accent-500')}
+                style={{ width: Math.min(100, (total * 100) / army.budget) + '%' }}
+              />
+            </div>
+            <p className={over ? 'text-xs font-bold text-danger-fg' : 'text-xs text-muted'}>
+              {Math.abs(army.budget - total).toLocaleString()} pts{' '}
+              {over ? 'over budget' : 'remaining'}
+            </p>
+          </div>
+        )}
+        {army.notes && <p className="whitespace-pre-wrap text-sm text-body">{army.notes}</p>}
+      </Card>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SectionHeader title="Detachments" count={army.detachments.length} />
+        <Button disabled={busy} onClick={() => open({ title: 'Add detachment' })}>
+          <Plus size={16} />
+          Add detachment
+        </Button>
+      </div>
+      {army.detachments.length === 0 && (
+        <p className="text-sm text-muted">Add a detachment to start choosing units.</p>
+      )}
+      {army.detachments.map((d) => (
+        <Card key={d.id} className="grid gap-3" padding="sm">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="font-bold text-foreground">{d.name}</h3>
+            <Tag variant="primary" size="sm" className="shrink-0">
+              {detachmentPoints(d).toLocaleString()} pts
+            </Tag>
+          </div>
+          {d.notes && <p className="whitespace-pre-wrap text-sm text-body">{d.notes}</p>}
+          {d.entries.map((e) => (
+            <div
+              key={e.id}
+              className="flex items-center gap-1 border-t border-border-subtle pt-2 text-sm"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="type-label">{e.role}</p>
+                <strong>
+                  {e.quantity}× {e.name}
+                </strong>
+                {e.notes && <p className="whitespace-pre-wrap text-xs text-muted">{e.notes}</p>}
+              </div>
+              <span className="font-mono text-xs">
+                {(e.quantity * e.points).toLocaleString()} pts
+              </span>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={'Edit ' + e.name}
+                onClick={() => open({ title: 'Edit unit', detachment: d, entry: e })}
+              >
+                <Pencil size={14} />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={'Remove ' + e.name}
+                onClick={() => open({ title: 'Remove unit', detachment: d, entry: e })}
+              >
+                <Trash2 size={14} />
+              </Button>
+            </div>
+          ))}
+          <div className="flex flex-wrap justify-between gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => open({ title: 'Add unit', detachment: d })}
+            >
+              <Plus size={14} />
+              Add unit
+            </Button>
+            <div className="flex gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={'Edit detachment ' + d.name}
+                onClick={() => open({ title: 'Edit detachment', detachment: d })}
+              >
+                <Pencil size={14} /> Edit
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={'Remove detachment ' + d.name}
+                onClick={() => open({ title: 'Remove detachment', detachment: d })}
+              >
+                <Trash2 size={14} />
+              </Button>
+            </div>
+          </div>
+        </Card>
+      ))}
+      <p className="text-xs text-muted">
+        Check command costs, unit limits and upgrades against your army list. Depot calculates
+        points but doesn’t enforce list restrictions.
+      </p>
+      {panel && (
+        <Sheet open title={panel.title} onClose={() => !busy && open(undefined)}>
+          {error && (
+            <Alert role="alert" variant="error" title="Save failed">
+              <p className="text-sm">{error}</p>
+            </Alert>
+          )}
+          {(panel.title === 'Add detachment' || panel.title === 'Edit detachment') && (
+            <DetachmentForm
+              initial={panel.detachment}
+              faction={army.faction}
+              busy={busy}
+              onSave={update}
+            />
+          )}
+          {(panel.title === 'Add unit' || panel.title === 'Edit unit') &&
+            (panel.entry ? (
+              <UnitForm
+                initial={panel.entry}
+                busy={busy}
+                onCancel={() => open(undefined)}
+                onSave={(e) => saveUnit(panel.detachment, e)}
+              />
+            ) : (
+              <UnitPicker
+                detachment={panel.detachment}
+                select={(entry) => open({ ...panel, entry })}
+              />
+            ))}
+          {(panel.title === 'Remove detachment' || panel.title === 'Remove unit') && (
+            <div className="grid gap-4">
+              <p className="text-sm text-body [overflow-wrap:anywhere]">
+                Remove <strong>{panel.entry?.name ?? panel.detachment.name}</strong>
+                {!panel.entry && ' and all of its units'}?
+              </p>
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" disabled={busy} onClick={() => open(undefined)}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="error"
+                  disabled={busy}
+                  onClick={() =>
+                    panel.entry
+                      ? update({
+                          ...panel.detachment,
+                          entries: panel.detachment.entries.filter(
+                            (item) => item.id !== panel.entry?.id
+                          )
+                        })
+                      : void commit(army.detachments.filter((d) => d.id !== panel.detachment.id))
+                  }
+                >
+                  {panel.title}
+                </Button>
+              </div>
+            </div>
+          )}
+        </Sheet>
+      )}
+    </div>
+  );
+}

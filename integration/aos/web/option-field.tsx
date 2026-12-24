@@ -42,14 +42,14 @@ export function OptionField({ field, faction, initial }: Props) {
             setCost(String(options.find((c) => c.name === next)?.points ?? 0));
           }}
         />
-        <datalist id={field + '-choices'}>
-          {options.map((c) => (
-            <option key={c.name} value={c.name}>
-              {c.points} pts
-            </option>
-          ))}
-        </datalist>
       </label>
+      <datalist id={field + '-choices'}>
+        {options.map((c) => (
+          <option key={c.name} value={c.name}>
+            {c.points} pts
+          </option>
+        ))}
+      </datalist>
       {name.trim() && (
         <label className="grid w-20 shrink-0 gap-1 font-medium">
           Points

@@ -1,31 +1,24 @@
 --- a/packages/web/src/utils/backup-import.ts
 +++ b/packages/web/src/utils/backup-import.ts
-@@ -5,6 +5,7 @@
-   type Gang,
+@@ -6,4 +6,5 @@
    type NecromundaCollection
  } from '@/necromunda/model';
 +import { validateArmy, type Army } from '@/aos/army-model';
+ import { validateEpicArmy, type EpicArmy } from '@/epic/epic-model';
 
- export type BackupFormat = 'json' | 'yaml';
- export type ConflictPolicy = 'create' | 'replace';
-@@ -23,6 +24,7 @@
-   collections: BackupDocument[];
+@@ -25,4 +26,5 @@
    gangs?: Gang[];
    necromundaCollection?: NecromundaCollection;
 +  aosArmies?: Army[];
+   epicArmies?: EpicArmy[];
    [key: string]: unknown;
- }
-
-@@ -34,6 +36,7 @@
-   collections: number;
+@@ -37,4 +39,5 @@
    gangs: number;
    necromundaCollectionItems: number;
 +  aosArmies: number;
+   epicArmies: number;
    conflicts: number;
- }
-
-@@ -77,6 +80,14 @@
-   const necromundaCollection = value.necromundaCollection === undefined
+@@ -81,4 +84,12 @@
      ? undefined
      : validateNecromundaCollection(value.necromundaCollection);
 +  let aosArmies: Army[] = [];
@@ -36,29 +29,22 @@
 +    });
 +    if (new Set(aosArmies.map((army) => army.id)).size !== aosArmies.length) throw new Error('The backup contains duplicate Age of Sigmar army ID.');
 +  }
-   const ids = new Set<string>();
-   for (const document of [...rosters, ...collections]) {
-     if (ids.has(document.id)) throw new Error(`The backup contains duplicate ID "${document.id}".`);
-@@ -90,7 +101,8 @@
-   return {
-     ...value, format: 'depot-user-data', formatVersion: 1, rosters, collections,
+   let epicArmies: EpicArmy[] = [];
+   if (value.epicArmies !== undefined) {
+@@ -112,4 +123,5 @@
      ...(value.gangs !== undefined ? { gangs } : {}),
--    ...(necromundaCollection !== undefined ? { necromundaCollection } : {})
-+    ...(necromundaCollection !== undefined ? { necromundaCollection } : {}),
-+    ...(value.aosArmies !== undefined ? { aosArmies } : {})
+     ...(necromundaCollection !== undefined ? { necromundaCollection } : {}),
++    ...(value.aosArmies !== undefined ? { aosArmies } : {}),
+     ...(value.epicArmies !== undefined ? { epicArmies } : {})
    } as BackupBundle;
- };
-
-@@ -115,6 +127,12 @@
+@@ -136,4 +148,10 @@
    return ids;
  };
-
++
 +export const getAosArmyConflictIds = (bundle: BackupBundle, existingIds: Set<string>): Set<string> => {
 +  const ids = new Set<string>();
 +  for (const army of bundle.aosArmies ?? []) if (existingIds.has(army.id)) ids.add(army.id);
 +  return ids;
 +};
-+
+
  export const getNecromundaCollectionConflict = (
-   bundle: BackupBundle,
-   existing: { revision: number } | null

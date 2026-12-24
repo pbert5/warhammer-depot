@@ -18,7 +18,7 @@ When building a roster, another unit can use a model if its type and full equipm
 
 ## Choosing a game
 
-Use **Game system** in the desktop sidebar or at the top of a mobile tab. The default route `/` opens Warhammer 40,000. Bookmark `/necromunda` for gangs, `/necromunda/reference` for the searchable catalogue, or `/age-of-sigmar` for armies and `/age-of-sigmar/reference` for battle profiles.
+Use **Game system** in the desktop sidebar or at the top of a mobile tab. The default route `/` opens Warhammer 40,000. Bookmark `/necromunda` for gangs, `/necromunda/reference` for the searchable catalogue, or `/age-of-sigmar` for armies and `/age-of-sigmar/reference` for battle profiles. Epic 40,000 armies are at `/epic-40k`.
 
 ### Building an Age of Sigmar army
 
@@ -29,6 +29,14 @@ Use **Add unit** to choose a battle profile or enter a custom unit. Assign a her
 **Export army** saves a Depot JSON file. **Import army** previews that file and creates a fresh copy. **Text list** produces a readable roster. Armies are private to the selected profile and need the Depot API to save. Migration `009_aos_armies.sql` adds profile-scoped storage with revision checks. Version 1 JSON and YAML profile backups include an optional `aosArmies` array. Restoring an older backup leaves existing armies intact.
 
 The catalogue uses the [December 2026 Battle Profiles](https://assets.warhammer-community.com/eng_aos_battle_profiles_and_rules_updates_december_2026_profiles-3w1uzxhjsl-2dxdlebyik.pdf). Saved armies keep their own costs when the catalogue changes. See the [snapshot guide](integration/aos/reference/README.md) for coverage and regeneration.
+
+### Building an Epic 40,000 army
+
+Choose **Game system → Epic 40,000** or open `/epic-40k`. This is third edition (1997). Choose **New army**, a faction and an optional first detachment. Use 0 for an unlimited budget. **Add unit** shows the detachment’s priced choices. Change the quantity, cost, role or notes before saving. For an unlisted force, choose a custom faction and enter units manually.
+
+The [reference](integration/epic/reference/README.md) at `/epic-40k/reference` has 138 unit profiles and 48 detachment lists for Chaos, Eldar, the Imperium, Orks, Squats and Tyranids. Search by name, role or ability, or filter by faction. **Start an army** opens a new army with the selected detachment. Each choice costs the listed points, even if the choice includes several units. Add command costs and upgrades separately. Check mandatory choices and restrictions against the linked third-edition lists. The editor totals points and flags overspending. It does not check full army legality.
+
+Armies save to the active profile through the Depot API. **Export army** downloads a single JSON file. **Import army** creates a new copy after review. Profile JSON and YAML backups include an optional `epicArmies` array. Restoring a backup without it leaves Epic armies untouched. Migration `010_epic_armies.sql` creates a separate table with revision checks.
 
 ### Managing a Necromunda gang
 
@@ -144,7 +152,7 @@ Stop the service with:
 ```
 
 The supported topology is a small launcher on `19095`, Depot on `19096`, and
-Munda Manager on `19097`. Depot's mutable rosters, collections, gangs and Age of Sigmar armies are stored
+Munda Manager on `19097`. Depot's mutable rosters, collections, gangs, Age of Sigmar armies and Epic armies are stored
 by its internal Node API in the named `depot-db-data` PostgreSQL volume;
 Wahapedia reference data remains generated and static in the Depot web image.
 Normal saves never require GitHub or the private lists repository.
@@ -178,7 +186,7 @@ transport startup probe is desired.
 
 `./scripts/purge-e2e.sh` is a dry-run by default. Use
 `./scripts/purge-e2e.sh --apply` to remove only the reserved parent's rosters,
-collections, gangs and Age of Sigmar armies. The script verifies the bootstrap row before mutation and
+collections, gangs, Age of Sigmar armies and Epic armies. The script verifies the bootstrap row before mutation and
 the zero-document postcondition afterward; it never removes a volume and
 refuses non-`warhammer-e2e*` project names.
 

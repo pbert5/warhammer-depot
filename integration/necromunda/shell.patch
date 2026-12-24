@@ -13,7 +13,7 @@
  import useDataVersionToast from '@/hooks/use-data-version-toast';
  import { cx } from '@/utils/cx';
  import { resolveAncestors, type AppCrumb } from './crumbs';
-+import GameSwitcher, { gameForPath } from '@/necromunda/game-switcher';
++import GameSwitcher, { gameForPath, games } from '@/necromunda/game-switcher';
 
  export type { AppCrumb };
  export { resolveAncestors };
@@ -23,7 +23,7 @@
    to: string;
    icon: typeof Home;
    label: string;
-@@ -44,13 +45,24 @@
+@@ -44,13 +45,29 @@
    },
    { to: '/settings', icon: Settings, label: 'Settings' }
  ];
@@ -32,6 +32,11 @@
 +  { to: '/necromunda/collection', icon: Boxes, label: 'Collection' },
 +  { to: '/necromunda/reference', icon: Map, label: 'Reference' },
 +  { to: '/necromunda/settings', icon: Settings, label: 'Settings' }
++];
++const EPIC_NAV_ITEMS: typeof DEPOT_NAV_ITEMS = [
++  { to: '/epic-40k', icon: Swords, label: 'Armies', match: (path) => /^\/epic-40k(\/armies\/[^/]+)?\/?$/.test(path) },
++  { to: '/epic-40k/reference', icon: BookOpen, label: 'Reference' },
++  { to: '/epic-40k/settings', icon: Settings, label: 'Settings' }
 +];
 +const AOS_NAV_ITEMS: typeof DEPOT_NAV_ITEMS = [
 +  { to: '/age-of-sigmar', icon: Swords, label: 'Armies', end: true, match: (path) => path === '/age-of-sigmar' || path.startsWith('/age-of-sigmar/armies/') },
@@ -42,7 +47,7 @@
 -const Brand = () => (
 -  <Link to="/" className="flex items-center gap-2 min-w-0">
 +const Brand = ({ game }: { game: ReturnType<typeof gameForPath> }) => (
-+  <Link to={game === 'necromunda' ? '/necromunda' : game === 'aos' ? '/age-of-sigmar' : '/'} className="flex items-center gap-2 min-w-0">
++  <Link to={games[game].path} className="flex items-center gap-2 min-w-0">
      <span className="grid place-items-center size-6 rounded-xs bg-accent-600 dark:bg-accent-500 text-white">
        <Logo />
      </span>
@@ -56,7 +61,7 @@
    const { pathname } = useLocation();
 +  const game = gameForPath(pathname);
 +  const is40k = game === '40k';
-+  const navItems = game === 'necromunda' ? NECROMUNDA_NAV_ITEMS : game === 'aos' ? AOS_NAV_ITEMS : DEPOT_NAV_ITEMS;
++  const navItems = { '40k': DEPOT_NAV_ITEMS, epic: EPIC_NAV_ITEMS, necromunda: NECROMUNDA_NAV_ITEMS, aos: AOS_NAV_ITEMS }[game];
    const isDesktop = useMediaQuery('(min-width: 1024px)');
 
    useDocumentTitle(title);
@@ -118,10 +123,11 @@
  import { Routes, Route } from 'react-router-dom';
 
  // routes
-@@ -22,11 +23,23 @@
+@@ -22,11 +23,28 @@
  import AddCollectionUnits from './routes/collections/[collectionId]/add-units';
  import EditCollectionUnit from './routes/collections/[collectionId]/units/[unitId]/edit';
  import CollectionRosterSelect from './routes/collections/[collectionId]/new-roster';
++const Epic = lazyGame(() => import('./epic'));
 +const Necromunda = lazyGame(() => import('./necromunda'));
 +const AgeOfSigmar = lazyGame(() => import('./aos'));
 +const GameRoute = ({ children }: { children: ReactNode }) => <GameLoading fallback={<div className="grid min-h-screen place-items-center bg-surface-base text-sm text-muted">Loading game…</div>}>{children}</GameLoading>;
@@ -130,6 +136,10 @@
    <Routes>
      {/* Primary application routes */}
      <Route path="/" element={<Home />} />
++    <Route path="/epic-40k" element={<GameRoute><Epic /></GameRoute>} />
++    <Route path="/epic-40k/armies/:armyId" element={<GameRoute><Epic /></GameRoute>} />
++    <Route path="/epic-40k/reference" element={<GameRoute><Epic /></GameRoute>} />
++    <Route path="/epic-40k/settings" element={<Settings />} />
 +    <Route path="/necromunda" element={<GameRoute><Necromunda /></GameRoute>} />
 +    <Route path="/necromunda/gangs/:gangId" element={<GameRoute><Necromunda /></GameRoute>} />
 +    <Route path="/necromunda/reference" element={<GameRoute><Necromunda /></GameRoute>} />

@@ -143,13 +143,11 @@ test('saves a custom faction, edits a custom hero and rejects a wrong-system fil
   page
 }) => {
   await page.goto('/age-of-sigmar');
-  await page
-    .getByTestId('import-input')
-    .setInputFiles({
-      name: 'wrong.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify({ gameSystem: 'necromunda', version: 1 }))
-    });
+  await page.getByTestId('import-input').setInputFiles({
+    name: 'wrong.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ gameSystem: 'necromunda', version: 1 }))
+  });
   await expect(page.getByRole('alert')).toContainText('Age of Sigmar army');
   await page.getByRole('button', { name: 'New army', exact: true }).click();
   await page.getByLabel('Army name').fill('Test custom ' + Date.now());

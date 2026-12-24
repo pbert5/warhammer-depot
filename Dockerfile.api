@@ -16,6 +16,10 @@ COPY integration/necromunda/api/*.sql packages/api/migrations/
 COPY integration/necromunda/web/gang-model.ts packages/api/src/gang-model.ts
 COPY integration/necromunda/api/server.patch /tmp/necromunda-api.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/necromunda-api.patch
+COPY integration/epic/api/*.sql packages/api/migrations/
+COPY integration/epic/web/epic-model.ts packages/api/src/epic-model.ts
+COPY integration/epic/api/server.patch /tmp/epic-api.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/epic-api.patch
 COPY integration/aos/api/*.sql packages/api/migrations/
 COPY integration/aos/web/army-model.ts packages/api/src/aos-army-model.ts
 COPY integration/aos/api/server.patch /tmp/aos-api.patch

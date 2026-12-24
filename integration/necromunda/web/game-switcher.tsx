@@ -2,14 +2,17 @@ import { ChevronDown, Gamepad2 } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useNavigate } from '@/lib/navigation';
 
-const games = {
+export const games = {
   '40k': { label: 'Warhammer 40,000', path: '/' },
+  epic: { label: 'Epic 40,000', path: '/epic-40k' },
   necromunda: { label: 'Necromunda', path: '/necromunda' },
   aos: { label: 'Age of Sigmar', path: '/age-of-sigmar' }
 };
 
-export const gameForPath = (path: string) =>
-  path.startsWith('/necromunda') ? 'necromunda' : path.startsWith('/age-of-sigmar') ? 'aos' : '40k';
+export function gameForPath(path: string): keyof typeof games {
+  const root = '/' + path.split('/')[1];
+  return (Object.keys(games) as (keyof typeof games)[]).find((key) => games[key].path === root) ?? '40k';
+}
 
 export default function GameSwitcher({ mobile = false }: { mobile?: boolean }) {
   const navigate = useNavigate();
