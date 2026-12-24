@@ -14,6 +14,14 @@ The private art checkout also includes the two additional Breaka Boy fighters ex
 
 The browser loads the [larger photo index](../integration/unit-art/previews.txt) on the first enlargement and requests only the selected image. The thumbnail stays visible while loading and serves as the offline fallback. Three entries use their original full-sized file at both sizes.
 
+## Epic 40,000
+
+Epic uses its own scale-appropriate library in the private art checkout. Reference profiles, detachment templates and unit choices have thumbnails with an on-demand enlargement. The same photos appear in the army builder and on compatible saved entries. The viewer credits the source and identifies representative photos and proxies.
+
+Keep each faction's `catalogue.json` under `data/unit-art/epic/<faction>/` with its `thumbs/` and `large/` WebP pairs. The manifest maps profile group and name, detachment ID, and detachment ID plus choice role and name to photo IDs. Identical subjects can share a photo across detachment choices. Store the credited subject, source page, original image URL and native detail dimensions with each photo. Use a thumbnail with a maximum edge of 256 pixels and a detail image with a maximum edge of 1600 pixels. Preserve the subject and aspect ratio at both sizes.
+
+Web builds validate the photo pairs and reference coverage offline when the Epic library is present. Run `integration/epic/e2e/epic-art.spec.ts` through the disposable Compose test service with `DEPOT_EXPECT_EPIC_ART=1` to check the packaged images and viewer.
+
 On the Boyz datasheet, open **Wargear & Options**, then expand **Wargear portraits** to see four Boy loadouts and seven Nob combinations. Click an individual portrait to enlarge it. Entries marked **Two reference photos** show each weapon separately. The photos come from Warhammer Community’s [Boyz kit guide](https://www.warhammer-community.com/en-gb/articles/yld1t2w1/mix-and-match-your-ork-bits-in-the-new-boyz-kit/) and [Armageddon unboxing](https://www.warhammer-community.com/en-gb/articles/dmmfaihb/warhammer-40000-armageddon-unboxing-the-orks/).
 
 Depot serves the original photographs in both themes. Dark mode blends each image against a soft grey gradient within its own frame. Enlarged photos have a lighter centre to keep paint details visible. Light mode uses the original on white. There is no automatic cutout or background removal.
