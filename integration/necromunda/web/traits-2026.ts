@@ -9,14 +9,11 @@ export const modernTraits: Record<string, string> = {
     'Make {value} extra close-combat attacks during this model’s activation. This only applies when the weapon is neither Primary nor Secondary.',
   'additional attacks':
     'Make {value} extra close-combat attacks during this model’s activation. This only applies when the weapon is neither Primary nor Secondary.',
-  ammo:
-    'After firing, roll a D6. A result of {value} or more leaves ammo in the weapon. A lower result gives Out of Ammo, even without Firepower dice. If that happens alongside an Out of Ammo symbol on the Firepower dice, the weapon jams for the battle.',
-  assault:
-    'After the bearer performs Dash, they may Shoot with this weapon as a Free action.',
+  ammo: 'After firing, roll a D6, even for a single shot. On {value} the weapon stays loaded. A failure gives one Out of Ammo result. If a Firepower die also shows an ammo symbol, the profile jams for the rest of the battle.',
+  assault: 'After the bearer performs Dash, they may Shoot with this weapon as a Free action.',
   auxiliary:
     'This weapon must be attached to another weapon. It cannot be bought alone and does not use one of the three weapon slots.',
-  backstab:
-    'Gain +1 Strength when the target is Engaged with more than one model.',
+  backstab: 'Gain +1 Strength when the target is Engaged with more than one model.',
   blast:
     'Place the printed {value} Blast marker centred on the target. A miss scatters it. Each model under the final marker suffers one automatic Hit. Rapid Fire adds further Blast markers from its Firepower results.',
   blaze:
@@ -31,12 +28,10 @@ export const modernTraits: Record<string, string> = {
     'A model hit must pass a Willpower check or gain Insanity. A natural 1 on this weapon’s Hit roll also makes its bearer take that check.',
   damage:
     'A Wounded model loses {value} Wounds instead of one. If this causes Injury dice, roll the weapon’s Lethality number rather than the Wounds lost.',
-  drag:
-    'After a Hit that does not take the target Out of Action, choose whether to drag it. Roll a D6 and succeed on the target’s Strength. On success move it D3” toward the attacker, stopping at terrain.',
+  drag: 'After a hit leaves the target in play, you can roll a D6. If you equal or beat its Strength, pull it D3″ closer, stopping at terrain.',
   flash:
     'The Hit causes no Wound roll. The target makes an Initiative check and gains Blind on a failure. A Blind model loses its Ready marker and close-combat attacks only Hit on natural 6 until it activates.',
-  gas:
-    'The attack allows no Armour save. A model with a respirator gets a 5+ Invulnerable save against Wounds from this weapon.',
+  gas: 'The attack allows no Armour save. A model with a respirator gets a 5+ Invulnerable save against Wounds from this weapon.',
   'graviton pulse':
     'Do not roll to Wound. Models in the Blast area make Strength checks and a failed check causes a Wound with no Armour save. Leave the marker as difficult terrain, then roll each End phase and keep it on 5+.',
   heavy:
@@ -44,11 +39,10 @@ export const modernTraits: Record<string, string> = {
   knockback:
     'If the Hit roll is at least {value}, move a Hit Fighter 1” directly away. Check for a fall. With Blast, roll against {value} for each model under the final marker and push from its centre.',
   light:
-    'In close combat this may be Primary or Secondary, but makes only one attack regardless of Attacks, skills or traits. A Light Template weapon makes one automatic Hit without placing the template. Shooting still uses its normal profile and Firepower rules.',
+    'Use this weapon at range or as a primary or secondary weapon in close combat. It gets only one attack in close combat, even if the fighter has extra Attacks.',
   limited:
     'After this weapon runs Out of Ammo, it cannot be reloaded and cannot be used again this battle.',
-  melee:
-    'Use this weapon for attacks while Engaged.',
+  melee: 'Use this weapon for attacks while Engaged.',
   paired:
     'This weapon cannot be Secondary and prevents a Secondary weapon being used alongside it. As Primary, increase the bearer’s Attacks by {value}.',
   parry:
@@ -58,9 +52,8 @@ export const modernTraits: Record<string, string> = {
   'rad-phage':
     'An unsaved Wound gives the target Rad Poisoned. While that condition lasts, reduce its Toughness by 1 to a minimum of 1.',
   'rapid fire':
-    'When shooting, follow Rapid Fire and roll Firepower dice up to {value}. Bullet holes create additional Hits and the Firepower results are resolved by the shooting rules. An Out of Ammo symbol is separate from the Ammo trait roll, but together with a failed Ammo roll it can jam the weapon. Multiple symbols also jam it. In close combat, a Light weapon makes only one attack and does not use Rapid Fire Firepower dice.',
-  reliable:
-    'Ignore the first Out of Ammo symbol rolled on Firepower dice each round.',
+    'Fire a single shot or roll up to {dice} alongside the hit roll. On a hit, count the bullet holes for the total number of hits. Even on a miss, an ammo symbol empties the weapon. Two Out of Ammo results in one attack jam this profile for the battle. A failed Ammo roll counts as one result.',
+  reliable: 'Ignore the first Out of Ammo symbol rolled on Firepower dice each round.',
   rending:
     'If the natural Wound roll is at least {value}, improve the attack’s AP by 1. For example, AP -1 becomes AP -2.',
   scarce:
@@ -81,8 +74,6 @@ export const modernTraits: Record<string, string> = {
     'Against a Fighter, replace the Strength versus Toughness Wound roll with a roll that Wounds on {value}. Against a Vehicle, it only Wounds on a natural 6.',
   unstable:
     'A natural 1 on the Hit roll gives the bearer an automatic Hit with this profile and no other model is hit. For a weapon without a Hit roll, roll a D6 before resolving the attack.',
-  unwieldy:
-    'When used in close combat, set the attacker’s Initiative to 1 before modifiers.',
-  web:
-    'The attack allows no Armour save, though Invulnerable saves work. A Wounded Fighter gains Webbed instead of losing a Wound.',
+  unwieldy: 'When used in close combat, set the attacker’s Initiative to 1 before modifiers.',
+  web: 'The attack allows no Armour save, though Invulnerable saves work. A Wounded Fighter gains Webbed instead of losing a Wound.'
 };

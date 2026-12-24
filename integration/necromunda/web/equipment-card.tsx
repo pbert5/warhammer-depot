@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   Backpack,
   Bomb,
+  ChevronRight,
   Crosshair,
   ExternalLink,
   Hammer,
@@ -10,6 +11,19 @@ import {
   Truck
 } from 'lucide-react';
 import { Tag } from '@/components/ui';
+import { useSettingsContext } from '@/contexts/settings/context';
+import { RangeArrow } from '@/battle/range-arrow';
+import { ContextButton, StatCell } from './context';
+import {
+  editionName,
+  equipmentRules,
+  rangeIcon,
+  rangeKey,
+  traitInfo,
+  traitList,
+  weaponStats,
+  type Stat
+} from './weapon-context';
 import catalogue from './catalogue.json';
 import {
   equipmentFor,
@@ -70,95 +84,138 @@ export function EquipmentIcon(props: IconProps) {
   );
 }
 
-type Stat = [label: string, value: string, description?: string];
-
-function StatLine({ stats }: { stats: Stat[] }) {
-  // A sheet can be phone-sized even on a desktop. Fit the grid to its actual container.
+function StatLine({ stats, subject, source }: { stats: Stat[]; subject: string; source?: string }) {
   const layout =
     stats.length === 8
-      ? 'grid-cols-4 @min-[23rem]:grid-cols-8'
+      ? 'grid-cols-4 @min-[26rem]:grid-cols-8'
       : stats.length === 5
         ? 'grid-cols-[1.1fr_1fr_.75fr_.75fr_1.4fr]'
         : 'auto-cols-fr grid-flow-col';
   return (
     <dl
       className={
-        'grid gap-px overflow-hidden rounded-xs border border-border-subtle bg-border-subtle ' +
+        'grid min-w-0 flex-1 gap-px overflow-hidden rounded-xs border border-border-subtle bg-border-subtle ' +
         layout
       }
     >
-      {stats.map(([label, value, description]) => (
-        <div
+      {stats.map(([label, value, title, details]) => (
+        <StatCell
           key={label}
-          className="grid min-w-0 content-start gap-0.5 bg-surface-base px-0.5 py-1 text-center"
-        >
-          <dt
-            title={description}
-            aria-label={description}
-            className="text-[10px] leading-tight font-semibold text-muted"
-          >
-            {label}
-          </dt>
-          <dd className="font-mono text-[13px] leading-tight font-bold tabular-nums text-foreground">
-            {value || '–'}
-          </dd>
-        </div>
+          label={label}
+          info={{ title, subject, value: value || '–', details, source }}
+          className="grid content-center gap-0.5 bg-surface-base px-0.5 py-1 text-center leading-tight"
+          valueClass="font-mono text-[13px] font-bold tabular-nums text-foreground"
+        />
       ))}
     </dl>
   );
 }
 
-function ProfileLine({
+export function ProfileLine({
   profile: p,
   name,
+  entry,
   multiple
 }: {
   profile: WeaponProfile;
   name: string;
+  entry: EquipmentEntry;
   multiple: boolean;
 }) {
-  const stats: Stat[] = [
-    ['Short', p.short, 'Short range'],
-    ['Long', p.long, 'Long range']
-  ];
-  if (p.accuracyShort || p.accuracyLong) {
-    stats.push(
-      ['Acc S', p.accuracyShort, 'Short range accuracy'],
-      ['Acc L', p.accuracyLong, 'Long range accuracy']
-    );
-  }
-  stats.push(['S', p.strength, 'Strength'], ['AP', p.ap, 'Armour penetration']);
-  if (p.damage) stats.push(['D', p.damage, 'Damage']);
-  if (p.ammo) stats.push(['Ammo', p.ammo]);
-  if (p.lethality) stats.push(['Lethality', p.lethality]);
-  const traits = p.traits
-    .split(',')
-    .map((s) => s.trim())
-    .filter((s) => s && s !== '-');
-  const label = p.name === name ? 'Standard' : p.name;
+  const { settings } = useSettingsContext();
+  const traits = traitList(p);
+  const label = p.name === unqualifiedName(entry) || !p.name ? 'Standard' : p.name;
   const price = p.priceText && p.priceText !== '+0' ? p.priceText + ' cr' : '';
+  const subject = [editionName(entry.edition), name, label !== 'Standard' && label]
+    .filter(Boolean)
+    .join(' · ');
+  const icon = rangeIcon(p);
+  const ranges = rangeKey(p, settings.weaponRange !== 'inches');
+  const source = entry.edition === '2026' ? equipmentRules : entry.source;
   return (
     <div data-testid="weapon-profile" className="grid min-w-0 gap-1.5">
       {(multiple || label !== 'Standard') && (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-1 text-xs">
-          <strong className="text-body">{label}</strong>
+        <ContextButton
+          className="flex min-h-6 flex-wrap items-center justify-between gap-x-1 text-left text-xs"
+          info={{
+            title: label,
+            subject: editionName(entry.edition) + ' · ' + name,
+            value: [price, p.availability].filter(Boolean).join(' · '),
+            details: (
+              <>
+                <p>
+                  Use this row when attacking with{' '}
+                  {label === 'Standard' ? 'the standard profile' : label}. Apply only the stats and
+                  traits shown for this mode.
+                </p>
+                <p>{ranges}</p>
+                {price && (
+                  <p>The listed ammunition price is separate from the saved cost of the weapon.</p>
+                )}
+              </>
+            ),
+            source: entry.source
+          }}
+        >
+          <strong className="underline decoration-dotted underline-offset-2">{label}</strong>
           <span className="text-muted">{[price, p.availability].filter(Boolean).join(' · ')}</span>
-        </div>
+        </ContextButton>
       )}
-      <StatLine stats={stats} />
+      <div className="flex min-w-0 items-stretch gap-1">
+        <ContextButton
+          className="grid w-8 shrink-0 place-items-center rounded-xs border border-border-subtle bg-surface-base text-accent hover:border-accent"
+          label={'Range key for ' + subject}
+          info={{ title: 'Range key', subject, details: ranges, source }}
+        >
+          {icon.melee ? (
+            <Swords size={19} aria-hidden="true" />
+          ) : (
+            <RangeArrow
+              range={icon.range}
+              blast={icon.blast}
+              torrent={icon.template}
+              rapidFire={icon.rapidFire}
+              iconOnly
+            />
+          )}
+        </ContextButton>
+        <StatLine stats={weaponStats(p)} subject={subject} source={source} />
+      </div>
       {traits.length > 0 && (
         <ul aria-label="Weapon traits" className="flex min-w-0 flex-wrap gap-1">
           {traits.map((trait, index) => (
             <li className="inline-flex min-w-0" key={index}>
-              <Tag size="sm" variant="primary" className="px-1.5 text-[11px]">
-                {trait}
-              </Tag>
+              <ContextButton
+                className="group inline-flex text-left"
+                info={{ ...traitInfo(trait, entry.edition, traits), subject }}
+              >
+                <Tag
+                  size="sm"
+                  variant="primary"
+                  className="min-h-7 gap-1 px-1.5 text-[11px] group-hover:bg-surface-accent"
+                >
+                  {trait}
+                  <ChevronRight size={11} aria-hidden="true" />
+                </Tag>
+              </ContextButton>
             </li>
           ))}
         </ul>
       )}
     </div>
   );
+}
+
+function availabilityInfo(entry: EquipmentEntry) {
+  const value = availabilityLabel(entry);
+  if (value.startsWith('TP '))
+    return value + ' is the cost in Trade Points, separate from the credit price.';
+  if (value === 'Common') return 'Common equipment is readily available.';
+  if (value.startsWith('Rare ')) return value + ' gives the rarity threshold for finding the item.';
+  if (/^I\d/.test(value))
+    return 'I marks an illegal item. The number gives its availability threshold.';
+  if (value === 'House') return 'Check the fighter’s recruitment list for eligibility.';
+  return 'Check the listed availability and restrictions before buying.';
 }
 
 interface CardProps {
@@ -200,6 +257,59 @@ export function EquipmentCard({
     : vehicle
       ? 'Vehicle'
       : 'No catalogue profile';
+  const price = offer?.priceText || (offer?.variable ? 'Variable' : item.cost + ' cr');
+  const info = {
+    title: item.name,
+    subject: subtitle,
+    value: price,
+    source: entry?.source,
+    details: (
+      <>
+        <p>
+          {offer
+            ? 'This is the listed price for this offer.'
+            : 'This is the saved cost of this item. Changes to catalogue prices leave it unchanged.'}
+        </p>
+        {entry && (
+          <p>
+            {entry.market === 'House'
+              ? 'This offer comes from a gang equipment list.'
+              : entry.market === 'Nomad'
+                ? 'This price is from the Nomad market.'
+                : entry.market === 'Restricted'
+                  ? 'This is a restricted Trading Post offer.'
+                  : 'This is a general Trading Post listing.'}{' '}
+            {availabilityInfo(entry)}
+          </p>
+        )}
+        {entry?.houses.length ? <p>Gang lists · {entry.houses.join(', ')}</p> : null}
+        {entry?.fighterTypes.length ? <p>Fighter lists · {entry.fighterTypes.join(', ')}</p> : null}
+        {entry?.restriction && <p>{entry.restriction}</p>}
+        {rule && <p>{rule.text}</p>}
+        {profiles.length > 1 && (
+          <p>
+            Choose a profile for each attack. Each row has its own range and traits. Check which
+            ammunition you carry before using an alternate profile.
+          </p>
+        )}
+        {entry?.itemClass === 'Weapons' && !profiles.length && (
+          <p>
+            This offer lists a price without weapon stats. Check the source before using it in a
+            battle.
+          </p>
+        )}
+        {chassis && (
+          <p>Use Handling for driving tests and the armour value for the facing that was hit.</p>
+        )}
+        {!entry && !chassis && (
+          <p>
+            No matching profile was found. Check the name and edition or use your campaign notes for
+            custom gear.
+          </p>
+        )}
+      </>
+    )
+  };
   return (
     <div
       data-testid="equipment-card"
@@ -210,19 +320,36 @@ export function EquipmentCard({
           name={base}
           size="item"
           fallback={
-            <span className="grid size-10 shrink-0 place-items-center rounded-sm border border-border-subtle bg-surface-base text-[26px]">
+            <ContextButton
+              info={info}
+              label={'About ' + item.name}
+              className="grid size-10 shrink-0 place-items-center rounded-sm border border-border-subtle bg-surface-base text-[26px] hover:border-accent"
+            >
               <EquipmentIcon name={base} entry={entry} vehicle={vehicle} />
-            </span>
+            </ContextButton>
           }
         />
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold leading-snug text-foreground">{item.name}</h3>
-          <p className="text-[11px] leading-snug text-muted">{subtitle}</p>
+          <h3 className="font-bold leading-snug text-foreground">
+            <ContextButton info={info} className="text-left hover:underline">
+              {item.name}
+            </ContextButton>
+          </h3>
+          <ContextButton
+            info={info}
+            className="block text-left text-[11px] leading-snug text-muted hover:underline"
+          >
+            {subtitle}
+          </ContextButton>
         </div>
         {showCost && (
-          <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-accent">
-            {offer?.priceText || (offer?.variable ? 'Variable' : item.cost + ' cr')}
-          </span>
+          <ContextButton
+            info={info}
+            label={'Cost of ' + item.name + ', ' + price}
+            className="min-h-9 shrink-0 font-mono text-xs font-bold tabular-nums text-accent hover:underline"
+          >
+            {price}
+          </ContextButton>
         )}
         {entry?.source && (
           <a
@@ -236,13 +363,24 @@ export function EquipmentCard({
           </a>
         )}
       </div>
-      {entry?.restriction && <p className="text-xs text-muted">{entry.restriction}</p>}
+      {entry?.restriction && (
+        <ContextButton info={info} className="text-left text-xs text-muted">
+          {entry.restriction}
+        </ContextButton>
+      )}
       {entry?.itemClass === 'Weapons' && !profiles.length && (
         <p className="text-xs text-muted">No weapon profile listed for this offer.</p>
       )}
-      {profiles.map((profile, i) => (
-        <ProfileLine key={i} profile={profile} name={base} multiple={profiles.length > 1} />
-      ))}
+      {entry &&
+        profiles.map((profile, i) => (
+          <ProfileLine
+            key={i}
+            profile={profile}
+            name={item.name}
+            entry={entry}
+            multiple={profiles.length > 1}
+          />
+        ))}
       {rule && (
         <details className="text-xs leading-relaxed">
           <summary className="focus-ring-primary cursor-pointer font-semibold text-accent">
@@ -253,14 +391,50 @@ export function EquipmentCard({
       )}
       {chassis && (
         <StatLine
+          subject={item.name}
           stats={[
-            ['M', chassis.movement + '″', 'Movement'],
-            ['Hnd', chassis.handling + '+', 'Handling'],
-            ['Sv', chassis.save + '+', 'Save'],
-            ['Hull', String(chassis.hull), 'Hull points'],
-            ['Front', String(chassis.armour[0])],
-            ['Side', String(chassis.armour[1])],
-            ['Rear', String(chassis.armour[2])]
+            [
+              'M',
+              chassis.movement + '″',
+              'Movement',
+              'The vehicle’s standard movement distance in inches.'
+            ],
+            [
+              'Hnd',
+              chassis.handling + '+',
+              'Handling',
+              'Roll this number or higher on a D6 for a successful Handling test.'
+            ],
+            [
+              'Sv',
+              chassis.save + '+',
+              'Save',
+              'The armour save required to stop a hit after applying AP.'
+            ],
+            [
+              'Hull',
+              String(chassis.hull),
+              'Hull points',
+              'The vehicle’s starting Hull Points. Track the points lost to damage during the battle.'
+            ],
+            [
+              'Front',
+              String(chassis.armour[0]),
+              'Front armour',
+              'Use this value against attacks that strike the front.'
+            ],
+            [
+              'Side',
+              String(chassis.armour[1]),
+              'Side armour',
+              'Use this value against attacks that strike either side.'
+            ],
+            [
+              'Rear',
+              String(chassis.armour[2]),
+              'Rear armour',
+              'Use this value against attacks that strike the rear.'
+            ]
           ]}
         />
       )}

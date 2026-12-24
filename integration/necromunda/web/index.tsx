@@ -3,6 +3,7 @@ import { fighterRules, goliathFighters } from './goliath-fighters';
 import { muscle } from './goliath-rules';
 import { skillUrl } from './skills-2026';
 import { EquipmentCard } from './equipment-card';
+import { ContextProvider } from './context';
 import { Picture } from './photos';
 import catalogue from './catalogue.json';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -697,6 +698,15 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
 }
 
 export default function Necromunda() {
+  const { pathname } = useLocation();
+  return (
+    <ContextProvider key={pathname}>
+      <NecromundaPage />
+    </ContextProvider>
+  );
+}
+
+function NecromundaPage() {
   const { gangId } = useParams();
   const { pathname } = useLocation();
   const { profile, loading, refresh } = useProfileContext();

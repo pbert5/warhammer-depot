@@ -14,11 +14,15 @@ const recruitBully = async (page: Page) => {
   await page.goto('/necromunda');
   await page.getByRole('button', { name: 'New gang', exact: true }).click();
   await page.getByLabel('Gang name').fill(`Weapon context ${Date.now()}`);
-  await page.getByRole('combobox', { name: 'Gang type', exact: true }).selectOption('House Goliath');
+  await page
+    .getByRole('combobox', { name: 'Gang type', exact: true })
+    .selectOption('House Goliath');
   await page.getByRole('button', { name: 'Create gang', exact: true }).click();
   await page.getByRole('button', { name: 'Add fighter', exact: true }).click();
   await page.getByLabel('Fighter name').fill('Bully');
-  await page.getByRole('combobox', { name: 'Fighter type', exact: true }).selectOption('Goliath Bully');
+  await page
+    .getByRole('combobox', { name: 'Fighter type', exact: true })
+    .selectOption('Goliath Bully');
   await page.getByRole('combobox', { name: 'Equipment', exact: true }).selectOption('Bolt pistol');
   await page.getByRole('button', { name: 'Add equipment', exact: true }).click();
   await expect(page.getByLabel('Bolt pistol cost')).toHaveValue('45');
@@ -26,7 +30,9 @@ const recruitBully = async (page: Page) => {
   return page.getByTestId('equipment-card').filter({ hasText: 'Bolt pistol' }).first();
 };
 
-test('opens N26 Bolt pistol range and trait context from roster and fighter details', async ({ page }) => {
+test('opens N26 Bolt pistol range and trait context from roster and fighter details', async ({
+  page
+}) => {
   const weapon = await recruitBully(page);
   const profile = weapon.getByTestId('weapon-profile');
   await expect(profile.locator('.weapon-range')).toHaveCount(1);
