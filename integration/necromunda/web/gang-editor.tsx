@@ -1,0 +1,193 @@
+import { useState } from 'react';
+import { Button } from '@/components/ui';
+import catalogue from './catalogue.json';
+import { newId, type Gang } from './model';
+import { Items } from './items';
+
+interface EditorProps {
+  initial?: Gang;
+  onSave: (gang: Gang) => void;
+  busy: boolean;
+}
+
+export function GangEditor({ initial, onSave, busy }: EditorProps) {
+  const [house, setHouse] = useState(
+    initial ? (catalogue.houses.includes(initial.house) ? initial.house : 'custom') : ''
+  );
+  const [stash, setStash] = useState(initial?.stash ?? []);
+  const [vehicles, setVehicles] = useState(initial?.vehicles ?? []);
+  return (
+    <form
+      className="grid gap-4 text-sm text-body"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const field = (name: string) => String(data.get(name) ?? '').trim();
+        onSave({
+          gameSystem: 'necromunda',
+          version: 1,
+          id: initial?.id ?? newId(),
+          revision: initial?.revision ?? 0,
+          name: field('name'),
+          house: house === 'custom' ? field('custom') : house,
+          budget: Number(field('budget')),
+          credits: Number(field('credits')),
+          reputation: Number(field('reputation')),
+          campaign: field('campaign'),
+          variant: field('variant'),
+          notes: field('notes'),
+          fighters: initial?.fighters ?? [],
+          stash,
+          vehicles
+        });
+      }}
+    >
+      <label className="grid gap-1 font-medium">
+        Gang name
+        <input
+          name="name"
+          required
+          maxLength={100}
+          className="input-base"
+          defaultValue={initial?.name}
+        />
+      </label>
+      <label className="grid gap-1 font-medium">
+        Gang type
+        <select
+          name="gang-type"
+          required
+          className="input-base"
+          value={house}
+          onChange={(e) => setHouse(e.target.value)}
+        >
+          <option value="" disabled>
+            Choose a house
+          </option>
+          {catalogue.houses.map((h) => (
+            <option key={h}>{h}</option>
+          ))}
+          <option value="custom">Custom gang type…</option>
+        </select>
+      </label>
+      {house === 'custom' && (
+        <input
+          name="custom"
+          aria-label="Custom gang type"
+          placeholder="Gang type"
+          required
+          maxLength={100}
+          className="input-base"
+          defaultValue={initial?.house}
+        />
+      )}
+      <label className="grid gap-1 font-medium">
+        Credit limit
+        <input
+          className="input-base"
+          name="budget"
+          type="number"
+          required
+          min="0"
+          max="9999999"
+          defaultValue={initial?.budget ?? 1000}
+        />
+        <span className="text-xs font-normal text-muted">
+          Set to 0 for no limit. The roster total includes fighters, equipment, stash and vehicles.
+          It excludes dead and retired fighters.
+        </span>
+      </label>
+      <details open={!!initial} className="min-w-0 border-t border-border-subtle pt-3">
+        <summary className="cursor-pointer font-bold text-foreground">Campaign &amp; notes</summary>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <label className="min-w-0">
+            Credits on hand
+            <input
+              className="input-base"
+              type="number"
+              min="0"
+              max="9999999"
+              name="credits"
+              defaultValue={initial?.credits ?? 0}
+            />
+          </label>
+          <label className="min-w-0">
+            Reputation
+            <input
+              className="input-base"
+              type="number"
+              min="0"
+              max="9999999"
+              name="reputation"
+              defaultValue={initial?.reputation ?? 0}
+            />
+          </label>
+          <p className="col-span-2 text-xs text-muted">
+            Update credits on hand manually as you earn or spend them.
+          </p>
+          <label className="col-span-2">
+            Campaign
+            <input
+              className="input-base"
+              list="campaigns"
+              name="campaign"
+              maxLength={100}
+              defaultValue={initial?.campaign}
+            />
+          </label>
+          <datalist id="campaigns">
+            {catalogue.campaigns.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+          <label className="col-span-2">
+            Gang variant
+            <input
+              className="input-base"
+              list="variants"
+              name="variant"
+              maxLength={100}
+              defaultValue={initial?.variant}
+            />
+          </label>
+          <datalist id="variants">
+            {catalogue.variants.map((v) => (
+              <option key={v} value={v} />
+            ))}
+          </datalist>
+          <label className="col-span-2">
+            Gang notes
+            <textarea
+              className="input-base h-24 py-2"
+              name="notes"
+              maxLength={4000}
+              defaultValue={initial?.notes}
+              placeholder="Territories, battles and campaign history"
+            />
+          </label>
+        </div>
+      </details>
+      {initial && (
+        <>
+          <h3 className="font-bold text-foreground">Stash</h3>
+          <Items
+            label="Stash item"
+            items={stash}
+            options={catalogue.equipment}
+            onChange={setStash}
+          />
+          <h3 className="font-bold text-foreground">Vehicles</h3>
+          <Items
+            label="Vehicle"
+            items={vehicles}
+            options={catalogue.vehicles}
+            onChange={setVehicles}
+          />
+        </>
+      )}
+      <Button disabled={busy} type="submit">
+        {busy ? 'Saving…' : initial ? 'Save gang' : 'Create gang'}
+      </Button>
+    </form>
+  );
+}

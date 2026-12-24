@@ -1,0 +1,139 @@
+--- a/packages/web/src/components/layout/index.tsx
++++ b/packages/web/src/components/layout/index.tsx
+@@ -1,7 +1,7 @@
+ import type { ReactNode } from 'react';
+ import { Link, NavLink } from '@/lib/navigation';
+ import { useLocation } from 'react-router-dom';
+-import { ArrowLeft, ChevronRight, Home, BookOpen, Settings, Swords, WifiOff } from 'lucide-react';
++import { ArrowLeft, ChevronRight, Home, BookOpen, Settings, Swords, WifiOff, Map } from 'lucide-react';
+
+ import Logo from '@/components/logo';
+ import AppVersion from '@/components/shared/app-version';
+@@ -15,11 +15,12 @@
+ import useDataVersionToast from '@/hooks/use-data-version-toast';
+ import { cx } from '@/utils/cx';
+ import { resolveAncestors, type AppCrumb } from './crumbs';
++import GameSwitcher, { gameForPath } from '@/necromunda/game-switcher';
+
+ export type { AppCrumb };
+ export { resolveAncestors };
+
+-const NAV_ITEMS: {
++const DEPOT_NAV_ITEMS: {
+   to: string;
+   icon: typeof Home;
+   label: string;
+@@ -44,13 +45,22 @@
+   },
+   { to: '/settings', icon: Settings, label: 'Settings' }
+ ];
++const NECROMUNDA_NAV_ITEMS: typeof DEPOT_NAV_ITEMS = [
++  { to: '/necromunda', icon: Home, label: 'Gangs', end: true },
++  { to: '/necromunda/reference', icon: Map, label: 'Reference' },
++  { to: '/necromunda/settings', icon: Settings, label: 'Settings' }
++];
++const AOS_NAV_ITEMS: typeof DEPOT_NAV_ITEMS = [
++  { to: '/age-of-sigmar', icon: Home, label: 'Resources', end: true },
++  { to: '/age-of-sigmar/settings', icon: Settings, label: 'Settings' }
++];
+
+-const Brand = () => (
+-  <Link to="/" className="flex items-center gap-2 min-w-0">
++const Brand = ({ game }: { game: ReturnType<typeof gameForPath> }) => (
++  <Link to={game === 'necromunda' ? '/necromunda' : game === 'aos' ? '/age-of-sigmar' : '/'} className="flex items-center gap-2 min-w-0">
+     <span className="grid place-items-center size-6 rounded-xs bg-accent-600 dark:bg-accent-500 text-white">
+       <Logo />
+     </span>
+     <span className="text-base font-bold text-foreground">depot</span>
+   </Link>
+ );
+
+@@ -148,10 +158,13 @@
+   const { dataVersion } = useFactionsContext();
+   const online = useOnlineStatus();
+   const { pathname } = useLocation();
++  const game = gameForPath(pathname);
++  const is40k = game === '40k';
++  const navItems = game === 'necromunda' ? NECROMUNDA_NAV_ITEMS : game === 'aos' ? AOS_NAV_ITEMS : DEPOT_NAV_ITEMS;
+   const isDesktop = useMediaQuery('(min-width: 1024px)');
+
+   useDocumentTitle(title);
+-  useDataVersionToast(dataVersion);
++  useDataVersionToast(is40k ? dataVersion : null);
+
+   const ancestors = resolveAncestors({ crumbs, back, heading, title });
+   const hasActions = Boolean(actions && actions.length > 0);
+@@ -164,10 +177,11 @@
+       {/* Desktop nav rail */}
+       <aside className="hidden lg:flex w-[220px] flex-none flex-col gap-0.5 border-r border-border-subtle bg-surface-muted px-2 py-4">
+         <div className="px-2.5 pb-3.5">
+-          <Brand />
++          <Brand game={game} />
++          {isDesktop ? <GameSwitcher /> : null}
+         </div>
+         <nav aria-label="Primary" className="flex flex-col gap-0.5">
+-          {NAV_ITEMS.map(({ to, icon: Icon, label, end, match }) => (
++          {navItems.map(({ to, icon: Icon, label, end, match }) => (
+             <NavLink
+               key={to}
+               to={to}
+@@ -195,12 +209,12 @@
+             Privacy
+           </Link>
+           <AppVersion className="pt-1" />
+-          <DataVersion />
++          {is40k ? <DataVersion /> : null}
+         </div>
+       </aside>
+
+       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+-        {!online && (
++        {!online && is40k && (
+           <div
+             className="flex flex-none items-center gap-2 border-b border-warning-border bg-warning-surface px-4 py-2"
+             data-testid="offline-banner"
+@@ -261,6 +275,7 @@
+
+         <main id="app-content" className="min-h-0 flex-1 overflow-y-auto">
+           <div className="mx-auto w-full max-w-[960px] px-4 py-4">
++            {!back && !isDesktop ? <GameSwitcher mobile /> : null}
+             {showMobileRootRow && (
+               <div
+                 className={cx(
+@@ -287,7 +302,7 @@
+             aria-label="Primary"
+             className="flex flex-none border-t border-border-subtle bg-surface-muted pt-1.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:hidden"
+           >
+-            {NAV_ITEMS.map(({ to, icon: Icon, label, end, match }) => (
++            {navItems.map(({ to, icon: Icon, label, end, match }) => (
+               <NavLink
+                 key={to}
+                 to={to}
+--- a/packages/web/src/routes.tsx
++++ b/packages/web/src/routes.tsx
+@@ -1,3 +1,4 @@
++import { lazy as lazyGame, Suspense as GameLoading, type ReactNode } from 'react';
+ import { Routes, Route } from 'react-router-dom';
+
+ // routes
+@@ -22,11 +23,20 @@
+ import AddCollectionUnits from './routes/collections/[collectionId]/add-units';
+ import EditCollectionUnit from './routes/collections/[collectionId]/units/[unitId]/edit';
+ import CollectionRosterSelect from './routes/collections/[collectionId]/new-roster';
++const Necromunda = lazyGame(() => import('./necromunda'));
++const AgeOfSigmar = lazyGame(() => import('./necromunda/age-of-sigmar'));
++const GameRoute = ({ children }: { children: ReactNode }) => <GameLoading fallback={<div className="grid min-h-screen place-items-center bg-surface-base text-sm text-muted">Loading game…</div>}>{children}</GameLoading>;
+
+ const AppRoutes = () => (
+   <Routes>
+     {/* Primary application routes */}
+     <Route path="/" element={<Home />} />
++    <Route path="/necromunda" element={<GameRoute><Necromunda /></GameRoute>} />
++    <Route path="/necromunda/gangs/:gangId" element={<GameRoute><Necromunda /></GameRoute>} />
++    <Route path="/necromunda/reference" element={<GameRoute><Necromunda /></GameRoute>} />
++    <Route path="/necromunda/settings" element={<Settings />} />
++    <Route path="/age-of-sigmar" element={<GameRoute><AgeOfSigmar /></GameRoute>} />
++    <Route path="/age-of-sigmar/settings" element={<Settings />} />
+     <Route path="/about" element={<About />} />
+     <Route path="/factions" element={<Factions />} />
+     <Route path="/faction/:factionSlug" element={<Faction />} />

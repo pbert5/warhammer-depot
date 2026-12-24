@@ -1,0 +1,120 @@
+--- a/packages/web/src/routes/collections/[collectionId]/index.tsx
++++ b/packages/web/src/routes/collections/[collectionId]/index.tsx
+@@ -2,12 +2,12 @@
+ import { useParams } from 'react-router-dom';
+ import { useNavigate } from '@/lib/navigation';
+ import { createId } from '@/utils/id';
+-import { Plus, ClipboardPlus, Download, RefreshCw, ListChecks } from 'lucide-react';
++import { Plus, ClipboardPlus, Download, RefreshCw, ListChecks, Pencil } from 'lucide-react';
+ import type { depot } from '@depot/core';
+
+ import AppLayout from '@/components/layout';
+ import PillTabs from '@/components/shared/pill-tabs';
+-import { Loader, Button, Alert } from '@/components/ui';
++import { Loader, Button, Alert, Field, Sheet } from '@/components/ui';
+ import { TAG_VARIANT_CLASSES } from '@/components/ui/tag';
+ import { RosterSection, RosterEmptyState } from '@/components/shared/roster';
+ import CollectionUnitCard from '@/routes/collections/_components/collection-unit-card';
+@@ -45,6 +45,9 @@
+   const canEdit = !sharing || sharing.access !== 'view';
+   const { getDatasheet, getFactionManifest, dataVersion } = useFactionsContext();
+   const { showToast } = useToast();
++  const [draftName, setDraftName] = useState<string | null>(null);
++  const [savingName, setSavingName] = useState(false);
++  const trimmedName = draftName?.trim();
+   const [refreshing, setRefreshing] = useState(false);
+   const [selectionMode, setSelectionMode] = useState(false);
+   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+@@ -220,6 +223,23 @@
+     });
+   };
+
++  const handleRename = async (event: React.FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    if (!collection || !canEdit || savingName || !trimmedName || trimmedName === collection.name) {
++      return;
++    }
++
++    setSavingName(true);
++    try {
++      await save({ ...collection, name: trimmedName });
++      setDraftName(null);
++    } catch {
++      showToast({ type: 'error', title: 'Could not rename collection' });
++    } finally {
++      setSavingName(false);
++    }
++  };
++
+   const handleExportCollection = async () => {
+     if (!collection) return;
+
+@@ -317,7 +337,20 @@
+     >
+       <div className="flex flex-col gap-3">
+         {sharing && sharing.access !== 'owner' ? <p className="text-center text-xs text-muted">Shared by {sharing.ownerName ?? 'another profile'} · {sharing.access === 'view' ? 'View only' : 'can edit'}</p> : null}
+-        <ShareSheet kind="collections" documentId={collection.id} documentName={collection.name} sharing={sharing} onSaved={refresh} />
++        <div className="flex flex-wrap gap-2 empty:hidden">
++          {canEdit && (
++            <Button
++              type="button"
++              variant="secondary"
++              onClick={() => setDraftName(collection.name)}
++              disabled={savingName}
++            >
++              <Pencil size={16} aria-hidden="true" />
++              Edit collection
++            </Button>
++          )}
++          <ShareSheet kind="collections" documentId={collection.id} documentName={collection.name} sharing={sharing} onSaved={refresh} />
++        </div>
+         {selectionMode ? (
+           <div className="flex flex-wrap items-center justify-between gap-2" data-testid="selection-toolbar">
+             <Button type="button" size="sm" variant="secondary" onClick={() => setSelectedIds(new Set(filteredItems.map((item) => item.id)))} data-testid="select-visible-units">
+@@ -415,6 +448,37 @@
+           ) : null}
+         </RosterSection>
+       </div>
++      <Sheet
++        open={canEdit && draftName !== null}
++        onClose={() => setDraftName(null)}
++        title="Edit collection"
++        data-testid="edit-collection-sheet"
++      >
++        <form className="flex flex-col gap-4" onSubmit={(event) => void handleRename(event)}>
++          <Field>
++            <label htmlFor="edit-collection-name" className="block text-sm font-medium text-body">
++              Name
++            </label>
++            <input
++              id="edit-collection-name"
++              type="text"
++              className="input-base"
++              value={draftName ?? ''}
++              onChange={(event) => setDraftName(event.target.value)}
++              disabled={savingName}
++              required
++            />
++          </Field>
++          <div className="flex justify-end gap-4">
++            <Button type="button" variant="secondary" onClick={() => setDraftName(null)}>
++              Cancel
++            </Button>
++            <Button type="submit" disabled={savingName || !trimmedName || trimmedName === collection.name}>
++              {savingName ? 'Saving…' : 'Save'}
++            </Button>
++          </div>
++        </form>
++      </Sheet>
+       <Drawer isOpen={statePickerOpen} onClose={() => setStatePickerOpen(false)} position="bottom" data-testid="bulk-state-picker" aria-label="Change state for selected units">
+         <div className="flex flex-col gap-3 p-5">
+           <h2 className="text-base font-bold">Change state</h2>
+@@ -433,7 +497,7 @@
+ const CollectionPage: React.FC = () => {
+   const { collectionId } = useParams<{ collectionId: string }>();
+
+-  return <CollectionPageContent collectionId={collectionId} />;
++  return <CollectionPageContent key={collectionId} collectionId={collectionId} />;
+ };
+
+ export default CollectionPage;

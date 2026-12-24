@@ -12,5 +12,9 @@ COPY --from=node:24-bookworm /usr/bin/patch /usr/bin/patch
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/
 COPY integration/profile-sharing/api/server.patch /tmp/profile-sharing-api.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-api.patch
+COPY integration/necromunda/api/*.sql packages/api/migrations/
+COPY integration/necromunda/web/gang-model.ts packages/api/src/gang-model.ts
+COPY integration/necromunda/api/server.patch /tmp/necromunda-api.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/necromunda-api.patch
 RUN pnpm --filter @depot/api build
 CMD ["sh", "-c", "pnpm --filter @depot/api migrate && exec pnpm --filter @depot/api start"]

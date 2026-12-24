@@ -1,0 +1,165 @@
+import { useState } from 'react';
+import { ExternalLink } from 'lucide-react';
+import AppLayout from '@/components/layout';
+import { Card, Search, SectionHeader, Tabs } from '@/components/ui';
+import catalogue from './catalogue.json';
+import { statLabels, type Fighter } from './model';
+
+export function Profile({ stats }: { stats: Fighter['stats'] }) {
+  return (
+    <dl className="grid grid-cols-6 gap-px overflow-hidden rounded-xs border border-border-subtle bg-border-subtle sm:grid-cols-12">
+      {statLabels.map((key, i) => {
+        const value = stats[i];
+        const suffix =
+          key === 'M' ? '″' : ['WS', 'BS', 'I', 'Ld', 'Cl', 'Wil', 'Int'].includes(key) ? '+' : '';
+        return (
+          <div className="bg-surface-muted py-1 text-center" key={key}>
+            <dt className="type-label">{key}</dt>
+            <dd className="text-sm font-bold text-foreground">
+              {value === null ? '–' : value + suffix}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
+  return (
+    <a
+      className="surface-card focus-ring-primary flex items-center justify-between gap-3 p-3 hover:border-border-accent"
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <div>
+        <h3 className="text-sm font-bold text-foreground">{title}</h3>
+        <p className="mt-0.5 text-xs text-muted">{detail}</p>
+      </div>
+      <ExternalLink size={16} className="shrink-0 text-accent" aria-hidden="true" />
+    </a>
+  );
+}
+
+export function Reference() {
+  const [query, setQuery] = useState('');
+  const [house, setHouse] = useState('');
+  const matches = (...fields: string[]) =>
+    fields.join(' ').toLowerCase().includes(query.trim().toLowerCase());
+  const fighters = catalogue.fighters.filter(
+    (f) => (!house || f.house === house) && matches(f.name, f.house, f.role, ...f.skills)
+  );
+  const equipment = catalogue.equipment.filter((e) =>
+    matches(e.name, e.category, ...e.profiles.map((p) => p.traits))
+  );
+  const vehicles = catalogue.vehicles.filter((v) => matches(v.name));
+  const none = <p className="py-4 text-sm text-muted">No matches. Try another search.</p>;
+  return (
+    <AppLayout
+      title="Necromunda reference"
+      heading={{ title: 'Reference', subtitle: 'Necromunda' }}
+    >
+      <div className="grid gap-4">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Resource
+            url="https://www.warhammer-community.com/en-gb/downloads/necromunda/"
+            title="Warhammer Community"
+            detail="Official downloads, FAQs and errata"
+          />
+          <Resource
+            url="https://www.necroraw.com.ru/docs/n26/intro"
+            title="NecroRAW · 2026"
+            detail="Community rules, gangs and Trading Post"
+          />
+        </div>
+        <div className="grid gap-2">
+          <SectionHeader title="Munda Manager presets" count="2023" />
+          <p className="text-sm text-muted">
+            These starter profiles cover five houses and a selection of gear. Check costs and
+            restrictions against your edition. You can edit every preset when building a gang.
+          </p>
+          <Search
+            clearable
+            label="Search reference"
+            placeholder="Search by name, role, house or trait"
+            value={query}
+            onChange={setQuery}
+          />
+          <Tabs tabs={['Fighters', 'Equipment', 'Vehicles']}>
+            <div className="grid gap-2">
+              <select
+                aria-label="Filter by house"
+                name="house-filter"
+                className="input-base text-sm"
+                value={house}
+                onChange={(e) => setHouse(e.target.value)}
+              >
+                <option value="">All houses and hired guns</option>
+                {[...new Set(catalogue.fighters.map((f) => f.house))].map((h) => (
+                  <option key={h}>{h}</option>
+                ))}
+              </select>
+              {fighters.length === 0 && none}
+              {fighters.map((f) => (
+                <Card key={f.house + f.name} padding="sm" className="grid gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-bold text-foreground">{f.name}</h3>
+                      <p className="text-xs text-muted">
+                        {f.house} · {f.role}
+                      </p>
+                    </div>
+                    <span className="font-mono text-sm font-bold text-accent">{f.cost} cr</span>
+                  </div>
+                  <Profile stats={f.stats} />
+                  {f.equipment.length > 0 && (
+                    <p className="text-xs text-body">{[...f.equipment, ...f.skills].join(' · ')}</p>
+                  )}
+                </Card>
+              ))}
+            </div>
+            <div className="grid gap-2">
+              {equipment.length === 0 && none}
+              {equipment.map((item) => (
+                <Card key={item.name} padding="sm" className="grid gap-2">
+                  <div className="flex justify-between gap-2">
+                    <div>
+                      <h3 className="font-bold text-foreground">{item.name}</h3>
+                      <p className="text-xs text-muted">
+                        {item.category} · {item.availability}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-mono text-sm font-bold text-accent">
+                      {item.cost} cr
+                    </span>
+                  </div>
+                  {item.profiles.map((p) => (
+                    <div className="space-y-1 text-xs text-body" key={p.name}>
+                      <p>
+                        Range {p.short} / {p.long} · Accuracy {p.accuracyShort} / {p.accuracyLong}
+                      </p>
+                      <p>
+                        S {p.strength} · AP {p.ap} · D {p.damage} · Ammo {p.ammo}
+                      </p>
+                      {p.traits !== '-' && <p className="font-bold">{p.traits}</p>}
+                    </div>
+                  ))}
+                </Card>
+              ))}
+            </div>
+            <div className="grid gap-2">
+              {vehicles.length === 0 && none}
+              {vehicles.map((v) => (
+                <Card key={v.name} padding="sm" className="flex justify-between text-sm font-bold">
+                  <span>{v.name}</span>
+                  <span className="text-accent">{v.cost} cr</span>
+                </Card>
+              ))}
+            </div>
+          </Tabs>
+        </div>
+      </div>
+    </AppLayout>
+  );
+}

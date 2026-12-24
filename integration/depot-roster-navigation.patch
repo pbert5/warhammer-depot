@@ -7,7 +7,7 @@ diff --git a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx b/package
 -import { useNavigate } from '@/lib/navigation';
 -import { Eye, Plus, Pencil } from 'lucide-react';
 +import { Link, useNavigate } from '@/lib/navigation';
-+import { ArrowLeft, Plus, Pencil } from 'lucide-react';
++import { ArrowLeft, Plus, Settings } from 'lucide-react';
  import type { depot } from '@depot/core';
  
 @@ -76,7 +76,23 @@
@@ -35,7 +35,9 @@ diff --git a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx b/package
 +      }
        actions={[
          {
-@@ -84,10 +100,4 @@
+@@ -83,11 +99,5 @@
+-          icon: <Pencil size={16} />,
++          icon: <Settings size={16} />,
            onClick: () => navigate(`/rosters/${roster.id}/details`),
            ariaLabel: 'Edit roster details'
 -        },
