@@ -13,6 +13,7 @@ import { Library, home, detail } from './library';
 import { ArmyEditor, UnitEditor } from './editors';
 import { ArmyDetail, UnitDetails } from './army-detail';
 import Reference from './reference';
+import { AosPortrait, aosPhotoFor } from './aos-art';
 import { rosterText } from './roster';
 
 async function request<T>(profileId: string, id?: string, options: RequestInit = {}): Promise<T> {
@@ -254,7 +255,13 @@ function Armies({
             {(panel.title === 'New army' || panel.title === 'Edit army') && (
               <>
                 {panel.title === 'New army' && panel.preset && (
-                  <p className="text-sm text-muted">
+                  <p className="flex items-center gap-3 text-sm text-muted">
+                    {panel.faction && (
+                      <AosPortrait
+                        asset={aosPhotoFor('unit', panel.faction, panel.preset.name)}
+                        name={panel.preset.name}
+                      />
+                    )}
                     Keep {panel.faction} to include {panel.preset.name} · {panel.preset.points} pts.
                   </p>
                 )}

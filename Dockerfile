@@ -128,6 +128,9 @@ COPY integration/collection-edit/*.spec.ts packages/web/e2e/
 COPY integration/necromunda/e2e/ packages/web/e2e/
 COPY integration/epic/e2e/ packages/web/e2e/
 COPY integration/aos/e2e/ packages/web/e2e/
+# Use the same optional art checkout as the web build without embedding photos in the test image.
+RUN --mount=type=bind,source=data/unit-art,target=/art \
+    if [ -f /art/aos/catalogue.json ]; then ls -1 /art/aos/large > packages/web/e2e/aos-art-files.txt; fi
 CMD ["pnpm", "test"]
 
 FROM depot-source AS source

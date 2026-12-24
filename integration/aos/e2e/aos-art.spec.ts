@@ -1,10 +1,13 @@
 import { expect, test, type Page } from './fixtures';
-import catalogue from '../src/aos/catalogue.json';
+import { existsSync, readFileSync } from 'node:fs';
+import type { Faction } from '../src/aos/catalogue';
+const catalogue: { factions: Faction[] } = JSON.parse(
+  readFileSync(new URL('../src/aos/catalogue.json', import.meta.url), 'utf8')
+);
 
-// The image pack is private and is not present in the ordinary Depot build.
-// Keep these checks executable for the image-enabled Compose topology without
-// making the rest of the integration suite depend on that pack.
-test.skip(process.env.DEPOT_EXPECT_AOS_ART !== '1', 'Requires the private AoS photo library');
+// Compose provides the list of every distinct image, including terrain and spell models.
+const inventory = new URL('./aos-art-files.txt', import.meta.url);
+test.skip(!existsSync(inventory), 'Requires the private AoS photo library');
 
 const profiles = catalogue.factions.flatMap((faction) =>
   faction.units.map((unit) => ({ ...unit, faction: faction.name }))
@@ -14,7 +17,9 @@ const photoButton = (page: Page, name: string) =>
   page.getByRole('button', { name: 'Enlarge photo of ' + name, exact: true });
 const photoDialog = (page: Page) => page.getByTestId('aos-photo-dialog');
 
-test('publishes decodable thumbnail and large images for all 959 AoS profiles', async ({ page }) => {
+test('decodes every AoS thumbnail and large photo and renders all 959 profiles', async ({
+  page
+}) => {
   test.setTimeout(120_000);
   await page.goto('/age-of-sigmar/reference', { waitUntil: 'domcontentloaded' });
   await page.getByLabel('Include Legends units').check();
@@ -28,13 +33,16 @@ test('publishes decodable thumbnail and large images for all 959 AoS profiles', 
   const thumbnails = await photoImages(page).evaluateAll((images) =>
     images.map((image) => (image as HTMLImageElement).currentSrc || (image as HTMLImageElement).src)
   );
-  expect(thumbnails.every((src) => /\/aos-art\/thumbs\/[^/]+\.webp$/.test(new URL(src).pathname))).toBe(true);
-  // Several profiles intentionally share a representative miniature. Decode
-  // each distinct thumb/large pair, while still requiring all 959 cards above.
-  const pairs = [...new Set(thumbnails)].map((thumbnail) => ({
-    thumbnail,
-    large: thumbnail.replace('/thumbs/', '/large/')
+  expect(
+    thumbnails.every((src) => /\/aos-art\/thumbs\/[^/]+\.webp$/.test(new URL(src).pathname))
+  ).toBe(true);
+  const files = readFileSync(inventory, 'utf8').trim().split('\n');
+  const pairs = files.map((file) => ({
+    thumbnail: '/aos-art/thumbs/' + file,
+    large: '/aos-art/large/' + file
   }));
+  const paths = new Set(pairs.map((pair) => pair.thumbnail));
+  expect(thumbnails.every((src) => paths.has(new URL(src).pathname))).toBe(true);
 
   const failures = await page.evaluate(async (urls) => {
     const decode = async (url: string) => {
@@ -49,7 +57,10 @@ test('publishes decodable thumbnail and large images for all 959 AoS profiles', 
         urls.slice(index, index + 16).map(async ({ thumbnail, large }) => {
           try {
             const [small, full] = await Promise.all([decode(thumbnail), decode(large)]);
-            if (Math.max(small.width, small.height) > 256 || Math.max(full.width, full.height) <= 256)
+            if (
+              Math.max(small.width, small.height) !== 240 ||
+              Math.max(full.width, full.height) < 800
+            )
               failed.push(thumbnail);
           } catch {
             failed.push(thumbnail);
@@ -73,14 +84,17 @@ test('covers every faction, including Legends-only profiles', async ({ page }) =
       await page.getByRole('button', { name: 'Show more units', exact: true }).click();
     }
     await expect(photoImages(page)).toHaveCount(entry.units.length);
-    await expect(page.getByText(entry.name, { exact: true }).first()).toBeVisible();
-    for (const unit of entry.units) {
-      await expect(photoButton(page, unit.name)).toHaveCount(1);
-    }
+    await expect(faction).toHaveValue(entry.name);
+    const labels = await page
+      .locator('main button[aria-label^="Enlarge photo of "]')
+      .evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')).sort());
+    expect(labels).toEqual(entry.units.map((unit) => 'Enlarge photo of ' + unit.name).sort());
   }
 });
 
-test('loads large art on demand at mobile width, falls back, and restores focus', async ({ page }) => {
+test('loads large art on demand at mobile width, falls back, and restores focus', async ({
+  page
+}) => {
   await page.setViewportSize({ width: 360, height: 844 });
   const requests: string[] = [];
   page.on('request', (request) => requests.push(new URL(request.url()).pathname));
@@ -95,8 +109,13 @@ test('loads large art on demand at mobile width, falls back, and restores focus'
   const dialog = photoDialog(page);
   await expect(dialog).toBeVisible();
   const image = dialog.locator(`img[src="${large}"]`);
-  await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(256);
+  await expect
+    .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+    .toBeGreaterThan(256);
   expect(requests).toContain(large);
+  await dialog.getByRole('button', { name: 'Zoom in on photo' }).click();
+  expect(await image.evaluate((img: HTMLImageElement) => img.clientWidth)).toBeGreaterThan(360);
+  await dialog.getByRole('button', { name: 'Fit photo to screen' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(361);
   const bounds = await dialog.boundingBox();
   expect(bounds).not.toBeNull();
@@ -110,20 +129,30 @@ test('loads large art on demand at mobile width, falls back, and restores focus'
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByLabel('Search units').fill('Liberators');
   const fallbackTrigger = photoButton(page, 'Liberators');
-  const fallback = page.waitForResponse((response) =>
-    new URL(response.url()).pathname === large && response.status() === 404
+  const fallback = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === large && response.status() === 404
   );
   await fallbackTrigger.click();
   await fallback;
   const fallbackImage = photoDialog(page).locator(`img[src="${thumbnail}"]`);
   await expect(fallbackImage).toBeVisible();
-  await expect.poll(() => fallbackImage.evaluate((element: HTMLImageElement) => element.naturalWidth))
+  await expect
+    .poll(() => fallbackImage.evaluate((element: HTMLImageElement) => element.naturalWidth))
     .toBeGreaterThan(0);
   await photoDialog(page).getByRole('button', { name: 'Close photo', exact: true }).click();
+  await expect(fallbackTrigger).toBeFocused();
+  await page.route('**/aos-art/thumbs/*.webp', (route) => route.fulfill({ status: 404 }));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByLabel('Search units').fill('Liberators');
+  await expect(fallbackTrigger.getByText('No preview')).toBeVisible();
+  await fallbackTrigger.click();
+  await expect(photoDialog(page).getByText('Photo unavailable.')).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(fallbackTrigger).toBeFocused();
 });
 
 test('renders all 28 faction photos in the faction picker', async ({ page }) => {
+  expect(catalogue.factions).toHaveLength(28);
   await page.route('**/api/aos-armies', (route) => route.fulfill({ json: [] }));
   await page.goto('/age-of-sigmar', { waitUntil: 'domcontentloaded' });
   const alliances = page.getByRole('group', { name: 'Grand Alliance' });
@@ -133,18 +162,38 @@ test('renders all 28 faction photos in the faction picker', async ({ page }) => 
     const cards = page.locator('main button[aria-label^="Start army with "]');
     await expect(cards).toHaveCount(expected.length);
     for (const faction of expected) {
-      const card = page.getByRole('button', { name: 'Start army with ' + faction.name, exact: true });
-      await expect(card.locator('img[src^="/aos-art/thumbs/"]')).toHaveCount(1);
+      const image = photoButton(page, faction.name).locator('img[src^="/aos-art/thumbs/"]');
+      await image.scrollIntoViewIfNeeded();
+      await image.evaluate((img: HTMLImageElement) => img.decode());
     }
   }
 });
 
-test('keeps art usable through army, unit detail, and edit flows', async ({ page, request, e2eProfileId }) => {
+test('keeps art usable through army, unit detail, and edit flows', async ({
+  page,
+  request,
+  e2eProfileId
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/age-of-sigmar/reference?faction=Stormcast+Eternals');
   await page.getByLabel('Search units').fill('Liberators');
   await page.getByRole('link', { name: 'Start army with Liberators', exact: true }).click();
   await page.getByLabel('Army name').fill('AoS photo acceptance');
+  const form = page.getByTestId('aos-army-editor');
+  await form.getByText('Faction rules & notes').click();
+  await form.getByLabel('Manifestation lore', { exact: true }).fill('Forbidden Power');
+  await form.getByLabel('Faction terrain', { exact: true }).fill('Stormreach Portal');
+  for (const name of ['Forbidden Power', 'Stormreach Portal']) {
+    const option = form.getByRole('button', { name: 'Enlarge photo of ' + name });
+    await option.click();
+    const dialog = photoDialog(page);
+    await expect(dialog.getByRole('button', { name: 'Zoom in on photo' })).toBeEnabled();
+    await expect(dialog.getByText('Representative photo')).toHaveCount(
+      name === 'Forbidden Power' ? 1 : 0
+    );
+    await page.keyboard.press('Escape');
+    await expect(option).toBeFocused();
+  }
   await page.getByRole('button', { name: 'Create army', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'AoS photo acceptance' })).toBeVisible();
   const armyId = new URL(page.url()).pathname.split('/').pop()!;
@@ -153,7 +202,10 @@ test('keeps art usable through army, unit detail, and edit flows', async ({ page
     const unit = page.getByRole('button', { name: 'Liberators', exact: true });
     await unit.click();
     const details = page.getByRole('dialog', { name: 'Liberators', exact: true });
-    const detailsPhoto = details.getByRole('button', { name: 'Enlarge photo of Liberators', exact: true });
+    const detailsPhoto = details.getByRole('button', {
+      name: 'Enlarge photo of Liberators',
+      exact: true
+    });
     await expect(detailsPhoto).toBeVisible();
     await detailsPhoto.click();
     await expect(photoDialog(page)).toBeVisible();
@@ -169,7 +221,10 @@ test('keeps art usable through army, unit detail, and edit flows', async ({ page
     await page.getByRole('button', { name: 'Add unit', exact: true }).click();
     const picker = page.getByRole('dialog', { name: 'Add unit', exact: true });
     await picker.getByLabel('Search units').fill('Liberators');
-    const pickerPhoto = picker.getByRole('button', { name: 'Enlarge photo of Liberators', exact: true });
+    const pickerPhoto = picker.getByRole('button', {
+      name: 'Enlarge photo of Liberators',
+      exact: true
+    });
     await pickerPhoto.click();
     await expect(photoDialog(page)).toBeVisible();
     await page.keyboard.press('Escape');

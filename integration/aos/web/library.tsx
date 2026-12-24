@@ -4,7 +4,7 @@ import { Card, Search, SectionHeader } from '@/components/ui';
 import { Link } from '@/lib/navigation';
 import { armyCost, type Army } from './army-model';
 import { date, factions } from './catalogue';
-import { AosPortrait, AosThumbnail, aosPhotoFor } from './aos-art';
+import { AosPortrait, aosPhotoFor } from './aos-art';
 
 const alliances = [
   { name: 'Order', icon: Crown, style: 'bg-sky-400/15 text-sky-700 dark:text-sky-300' },
@@ -46,9 +46,7 @@ function FactionPicker({ start }: { start: (faction: string) => void }) {
             className="focus-ring-primary flex cursor-pointer items-center gap-2 rounded-sm border border-border-subtle bg-surface-card p-1.5 text-xs font-bold text-foreground hover:border-border-accent aria-pressed:border-accent-500 aria-pressed:bg-surface-accent sm:text-sm"
             onClick={() => select(a.name)}
           >
-            {aosPhotoFor('faction', a.name) ? (
-              <AosThumbnail asset={aosPhotoFor('faction', a.name)} name={a.name} className="size-10" />
-            ) : <Banner alliance={a.name} />}
+            <Banner alliance={a.name} />
             {a.name}
           </button>
         ))}
@@ -57,10 +55,15 @@ function FactionPicker({ start }: { start: (faction: string) => void }) {
         {factions
           .filter((f) => f.alliance === selected)
           .map((f) => (
-            <div key={f.name} className="surface-card flex min-w-0 items-center gap-2 p-3">
-              {aosPhotoFor('faction', f.name) ? (
-                <AosPortrait asset={aosPhotoFor('faction', f.name)} name={f.name} className="size-16" />
-              ) : null}
+            <div
+              key={f.name}
+              className="surface-card flex min-w-0 items-center gap-2 p-3 hover:border-border-accent"
+            >
+              <AosPortrait
+                asset={aosPhotoFor('faction', f.name)}
+                name={f.name}
+                className="size-16"
+              />
               <button
                 type="button"
                 onClick={() => start(f.name)}
@@ -131,23 +134,32 @@ export function Library({ armies, start }: { armies: Army[]; start: (faction: st
               const total = armyCost(a);
               return (
                 <Card interactive key={a.id} className="flex h-full min-w-0 items-center gap-3">
-                    {aosPhotoFor('faction', a.faction) ? (
-                      <AosPortrait asset={aosPhotoFor('faction', a.faction)} name={a.faction} className="size-16" />
-                    ) : <Banner alliance={factions.find((f) => f.name === a.faction)?.alliance} />}
-                    <Link to={detail(a.id)} className="focus-ring-primary flex min-w-0 flex-1 items-center gap-3">
-                      <div className="grid min-w-0 flex-1 gap-1">
-                        <span className="type-label">{a.faction}</span>
-                        <h2 className="font-bold text-foreground">{a.name}</h2>
-                        <p className="text-xs text-muted">
-                          <span className={total > a.limit ? 'text-danger-fg' : ''}>
-                            {total} / {a.limit} pts
-                          </span>{' '}
-                          · {a.units.length} {a.units.length === 1 ? 'unit' : 'units'}
-                        </p>
-                      </div>
-                      <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-accent" />
-                    </Link>
-                  </Card>
+                  {aosPhotoFor('faction', a.faction) ? (
+                    <AosPortrait
+                      asset={aosPhotoFor('faction', a.faction)}
+                      name={a.faction}
+                      className="size-16"
+                    />
+                  ) : (
+                    <Banner alliance={factions.find((f) => f.name === a.faction)?.alliance} />
+                  )}
+                  <Link
+                    to={detail(a.id)}
+                    className="focus-ring-primary flex min-w-0 flex-1 items-center gap-3"
+                  >
+                    <div className="grid min-w-0 flex-1 gap-1">
+                      <span className="type-label">{a.faction}</span>
+                      <h2 className="font-bold text-foreground">{a.name}</h2>
+                      <p className="text-xs text-muted">
+                        <span className={total > a.limit ? 'text-danger-fg' : ''}>
+                          {total} / {a.limit} pts
+                        </span>{' '}
+                        · {a.units.length} {a.units.length === 1 ? 'unit' : 'units'}
+                      </p>
+                    </div>
+                    <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-accent" />
+                  </Link>
+                </Card>
               );
             })}
           </div>

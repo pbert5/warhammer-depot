@@ -28,7 +28,9 @@ export function OptionField({ field, faction, initial }: Props) {
   const label = labels[field];
   return (
     <div className="flex min-w-0 items-end gap-2">
-      {name.trim() && <AosPortrait asset={aosPhotoFor('option', faction, name, field)} name={name} />}
+      {name.trim() && (
+        <AosPortrait asset={aosPhotoFor('option', faction, name, field)} name={name} />
+      )}
       <label className="grid min-w-0 flex-1 gap-1 font-medium">
         {label}
         <input

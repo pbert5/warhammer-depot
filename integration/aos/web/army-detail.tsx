@@ -36,7 +36,13 @@ export function UnitDetails({ unit, faction }: { unit: Unit; faction?: string })
         {unitCost(unit)} pts
         {unit.reinforced ? ' · Reinforced' : ''}
       </p>
-      {faction && <AosPortrait asset={aosPhotoFor('unit', faction, unit.name)} name={unit.name} className="size-24" />}
+      {faction && (
+        <AosPortrait
+          asset={aosPhotoFor('unit', faction, unit.name)}
+          name={unit.name}
+          className="size-24"
+        />
+      )}
       <UnitConfiguration unit={unit} faction={faction} />
     </div>
   );
@@ -65,7 +71,13 @@ function UnitConfiguration({ unit, faction }: { unit: Unit; faction?: string }) 
         (key) =>
           unit[key] && (
             <p key={key} className="flex items-center gap-2 text-xs text-body">
-              {faction && <AosPortrait asset={aosPhotoFor('option', faction, unit[key], key)} name={unit[key] ?? key} className="size-9" />}
+              {faction && (
+                <AosPortrait
+                  asset={aosPhotoFor('option', faction, unit[key], key)}
+                  name={unit[key] ?? key}
+                  className="size-11"
+                />
+              )}
               {labels[key]} · {unit[key]}
               {unit.costs?.[key] ? ' · ' + unit.costs[key] + ' pts' : ''}
             </p>
@@ -119,9 +131,16 @@ export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }
                 army[key] && (
                   <div key={key}>
                     <dt className="type-label">{labels[key]}</dt>
-                    <dd>
-                      {army[key]}
-                      {army.costs?.[key] ? ' · ' + army.costs[key] + ' pts' : ''}
+                    <dd className="flex items-center gap-2">
+                      <AosPortrait
+                        asset={aosPhotoFor('option', army.faction, army[key], key)}
+                        name={army[key]}
+                        className="size-11"
+                      />
+                      <span>
+                        {army[key]}
+                        {army.costs?.[key] ? ' · ' + army.costs[key] + ' pts' : ''}
+                      </span>
                     </dd>
                   </div>
                 )
@@ -181,7 +200,7 @@ export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }
                     <h3 className="text-sm font-bold text-foreground">
                       <button
                         type="button"
-                        className="focus-ring-primary text-left text-accent hover:underline"
+                        className="focus-ring-primary text-left text-accent [overflow-wrap:anywhere] hover:underline"
                         onClick={() => view(u)}
                       >
                         {u.name}
@@ -192,7 +211,9 @@ export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }
                       {u.reinforced ? ' · Reinforced' : ''}
                     </span>
                   </div>
-                  <span className="font-mono text-sm font-bold text-accent">{unitCost(u)} pts</span>
+                  <span className="shrink-0 font-mono text-sm font-bold text-accent">
+                    {unitCost(u)} pts
+                  </span>
                   <Button
                     size="sm"
                     variant="secondary"
@@ -210,7 +231,7 @@ export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }
                     <Trash2 size={14} />
                   </Button>
                 </div>
-                      <UnitConfiguration unit={u} faction={army.faction} />
+                <UnitConfiguration unit={u} faction={army.faction} />
               </div>
             ))}
           </div>

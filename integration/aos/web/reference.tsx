@@ -217,14 +217,20 @@ export default function Reference() {
                 >
                   <div className="flex items-start gap-3">
                     {aosPhotoFor('unit', unit.faction, unit.name) ? (
-                      <AosPortrait asset={aosPhotoFor('unit', unit.faction, unit.name)} name={unit.name} />
+                      <AosPortrait
+                        asset={aosPhotoFor('unit', unit.faction, unit.name)}
+                        name={unit.name}
+                        className="size-16 sm:size-20"
+                      />
                     ) : (
                       <div className="grid size-9 shrink-0 place-items-center rounded-sm bg-surface-muted text-accent">
                         <Sparkles size={17} />
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-bold text-foreground">{unit.name}</h3>
+                      <h3 className="font-bold text-foreground [overflow-wrap:anywhere]">
+                        {unit.name}
+                      </h3>
                       <p className="text-xs text-muted">
                         {unit.faction} · {unit.alliance}
                       </p>

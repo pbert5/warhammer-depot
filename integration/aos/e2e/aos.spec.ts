@@ -77,7 +77,7 @@ test.describe('Age of Sigmar', () => {
     await page.getByRole('button', { name: 'Add unit', exact: true }).click();
     await page.getByLabel('Search units').fill('Liberators');
     await page
-      .getByRole('button', { name: /Liberators/i })
+      .getByRole('button', { name: /^Liberators\b/i })
       .first()
       .click();
     await page.getByLabel('Reinforced').check();
