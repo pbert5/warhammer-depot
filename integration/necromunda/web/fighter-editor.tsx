@@ -1,3 +1,4 @@
+import { Picture } from './photos';
 import React, { useMemo, useState } from 'react';
 
 import { Items } from './items';
@@ -95,13 +96,14 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-editor">
-      <div className="flex items-start justify-between gap-3">
-        <div>
+      <div className="flex items-center justify-between gap-3">
+        <Picture name={fighter.type} house={house} size="portrait" />
+        <div className="min-w-0 flex-1">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
             {house} · 2023 presets
           </p>
         </div>
-        <div className="text-right">
+        <div className="shrink-0 text-right">
           <p className={labelClass}>Fighter cost</p>
           <p className="text-xl font-bold tabular-nums text-foreground">{total} cr</p>
         </div>

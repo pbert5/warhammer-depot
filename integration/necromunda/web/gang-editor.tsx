@@ -1,3 +1,4 @@
+import { Picture } from './photos';
 import { useState } from 'react';
 import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
@@ -6,13 +7,14 @@ import { Items } from './items';
 
 interface EditorProps {
   initial?: Gang;
+  defaultHouse?: string;
   onSave: (gang: Gang) => void;
   busy: boolean;
 }
 
-export function GangEditor({ initial, onSave, busy }: EditorProps) {
+export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorProps) {
   const [house, setHouse] = useState(
-    initial ? (catalogue.houses.includes(initial.house) ? initial.house : 'custom') : ''
+    initial ? (catalogue.houses.includes(initial.house) ? initial.house : 'custom') : defaultHouse
   );
   const [stash, setStash] = useState(initial?.stash ?? []);
   const [vehicles, setVehicles] = useState(initial?.vehicles ?? []);
@@ -70,6 +72,7 @@ export function GangEditor({ initial, onSave, busy }: EditorProps) {
           <option value="custom">Custom gang type…</option>
         </select>
       </label>
+      <Picture name={house} size="preview" />
       {house === 'custom' && (
         <input
           name="custom"

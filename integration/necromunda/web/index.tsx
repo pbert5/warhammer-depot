@@ -1,3 +1,5 @@
+import { Picture } from './photos';
+import catalogue from './catalogue.json';
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Download, Factory, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -42,7 +44,7 @@ async function request<T>(profileId: string, path = '', options: RequestInit = {
 }
 
 type Panel =
-  | { title: 'New gang' | 'Edit gang' }
+  | { title: 'New gang' | 'Edit gang'; house?: string }
   | { title: 'Delete gang' }
   | { title: 'Add fighter' | 'Edit fighter'; fighter?: Fighter }
   | { title: 'Remove fighter'; fighter: Fighter }
@@ -175,9 +177,9 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             {gangs.length === 0 ? (
               <div className="relative overflow-hidden rounded-sm bg-slate-950 px-5 py-6 text-white">
                 <Factory
-                  size={146}
+                  size={116}
                   strokeWidth={1}
-                  className="absolute -right-3 -bottom-4 text-amber-400/20"
+                  className="absolute top-3 right-6 hidden text-amber-400/20 sm:block"
                   aria-hidden="true"
                 />
                 <div className="relative grid max-w-md gap-2">
@@ -190,13 +192,35 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                     progress between battles.
                   </p>
                 </div>
+                <div className="relative mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                  {catalogue.houses.map((h) => (
+                    <button
+                      type="button"
+                      key={h}
+                      onClick={() => show({ title: 'New gang', house: h })}
+                      aria-label={'Start a gang with ' + h}
+                      className="focus-ring-primary grid cursor-pointer gap-2 rounded-sm border border-slate-700 bg-slate-800 p-1.5 pb-2 text-xs font-bold hover:border-amber-400"
+                    >
+                      <Picture name={h} size="cover" interactive={false} />
+                      {h}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => show({ title: 'New gang', house: 'custom' })}
+                    className="focus-ring-primary flex min-h-12 cursor-pointer items-center justify-center gap-1 rounded-sm border border-dashed border-slate-500 text-xs font-bold hover:border-amber-400 lg:col-span-5"
+                  >
+                    <Plus size={14} /> Custom gang
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
                 {gangs.map((g) => (
                   <Link key={g.id} to={detail(g.id)} className="min-w-0 focus-ring-primary">
                     <Card interactive className="flex h-full items-center justify-between gap-3">
-                      <div className="grid min-w-0 gap-1">
+                      <Picture name={g.house} size="gang" interactive={false} />
+                      <div className="grid min-w-0 flex-1 gap-1">
                         <span className="type-label">{g.house}</span>
                         <h2 className="font-bold text-foreground">{g.name}</h2>
                         <span className="text-sm text-muted">
@@ -288,7 +312,8 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             {gang.fighters.map((f) => (
               <Card key={f.id} className="grid min-w-0 gap-2" padding="sm">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="grid min-w-0 gap-1">
+                  <Picture name={f.type} house={gang.house} size="portrait" />
+                  <div className="grid min-w-0 flex-1 gap-1">
                     <h3 className="font-bold text-foreground">{f.name}</h3>
                     <p className="text-xs text-muted">
                       {[f.type, f.role].filter(Boolean).join(' · ')}
@@ -336,8 +361,9 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             <SectionHeader title="Stash & vehicles" />
             <div className="grid gap-2 text-sm text-body">
               {[...gang.stash, ...gang.vehicles].map((v, i) => (
-                <div key={i} className="flex justify-between gap-2">
-                  <span>{v.name}</span>
+                <div key={i} className="flex items-center gap-2">
+                  <Picture name={v.name} size="item" />
+                  <span className="flex-1">{v.name}</span>
                   <span>{v.cost} cr</span>
                 </div>
               ))}
@@ -382,7 +408,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             </div>
           )}
           {(panel.title === 'New gang' || panel.title === 'Edit gang') && (
-            <GangEditor initial={gang} onSave={save} busy={busy} />
+            <GangEditor initial={gang} defaultHouse={panel.house} onSave={save} busy={busy} />
           )}
           {gang && (panel.title === 'Add fighter' || panel.title === 'Edit fighter') && (
             <FighterEditor

@@ -18,6 +18,19 @@ On the Boyz datasheet, open **Wargear & Options**, then expand **Wargear portrai
 
 Depot serves the original photographs in both themes. Dark mode blends each image against a soft grey gradient within its own frame. Enlarged photos have a lighter centre to keep paint details visible. Light mode uses the original on white. There is no automatic cutout or background removal.
 
+## Necromunda
+
+The private art submodule stores the original files in `necromunda/photos/` and the source URLs, captions and checksums in `necromunda/sources.tsv`. [The photo map](../integration/necromunda/web/pictures.json) associates them with houses, fighters, equipment and vehicles. A fighter without a dedicated picture can use its house photo. Unrecognized custom types keep their text. The browser loads bundled assets from Depot and never contacts source sites.
+
+After initializing the art submodule, verify the Necromunda originals from the parent root.
+
+```sh
+(
+  cd data/unit-art/necromunda
+  tail -n +2 sources.tsv | awk -F '\t' '{print $2 "  photos/" $1}' | sha256sum --check --quiet
+)
+```
+
 ## Build
 
 With access to the art repository, run `git submodule update --init data/unit-art` from the parent root before building. The checkout includes thumbnails, large previews and the packaged model gallery.

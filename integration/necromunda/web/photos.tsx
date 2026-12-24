@@ -1,0 +1,92 @@
+import { useState } from 'react';
+import { Maximize2 } from 'lucide-react';
+import { PhotoDialog } from '@/unit-art/photo-dialog';
+import catalogue from './catalogue.json';
+import pictures from './pictures.json';
+
+const files = import.meta.glob<string>('../unit-art/necromunda/photos/*.{jpg,png,webp}', {
+  eager: true,
+  query: '?url',
+  import: 'default'
+});
+const entries = new Map(Object.entries(pictures));
+
+function pictureFor(name: string, house?: string) {
+  if (!house) return entries.get(name);
+  const preset = catalogue.fighters.find(
+    (f) => f.name === name && (f.house === house || f.hired)
+  );
+  if (!preset) return;
+  return entries.get(preset.house + '/' + name) ?? entries.get(preset.house);
+}
+
+const sizes = {
+  reference: 'h-20 w-24 sm:h-28 sm:w-36',
+  portrait: 'size-16 sm:size-20',
+  item: 'size-10',
+  cover: 'aspect-[4/3] w-full',
+  gang: 'h-20 w-24 sm:w-32',
+  preview: 'h-32 w-full'
+};
+
+export function Picture({
+  name,
+  house,
+  size = 'reference',
+  interactive = true
+}: {
+  name: string;
+  house?: string;
+  size?: keyof typeof sizes;
+  interactive?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState('');
+  const photo = pictureFor(name, house);
+  const src = photo && files['../unit-art/necromunda/photos/' + photo.file];
+  if (!src || !photo || failed === src) return null;
+  const frame = 'unit-photo-frame relative block shrink-0 overflow-hidden rounded-sm ' + sizes[size];
+  const thumb = (
+    <img
+      src={src}
+      alt={interactive ? photo.caption : ''}
+      className="size-full object-contain"
+      loading="lazy"
+      onError={() => setFailed(src)}
+    />
+  );
+  if (!interactive) return <span className={frame}>{thumb}</span>;
+  return (
+    <>
+      <button
+        type="button"
+        className={frame + ' focus-ring-primary cursor-zoom-in'}
+        aria-label={'Enlarge photo for ' + name}
+        onClick={() => setOpen(true)}
+      >
+        {thumb}
+        {size !== 'item' && (
+          <Maximize2
+            aria-hidden="true"
+            className="absolute right-1 bottom-1 size-5 rounded-xs bg-black/60 p-1 text-white"
+          />
+        )}
+      </button>
+      {open && (
+        <PhotoDialog
+          testId="necromunda-photo-dialog"
+          closeLabel="Close photo"
+          dismiss={() => setOpen(false)}
+          photos={[{
+            name: photo.caption,
+            image: (
+              <div className="unit-photo-frame">
+                <img src={src} alt={photo.caption} className="max-h-[70dvh] w-full object-contain" />
+              </div>
+            )
+          }]}
+        />
+      )}
+    </>
+  );
+}

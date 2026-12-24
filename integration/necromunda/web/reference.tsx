@@ -1,3 +1,4 @@
+import { Picture } from './photos';
 import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import AppLayout from '@/components/layout';
@@ -76,8 +77,7 @@ export function Reference() {
         <div className="grid gap-2">
           <SectionHeader title="Munda Manager presets" count="2023" />
           <p className="text-sm text-muted">
-            These starter profiles cover five houses and a selection of gear. Check costs and
-            restrictions against your edition. You can edit every preset when building a gang.
+            These starter profiles cover five houses and a selection of gear. Photos show individual models, gang kits or example equipment. Tap a photo to enlarge it. Check costs and restrictions against your edition.
           </p>
           <Search
             clearable
@@ -103,14 +103,15 @@ export function Reference() {
               {fighters.length === 0 && none}
               {fighters.map((f) => (
                 <Card key={f.house + f.name} padding="sm" className="grid gap-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
+                  <div className="flex items-center gap-3">
+                    <Picture name={f.name} house={f.house} />
+                    <div className="min-w-0 flex-1">
                       <h3 className="font-bold text-foreground">{f.name}</h3>
                       <p className="text-xs text-muted">
                         {f.house} · {f.role}
                       </p>
                     </div>
-                    <span className="font-mono text-sm font-bold text-accent">{f.cost} cr</span>
+                    <span className="shrink-0 font-mono text-sm font-bold text-accent">{f.cost} cr</span>
                   </div>
                   <Profile stats={f.stats} />
                   {f.equipment.length > 0 && (
@@ -123,8 +124,9 @@ export function Reference() {
               {equipment.length === 0 && none}
               {equipment.map((item) => (
                 <Card key={item.name} padding="sm" className="grid gap-2">
-                  <div className="flex justify-between gap-2">
-                    <div>
+                  <div className="flex items-center gap-3">
+                    <Picture name={item.name} />
+                    <div className="min-w-0 flex-1">
                       <h3 className="font-bold text-foreground">{item.name}</h3>
                       <p className="text-xs text-muted">
                         {item.category} · {item.availability}
@@ -151,9 +153,10 @@ export function Reference() {
             <div className="grid gap-2">
               {vehicles.length === 0 && none}
               {vehicles.map((v) => (
-                <Card key={v.name} padding="sm" className="flex justify-between text-sm font-bold">
-                  <span>{v.name}</span>
-                  <span className="text-accent">{v.cost} cr</span>
+                <Card key={v.name} padding="sm" className="flex items-center gap-3 text-sm font-bold">
+                  <Picture name={v.name} />
+                  <span className="min-w-0 flex-1">{v.name}</span>
+                  <span className="shrink-0 text-accent">{v.cost} cr</span>
                 </Card>
               ))}
             </div>

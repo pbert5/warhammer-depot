@@ -1,3 +1,4 @@
+import { Picture } from './photos';
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui';
@@ -50,6 +51,7 @@ export function Items({ label, options, items, onChange, skills }: Props) {
           Add {label.toLowerCase()}
         </Button>
       </div>
+      {!skills && selected && <Picture name={selected} size="preview" />}
       {selected === 'custom' && (
         <input
           aria-label={`Custom ${label.toLowerCase()}`}
@@ -63,6 +65,7 @@ export function Items({ label, options, items, onChange, skills }: Props) {
       )}
       {items.map((item, index) => (
         <div key={index} className="flex items-center gap-2 border-b border-border-subtle text-sm">
+          {!skills && <Picture name={item.name} size="item" />}
           <span className="min-w-0 flex-1 break-words">{item.name}</span>
           {!skills && (
             <>
