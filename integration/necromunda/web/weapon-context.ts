@@ -31,11 +31,7 @@ export function traitInfo(label: string, edition: Edition, traits: string[] = []
   const modern = edition === '2026';
   const table = modern ? modernTraits : legacyTraits;
   const rule = Object.hasOwn(table, key) ? table[key] : undefined;
-  const linked =
-    modern &&
-    (key === 'light' || key === 'rapid fire') &&
-    traits.some((t) => traitParts(t).key === (key === 'light' ? 'rapid fire' : 'light'));
-  const text =
+  let text =
     rule
       ?.replaceAll('{value}', value === '*' ? 'the specified size' : (value ?? 'the listed value'))
       .replaceAll(
@@ -43,16 +39,17 @@ export function traitInfo(label: string, edition: Edition, traits: string[] = []
         value === '1' ? 'one Firepower die' : (value ?? 'the listed number of') + ' Firepower dice'
       ) ??
     'No local rule is available for this trait. Check the reference for the selected edition.';
-  return {
-    title: label,
-    details: !linked
-      ? text
-      : text +
-        (key === 'light'
-          ? ' Skip the Firepower dice for that attack, even with Rapid Fire.'
-          : ' In close combat, Light limits this weapon to one shot with no Rapid Fire dice.'),
-    source: modern ? modernTraitsSource : legacyTraitsSource
-  };
+  if (modern) {
+    const has = (other: string) => traits.some((t) => traitParts(t).key === other);
+    if (key === 'light' && has('rapid fire'))
+      text += ' Skip the Firepower dice for that attack, even with Rapid Fire.';
+    if (key === 'rapid fire' && has('light'))
+      text += ' In close combat, Light limits this weapon to one shot with no Rapid Fire dice.';
+    if ((key === 'light' && has('template')) || (key === 'template' && has('light')))
+      text +=
+        ' When used in close combat, this weapon automatically hits one opponent without placing the template.';
+  }
+  return { title: label, details: text, source: modern ? modernTraitsSource : legacyTraitsSource };
 }
 
 const absent = (v: string) => !v || /^[-–—]$/.test(v);

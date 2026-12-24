@@ -171,6 +171,20 @@ test('explains roster totals and fighter characteristics without changing the dr
   await noOverflow(page);
 });
 
+test('returns from a nested N26 skill to the skill set and preserves focus', async ({ page }) => {
+  await page.goto('/necromunda/reference?guide=goliath');
+  const brawn = page.getByRole('button', { name: 'Brawn', exact: true }).first();
+  await brawn.click();
+  const set = page.getByRole('dialog', { name: 'Brawn', exact: true });
+  const skill = set.getByRole('button', { name: 'Iron Jaw', exact: true });
+  await skill.click();
+  await expect(page.getByRole('dialog', { name: 'Iron Jaw', exact: true })).toContainText('N26');
+  await page.keyboard.press('Escape');
+  await expect(skill).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(brawn).toBeFocused();
+});
+
 test('opens skill and chassis context in Reference', async ({ page }) => {
   await page.goto('/necromunda/reference');
   const context = page.getByTestId('necromunda-context');

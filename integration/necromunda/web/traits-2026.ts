@@ -37,9 +37,9 @@ export const modernTraits: Record<string, string> = {
   heavy:
     'A ranged weapon can only fire with Braced Shot. A close-combat weapon cannot be Secondary and prevents a Secondary weapon being used alongside it.',
   knockback:
-    'If the Hit roll is at least {value}, move a Hit Fighter 1” directly away. Check for a fall. With Blast, roll against {value} for each model under the final marker and push from its centre.',
+    'On a hit roll of {value}, push the fighter 1″ directly away and check for a fall. With Blast, roll against {value} for each model under the final marker and push from its centre.',
   light:
-    'Use this weapon at range or as a primary or secondary weapon in close combat. It gets only one attack in close combat, even if the fighter has extra Attacks.',
+    'You can use this ranged weapon as a primary or secondary weapon in close combat. It gets one attack, even if the fighter has extra Attacks.',
   limited:
     'After this weapon runs Out of Ammo, it cannot be reloaded and cannot be used again this battle.',
   melee: 'Use this weapon for attacks while Engaged.',
@@ -57,7 +57,7 @@ export const modernTraits: Record<string, string> = {
   rending:
     'If the natural Wound roll is at least {value}, improve the attack’s AP by 1. For example, AP -1 becomes AP -2.',
   scarce:
-    'When Reload is used, roll a D6 instead of automatically restoring ammo. A result of {value} or more reloads the weapon. Failure leaves it Out of Ammo, but another activation may try again.',
+    'To Reload, roll a D6. On {value} the weapon is reloaded. Failure leaves it Out of Ammo, but you can try again on another activation.',
   shield:
     'If the model has at least one Shield weapon, improve its Save by 1 against shooting attacks. Additional Shield weapons give no further benefit.',
   shock:

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Sheet } from '@/components/ui';
 import { getPopupAnchor, type PopupAnchor } from '@/components/ui/drawer/popup-anchor';
@@ -19,13 +19,13 @@ const ShowContext = createContext<((item: Selection) => void) | null>(null);
 export function ContextProvider({ children }: { children: ReactNode }) {
   const [selected, setSelected] = useState<Selection>();
   const [open, setOpen] = useState(false);
+  // Keep the dispatcher stable when inspecting a stat in a large market listing.
+  const show = useCallback((item: Selection) => {
+    setSelected(item);
+    setOpen(true);
+  }, []);
   return (
-    <ShowContext.Provider
-      value={(item) => {
-        setSelected(item);
-        setOpen(true);
-      }}
-    >
+    <ShowContext.Provider value={show}>
       {children}
       {selected && (
         <Sheet
@@ -46,7 +46,7 @@ export function ContextProvider({ children }: { children: ReactNode }) {
           data-testid="necromunda-context"
         >
           <div className="grid gap-3 text-sm leading-relaxed text-body [overflow-wrap:anywhere]">
-            {selected.details}
+            <ContextProvider>{selected.details}</ContextProvider>
             {selected.source && (
               <a
                 className="focus-ring-primary inline-flex min-h-9 w-fit items-center gap-1.5 font-semibold text-accent hover:underline"

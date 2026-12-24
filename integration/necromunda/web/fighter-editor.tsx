@@ -6,7 +6,7 @@ import { ContextButton } from './context';
 import { characteristic, SkillButton } from './fighter-context';
 import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
-import { fighterCost, newId, statLabels, statuses, type Fighter } from './model';
+import { fighterCost, itemCost, newId, statLabels, statuses, type Fighter } from './model';
 import { recruitmentGear, updateGoliathGear } from './goliath-equipment';
 import { skillSets } from './skills-2026';
 import {
@@ -183,10 +183,22 @@ export const FighterEditor = ({
             presets
           </p>
         </div>
-        <div className="shrink-0 text-right">
-          <p className={labelClass}>Fighter cost</p>
-          <p className="text-xl font-bold tabular-nums text-foreground">{total} cr</p>
-        </div>
+        <ContextButton
+          className="grid shrink-0 text-right"
+          info={{
+            title: 'Fighter cost',
+            subject: fighter.name,
+            value: total + ' cr',
+            details:
+              fighter.cost +
+              ' cr base cost + ' +
+              itemCost(fighter.equipment) +
+              ' cr equipped gear. Saving this fighter updates the roster cost.'
+          }}
+        >
+          <span className={labelClass}>Fighter cost</span>
+          <span className="text-xl font-bold tabular-nums text-foreground">{total} cr</span>
+        </ContextButton>
       </div>
 
       <div className="grid min-w-0 grid-cols-2 gap-3">

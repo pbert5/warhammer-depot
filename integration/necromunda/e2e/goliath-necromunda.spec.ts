@@ -25,7 +25,7 @@ test('recruits and persists a House Goliath N26 Forge Patcher', async ({ page })
     .getByRole('combobox', { name: 'Fighter type', exact: true })
     .selectOption('Goliath Forge Patcher');
   await expect(page.getByLabel('Experience')).toHaveValue('19');
-  await expect(page.getByLabel('Armour save')).toHaveValue('6');
+  await expect(page.getByRole('spinbutton', { name: 'Armour save' })).toHaveValue('6');
   await expect(page.getByRole('button', { name: 'Remove Medicate' })).toBeVisible();
   const equipment = page.getByRole('combobox', { name: 'Equipment', exact: true });
   await equipment.selectOption('Chem slugger');
@@ -38,7 +38,7 @@ test('recruits and persists a House Goliath N26 Forge Patcher', async ({ page })
   await page.reload();
   await page.getByRole('button', { name: 'Edit Patch', exact: true }).click();
   await expect(page.getByLabel('Experience')).toHaveValue('19');
-  await expect(page.getByLabel('Armour save')).toHaveValue('6');
+  await expect(page.getByRole('spinbutton', { name: 'Armour save' })).toHaveValue('6');
   await expect(page.getByRole('button', { name: 'Remove Medicate' })).toBeVisible();
   await expect(page.getByLabel('Chem slugger cost')).toHaveValue('45');
   await noOverflow(page);
@@ -65,7 +65,7 @@ test('offers the correct variant and starting equipment when recruiting', async 
   await expect(gear.locator('option[value="Stub gun"]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Remove Ground Pound' })).toBeVisible();
   await types.selectOption('Forge Tyrant');
-  await expect(page.getByLabel('Armour save')).toHaveCount(0);
+  await expect(page.getByRole('spinbutton', { name: 'Armour save' })).toHaveCount(0);
   await expect(page.getByLabel('Experience')).toHaveValue('0');
   await noOverflow(page);
 });

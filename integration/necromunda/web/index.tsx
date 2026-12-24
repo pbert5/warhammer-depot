@@ -618,7 +618,17 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                 (items, group) =>
                   items.length > 0 && (
                     <div key={group} className="grid min-w-0 gap-2">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-muted">
+                      <ContextButton
+                        className="flex min-h-8 items-center gap-2 text-xs font-semibold text-muted"
+                        info={{
+                          title: group ? 'Vehicles' : 'Stash',
+                          subject: gang.name,
+                          value: itemCost(items) + ' cr',
+                          details: group
+                            ? 'The combined cost of the gang’s vehicles counts towards the roster limit. Manage vehicles in the gang editor.'
+                            : 'Equipment held by the gang counts towards roster cost even while unassigned. Use the Trading Post to transfer it to a fighter or sell it.'
+                        }}
+                      >
                         {group ? (
                           <Truck size={16} aria-hidden="true" />
                         ) : (
@@ -626,7 +636,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                         )}
                         {group ? 'Vehicles' : 'Stash'} · {items.length}
                         <span className="ml-auto font-mono">{itemCost(items)} cr</span>
-                      </div>
+                      </ContextButton>
                       <div className="grid min-w-0 gap-2 lg:[grid-template-columns:repeat(auto-fit,minmax(22rem,1fr))]">
                         {items.map((item, i) => (
                           <EquipmentCard

@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { GoliathGuide, GoliathLink } from './goliath-guide';
 import { Profile, SkillButton } from './fighter-context';
+import { ContextButton } from './context';
 import { EquipmentCard } from './equipment-card';
 import { Picture } from './photos';
 import { ReferenceStock } from './reference-stock';
@@ -271,9 +272,18 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                         {f.house} · {f.role}
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-sm font-bold text-accent">
+                    <ContextButton
+                      className="min-h-9 shrink-0 font-mono text-sm font-bold text-accent"
+                      info={{
+                        title: 'Recruitment',
+                        subject: f.name,
+                        value: f.cost + ' cr',
+                        details:
+                          'This is the base price of the fighter. Add the cost of equipment to work out their total roster cost.'
+                      }}
+                    >
                       {f.cost} cr
-                    </span>
+                    </ContextButton>
                   </div>
                   <Profile stats={f.stats} name={f.name} />
                   <button

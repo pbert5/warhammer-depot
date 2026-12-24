@@ -4,6 +4,7 @@ import AppLayout from '@/components/layout';
 import { Link } from '@/lib/navigation';
 import { Picture, pictureSeries } from './photos';
 import { Profile, SkillButton } from './fighter-context';
+import { ContextButton } from './context';
 import { ProfileLine } from './equipment-card';
 import { equipmentFor, profilesFor } from './equipment-profile';
 import {
@@ -102,9 +103,19 @@ function FighterCard({ fighter: f, variant }: { fighter: GoliathFighter; variant
             {limit && ' · ' + limit}
           </p>
           <h3 className="text-xl font-extrabold leading-tight text-foreground">{type}</h3>
-          <p className="text-sm font-bold tabular-nums text-foreground">
+          <ContextButton
+            className="min-h-7 text-left text-sm font-bold tabular-nums text-foreground"
+            info={{
+              title: 'Recruitment',
+              subject: f.name,
+              value: f.cost + ' cr · ' + f.xp + ' XP',
+              details:
+                'This is the base price and starting experience for a new recruit. Add the price of chosen gear to calculate the fighter’s full cost.',
+              source: f.url
+            }}
+          >
             {f.cost} cr <span className="text-muted">· {f.xp} XP</span>
-          </p>
+          </ContextButton>
           {f.variant && <p className="text-xs font-semibold text-muted">{f.variant}</p>}
         </div>
       </div>

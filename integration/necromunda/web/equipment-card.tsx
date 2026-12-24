@@ -266,9 +266,13 @@ export function EquipmentCard({
     details: (
       <>
         <p>
-          {offer
-            ? 'This is the listed price for this offer.'
-            : 'This is the saved cost of this item. Changes to catalogue prices leave it unchanged.'}
+          {chassis
+            ? 'The standard chassis costs ' +
+              chassis.cost +
+              ' cr. Your gang can record a different cost for this vehicle.'
+            : offer
+              ? 'This is the listed price for this offer.'
+              : 'This is the saved cost of this item. Changes to catalogue prices leave it unchanged.'}
         </p>
         {entry && (
           <p>
@@ -369,7 +373,9 @@ export function EquipmentCard({
         </ContextButton>
       )}
       {entry?.itemClass === 'Weapons' && !profiles.length && (
-        <p className="text-xs text-muted">No weapon profile listed for this offer.</p>
+        <ContextButton info={info} className="text-left text-xs text-muted">
+          No weapon profile listed for this offer.
+        </ContextButton>
       )}
       {entry &&
         profiles.map((profile, i) => (

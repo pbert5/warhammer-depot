@@ -105,7 +105,7 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
   await button('Add · 7 cr').click();
   await expect(page.getByLabel('Test keepsake cost')).toHaveValue('7');
   await button('Remove Test keepsake').click();
-  await page.getByLabel('Reputation').fill('3');
+  await page.getByRole('spinbutton', { name: 'Reputation' }).fill('3');
   await page.getByLabel('Vehicle', { exact: true }).selectOption('Orlock Outrider Quad');
   await button('Add vehicle').click();
   await button('Save gang').click();

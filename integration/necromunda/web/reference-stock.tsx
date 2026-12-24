@@ -49,6 +49,9 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
     market ||
     gang
   );
+  // A whole edition can contain thousands of listings and tens of thousands
+  // of focusable stats. Keep those categories expandable while narrowing the list.
+  const groupResults = autoExpand && stockFiltered.length > 500;
   const none = <p className="py-4 text-sm text-muted">No matching equipment.</p>;
   return (
     <div className="grid min-w-0 gap-3">
@@ -164,6 +167,7 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
       </div>
       <p role="status" className="text-xs text-muted">
         {stockFiltered.length} listings of {catalogue.equipment.length}
+        {groupResults && ' · Open a category or narrow your search'}
       </p>
       {stockFiltered.length === 0
         ? none
@@ -178,51 +182,53 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
               {[...categories.entries()].map(([category, items]) => (
                 <StockCategory
                   key={category}
-                  expanded={autoExpand}
+                  expanded={autoExpand && !groupResults}
                   category={category}
                   count={items.length}
                 >
-                  <div className="grid gap-2 pb-2 lg:grid-cols-2">
-                    {items.map((item) => {
-                      const eligible = item.fighterTypes;
-                      const defaults = catalogue.fighters
-                        .filter((fighter) => fighter.equipment.includes(item.name))
-                        .map((fighter) => fighter.name);
-                      return (
-                        <EquipmentCard
-                          key={item.name}
-                          item={item}
-                          entry={item}
-                          actions={
-                            <>
-                              {eligible.length > 0 && (
-                                <details className="text-xs text-muted">
-                                  <summary className="cursor-pointer py-1 font-semibold text-foreground">
-                                    Fighter lists ({eligible.length})
-                                  </summary>
-                                  {eligible.join(', ')}
-                                </details>
-                              )}
-                              {defaults.length > 0 && (
-                                <p className="text-xs text-muted">
-                                  Starting gear · {defaults.join(', ')}
-                                </p>
-                              )}
-                              {onTrade && (
-                                <button
-                                  type="button"
-                                  className="focus-ring-primary min-h-10 justify-self-start text-sm font-bold text-accent hover:underline"
-                                  onClick={() => onTrade(item.name)}
-                                >
-                                  Trade {item.name}
-                                </button>
-                              )}
-                            </>
-                          }
-                        />
-                      );
-                    })}
-                  </div>
+                  {() => (
+                    <div className="grid gap-2 pb-2 lg:grid-cols-2">
+                      {items.map((item) => {
+                        const eligible = item.fighterTypes;
+                        const defaults = catalogue.fighters
+                          .filter((fighter) => fighter.equipment.includes(item.name))
+                          .map((fighter) => fighter.name);
+                        return (
+                          <EquipmentCard
+                            key={item.name}
+                            item={item}
+                            entry={item}
+                            actions={
+                              <>
+                                {eligible.length > 0 && (
+                                  <details className="text-xs text-muted">
+                                    <summary className="cursor-pointer py-1 font-semibold text-foreground">
+                                      Fighter lists ({eligible.length})
+                                    </summary>
+                                    {eligible.join(', ')}
+                                  </details>
+                                )}
+                                {defaults.length > 0 && (
+                                  <p className="text-xs text-muted">
+                                    Starting gear · {defaults.join(', ')}
+                                  </p>
+                                )}
+                                {onTrade && (
+                                  <button
+                                    type="button"
+                                    className="focus-ring-primary min-h-10 justify-self-start text-sm font-bold text-accent hover:underline"
+                                    onClick={() => onTrade(item.name)}
+                                  >
+                                    Trade {item.name}
+                                  </button>
+                                )}
+                              </>
+                            }
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
                 </StockCategory>
               ))}
             </details>
@@ -240,7 +246,7 @@ function StockCategory({
   expanded: boolean;
   category: string;
   count: number;
-  children: React.ReactNode;
+  children: () => React.ReactNode;
 }) {
   const [open, setOpen] = useState(expanded);
   return (
@@ -248,7 +254,7 @@ function StockCategory({
       <summary className="cursor-pointer py-2 text-sm font-semibold text-foreground">
         {category} <span className="text-xs font-normal text-muted">({count})</span>
       </summary>
-      {open && children}
+      {open && children()}
     </details>
   );
 }

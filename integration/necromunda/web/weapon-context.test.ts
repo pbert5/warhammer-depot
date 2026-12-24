@@ -31,6 +31,10 @@ it('parses printed parameters and edition footnotes without changing the label',
   expect(traitParts('Blast (3")***')).toEqual({ key: 'blast', value: '3"' });
   expect(traitParts('Vortex [sic]¹')).toEqual({ key: 'vortex', value: undefined });
   expect(traitParts('Melee')).toEqual({ key: 'melee', value: undefined });
+  expect(traitInfo('Light', '2026', ['Light', 'Template']).details).toContain(
+    'without placing the template'
+  );
+  expect(traitInfo('Light', '2026', ['Light']).details).not.toContain('template');
 
   const legacy = traitInfo('Rapid Fire (2)', '2023');
   expect(legacy.title).toBe('Rapid Fire (2)');
