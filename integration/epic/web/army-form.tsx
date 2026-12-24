@@ -49,25 +49,25 @@ export function FactionChooser({ choose }: { choose: (faction: string) => void }
           const Icon = icons[faction] ?? Shield;
           const count = catalogue.detachments.filter((d) => d.faction === faction).length;
           return (
-            <button
-              type="button"
-              key={faction}
-              onClick={() => choose(faction)}
-              aria-label={'Start an army with ' + faction}
-              className="focus-ring-primary flex cursor-pointer flex-col gap-2 rounded-sm border border-slate-700 bg-slate-900 p-3 text-left hover:border-orange-300 sm:flex-row sm:items-center sm:gap-3"
-            >
+            <div key={faction} className="flex min-w-0 items-center gap-2 rounded-sm border border-slate-700 bg-slate-900 p-2 hover:border-orange-300">
               <EpicPortrait
                 asset={epicPhotoFor(faction, 'detachment', catalogue.detachments.find((d) => d.faction === faction)?.id ?? '')}
                 name={faction}
                 className="size-14 shrink-0"
-                interactive={false}
               />
-              <Icon size={24} aria-hidden="true" className="shrink-0 text-orange-300" />
-              <span className="grid gap-0.5">
-                <span className="text-sm font-bold">{faction}</span>
-                <span className="text-xs text-slate-300">{count} detachments</span>
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => choose(faction)}
+                aria-label={'Start an army with ' + faction}
+                className="focus-ring-primary flex min-w-0 flex-1 cursor-pointer flex-col gap-2 p-1 text-left sm:flex-row sm:items-center sm:gap-3"
+              >
+                <Icon size={24} aria-hidden="true" className="shrink-0 text-orange-300" />
+                <span className="grid gap-0.5">
+                  <span className="text-sm font-bold">{faction}</span>
+                  <span className="text-xs text-slate-300">{count} detachments</span>
+                </span>
+              </button>
+            </div>
           );
         })}
       </div>

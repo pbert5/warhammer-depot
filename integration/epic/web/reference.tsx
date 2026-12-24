@@ -100,15 +100,15 @@ export function Reference() {
                         {u.faction} · {u.group}
                       </p>
                       <h3>
-                      <a
-                        className="focus-ring-primary inline-flex items-center gap-1 font-bold text-foreground hover:text-accent"
-                        href={sources[u.faction as keyof typeof sources]}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {u.name}
-                        <ExternalLink className="shrink-0 text-muted" size={12} />
-                      </a>
+                        <a
+                          className="focus-ring-primary inline-flex items-center gap-1 font-bold text-foreground hover:text-accent"
+                          href={sources[u.faction as keyof typeof sources]}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {u.name}
+                          <ExternalLink className="shrink-0 text-muted" size={12} />
+                        </a>
                       </h3>
                     </div>
                   </div>
@@ -138,17 +138,19 @@ export function Reference() {
                 className="surface-card p-3"
               >
                 <summary className="focus-ring-primary cursor-pointer text-sm font-bold text-foreground">
-                  <EpicPortrait
-                    asset={epicPhotoFor(d.faction, 'detachment', d.id)}
-                    name={d.name}
-                    className="mr-2 inline-block size-10 align-middle"
-                    compact
-                  />
                   {d.name}{' '}
                   <span className="ml-1 text-xs font-normal text-muted">
                     {d.faction} · {d.entries.length} choices
                   </span>
                 </summary>
+                <div className="mt-3 flex items-center gap-3">
+                  <EpicPortrait
+                    asset={epicPhotoFor(d.faction, 'detachment', d.id)}
+                    name={d.name}
+                    className="size-14 shrink-0"
+                  />
+                  <span className="text-xs text-muted">Detachment overview</span>
+                </div>
                 <div className="my-3 flex flex-wrap justify-between gap-3 text-sm font-bold text-accent">
                   <Link
                     className="focus-ring-primary inline-flex items-center gap-1"
@@ -177,14 +179,14 @@ export function Reference() {
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <EpicPortrait
-                        asset={epicPhotoFor(d.faction, 'choice', `${d.id}/${e.name}`)}
+                        asset={epicPhotoFor(d.faction, 'choice', `${d.id}/${e.role}/${e.name}`)}
                         name={e.name}
                         className="size-10"
                         compact
                       />
                       <div className="grid min-w-0">
-                      <span className="type-label">{e.role}</span>
-                      <span className="text-sm text-body">{e.name}</span>
+                        <span className="type-label">{e.role}</span>
+                        <span className="text-sm text-body">{e.name}</span>
                       </div>
                     </div>
                     <span className="shrink-0 font-mono text-xs font-bold text-accent">

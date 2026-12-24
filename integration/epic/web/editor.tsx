@@ -10,7 +10,7 @@ import {
   type EpicDetachment,
   type EpicEntry
 } from './epic-model';
-import { EpicPortrait, epicPhotoFor } from './epic-art';
+import { EpicPortrait, epicFactionForTemplate, epicPhotoFor } from './epic-art';
 
 type Props = {
   army: EpicArmy;
@@ -243,24 +243,24 @@ function UnitPicker({
       {matches?.length === 0 && <p className="text-sm text-muted">No units match this search.</p>}
       <div className="grid gap-1">
         {matches?.map((e) => (
-          <button
-            type="button"
-            key={[e.name, e.role, e.points].join('/')}
-            className="focus-ring-primary flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-sm border border-border-subtle p-2 text-left hover:border-border-accent"
-            onClick={() => select({ ...e, id: newId(), quantity: 1, notes: '' })}
-          >
+          <div key={[e.name, e.role, e.points].join('/')} className="flex min-w-0 items-center gap-2 rounded-sm border border-border-subtle p-2 hover:border-border-accent">
             <EpicPortrait
-              asset={epicPhotoFor(faction, 'choice', `${detachment.template}/${e.name}`)}
+              asset={epicPhotoFor(epicFactionForTemplate(detachment.template) ?? faction, 'choice', `${detachment.template}/${e.role}/${e.name}`)}
               name={e.name}
               className="size-12 shrink-0"
-              interactive={false}
             />
-            <span className="grid">
-              <span className="type-label">{e.role}</span>
-              <strong className="text-sm text-foreground">{e.name}</strong>
-            </span>
-            <span className="shrink-0 font-mono text-sm font-bold text-accent">{e.points} pts</span>
-          </button>
+            <button
+              type="button"
+              className="focus-ring-primary flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
+              onClick={() => select({ ...e, id: newId(), quantity: 1, notes: '' })}
+            >
+              <span className="grid min-w-0">
+                <span className="type-label">{e.role}</span>
+                <strong className="text-sm text-foreground">{e.name}</strong>
+              </span>
+              <span className="shrink-0 font-mono text-sm font-bold text-accent">{e.points} pts</span>
+            </button>
+          </div>
         ))}
       </div>
     </div>
@@ -333,7 +333,7 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3">
               <EpicPortrait
-                asset={epicPhotoFor(army.faction, 'detachment', d.template)}
+                asset={epicPhotoFor(epicFactionForTemplate(d.template) ?? army.faction, 'detachment', d.template)}
                 name={d.name}
                 className="size-14 shrink-0"
               />
@@ -350,7 +350,7 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
               className="flex items-center gap-1 border-t border-border-subtle pt-2 text-sm"
             >
               <EpicPortrait
-                asset={epicPhotoFor(army.faction, 'choice', `${d.template}/${e.name}`)}
+                asset={epicPhotoFor(epicFactionForTemplate(d.template) ?? army.faction, 'choice', `${d.template}/${e.role}/${e.name}`)}
                 name={e.name}
                 className="size-12 shrink-0"
               />

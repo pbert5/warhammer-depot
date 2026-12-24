@@ -13,6 +13,7 @@ import { ArmyForm, FactionChooser } from './army-form';
 import ArmyEditor from './editor';
 import { Reference } from './reference';
 import catalogue from './catalogue.json';
+import { EpicPortrait, epicFactionForTemplate, epicPhotoFor } from './epic-art';
 
 const home = '/epic-40k';
 const detail = (id: string) => home + '/armies/' + encodeURIComponent(id);
@@ -167,20 +168,31 @@ function Library({ profileId, armyId }: { profileId: string; armyId?: string }) 
             {armies && armies.length > 0 && (
               <section className="grid gap-2 sm:grid-cols-2" aria-label="Your armies">
                 {armies.map((a) => (
-                  <Link key={a.id} to={detail(a.id)} className="min-w-0 focus-ring-primary">
-                    <Card interactive className="flex h-full items-center justify-between gap-3">
-                      <div className="grid gap-1">
-                        <span className="type-label">{a.faction}</span>
-                        <h2 className="font-bold text-foreground">{a.name}</h2>
-                        <p className="text-sm text-muted">
-                          {a.detachments.length}{' '}
-                          {a.detachments.length === 1 ? 'detachment' : 'detachments'} ·{' '}
-                          {armyPoints(a).toLocaleString()} pts
-                        </p>
-                      </div>
-                      <ArrowRight className="shrink-0 text-accent" size={16} />
-                    </Card>
-                  </Link>
+                    <div key={a.id} className="flex min-w-0 items-center gap-2">
+                      <EpicPortrait
+                        asset={a.detachments[0] && epicPhotoFor(
+                          epicFactionForTemplate(a.detachments[0].template) ?? a.faction,
+                          'detachment',
+                          a.detachments[0].template
+                        )}
+                        name={a.name}
+                        className="size-16 shrink-0"
+                      />
+                      <Link to={detail(a.id)} className="min-w-0 flex-1 focus-ring-primary">
+                        <Card interactive className="flex h-full items-center justify-between gap-3">
+                          <div className="grid min-w-0 gap-1">
+                            <span className="type-label">{a.faction}</span>
+                            <h2 className="font-bold text-foreground">{a.name}</h2>
+                            <p className="text-sm text-muted">
+                              {a.detachments.length}{' '}
+                              {a.detachments.length === 1 ? 'detachment' : 'detachments'} ·{' '}
+                              {armyPoints(a).toLocaleString()} pts
+                            </p>
+                          </div>
+                          <ArrowRight className="shrink-0 text-accent" size={16} />
+                        </Card>
+                      </Link>
+                    </div>
                 ))}
               </section>
             )}

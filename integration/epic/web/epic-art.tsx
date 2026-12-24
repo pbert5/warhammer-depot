@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
+import catalogue from './catalogue.json';
 
 export type EpicPhoto = {
   source: string;
@@ -23,17 +24,6 @@ const manifests = import.meta.glob<Manifest>('../unit-art/epic/*/catalogue.json'
   query: '?json',
   import: 'default'
 });
-const thumbnails = import.meta.glob<string>('../unit-art/epic/*/thumbs/*.{webp,jpg,png}', {
-  eager: true,
-  query: '?url',
-  import: 'default'
-});
-const large = import.meta.glob<string>('../unit-art/epic/*/large/*.{webp,jpg,png}', {
-  eager: true,
-  query: '?url',
-  import: 'default'
-});
-
 const slug = (faction: string) => faction.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-');
 const manifestFor = (faction: string) =>
   manifests[`../unit-art/epic/${slug(faction)}/catalogue.json`];
@@ -47,11 +37,17 @@ export function epicPhotoFor(
   const id = manifest?.[kind === 'profile' ? 'profiles' : kind === 'detachment' ? 'detachments' : 'choices'][key];
   const photo = id && manifest?.photos[id];
   if (!id || !photo) return undefined;
-  const base = `../unit-art/epic/${slug(faction)}`;
-  const thumbnail = thumbnails[`${base}/thumbs/${id}.webp`] ?? thumbnails[`${base}/thumbs/${id}.jpg`] ?? thumbnails[`${base}/thumbs/${id}.png`];
-  const full = large[`${base}/large/${id}.webp`] ?? large[`${base}/large/${id}.jpg`] ?? large[`${base}/large/${id}.png`];
-  return thumbnail && full ? { id, photo, thumbnail, full } : undefined;
+  const base = `/epic-art/${slug(faction)}`;
+  return {
+    id,
+    photo,
+    thumbnail: `${base}/thumbs/${id}.webp`,
+    full: `${base}/large/${id}.webp`
+  };
 }
+
+export const epicFactionForTemplate = (template: string) =>
+  catalogue.detachments.find((detachment) => detachment.id === template)?.faction;
 
 export function EpicPortrait({
   asset,
@@ -67,21 +63,15 @@ export function EpicPortrait({
   interactive?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  if (!asset || failed) return null;
+  if (!asset) return null;
   const { photo, thumbnail, full } = asset;
-  const image = (
-    <img
-      src={thumbnail}
-      alt={photo.label || name}
-      width={photo.width}
-      height={photo.height}
-      loading="lazy"
-      decoding="async"
-      className="size-full object-contain"
-      onError={() => setFailed(true)}
-    />
+  const label = photo.kind === 'photo' ? photo.label : `${photo.kind === 'proxy' ? 'Proxy' : 'Representative'} · ${photo.label}`;
+  const image = thumbnailFailed ? (
+    <span className="grid size-full place-items-center p-2 text-center text-[10px] text-muted">{photo.label || name}</span>
+  ) : (
+    <img src={thumbnail} alt={photo.label || name} width={photo.width} height={photo.height} loading="lazy" decoding="async" className="size-full object-contain" onError={() => setThumbnailFailed(true)} />
   );
   return (
     <>
@@ -113,16 +103,9 @@ export function EpicPortrait({
             name,
             image: (
               <figure className="grid gap-2 p-2">
-                <img
-                  src={full}
-                  alt={photo.label || name}
-                  width={photo.width}
-                  height={photo.height}
-                  className="max-h-[70dvh] w-full object-contain"
-                  onError={(event) => { event.currentTarget.src = thumbnail; }}
-                />
+                <EpicFullImage full={full} thumbnail={thumbnail} alt={photo.label || name} width={photo.width} height={photo.height} />
                 <figcaption className="px-2 pb-1 text-xs text-muted">
-                  <span>{photo.label}</span>{' '}
+                  <span>{label}</span>{' '}
                   <a
                     className="font-semibold text-accent underline"
                     href={photo.source}
@@ -140,5 +123,19 @@ export function EpicPortrait({
       {compact && <span className="sr-only">{photo.label}</span>}
     </>
   );
+}
+
+function EpicFullImage({ full, thumbnail, alt, width, height }: { full: string; thumbnail: string; alt: string; width: number; height: number }) {
+  const [src, setSrc] = useState(thumbnail);
+  const [fullFailed, setFullFailed] = useState(false);
+  useEffect(() => {
+    setSrc(full);
+  }, [full]);
+  return <img src={src} alt={alt} width={width} height={height} className="max-h-[70dvh] w-full object-contain" onError={() => {
+    if (!fullFailed && src === full) {
+      setFullFailed(true);
+      setSrc(thumbnail);
+    }
+  }} />;
 }
 
