@@ -232,6 +232,8 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
         <h3 className={labelClass}>Equipment</h3>
         <Items
           label="Equipment"
+          browser
+          fighterType={fighter.type}
           options={catalogue.equipment}
           items={fighter.equipment}
           onChange={(items) => update('equipment', items)}

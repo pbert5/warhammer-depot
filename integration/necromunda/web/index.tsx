@@ -2,7 +2,7 @@ import { Picture } from './photos';
 import catalogue from './catalogue.json';
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { ArrowRight, BookOpen, Download, Factory, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, BookOpen, Download, Factory, Store, Pencil, Plus, Trash2 } from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Alert, Button, Card, Loader, SectionHeader, Sheet, Tag } from '@/components/ui';
 import ImportButton from '@/components/shared/import-button';
@@ -10,6 +10,7 @@ import { useProfileContext } from '@/contexts/profile/context';
 import { Link, useNavigate } from '@/lib/navigation';
 import { downloadFile } from '@/utils/file';
 import { FighterEditor } from './fighter-editor';
+import { TradingPost } from './trading-post';
 import { GangEditor } from './gang-editor';
 import { importGang } from './import-gang';
 import { fighterCost, rosterCost, validateGang, type Fighter, type Gang } from './model';
@@ -45,7 +46,7 @@ async function request<T>(profileId: string, path = '', options: RequestInit = {
 
 type Panel =
   | { title: 'New gang' | 'Edit gang'; house?: string }
-  | { title: 'Delete gang' }
+  | { title: 'Delete gang' | 'Trading Post' }
   | { title: 'Add fighter' | 'Edit fighter'; fighter?: Fighter }
   | { title: 'Remove fighter'; fighter: Fighter }
   | { title: 'Import gang'; preview: ReturnType<typeof importGang> };
@@ -294,6 +295,10 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                   {[gang.campaign, gang.variant].filter(Boolean).join(' · ')}
                 </p>
               )}
+              <Button variant="secondary" onClick={() => show({ title: 'Trading Post' })}>
+                <Store size={16} />
+                Trading Post
+              </Button>
               {gang.notes && <p className="whitespace-pre-wrap text-sm text-body">{gang.notes}</p>}
             </Card>
             <div className="flex items-center justify-between gap-2">
@@ -382,6 +387,11 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
           }}
           title={panel.title}
         >
+          {gang && panel.title === 'Trading Post' && (
+            <fieldset disabled={busy} className="min-w-0">
+              <TradingPost gang={gang} onSave={save} onCancel={() => show()} />
+            </fieldset>
+          )}
           {panel.title === 'Import gang' && (
             <div className="grid gap-3 text-sm [overflow-wrap:anywhere]">
               <h3 className="font-bold">
