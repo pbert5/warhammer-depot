@@ -5,6 +5,7 @@ import { Items } from './items';
 import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { fighterCost, newId, statLabels, statuses, type Fighter } from './model';
+import { muscle } from './goliath-rules';
 import { goliathFighters, type GoliathFighter } from './goliath-fighters';
 
 type CatalogueFighter = (typeof catalogue.fighters)[number];
@@ -61,22 +62,6 @@ const copyEquipment = (equipment: string[]): Equipment[] =>
   equipment.map((name) => ({ name, cost: 0 }));
 
 type Preset = CatalogueFighter | GoliathFighter;
-type DraftDefaults = Pick<Fighter, 'role' | 'cost' | 'xp' | 'stats' | 'equipment' | 'skills'> &
-  Pick<Fighter, 'edition' | 'save'>;
-
-const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
-
-const draftDefaults = (preset: Preset): DraftDefaults => ({
-  role: preset.role,
-  cost: preset.cost ?? 0,
-  xp: 'xp' in preset ? (preset.xp ?? 0) : 0,
-  stats: preset.stats.map((stat) => stat ?? null),
-  equipment: copyEquipment(preset.equipment),
-  skills: [...preset.skills],
-  edition: 'save' in preset ? '2026' : undefined,
-  save: 'save' in preset ? (preset.save ?? undefined) : undefined
-});
-
 const isGoliath = (house: string) => house === 'House Goliath';
 
 export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props) => {
@@ -92,42 +77,48 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
     setFighter((current) => ({ ...current, [key]: value }));
 
   const applyPreset = (value: string) => {
+    if (!value)
+      return setFighter((current) => ({
+        ...current,
+        type: '',
+        edition: undefined,
+        save: undefined
+      }));
+    const preset = presets.find((candidate) => candidate.name === value);
+    if (!preset) return;
     setFighter((current) => {
-      if (!value) {
-        const previous = presets.find((candidate) => candidate.name === current.type);
-        const defaults = previous ? draftDefaults(previous) : undefined;
-        return {
-          ...current,
-          type: '',
-          edition: defaults && same(current.edition, defaults.edition) ? undefined : current.edition,
-          save: defaults && same(current.save, defaults.save) ? undefined : current.save
-        };
-      }
-      const preset = presets.find((candidate) => candidate.name === value);
-      if (!preset) return current;
-      const next = draftDefaults(preset);
       const previous = presets.find((candidate) => candidate.name === current.type);
-      const previousDefaults = previous ? draftDefaults(previous) : undefined;
-      const freshDraft = !initial && !current.type;
-      const untouched = <K extends keyof DraftDefaults>(key: K) =>
-        freshDraft || !!previousDefaults && same(current[key], previousDefaults[key]);
+      const n26 = 'save' in preset;
+      // Replace untouched starting kit and skills on a switch to or from N26.
+      const switching = n26 || current.edition === '2026';
+      const replaceGear =
+        !current.equipment.length ||
+        (switching &&
+          previous &&
+          JSON.stringify(current.equipment) === JSON.stringify(copyEquipment(previous.equipment)));
+      const replaceSkills =
+        !current.skills.length ||
+        (switching &&
+          previous &&
+          JSON.stringify(current.skills) === JSON.stringify(previous.skills));
       return {
         ...current,
         type: preset.name,
-        role: untouched('role') ? next.role : current.role,
-        cost: untouched('cost') ? next.cost : current.cost,
-        xp: untouched('xp') ? next.xp : current.xp,
-        stats: untouched('stats') ? next.stats : current.stats,
-        equipment: untouched('equipment') ? next.equipment : current.equipment,
-        skills: untouched('skills') ? next.skills : current.skills,
-        edition: untouched('edition') ? next.edition : current.edition,
-        save: untouched('save') ? next.save : current.save
+        role: preset.role,
+        cost: preset.cost,
+        stats: [...preset.stats],
+        edition: n26 ? '2026' : undefined,
+        save: n26 ? preset.save : undefined,
+        xp: n26 ? preset.xp : current.edition === '2026' ? 0 : current.xp,
+        equipment: replaceGear ? copyEquipment(preset.equipment) : current.equipment,
+        skills: replaceSkills ? [...preset.skills] : current.skills
       };
     });
   };
 
   const selectedPreset = presets.find((preset) => preset.name === fighter.type);
-  const selectedGoliath = selectedPreset && 'guidance' in selectedPreset ? selectedPreset : undefined;
+  const selectedGoliath =
+    selectedPreset && 'guidance' in selectedPreset ? selectedPreset : undefined;
 
   const save = () => {
     const name = fighter.name.trim();
@@ -142,10 +133,16 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-editor">
       <div className="flex items-center justify-between gap-3">
-        <Picture name={fighter.type} house={house} size="portrait" />
+        <Picture name={fighter.type} house={house} size="portrait" customPhoto={fighter.photo} />
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
-            {house} · {fighter.edition === '2026' ? 'N26' : '2023'} presets
+            {house} ·{' '}
+            {fighter.edition === '2026'
+              ? 'N26'
+              : isGoliath(house) && !fighter.type
+                ? 'N26 and 2023'
+                : '2023'}{' '}
+            presets
           </p>
         </div>
         <div className="shrink-0 text-right">
@@ -178,7 +175,8 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
               <optgroup label="2026 core / variants">
                 {goliathFighters.map((preset) => (
                   <option key={`2026-${preset.name}`} value={preset.name}>
-                    {preset.name}{preset.variant ? ` · ${preset.variant}` : ''}
+                    {preset.name}
+                    {preset.variant ? ` · ${preset.variant}` : ''}
                   </option>
                 ))}
               </optgroup>
@@ -280,8 +278,17 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
       {selectedGoliath && fighter.edition === '2026' && (
         <div className="rounded-sm border border-border-subtle bg-surface-raised px-3 py-2 text-xs text-muted">
           <p>{selectedGoliath.guidance}</p>
-          {selectedGoliath.rules.length > 0 && <p className="mt-1">Rules: {selectedGoliath.rules.join('; ')}</p>}
-          {selectedGoliath.skills.length > 0 && <p className="mt-1">Starting skills: {selectedGoliath.skills.join(', ')}</p>}
+          {selectedGoliath.rules.length > 0 && (
+            <p className="mt-1">Rules · {selectedGoliath.rules.join(', ')}</p>
+          )}
+          {selectedGoliath.skills.length > 0 && (
+            <p className="mt-1">Starting skills · {selectedGoliath.skills.join(', ')}</p>
+          )}
+          {selectedGoliath.freeSkill && (
+            <p className="mt-1">
+              Choose one extra skill from {selectedGoliath.primary.join(', ')}.
+            </p>
+          )}
           <a
             className="mt-1 inline-block underline"
             href="/necromunda/reference?guide=goliath"
@@ -321,10 +328,16 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
 
       <section className="grid gap-2">
         <h3 className={labelClass}>Equipment</h3>
+        {selectedGoliath && (
+          <p className="text-xs text-muted">
+            The equipment browser uses 2023 prices. Check the N26 list for this gang and use custom
+            equipment to record other items.
+          </p>
+        )}
         <Items
-          label={fighter.edition === '2026' ? 'Equipment (2023 sample; verify N26 legality)' : 'Equipment'}
+          label="Equipment"
           browser
-          fighterType={presets.find((p) => p.name === fighter.type)?.name}
+          fighterType={selectedGoliath ? undefined : selectedPreset?.name}
           options={catalogue.equipment}
           items={fighter.equipment}
           onChange={(items) => update('equipment', items)}
@@ -335,7 +348,10 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
         <Items
           label="Skill"
           skills
-          options={catalogue.skills.map((name) => ({ name, cost: 0 }))}
+          options={(selectedGoliath
+            ? [...new Set([...muscle.map((skill) => skill.name), ...catalogue.skills])]
+            : catalogue.skills
+          ).map((name) => ({ name, cost: 0 }))}
           items={fighter.skills.map((name) => ({ name, cost: 0 }))}
           onChange={(items) =>
             update(

@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router-dom';
+import { GoliathGuide, GoliathLink, GoliathStats } from './goliath-guide';
 import { Picture } from './photos';
 import { ReferenceStock } from './reference-stock';
 import { TradingPost } from './trading-post';
@@ -19,7 +21,8 @@ import { Button, Card, SectionHeader, Sheet } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { statLabels, validateGang, type Fighter, type Gang } from './model';
 
-export function Profile({ stats }: { stats: Fighter['stats'] }) {
+export function Profile({ stats, save, edition }: Pick<Fighter,'stats'|'save'|'edition'>) {
+  if (edition === '2026') return <GoliathStats stats={stats} save={save} />;
   return (
     <dl className="grid grid-cols-6 gap-px overflow-hidden rounded-xs border border-border-subtle bg-border-subtle sm:grid-cols-12">
       {statLabels.map((key, i) => {
@@ -81,7 +84,12 @@ interface ReferenceProps {
   request: <T>(profileId: string, path?: string, options?: RequestInit) => Promise<T>;
 }
 
-export function Reference({ profileId, request }: ReferenceProps) {
+export function Reference(props: ReferenceProps) {
+  const {search} = useLocation();
+  return new URLSearchParams(search).get('guide') === 'goliath' ? <GoliathGuide /> : <StarterReference {...props}/>;
+}
+
+function StarterReference({ profileId, request }: ReferenceProps) {
   const [section, setSection] = useState<Section>(() =>
     new URLSearchParams(window.location.search).get('section') === 'trading-post'
       ? 'Trading Post'
@@ -176,6 +184,7 @@ export function Reference({ profileId, request }: ReferenceProps) {
       heading={{ title: 'Reference', subtitle: 'Necromunda' }}
     >
       <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
+        <GoliathLink />
         <div className="grid gap-2 sm:grid-cols-2">
           <Resource
             url="https://www.warhammer-community.com/en-gb/downloads/necromunda/"

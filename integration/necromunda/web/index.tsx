@@ -1,3 +1,4 @@
+import { GoliathLink } from './goliath-guide';
 import { Picture } from './photos';
 import catalogue from './catalogue.json';
 import { useEffect, useState } from 'react';
@@ -303,6 +304,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
               </Button>
               {gang.notes && <p className="whitespace-pre-wrap text-sm text-body">{gang.notes}</p>}
             </Card>
+            {gang.house === 'House Goliath' && <GoliathLink />}
             <div className="flex items-center justify-between gap-2">
               <SectionHeader title="Fighters" count={gang.fighters.length} />
               <Button onClick={() => show({ title: 'Add fighter' })}>
@@ -312,14 +314,14 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             </div>
             {gang.fighters.length === 0 && (
               <p className="text-sm text-muted">
-                Start with an editable 2023 preset or enter a custom fighter. Check rules and prices
+                Start with an editable {gang.house === 'House Goliath' ? 'N26 or 2023' : '2023'} preset or enter a custom fighter. Check rules and prices
                 against your edition.
               </p>
             )}
             {gang.fighters.map((f) => (
               <Card key={f.id} className="grid min-w-0 gap-2" padding="sm">
                 <div className="flex items-start justify-between gap-2">
-                  <Picture name={f.type} house={gang.house} size="portrait" />
+                  <Picture name={f.type} house={gang.house} size="portrait" customPhoto={f.photo} />
                   <div className="grid min-w-0 flex-1 gap-1">
                     <h3 className="font-bold text-foreground">{f.name}</h3>
                     <p className="text-xs text-muted">
@@ -340,7 +342,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                     </Button>
                   </div>
                 </div>
-                <Profile stats={f.stats} />
+                <Profile {...f} />
                 {f.equipment.length > 0 && (
                   <p className="text-sm">{f.equipment.map((e) => e.name).join(' · ')}</p>
                 )}

@@ -154,7 +154,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
             />
           </label>
           <datalist id="variants">
-            {catalogue.variants.map((v) => (
+            {(house === 'House Goliath' ? [...catalogue.variants, 'Furnace Brutes', 'Unborn'] : catalogue.variants).map((v) => (
               <option key={v} value={v} />
             ))}
           </datalist>
