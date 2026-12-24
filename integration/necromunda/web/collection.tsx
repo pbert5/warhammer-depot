@@ -3,26 +3,13 @@ import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Alert, Button, Card, Loader, SectionHeader, Sheet, Tag } from '@/components/ui';
 import { Picture } from './photos';
+import catalogue from './catalogue.json';
 import type { CollectionItem, NecromundaCollection } from './model';
 import { newId } from './model';
 
 const states = ['Unbuilt', 'Built', 'Primed', 'Painted'] as const;
 const kinds = ['Fighter', 'Vehicle', 'Equipment'] as const;
-const houses = [
-  'Cawdor',
-  'Delaque',
-  'Escher',
-  'Goliath',
-  'Orlock',
-  'Van Saar',
-  'Enforcers',
-  'Corpse Grinder Cults',
-  'Genestealer Cults',
-  'Helot Chaos Cults',
-  'House of Faith',
-  'Hired Guns',
-  'Custom'
-];
+const houses = [...catalogue.houses, 'Hired Guns', 'Custom'];
 
 type State = (typeof states)[number];
 type Kind = (typeof kinds)[number];
@@ -30,7 +17,7 @@ type Draft = Omit<CollectionItem, 'id'>;
 
 const blank: Draft = {
   kind: 'Fighter',
-  house: 'Cawdor',
+  house: catalogue.houses[0] ?? 'Custom',
   name: '',
   quantity: 1,
   state: 'Unbuilt',
@@ -90,7 +77,8 @@ function EditForm({
   busy,
   onChange,
   onCancel,
-  onSubmit
+  onSubmit,
+  error
 }: {
   value: Draft;
   editing: boolean;
@@ -98,8 +86,18 @@ function EditForm({
   onChange: (value: Draft) => void;
   onCancel: () => void;
   onSubmit: () => void;
+  error: string;
 }) {
   const customHouse = !houses.includes(value.house);
+  const suggestions = value.kind === 'Fighter'
+    ? catalogue.fighters
+        .filter((fighter) =>
+          value.house === 'Hired Guns' ? fighter.hired : fighter.house === value.house || fighter.hired
+        )
+        .map((fighter) => fighter.name)
+    : value.kind === 'Vehicle'
+      ? catalogue.vehicles.map((vehicle) => vehicle.name)
+      : catalogue.equipment.map((item) => item.name);
   const set = <K extends keyof Draft>(key: K, next: Draft[K]) => onChange({ ...value, [key]: next });
   return (
     <form
@@ -120,7 +118,11 @@ function EditForm({
           value={value.name}
           onChange={(event) => set('name', event.target.value)}
           placeholder="e.g. Orlock Road Captain"
+          list="necromunda-collection-models"
         />
+        <datalist id="necromunda-collection-models">
+          {[...new Set(suggestions)].map((suggestion) => <option key={suggestion} value={suggestion} />)}
+        </datalist>
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">
@@ -199,6 +201,7 @@ function EditForm({
         />
       </label>
       <div className="flex flex-wrap justify-end gap-2 border-t border-border-subtle pt-4">
+        {error && <p className="mr-auto self-center text-sm text-danger-fg">{error}</p>}
         <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
         <Button type="submit" disabled={busy || !value.name.trim() || !value.house.trim()}>
           {editing ? 'Save changes' : 'Add to collection'}
@@ -287,7 +290,7 @@ export default function Collection({ profileId }: { profileId: string }) {
   };
 
   return (
-    <AppLayout title="Collection" subtitle="Necromunda">
+    <AppLayout title="Necromunda collection" heading={{ title: 'Collection', subtitle: 'Necromunda' }}>
       <div className="flex flex-col gap-6" data-testid="necromunda-collection">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -295,10 +298,10 @@ export default function Collection({ profileId }: { profileId: string }) {
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Collection</h1>
             <p className="mt-1 max-w-xl text-sm text-muted">Track every model you own, separately from the gangs you are currently building.</p>
           </div>
-          <Button onClick={openNew}><Plus size={16} aria-hidden="true" /> Add model</Button>
+          <Button onClick={openNew} disabled={!collection}><Plus size={16} aria-hidden="true" /> Add model</Button>
         </div>
-        {error && <Alert variant="danger">{error}</Alert>}
-        {!collection ? <Loader label="Loading collection" /> : (
+        {error && !panel && <Alert variant="error" title="Collection unavailable">{error}</Alert>}
+        {collection ? (
           <>
             <Progress items={items} />
             <SectionHeader title="Inventory" count={`${totalModels(items)} models · ${items.length} entries`} />
@@ -321,13 +324,17 @@ export default function Collection({ profileId }: { profileId: string }) {
                 <Card className="flex flex-col items-center gap-3 py-12 text-center">
                   <p className="font-medium text-foreground">{items.length ? 'No models match those filters' : 'Your collection is empty'}</p>
                   <p className="max-w-md text-sm text-muted">{items.length ? 'Try a different search or clear the filters.' : 'Add your first Necromunda model to start tracking its build and paint progress.'}</p>
-                  {!items.length && <Button onClick={openNew}><Plus size={16} aria-hidden="true" /> Add your first model</Button>}
+                  {!items.length && <Button onClick={openNew} disabled={!collection}><Plus size={16} aria-hidden="true" /> Add your first model</Button>}
                 </Card>
               ) : (
                 <div className="grid gap-3 lg:grid-cols-2">
                   {visible.map((item) => (
                     <Card key={item.id} padding="sm" data-testid="collection-item" className="flex gap-3">
-                      <Picture name={item.name} house={item.house} size="portrait" />
+                      <Picture
+                        name={item.name}
+                        house={item.kind === 'Fighter' ? item.house : undefined}
+                        size="portrait"
+                      />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -348,9 +355,9 @@ export default function Collection({ profileId }: { profileId: string }) {
               )}
             </div>
           </>
-        )}
-        <Sheet open={panel !== undefined} onClose={() => !busy && setPanel(undefined)} title={panel === 'new' ? 'Add model' : 'Edit model'} subtitle={<Tag variant="muted">Necromunda collection</Tag>} data-testid="collection-editor">
-          <EditForm value={draft} editing={panel !== 'new'} busy={busy} onChange={setDraft} onCancel={() => setPanel(undefined)} onSubmit={save} />
+        ) : !error ? <Loader /> : null}
+        <Sheet open={panel !== undefined} onClose={() => !busy && setPanel(undefined)} title={panel === 'new' ? 'Add model' : 'Edit model'} subtitle={<Tag>Necromunda collection</Tag>} data-testid="collection-editor">
+          <EditForm value={draft} editing={panel !== 'new'} busy={busy} error={error} onChange={setDraft} onCancel={() => setPanel(undefined)} onSubmit={save} />
         </Sheet>
       </div>
     </AppLayout>
