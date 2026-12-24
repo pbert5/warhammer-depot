@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEquipment, availabilityLabel, type Source } from './equipment-search';
+import { useState } from 'react';
 import { Button, Search } from '@/components/ui';
 import type { Item } from './model';
 import catalogue from './catalogue.json';
@@ -17,26 +18,6 @@ interface Props {
 }
 
 const entries = catalogue.equipment;
-const availabilityLabel = (entry: CatalogueEquipment) =>
-  entry.availability === 'C'
-    ? 'Common'
-    : entry.rarity
-      ? 'Rare ' + entry.rarity
-      : entry.availability;
-const text = (entry: CatalogueEquipment) =>
-  [
-    entry.name,
-    entry.category,
-    entry.itemClass,
-    entry.availability,
-    availabilityLabel(entry),
-    ...(entry.houses ?? []),
-    ...(entry.profiles ?? []).flatMap((p) => [p.name, p.traits])
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase();
-
 export function EquipmentBrowser({
   onAdd,
   credits,
@@ -56,35 +37,10 @@ export function EquipmentBrowser({
   const [customName, setCustomName] = useState('');
   const [customCost, setCustomCost] = useState('0');
   const [maxPrice, setMaxPrice] = useState('');
-  const [source, setSource] = useState<'fighter' | 'trading' | 'all'>(
+  const [source, setSource] = useState<Source>(
     fighterType ? 'fighter' : tradingPost === true ? 'trading' : 'all'
   );
-  const filtered = useMemo(
-    () =>
-      entries.filter((entry) => {
-        if (source === 'fighter' && fighterType && !entry.fighterTypes.includes(fighterType))
-          return false;
-        if (source === 'trading' && !entry.tradingPost) return false;
-        return (
-          (!availability || availabilityLabel(entry) === availability) &&
-          (!maxPrice || entry.cost <= Number(maxPrice)) &&
-          (!query.trim() || text(entry).includes(query.trim().toLowerCase()))
-        );
-      }),
-    [availability, fighterType, maxPrice, query, source]
-  );
-  const groups = useMemo(() => {
-    const grouped = new Map<string, Map<string, CatalogueEquipment[]>>();
-    filtered.forEach((entry) => {
-      const kind = entry.itemClass || 'Equipment';
-      const category = entry.category || 'General';
-      if (!grouped.has(kind)) grouped.set(kind, new Map());
-      const categories = grouped.get(kind)!;
-      if (!categories.has(category)) categories.set(category, []);
-      categories.get(category)!.push(entry);
-    });
-    return grouped;
-  }, [filtered]);
+  const {filtered, groups} = useEquipment(query, source, fighterType, availability, maxPrice);
   const cost = custom ? Number(customCost) : (selected?.cost ?? 0);
   const canAdd =
     capacity > 0 &&

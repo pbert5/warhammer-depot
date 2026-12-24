@@ -7,11 +7,12 @@ import { buyItem, moveEquipmentToStash, moveStashItem, sellStashItem } from './t
 
 interface Props {
   gang: Gang;
+  initialItem?: string;
   onSave: (gang: Gang) => void;
   onCancel: () => void;
 }
 
-export function TradingPost({ gang, onSave, onCancel }: Props) {
+export function TradingPost({ gang, initialItem, onSave, onCancel }: Props) {
   const [draft, setDraft] = useState(gang);
   const [destination, setDestination] = useState('');
   const [salePrices, setSalePrices] = useState<Record<number, string>>({});
@@ -72,6 +73,7 @@ export function TradingPost({ gang, onSave, onCancel }: Props) {
         </p>
       )}
       <EquipmentBrowser
+        initialItem={initialItem}
         credits={draft.credits}
         capacity={capacity}
         onAdd={buy}
