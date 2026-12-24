@@ -13,28 +13,49 @@ const numberOfUnits = (name: string) => {
   return match ? Number(match[1]) : 1;
 };
 
-/**
- * Describes the physical models represented by a catalogue choice.
- *
- * A quantity is the number of times a priced choice was purchased. The
- * leading quantity in entries such as "2 Space Marine Units" is part of the
- * choice itself, so both quantities are applied. Custom entries and upgrades
- * intentionally return undefined because the catalogue does not define their
- * physical contents.
- */
+// A price may cover several bases. Trailing "(2 units)" repeats a leading
+// multiplier, so only the first number participates in the total.
 export function choiceModels(template: string, entry: Choice): string | undefined {
   const detachment = detachments.find((item) => item.id === template);
-  if (!detachment || entry.role === 'Upgrade') return undefined;
+  const { name, role } = entry;
+  if (!detachment?.entries.some((item) => item.role === role && item.name === name)) return;
 
-  const listed = detachment.entries.some(
-    (item) => item.role === entry.role && item.name === entry.name
-  );
-  if (!listed) return undefined;
+  const units = numberOfUnits(name) * (entry.quantity ?? 1);
+  const plural = units === 1 ? '' : 's';
+  if (name === 'Command' || name === 'Detachment HQ') return 'Command cost · no extra model';
 
-  const profiles = profilesForChoice(detachment.faction, entry.name, template);
-  if (!profiles.length) return undefined;
+  // Some upgrades purchase extra units. A trait or a change to a unit's
+  // existing transport does not specify a new standalone unit count.
+  if (role === 'Upgrade' && /mount in |upgrade to /i.test(name)) return;
+  if (/\bCavalry\b|^Rough Rider| on (?:Bike|Boar)\b/.test(name))
+    return `${units} stand${plural} · ${3 * units} models`;
+  const profiles = profilesForChoice(detachment.faction, name, template);
+  // A character riding in a vehicle uses the vehicle profile for the model.
+  const base = profiles.find((p) => p.name !== 'Inquisitor Lord') ?? profiles[0];
+  if (base) return profileCount(base, units);
 
-  const units = numberOfUnits(entry.name) * Math.max(1, Math.floor(entry.quantity ?? 1));
-  const counts = profiles.map((profile) => profileCount(profile, units));
-  return counts.length === 1 ? counts[0] : counts.join(' · ');
+  // Allied and chapter lists often name a familiar model without providing
+  // a separate matching stat line in their own faction.
+  if (/^(Marauder|Thunderbolt)$/.test(name)) return `${units} aircraft model${plural}`;
+  if (/^(Squat Thudd Gun|Support Weapon)$/.test(name)) return `${units} artillery piece${plural}`;
+  if (
+    /^(?:\d+ (?:Berserker|Squat|Thunderer)|Hearthguard|White Scars|Ratling|Cultist Heavy Weapon)/.test(
+      name
+    )
+  )
+    return `${units} stand${plural} · typically ${5 * units} models`;
+  if (
+    /\bTitan$|Gargant$|Battlecar$|^Ordinatus |^Dominatrix|^Khorne Lord of Battle|^Nurgle Plague Tower/.test(
+      name
+    )
+  )
+    return `${units} model${plural}`;
+  if (
+    /^(?:Baneblade|Basilisk|Battle Fortress|Bombard|Chimera|Cobra|Colossus|Cyclops|Deff Dread|Demolisher|Griffon|Hellbore|Hellhound|Hydra|Land Train|Leman Russ|Leviathan|Sentinel|Shadowsword|Tempest)|Battle Tower$/.test(
+      name
+    )
+  )
+    return `${units} vehicle model${plural}`;
+  if (role === 'Upgrade') return;
+  return `${units} unit${plural} · model count varies`;
 }

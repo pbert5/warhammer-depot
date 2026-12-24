@@ -10,6 +10,7 @@ import {
   type EpicDetachment,
   type EpicEntry
 } from './epic-model';
+import { choiceModels } from './choice-models';
 import { EpicPortrait, epicFactionForTemplate, epicPhotoFor } from './epic-art';
 
 type Props = {
@@ -20,7 +21,9 @@ type Props = {
 };
 type Panel =
   | { title: 'Add detachment' | 'Edit detachment'; detachment?: EpicDetachment }
-  | { title: 'Add unit' | 'Edit unit'; detachment: EpicDetachment; entry?: EpicEntry }
+  | { title: 'Add unit'; detachment: EpicDetachment; entry?: EpicEntry }
+  | { title: 'Edit unit'; detachment: EpicDetachment; entry: EpicEntry; fromDetails?: boolean }
+  | { title: 'Unit details'; detachmentId: string; entryId: string }
   | { title: 'Remove detachment' | 'Remove unit'; detachment: EpicDetachment; entry?: EpicEntry };
 const input = 'input-base w-full';
 
@@ -35,16 +38,25 @@ function Field({ label, children, hint }: { label: string; children: ReactNode; 
 }
 
 function UnitForm({
+  template,
   initial,
   busy,
   onCancel,
   onSave
 }: {
+  template: string;
   initial?: EpicEntry;
   busy: boolean;
   onCancel: () => void;
   onSave: (entry: EpicEntry) => void;
 }) {
+  const [name, setName] = useState(initial?.name ?? '');
+  const [role, setRole] = useState(initial?.role || 'Main force');
+  const [quantity, setQuantity] = useState(initial?.quantity ?? 1);
+  const models =
+    Number.isInteger(quantity) && quantity > 0 && quantity <= 999
+      ? choiceModels(template, { name: name.trim(), role: role.trim(), quantity })
+      : undefined;
   return (
     <form
       className="grid gap-4 text-sm"
@@ -68,7 +80,8 @@ function UnitForm({
           name="name"
           required
           maxLength={100}
-          defaultValue={initial?.name}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
           autoFocus
         />
       </Field>
@@ -78,7 +91,8 @@ function UnitForm({
           name="role"
           required
           maxLength={60}
-          defaultValue={initial?.role || 'Main force'}
+          value={role}
+          onChange={(event) => setRole(event.target.value)}
         />
       </Field>
       <div className="grid grid-cols-2 gap-3">
@@ -91,6 +105,7 @@ function UnitForm({
             min="1"
             max="999"
             defaultValue={initial?.quantity ?? 1}
+            onChange={(event) => setQuantity(event.target.valueAsNumber)}
           />
         </Field>
         <Field label="Points each">
@@ -104,6 +119,9 @@ function UnitForm({
             defaultValue={initial?.points ?? 0}
           />
         </Field>
+      </div>
+      <div aria-live="polite" className="empty:hidden">
+        {models && <p className="text-sm font-semibold">{models}</p>}
       </div>
       <Field label="Notes">
         <textarea
@@ -243,9 +261,16 @@ function UnitPicker({
       {matches?.length === 0 && <p className="text-sm text-muted">No units match this search.</p>}
       <div className="grid gap-1">
         {matches?.map((e) => (
-          <div key={[e.name, e.role, e.points].join('/')} className="flex min-w-0 items-center gap-2 rounded-sm border border-border-subtle p-2 hover:border-border-accent">
+          <div
+            key={[e.name, e.role, e.points].join('/')}
+            className="flex min-w-0 items-center gap-2 rounded-sm border border-border-subtle p-2 hover:border-border-accent"
+          >
             <EpicPortrait
-              asset={epicPhotoFor(epicFactionForTemplate(detachment.template) ?? faction, 'choice', `${detachment.template}/${e.role}/${e.name}`)}
+              asset={epicPhotoFor(
+                epicFactionForTemplate(detachment.template) ?? faction,
+                'choice',
+                `${detachment.template}/${e.role}/${e.name}`
+              )}
               name={e.name}
               className="size-12 shrink-0"
             />
@@ -257,8 +282,11 @@ function UnitPicker({
               <span className="grid min-w-0">
                 <span className="type-label">{e.role}</span>
                 <strong className="text-sm text-foreground">{e.name}</strong>
+                <span className="text-xs text-muted">{choiceModels(detachment.template, e)}</span>
               </span>
-              <span className="shrink-0 font-mono text-sm font-bold text-accent">{e.points} pts</span>
+              <span className="shrink-0 font-mono text-sm font-bold text-accent">
+                {e.points} pts
+              </span>
             </button>
           </div>
         ))}
@@ -269,25 +297,46 @@ function UnitPicker({
 
 export default function ArmyEditor({ army, busy, save, error }: Props) {
   const [panel, open] = useState<Panel>();
+  const detailDetachment =
+    panel?.title === 'Unit details'
+      ? army.detachments.find((detachment) => detachment.id === panel.detachmentId)
+      : undefined;
+  const detailEntry =
+    panel?.title === 'Unit details'
+      ? detailDetachment?.entries.find((entry) => entry.id === panel.entryId)
+      : undefined;
+  const detailModels =
+    detailEntry && detailDetachment && choiceModels(detailDetachment.template, detailEntry);
+  const returnPanel: Panel | undefined =
+    panel?.title === 'Edit unit' && panel.fromDetails
+      ? { title: 'Unit details', detachmentId: panel.detachment.id, entryId: panel.entry.id }
+      : undefined;
+  const closePanel = () => {
+    if (!busy) open(returnPanel);
+  };
   const total = armyPoints(army);
   const over = army.budget > 0 && total > army.budget;
-  const commit = async (detachments: EpicDetachment[]) => {
-    if (await save({ ...army, detachments })) open(undefined);
+  const commit = async (detachments: EpicDetachment[], nextPanel?: Panel) => {
+    if (await save({ ...army, detachments })) open(nextPanel);
   };
-  const update = (d: EpicDetachment) =>
+  const update = (d: EpicDetachment, nextPanel?: Panel) =>
     void commit(
       army.detachments.some((item) => item.id === d.id)
         ? army.detachments.map((item) => (item.id === d.id ? d : item))
-        : [...army.detachments, d]
+        : [...army.detachments, d],
+      nextPanel
     );
   const saveUnit = (d: EpicDetachment, e: EpicEntry) =>
-    update({
-      ...d,
-      entries:
-        panel?.title === 'Edit unit'
-          ? d.entries.map((item) => (item.id === e.id ? e : item))
-          : [...d.entries, e]
-    });
+    update(
+      {
+        ...d,
+        entries:
+          panel?.title === 'Edit unit'
+            ? d.entries.map((item) => (item.id === e.id ? e : item))
+            : [...d.entries, e]
+      },
+      returnPanel
+    );
   return (
     <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
       <Card className="grid gap-3" padding="sm">
@@ -333,7 +382,11 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3">
               <EpicPortrait
-                asset={epicPhotoFor(epicFactionForTemplate(d.template) ?? army.faction, 'detachment', d.template)}
+                asset={epicPhotoFor(
+                  epicFactionForTemplate(d.template) ?? army.faction,
+                  'detachment',
+                  d.template
+                )}
                 name={d.name}
                 className="size-14 shrink-0"
               />
@@ -350,15 +403,25 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
               className="flex items-center gap-1 border-t border-border-subtle pt-2 text-sm"
             >
               <EpicPortrait
-                asset={epicPhotoFor(epicFactionForTemplate(d.template) ?? army.faction, 'choice', `${d.template}/${e.role}/${e.name}`)}
+                asset={epicPhotoFor(
+                  epicFactionForTemplate(d.template) ?? army.faction,
+                  'choice',
+                  `${d.template}/${e.role}/${e.name}`
+                )}
                 name={e.name}
                 className="size-12 shrink-0"
               />
               <div className="min-w-0 flex-1">
                 <p className="type-label">{e.role}</p>
-                <strong>
+                <button
+                  type="button"
+                  className="focus-ring-primary cursor-pointer text-left font-bold hover:underline"
+                  aria-haspopup="dialog"
+                  onClick={() => open({ title: 'Unit details', detachmentId: d.id, entryId: e.id })}
+                >
                   {e.quantity}× {e.name}
-                </strong>
+                </button>
+                <p className="text-xs text-muted empty:hidden">{choiceModels(d.template, e)}</p>
                 {e.notes && <p className="whitespace-pre-wrap text-xs text-muted">{e.notes}</p>}
               </div>
               <span className="font-mono text-xs">
@@ -417,11 +480,61 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
         points but doesn’t enforce list restrictions.
       </p>
       {panel && (
-        <Sheet open title={panel.title} onClose={() => !busy && open(undefined)}>
+        <Sheet
+          key={panel.title === 'Unit details' ? 'unit-details' : 'editor'}
+          open
+          title={detailEntry?.name ?? panel.title}
+          onClose={closePanel}
+        >
           {error && (
             <Alert role="alert" variant="error" title="Save failed">
               <p className="text-sm">{error}</p>
             </Alert>
+          )}
+          {detailEntry && detailDetachment && (
+            <div className="grid gap-3 text-sm">
+              <EpicPortrait
+                asset={epicPhotoFor(
+                  epicFactionForTemplate(detailDetachment.template) ?? army.faction,
+                  'choice',
+                  [detailDetachment.template, detailEntry.role, detailEntry.name].join('/')
+                )}
+                name={detailEntry.name}
+                className="size-24"
+              />
+              <p className="text-muted">
+                {detailDetachment.name} · {detailEntry.role}
+              </p>
+              <p>
+                {detailEntry.quantity} × {detailEntry.points.toLocaleString()} pts ·{' '}
+                {(detailEntry.quantity * detailEntry.points).toLocaleString()} pts total
+              </p>
+              {detailModels && (
+                <div className="grid gap-1">
+                  <strong className="type-label">Model breakdown</strong>
+                  <p className="font-semibold">{detailModels}</p>
+                </div>
+              )}
+              {detailEntry.notes && (
+                <p className="whitespace-pre-wrap text-body">{detailEntry.notes}</p>
+              )}
+              <Button
+                className="justify-self-start"
+                autoFocus
+                disabled={busy}
+                onClick={() =>
+                  open({
+                    title: 'Edit unit',
+                    detachment: detailDetachment,
+                    entry: detailEntry,
+                    fromDetails: true
+                  })
+                }
+              >
+                <Pencil size={16} aria-hidden />
+                Edit unit
+              </Button>
+            </div>
           )}
           {(panel.title === 'Add detachment' || panel.title === 'Edit detachment') && (
             <DetachmentForm
@@ -434,18 +547,19 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
           {(panel.title === 'Add unit' || panel.title === 'Edit unit') &&
             (panel.entry ? (
               <UnitForm
+                template={panel.detachment.template}
                 initial={panel.entry}
                 busy={busy}
-                onCancel={() => open(undefined)}
+                onCancel={closePanel}
                 onSave={(e) => saveUnit(panel.detachment, e)}
               />
-            ) : (
+            ) : panel.title === 'Add unit' ? (
               <UnitPicker
                 detachment={panel.detachment}
                 faction={army.faction}
                 select={(entry) => open({ ...panel, entry })}
               />
-            ))}
+            ) : null)}
           {(panel.title === 'Remove detachment' || panel.title === 'Remove unit') && (
             <div className="grid gap-4">
               <p className="text-sm text-body [overflow-wrap:anywhere]">

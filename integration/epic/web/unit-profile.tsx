@@ -20,6 +20,9 @@ import {
   variantsFor,
   type Stat
 } from './reference-model';
+import { profileModels } from './model-breakdown';
+import { profileCount } from './model-count';
+import { choiceModels } from './choice-models';
 import { EpicPortrait, epicPhotoFor } from './epic-art';
 
 function Explanation({ term }: { term: EpicTerm }) {
@@ -182,7 +185,11 @@ export function UnitCard({ unit }: { unit: EpicProfile }) {
           aria-label={unit.name}
           className="focus-ring-primary flex min-h-11 min-w-0 flex-1 items-center justify-between gap-1 break-words text-sm font-bold text-foreground after:absolute after:inset-0 hover:text-accent"
         >
-          {unit.name} <ChevronRight size={16} aria-hidden className="shrink-0 text-accent" />
+          <span className="grid min-w-0 gap-1">
+            <span>{unit.name}</span>
+            <span className="text-xs font-medium text-muted">{profileCount(unit)}</span>
+          </span>
+          <ChevronRight size={16} aria-hidden className="shrink-0 text-accent" />
         </Link>
       </div>
       <ProfileStats unit={unit} />
@@ -258,6 +265,7 @@ export function UnitPage({ unit }: { unit: EpicProfile }) {
   const { search } = useLocation();
   const back = { to: factionPath(unit.faction) + search, label: unit.faction };
   const choices = listedChoices(unit);
+  const models = profileModels(unit);
   const peers = profiles.filter(
     (p) => p !== unit && p.faction === unit.faction && p.group === unit.group
   );
@@ -272,12 +280,22 @@ export function UnitPage({ unit }: { unit: EpicProfile }) {
         <section className="grid gap-2">
           <SectionHeader title="Unit profile" />
           <Card padding="sm" className="grid min-w-0 gap-2">
-            <EpicPortrait
-              asset={epicPhotoFor(unit.faction, 'profile', `${unit.group}/${unit.name}`)}
-              name={unit.name}
-              className="size-28 sm:size-36"
-            />
-            <p className="text-sm font-medium text-muted">{unit.group}</p>
+            <div className="flex min-w-0 items-center gap-3 pb-1 sm:gap-5">
+              <EpicPortrait
+                asset={epicPhotoFor(unit.faction, 'profile', `${unit.group}/${unit.name}`)}
+                name={unit.name}
+                className="size-28 sm:size-40"
+              />
+              <div className="grid min-w-0 gap-1">
+                <h3 className="type-label">Model breakdown</h3>
+                <p className="text-sm font-bold text-foreground sm:text-base">
+                  {profileCount(unit)}
+                </p>
+                <p className="max-w-prose text-xs leading-relaxed text-muted sm:text-sm">
+                  {models.note}
+                </p>
+              </div>
+            </div>
             <ProfileStats unit={unit} large />
           </Card>
         </section>
@@ -290,10 +308,7 @@ export function UnitPage({ unit }: { unit: EpicProfile }) {
             </p>
             <div className="grid gap-2 md:grid-cols-2">
               {choices.map(({ detachment, choices }) => (
-                <div
-                  key={detachment.id}
-                  className="flex min-w-0 items-start gap-2"
-                >
+                <div key={detachment.id} className="flex min-w-0 items-start gap-2">
                   <EpicPortrait
                     asset={epicPhotoFor(detachment.faction, 'detachment', detachment.id)}
                     name={detachment.name}
@@ -306,12 +321,20 @@ export function UnitPage({ unit }: { unit: EpicProfile }) {
                     <span className="flex items-center justify-between gap-2 font-bold text-accent">
                       {detachment.name} <ChevronRight size={16} className="shrink-0" />
                     </span>
-                      {choices.map((c) => (
-                        <span key={[c.name, c.role, c.points].join('/')} className="flex items-center justify-between gap-3 text-body">
-                          {c.name}
-                          <span className="shrink-0 font-mono text-xs">{c.points} pts</span>
+                    {choices.map((c) => (
+                      <span
+                        key={[c.name, c.role, c.points].join('/')}
+                        className="flex items-center justify-between gap-3 text-body"
+                      >
+                        <span className="grid gap-0.5">
+                          <span>{c.name}</span>
+                          <span className="text-xs text-muted">
+                            {choiceModels(detachment.id, c)}
+                          </span>
                         </span>
-                      ))}
+                        <span className="shrink-0 font-mono text-xs">{c.points} pts</span>
+                      </span>
+                    ))}
                   </Link>
                 </div>
               ))}

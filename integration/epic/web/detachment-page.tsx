@@ -16,6 +16,7 @@ import {
 } from './reference-model';
 import { RuleChip } from './unit-profile';
 import { terms } from './terms';
+import { choiceModels } from './choice-models';
 import { EpicPortrait, epicPhotoFor } from './epic-art';
 
 const roles: Record<string, string> = {
@@ -41,6 +42,7 @@ const roles: Record<string, string> = {
 };
 
 function ChoiceDetails({ choice, detachment }: { choice: Choice; detachment: Detachment }) {
+  const models = choiceModels(detachment.id, choice);
   const related = profilesForChoice(detachment.faction, choice.name, detachment.id);
   const rules = choice.name
     .split(/[(),]/)
@@ -49,10 +51,20 @@ function ChoiceDetails({ choice, detachment }: { choice: Choice; detachment: Det
   return (
     <div className="grid gap-3">
       <EpicPortrait
-        asset={epicPhotoFor(detachment.faction, 'choice', `${detachment.id}/${choice.role}/${choice.name}`)}
+        asset={epicPhotoFor(
+          detachment.faction,
+          'choice',
+          `${detachment.id}/${choice.role}/${choice.name}`
+        )}
         name={choice.name}
         className="size-24"
       />
+      {models && (
+        <div className="grid gap-1">
+          <strong className="type-label">Model breakdown</strong>
+          <p className="font-semibold text-foreground">{models}</p>
+        </div>
+      )}
       <p>{roles[choice.role]}</p>
       {composition[detachment.id as keyof typeof composition]
         .filter(
@@ -138,9 +150,16 @@ export function DetachmentPage({ detachment }: { detachment: Detachment }) {
             <SectionHeader title={role} count={entries.length} />
             <div className="grid gap-2 md:grid-cols-2">
               {entries.map((choice) => (
-                <div key={[choice.name, choice.points].join('/')} className="flex min-w-0 items-center gap-2">
+                <div
+                  key={[choice.name, choice.points].join('/')}
+                  className="flex min-w-0 items-center gap-2"
+                >
                   <EpicPortrait
-                    asset={epicPhotoFor(detachment.faction, 'choice', `${detachment.id}/${choice.role}/${choice.name}`)}
+                    asset={epicPhotoFor(
+                      detachment.faction,
+                      'choice',
+                      `${detachment.id}/${choice.role}/${choice.name}`
+                    )}
                     name={choice.name}
                     className="size-12"
                   />
@@ -151,7 +170,12 @@ export function DetachmentPage({ detachment }: { detachment: Detachment }) {
                     className="min-w-0 flex-1"
                     tagClassName="min-h-12 w-full justify-between gap-3 p-3! text-sm! group-hover:border-border-accent"
                   >
-                    <span>{choice.name}</span>
+                    <span className="grid min-w-0 gap-0.5">
+                      <span>{choice.name}</span>
+                      <span className="text-xs font-normal text-muted" aria-hidden>
+                        {choiceModels(detachment.id, choice)}
+                      </span>
+                    </span>
                     <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-bold text-accent">
                       {choice.points} pts <ChevronRight size={14} />
                     </span>

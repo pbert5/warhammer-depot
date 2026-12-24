@@ -21,7 +21,8 @@ const manifests = import.meta.glob<Manifest>('../unit-art/epic/*/portraits.json'
   import: 'default'
 });
 const slug = (faction: string) => faction.toLowerCase();
-const manifestFor = (faction: string) => manifests[`../unit-art/epic/${slug(faction)}/portraits.json`];
+const manifestFor = (faction: string) =>
+  manifests[`../unit-art/epic/${slug(faction)}/portraits.json`];
 
 export function epicPhotoFor(
   faction: string,
@@ -29,7 +30,8 @@ export function epicPhotoFor(
   key: string
 ) {
   const manifest = manifestFor(faction);
-  const records = manifest?.[kind === 'profile' ? 'profiles' : kind === 'detachment' ? 'detachments' : 'choices'];
+  const records =
+    manifest?.[kind === 'profile' ? 'profiles' : kind === 'detachment' ? 'detachments' : 'choices'];
   const choiceKey = kind === 'choice' ? key.replace('/Support<sup>1</sup>/', '/Support/') : key;
   const id = records?.[choiceKey];
   const photo = id && manifest?.photos[id];
@@ -74,7 +76,9 @@ export function EpicPortrait({
         className={`focus-ring-primary group/epic-photo relative block shrink-0 cursor-zoom-in overflow-hidden rounded-md border border-border-subtle bg-surface-muted ${className}`}
         aria-label={`Enlarge photo of ${name}`}
         aria-haspopup="dialog"
-        title={views.length > 1 ? `View ${views.length} photos of ${name}` : `Enlarge photo of ${name}`}
+        title={
+          views.length > 1 ? `View ${views.length} photos of ${name}` : `Enlarge photo of ${name}`
+        }
         onClick={() => setOpen(true)}
       >
         {failedThumbnail !== thumbnail && (
@@ -90,7 +94,11 @@ export function EpicPortrait({
           />
         )}
         <span className="absolute bottom-0.5 right-0.5 rounded-xs bg-black/70 p-0.5 text-white opacity-80 group-hover/epic-photo:opacity-100 group-focus-visible/epic-photo:opacity-100">
-          {views.length > 1 ? <Layers size={12} aria-hidden /> : <Maximize2 size={12} aria-hidden />}
+          {views.length > 1 ? (
+            <Layers size={12} aria-hidden />
+          ) : (
+            <Maximize2 size={12} aria-hidden />
+          )}
         </span>
       </button>
       {open && (
@@ -121,10 +129,19 @@ export function EpicPortrait({
   );
 }
 
-function EpicFullImage({ thumbnail, full, label }: { thumbnail: string; full: string; label: string }) {
+function EpicFullImage({
+  thumbnail,
+  full,
+  label
+}: {
+  thumbnail: string;
+  full: string;
+  label: string;
+}) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
   const [thumbFailed, setThumbFailed] = useState(false);
-  const imageClass = 'col-start-1 row-start-1 aspect-square max-h-[max(8rem,calc(94dvh-14rem))] w-full object-contain';
+  const imageClass =
+    'col-start-1 row-start-1 aspect-square max-h-[max(8rem,calc(94dvh-14rem))] w-full object-contain';
   return (
     <div className="grid min-w-0 items-center">
       {status !== 'loaded' && !thumbFailed && (
@@ -149,7 +166,9 @@ function EpicFullImage({ thumbnail, full, label }: { thumbnail: string; full: st
         />
       )}
       {status === 'failed' && thumbFailed && (
-        <p className="p-4 text-sm text-muted" role="status">Photo unavailable.</p>
+        <p className="p-4 text-sm text-muted" role="status">
+          Photo unavailable.
+        </p>
       )}
     </div>
   );
