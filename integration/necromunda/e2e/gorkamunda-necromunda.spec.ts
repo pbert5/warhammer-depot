@@ -102,3 +102,29 @@ test('Squig ownership survives a copy and promoted prospects keep their card', a
   await expect(page.getByText('Owner · Test Rukkboss')).toBeVisible();
   await expect(page.getByText('770 Teef remaining')).toBeVisible();
 });
+
+test('Gorkamunda field guide separates equipment, chassis and campaign rules', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.goto('/necromunda/reference?game=gorkamunda');
+  await button('Campaign').click();
+  await page.getByLabel('Search guide').fill('Teef Thief');
+  await expect(page.getByRole('heading', { name: '1 · Teef Thief' })).toBeVisible();
+  await page.getByLabel(/Scrap collector keyword/).selectOption('Slave Grot');
+  await button('Roll scrap sale').click();
+  await expect(page.locator('output')).toContainText(/= (10|20|30) Teef after Wrap-up/);
+  await button('Equipment').click();
+  await page.getByLabel('Search Equipment').fill('Shokk Attackgun');
+  await page.getByText('Shokk Attackgun', { exact: true }).click();
+  await expect(page.getByText(/Bigmek only/)).toBeVisible();
+  await page.getByRole('combobox', { name: 'Mob', exact: true }).selectOption('Gretchin Revolutionary Committee');
+  await expect(page.getByText('Shokk Attackgun', { exact: true })).toHaveCount(0);
+  await button('Vehicles').click();
+  await expect(page.getByLabel('Chassis')).toHaveValue('Light');
+  await expect(page.getByLabel('Chassis').locator('option')).toHaveCount(2);
+  await page.getByLabel('Chassis').selectOption('Medium');
+  await page.getByLabel('Main gun').selectOption('Splatapult');
+  await expect(page.getByText('190 Teef', { exact: true })).toBeVisible();
+  await button('Sources').click();
+  await expect(page.getByRole('link', { name: /Teef System/ })).toHaveAttribute('href', /1PBzA3O/);
+  await expect(page.getByRole('link', { name: /Gorkgo-Morkgo/ })).toHaveAttribute('href', /1xwPSRB/);
+});
