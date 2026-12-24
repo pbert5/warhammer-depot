@@ -1,0 +1,27 @@
+--- a/packages/api/src/migration-contract.test.ts
++++ b/packages/api/src/migration-contract.test.ts
+@@ -56,11 +56,10 @@
+   const files = (await readdir(migrations))
+     .filter((file) => /^\d+_.+\.sql$/.test(file))
+     .sort();
+-  assert.deepEqual(files.slice(-3), [
+-    "003_profile_kinds.sql",
+-    "004_profile_fixture_kinds.sql",
+-    "005_document_sharing.sql",
+-  ]);
++  assert.ok(files.includes("003_profile_kinds.sql"));
++  assert.ok(files.includes("004_profile_fixture_kinds.sql"));
++  assert.ok(files.includes("005_document_sharing.sql"));
++  assert.ok(files.includes("007_necromunda_gangs.sql"));
+
+   const sql = await readFile(
+     join(migrations, "004_profile_fixture_kinds.sql"),
+@@ -77,4 +76,8 @@
+   const sharingSql = await readFile(join(migrations, "005_document_sharing.sql"), "utf8");
+   assert.match(sharingSql, /CREATE TABLE IF NOT EXISTS document_shares/i);
+   assert.match(sharingSql, /CREATE TABLE IF NOT EXISTS document_share_members/i);
++
++  const gangsSql = await readFile(join(migrations, "007_necromunda_gangs.sql"), "utf8");
++  assert.match(gangsSql, /CREATE TABLE IF NOT EXISTS gangs/i);
++  assert.match(gangsSql, /PRIMARY KEY \(user_id, id\)/i);
+ });

@@ -4,6 +4,20 @@ Private self-hosted deployment of Ash's [Depot fork](https://github.com/pbert5/d
 
 This repository is the deployment layer. See `AGENTS.md` for project boundaries and the deployment documentation for the Docker workflow.
 
+## Choosing a game
+
+Use **Game system** in the desktop sidebar or at the top of a mobile tab. The default route `/` opens Warhammer 40,000. Bookmark `/necromunda` for gangs, `/necromunda/reference` for the searchable catalogue, or `/age-of-sigmar` for rules and download links. Age of Sigmar has no roster editor.
+
+### Managing a Necromunda gang
+
+Choose **New gang**, select a house or a custom gang type, then use **Add fighter**. A preset fills in editable characteristics and costs. Track XP, status, skills and equipment on each fighter. **Manage gang, stash & vehicles** also holds campaign notes, credits and reputation. The roster total counts the stash, vehicles and all fighters except dead or retired ones. Your credit limit is a planning aid. Record campaign income and expenses manually in **Credits on hand**.
+
+The web build reads the pinned Munda Manager reference seed at `vendor/mundamanager/supabase/seed.sql`. Its 2023 sample covers Cawdor, Delaque, Escher, Goliath and Orlock, with a hired gun, a selection of weapons, gear, skills and vehicles. Verify house rules, costs and restrictions for your edition. The reference page links to official downloads and the separate 2026 NecroRAW guide. No rulebooks are mirrored. When changing the pinned seed, review the edition, source columns and counts in `integration/necromunda/reference/`. Both the web and test image builds run the extraction tests.
+
+**Import gang** previews one Depot gang JSON file or one Munda Manager gang-detail object, including the single-row JSON array returned by its local `get_gang_details` function. It creates a separate copy with fresh IDs. This is a partial conversion. Keep your original for effects, alternate loadouts, vehicle stats and full campaign history. It does not sign into Munda Manager or sync live records. The standalone Munda Manager app remains separate.
+
+Gang saves require the Depot API. Migration `007_necromunda_gangs.sql` adds a table scoped to the active profile. Gangs are private to that profile and use revision checks to prevent stale edits. Use the download button on a gang for an individual JSON file, or **Settings → Backups** for a profile's JSON or YAML backup. Version 1 bundles include an optional `gangs` array. Restoring an older bundle leaves gangs untouched. Use PostgreSQL dumps for recovery across all profiles.
+
 ## Profile sharing
 
 Open a roster or collection and choose **Manage access**. Choose **All profiles** to include current and future regular profiles, or **Selected profiles** to choose recipients individually. New grants default to **Can edit**. Choose **View only** to allow browsing without editing. Choose **Only me** to revoke access. The owner manages access and can delete the original.
@@ -100,7 +114,7 @@ Stop the service with:
 ```
 
 The supported topology is a small launcher on `19095`, Depot on `19096`, and
-Munda Manager on `19097`. Depot's mutable rosters and collections are stored
+Munda Manager on `19097`. Depot's mutable rosters, collections and gangs are stored
 by its internal Node API in the named `depot-db-data` PostgreSQL volume;
 Wahapedia reference data remains generated and static in the Depot web image.
 Normal saves never require GitHub or the private lists repository.
@@ -133,8 +147,8 @@ Set `CODEX_DOCTOR_MCP=1` when the browser tools image already exists and a
 transport startup probe is desired.
 
 `./scripts/purge-e2e.sh` is a dry-run by default. Use
-`./scripts/purge-e2e.sh --apply` to remove only the reserved parent's rosters
-and collections. The script verifies the bootstrap row before mutation and
+`./scripts/purge-e2e.sh --apply` to remove only the reserved parent's rosters,
+collections and gangs. The script verifies the bootstrap row before mutation and
 the zero-document postcondition afterward; it never removes a volume and
 refuses non-`warhammer-e2e*` project names.
 

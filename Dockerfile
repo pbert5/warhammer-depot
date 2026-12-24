@@ -69,11 +69,30 @@ COPY integration/profile-sharing/web/src/ packages/web/src/
 COPY integration/profile-sharing/web/ui.patch /tmp/profile-sharing-ui.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-ui.patch
 
+# Derive editable presets only from the pinned reference seed, without a Supabase connection.
+COPY vendor/mundamanager/supabase/seed.sql /tmp/vendor/mundamanager/supabase/seed.sql
+COPY integration/necromunda/reference/ /tmp/integration/necromunda/reference/
+RUN node --test /tmp/integration/necromunda/reference/extract.test.mjs \
+    && node /tmp/integration/necromunda/reference/extract.mjs /tmp/vendor/mundamanager/supabase/seed.sql /tmp/catalogue.json
+COPY integration/necromunda/*.patch /tmp/necromunda/
+RUN for part in shell backup playwright; do \
+      patch --batch --forward --fuzz=0 -p1 -i "/tmp/necromunda/$part.patch" || exit 1; \
+    done \
+    && sed -i 's|"include": \["src",|"include": ["src", "src/necromunda/*.json",|' packages/web/tsconfig.json
+COPY integration/necromunda/web/ packages/web/src/necromunda/
+RUN mv /tmp/catalogue.json packages/web/src/necromunda/catalogue.json
+
 FROM depot-source AS test
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/
 COPY integration/profile-sharing/api/*.patch /tmp/profile-sharing-api/
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-api/server.patch \
     && patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-api/migration-contract.patch
+COPY integration/necromunda/api/*.sql packages/api/migrations/
+COPY integration/necromunda/web/gang-model.ts packages/api/src/gang-model.ts
+COPY integration/necromunda/api/server.patch /tmp/necromunda-api.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/necromunda-api.patch
+COPY integration/necromunda/api/migration-contract.patch /tmp/necromunda-contract.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/necromunda-contract.patch
 COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
 COPY integration/ork-symbol-guide/faction.test.tsx packages/web/src/routes/factions/[factionSlug]/index.test.tsx
 RUN pnpm --filter @depot/core build && pnpm --filter @depot/api build
@@ -81,6 +100,7 @@ RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/roster-collection/*.spec.ts packages/web/e2e/
 COPY integration/depot-context-popup/context-popup.spec.ts packages/web/e2e/
 COPY integration/profile-sharing/e2e/*.spec.ts packages/web/e2e/
+COPY integration/necromunda/e2e/ packages/web/e2e/
 CMD ["pnpm", "test"]
 
 FROM depot-source AS source

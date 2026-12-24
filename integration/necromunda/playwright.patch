@@ -1,0 +1,17 @@
+--- a/packages/web/playwright.config.ts
++++ b/packages/web/playwright.config.ts
+@@ -27,12 +27,12 @@
+     },
+     {
+       name: 'chromium-mobile-390',
+-      testMatch: /.*(roster-add-units|roster-warlord-mobile|collections|loadout|inventory|casualties)\.spec\.ts/,
++      testMatch: /.*(roster-add-units|roster-warlord-mobile|collections|loadout|inventory|casualties|necromunda)\.spec\.ts/,
+       use: { ...devices['Pixel 5'], viewport: { width: 390, height: 844 } }
+     },
+     {
+       name: 'chromium-narrow-360',
+-      testMatch: /.*(roster-add-units|roster-warlord-mobile|loadout|inventory|casualties)\.spec\.ts/,
++      testMatch: /.*(roster-add-units|roster-warlord-mobile|loadout|inventory|casualties|necromunda)\.spec\.ts/,
+       use: { ...devices['Pixel 5'], viewport: { width: 360, height: 844 } }
+     }
+   ],

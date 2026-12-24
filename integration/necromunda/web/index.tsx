@@ -1,0 +1,460 @@
+import { useEffect, useState } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
+import { ArrowRight, BookOpen, Download, Factory, Pencil, Plus, Trash2 } from 'lucide-react';
+import AppLayout from '@/components/layout';
+import { Alert, Button, Card, Loader, SectionHeader, Sheet, Tag } from '@/components/ui';
+import ImportButton from '@/components/shared/import-button';
+import { useProfileContext } from '@/contexts/profile/context';
+import { Link, useNavigate } from '@/lib/navigation';
+import { downloadFile } from '@/utils/file';
+import { FighterEditor } from './fighter-editor';
+import { GangEditor } from './gang-editor';
+import { importGang } from './import-gang';
+import { fighterCost, rosterCost, validateGang, type Fighter, type Gang } from './model';
+import { Reference, Profile } from './reference';
+
+const home = '/necromunda';
+const detail = (id: string) => home + '/gangs/' + encodeURIComponent(id);
+const message = (error: unknown) =>
+  error instanceof Error ? error.message : 'Unable to reach Depot. Check your connection.';
+
+async function request<T>(profileId: string, path = '', options: RequestInit = {}): Promise<T> {
+  const response = await fetch('/api/gangs' + path, {
+    ...options,
+    cache: 'no-store',
+    headers: {
+      'content-type': 'application/json',
+      'x-depot-profile-id': profileId,
+      ...options.headers
+    }
+  });
+  if (response.status === 412)
+    throw new Error(
+      'This gang changed in another window. Reload to see the latest version before editing.'
+    );
+  if (response.status === 404) throw new Error('This gang is unavailable in the current profile.');
+  if (!response.ok)
+    throw new Error(
+      (await response.json().catch(() => null))?.error ||
+        'Depot could not complete the request. Please try again.'
+    );
+  return response.status === 204 ? (undefined as T) : response.json();
+}
+
+type Panel =
+  | { title: 'New gang' | 'Edit gang' }
+  | { title: 'Delete gang' }
+  | { title: 'Add fighter' | 'Edit fighter'; fighter?: Fighter }
+  | { title: 'Remove fighter'; fighter: Fighter }
+  | { title: 'Import gang'; preview: ReturnType<typeof importGang> };
+
+function Library({ profileId, gangId }: { profileId: string; gangId?: string }) {
+  const navigate = useNavigate();
+  const [gangs, setGangs] = useState<Gang[]>();
+  const [panel, open] = useState<Panel>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const gang = gangId ? gangs?.[0] : undefined;
+
+  useEffect(() => {
+    let active = true;
+    const load = gangId
+      ? request<Gang>(profileId, '/' + encodeURIComponent(gangId)).then((g) => [g])
+      : request<Gang[]>(profileId);
+    load
+      .then((result) => {
+        if (active) setGangs(result);
+      })
+      .catch((cause) => {
+        if (active) setError(message(cause));
+      });
+    return () => {
+      active = false;
+    };
+  }, [profileId, gangId]);
+
+  const show = (next?: Panel) => {
+    setError('');
+    open(next);
+  };
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = (next: Gang) =>
+    void run(async () => {
+      const saved = await request<Gang>(profileId, gang ? '/' + gang.id : '', {
+        method: gang ? 'PUT' : 'POST',
+        body: JSON.stringify(validateGang(next))
+      });
+      show();
+      if (gang) setGangs([saved]);
+      else navigate(detail(saved.id));
+    });
+  const remove = (target: Gang) =>
+    void run(async () => {
+      await request(profileId, '/' + target.id, {
+        method: 'DELETE',
+        headers: { 'If-Match': String(target.revision) }
+      });
+      navigate(home, { replace: true });
+    });
+  const preview = ([file]: File[]) =>
+    void run(async () => {
+      if (file.size > 1_000_000) throw new Error('Choose a gang JSON file smaller than 1 MB.');
+      const source = await file.text();
+      let raw: unknown;
+      try {
+        raw = JSON.parse(source);
+      } catch {
+        throw new Error('Choose a valid JSON file containing one gang.');
+      }
+      show({ title: 'Import gang', preview: importGang(raw) });
+    });
+  const warning = error && (
+    <Alert role="alert" variant="error" title="Gang management">
+      <p className="text-sm">{error}</p>
+      {!gangs && (
+        <Button className="mt-2" size="sm" variant="secondary" onClick={() => location.reload()}>
+          Reload
+        </Button>
+      )}
+    </Alert>
+  );
+  const title = gang?.name ?? (gangId ? 'Gang' : 'Gangs');
+  const total = gang ? rosterCost(gang) : 0;
+
+  return (
+    <AppLayout
+      title={title + ' · Necromunda'}
+      heading={{ title, subtitle: gang?.house ?? 'Necromunda' }}
+      back={gangId ? { to: home, label: 'Gangs' } : undefined}
+      toolbar={
+        !gangId && gangs ? (
+          <Button onClick={() => show({ title: 'New gang' })} disabled={busy}>
+            <Plus size={16} />
+            New gang
+          </Button>
+        ) : undefined
+      }
+      actions={
+        gang
+          ? [
+              {
+                icon: <Pencil size={16} />,
+                ariaLabel: 'Edit gang',
+                onClick: () => show({ title: 'Edit gang' })
+              },
+              {
+                icon: <Download size={16} />,
+                ariaLabel: 'Export gang',
+                onClick: () => downloadFile(gang.name + '.json', JSON.stringify(gang, null, 2))
+              },
+              {
+                icon: <Trash2 size={16} />,
+                ariaLabel: 'Delete gang',
+                variant: 'danger',
+                onClick: () => show({ title: 'Delete gang' })
+              }
+            ]
+          : undefined
+      }
+    >
+      <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
+        {!panel && warning}
+        {!gangs && !error && <Loader className="mx-auto my-8" />}
+        {!gangId && gangs && (
+          <>
+            {gangs.length === 0 ? (
+              <div className="relative overflow-hidden rounded-sm bg-slate-950 px-5 py-6 text-white">
+                <Factory
+                  size={146}
+                  strokeWidth={1}
+                  className="absolute -right-3 -bottom-4 text-amber-400/20"
+                  aria-hidden="true"
+                />
+                <div className="relative grid max-w-md gap-2">
+                  <p className="font-mono text-[10px] font-bold tracking-widest text-amber-400 uppercase">
+                    Underhive
+                  </p>
+                  <h2 className="text-xl font-bold">Build your first gang</h2>
+                  <p className="max-w-[40ch] text-sm leading-relaxed text-slate-200">
+                    Choose a house or create your own. Recruit fighters, equip them and track their
+                    progress between battles.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {gangs.map((g) => (
+                  <Link key={g.id} to={detail(g.id)} className="min-w-0 focus-ring-primary">
+                    <Card interactive className="flex h-full items-center justify-between gap-3">
+                      <div className="grid min-w-0 gap-1">
+                        <span className="type-label">{g.house}</span>
+                        <h2 className="font-bold text-foreground">{g.name}</h2>
+                        <span className="text-sm text-muted">
+                          {g.fighters.length} fighters · {rosterCost(g)} cr
+                          {g.campaign ? ' · ' + g.campaign : ''}
+                        </span>
+                      </div>
+                      <ArrowRight className="shrink-0 text-accent" size={16} />
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <ImportButton
+                disabled={busy}
+                label="Import gang"
+                accept="application/json,.json"
+                onFilesSelected={preview}
+              />
+              <Link
+                to={home + '/reference'}
+                className="focus-ring-primary flex items-center gap-2 text-sm font-bold text-accent"
+              >
+                <BookOpen size={16} />
+                Browse reference
+              </Link>
+            </div>
+            <p className="text-xs leading-relaxed text-muted">
+              Import a single Depot gang or Munda Manager gang-detail JSON file. You’ll review a new
+              copy before saving.
+            </p>
+          </>
+        )}
+        {gang && (
+          <>
+            <Card className="grid gap-3" padding="sm">
+              <dl className="grid grid-cols-3 gap-2">
+                {[
+                  ['Roster cost', total + ' cr'],
+                  ['On hand', gang.credits + ' cr'],
+                  ['Reputation', gang.reputation]
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="type-label">{label}</dt>
+                    <dd className="text-lg font-bold text-foreground">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {gang.budget > 0 && (
+                <div className="grid gap-1">
+                  <div className="h-1.5 overflow-hidden rounded-xs bg-surface-soft">
+                    <div
+                      className={
+                        total > gang.budget ? 'h-full bg-danger-fg' : 'h-full bg-accent-500'
+                      }
+                      style={{ width: Math.min(100, (total * 100) / gang.budget) + '%' }}
+                    />
+                  </div>
+                  <div className="flex justify-between gap-2 text-xs text-muted">
+                    <span>Limit {gang.budget} cr</span>
+                    <span className={total > gang.budget ? 'font-bold text-danger-fg' : ''}>
+                      {Math.abs(gang.budget - total)} cr{' '}
+                      {total > gang.budget ? 'over limit' : 'remaining'}
+                    </span>
+                  </div>
+                </div>
+              )}
+              {(gang.campaign || gang.variant) && (
+                <p className="text-sm font-medium">
+                  {[gang.campaign, gang.variant].filter(Boolean).join(' · ')}
+                </p>
+              )}
+              {gang.notes && <p className="whitespace-pre-wrap text-sm text-body">{gang.notes}</p>}
+            </Card>
+            <div className="flex items-center justify-between gap-2">
+              <SectionHeader title="Fighters" count={gang.fighters.length} />
+              <Button onClick={() => show({ title: 'Add fighter' })}>
+                <Plus size={16} />
+                Add fighter
+              </Button>
+            </div>
+            {gang.fighters.length === 0 && (
+              <p className="text-sm text-muted">
+                Start with an editable 2023 preset or enter a custom fighter. Check rules and prices
+                against your edition.
+              </p>
+            )}
+            {gang.fighters.map((f) => (
+              <Card key={f.id} className="grid min-w-0 gap-2" padding="sm">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="grid min-w-0 gap-1">
+                    <h3 className="font-bold text-foreground">{f.name}</h3>
+                    <p className="text-xs text-muted">
+                      {[f.type, f.role].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="font-mono text-sm font-bold text-accent">
+                      {fighterCost(f)} cr
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={'Edit ' + f.name}
+                      onClick={() => show({ title: 'Edit fighter', fighter: f })}
+                    >
+                      <Pencil size={14} />
+                    </Button>
+                  </div>
+                </div>
+                <Profile stats={f.stats} />
+                {f.equipment.length > 0 && (
+                  <p className="text-sm">{f.equipment.map((e) => e.name).join(' · ')}</p>
+                )}
+                {f.skills.length > 0 && (
+                  <p className="text-xs text-muted">Skills · {f.skills.join(', ')}</p>
+                )}
+                {f.notes && <p className="whitespace-pre-wrap text-sm text-body">{f.notes}</p>}
+                <div className="flex items-center gap-2">
+                  <Tag variant={f.status === 'Active' ? 'success' : 'default'} size="sm">
+                    {f.status}
+                  </Tag>
+                  <span className="type-label">{f.xp} XP</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="ml-auto"
+                    aria-label={'Remove ' + f.name}
+                    onClick={() => show({ title: 'Remove fighter', fighter: f })}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              </Card>
+            ))}
+            <SectionHeader title="Stash & vehicles" />
+            <div className="grid gap-2 text-sm text-body">
+              {[...gang.stash, ...gang.vehicles].map((v, i) => (
+                <div key={i} className="flex justify-between gap-2">
+                  <span>{v.name}</span>
+                  <span>{v.cost} cr</span>
+                </div>
+              ))}
+              <Button variant="secondary" onClick={() => show({ title: 'Edit gang' })}>
+                Manage gang, stash &amp; vehicles
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+      {panel && (
+        <Sheet
+          open
+          onClose={() => {
+            if (!busy) show();
+          }}
+          title={panel.title}
+        >
+          {panel.title === 'Import gang' && (
+            <div className="grid gap-3 text-sm [overflow-wrap:anywhere]">
+              <h3 className="font-bold">
+                {panel.preview.gang.name} · {panel.preview.gang.house}
+              </h3>
+              <p>
+                {panel.preview.gang.fighters.length} fighters · {rosterCost(panel.preview.gang)} cr
+                · {panel.preview.gang.credits} cr on hand
+              </p>
+              {panel.preview.gang.fighters.map((f) => (
+                <p key={f.id}>
+                  {f.name} · {f.type} · {fighterCost(f)} cr
+                </p>
+              ))}
+              {panel.preview.warnings.map((w, i) => (
+                <p className="text-warning-fg" key={i}>
+                  {w}
+                </p>
+              ))}
+              <p>Only this copy will be saved. Check campaign details and prices before playing.</p>
+              <Button disabled={busy} onClick={() => save(panel.preview.gang)}>
+                Import as new gang
+              </Button>
+            </div>
+          )}
+          {(panel.title === 'New gang' || panel.title === 'Edit gang') && (
+            <GangEditor initial={gang} onSave={save} busy={busy} />
+          )}
+          {gang && (panel.title === 'Add fighter' || panel.title === 'Edit fighter') && (
+            <FighterEditor
+              house={gang.house}
+              initial={panel.fighter}
+              busy={busy}
+              onCancel={() => show()}
+              onSave={(fighter) =>
+                save({
+                  ...gang,
+                  fighters: panel.fighter
+                    ? gang.fighters.map((f) => (f.id === fighter.id ? fighter : f))
+                    : [...gang.fighters, fighter]
+                })
+              }
+            />
+          )}
+          {gang && (panel.title === 'Delete gang' || panel.title === 'Remove fighter') && (
+            <div className="grid gap-3">
+              <p className="text-sm [overflow-wrap:anywhere]">
+                Permanently remove{' '}
+                {panel.title === 'Delete gang'
+                  ? gang.name + ' and all of its fighters'
+                  : panel.fighter?.name}
+                ? This cannot be undone.
+              </p>
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" disabled={busy} onClick={() => show()}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="error"
+                  disabled={busy}
+                  onClick={() =>
+                    panel.title === 'Delete gang'
+                      ? remove(gang)
+                      : save({
+                          ...gang,
+                          fighters: gang.fighters.filter((f) => f.id !== panel.fighter?.id)
+                        })
+                  }
+                >
+                  {panel.title}
+                </Button>
+              </div>
+            </div>
+          )}
+          {warning}
+        </Sheet>
+      )}
+    </AppLayout>
+  );
+}
+
+export default function Necromunda() {
+  const { gangId } = useParams();
+  const { pathname } = useLocation();
+  const { profile, loading, refresh } = useProfileContext();
+  if (pathname.replace(/\/$/, '') === home + '/reference') return <Reference />;
+  if (!profile)
+    return (
+      <AppLayout title="Necromunda">
+        {loading ? (
+          <Loader />
+        ) : (
+          <Alert variant="warning" title="Connect to Depot to manage gangs">
+            <Button variant="secondary" onClick={() => void refresh()}>
+              Retry
+            </Button>
+          </Alert>
+        )}
+      </AppLayout>
+    );
+  return <Library key={profile.id + '/' + (gangId ?? '')} profileId={profile.id} gangId={gangId} />;
+}
