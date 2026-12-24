@@ -70,7 +70,7 @@ index 262b93c..d33e333 100644
  import { getBackupFormat, getConflictIds, parseBackup } from './backup-import';
 -import { getGangConflictIds } from './backup-import';
 +import { getEpicArmyConflictIds, getGangConflictIds } from './backup-import';
- 
+
  const valid = { format: 'depot-user-data', formatVersion: 1, rosters: [{ id: 'r1', name: 'Roster', factionId: 'f1' }], collections: [] };
  const gang = {
 @@ -8,6 +8,9 @@ const gang = {
@@ -80,7 +80,7 @@ index 262b93c..d33e333 100644
 +const epicArmy = {
 +  gameSystem: 'epic-40k', version: 1, id: 'e1', revision: 0, name: 'Third Company', faction: 'Space Marines', budget: 1500, notes: '', detachments: []
 +};
- 
+
  describe('backup import validation', () => {
    it('parses JSON and YAML backups and reports their shape', () => {
 @@ -35,4 +38,12 @@ describe('backup import validation', () => {
@@ -93,7 +93,7 @@ index 262b93c..d33e333 100644
 +    const parsed = parseBackup(JSON.stringify({ ...valid, epicArmies: [epicArmy] }), 'json');
 +    expect(parsed.epicArmies).toHaveLength(1);
 +    expect(getEpicArmyConflictIds(parsed, new Set(['e1']))).toEqual(new Set(['e1']));
-+    expect(() => parseBackup(JSON.stringify({ ...valid, epicArmies: [{ ...epicArmy, budget: -1 }] }), 'json')).toThrow(/epic army budget/i);
++    expect(() => parseBackup(JSON.stringify({ ...valid, epicArmies: [{ ...epicArmy, budget: -1 }] }), 'json')).toThrow(/points limit/i);
 +  });
  });
 diff --git a/packages/web/src/utils/backup-import.ts b/packages/web/src/utils/backup-import.ts
@@ -104,7 +104,7 @@ index c3374f3..121fa91 100644
  import { parse as parseYaml } from 'yaml';
  import { validateGang, type Gang } from '@/necromunda/model';
 +import { validateEpicArmy, type EpicArmy } from '@/epic/epic-model';
- 
+
  export type BackupFormat = 'json' | 'yaml';
  export type ConflictPolicy = 'create' | 'replace';
 @@ -17,6 +18,7 @@ export interface BackupBundle {
@@ -114,7 +114,7 @@ index c3374f3..121fa91 100644
 +  epicArmies?: EpicArmy[];
    [key: string]: unknown;
  }
- 
+
 @@ -27,6 +29,7 @@ export interface BackupPreview {
    rosters: number;
    collections: number;
@@ -122,7 +122,7 @@ index c3374f3..121fa91 100644
 +  epicArmies: number;
    conflicts: number;
  }
- 
+
 @@ -67,6 +70,18 @@ export const parseBackup = (content: string, format: BackupFormat): BackupBundle
        }
      });
@@ -155,7 +155,7 @@ index c3374f3..121fa91 100644
 +  return { ...value, format: 'depot-user-data', formatVersion: 1, rosters, collections,
 +    ...(value.gangs !== undefined ? { gangs } : {}), ...(value.epicArmies !== undefined ? { epicArmies } : {}) } as BackupBundle;
  };
- 
+
  export const getBackupFormat = (file: File): BackupFormat | null => {
 @@ -100,3 +121,9 @@ export const getGangConflictIds = (bundle: BackupBundle, existingIds: Set<string
    for (const gang of bundle.gangs ?? []) if (existingIds.has(gang.id)) ids.add(gang.id);
