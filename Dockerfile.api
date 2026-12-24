@@ -16,5 +16,9 @@ COPY integration/necromunda/api/*.sql packages/api/migrations/
 COPY integration/necromunda/web/gang-model.ts packages/api/src/gang-model.ts
 COPY integration/necromunda/api/server.patch /tmp/necromunda-api.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/necromunda-api.patch
+COPY integration/epic/api/*.sql packages/api/migrations/
+COPY integration/epic/web/epic-model.ts packages/api/src/epic-model.ts
+COPY integration/epic/api/server.patch /tmp/epic-api.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/epic-api.patch
 RUN pnpm --filter @depot/api build
 CMD ["sh", "-c", "pnpm --filter @depot/api migrate && exec pnpm --filter @depot/api start"]

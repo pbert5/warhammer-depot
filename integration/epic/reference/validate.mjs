@@ -23,3 +23,26 @@ if (!facts.entries.some(e => e.name === '2 Space Marine Units' && e.points === 3
 if (!facts.entries.some(e => e.name === 'Captain (SM w. Hero)' && e.points === 25 && e.role === 'Command')) throw new Error('missing Captain priced alternative');
 if (facts.entries.some(e => e.points === 0)) throw new Error('zero-cost placeholder retained');
 console.log(`validated ${catalogue.detachments.length} original Epic 40,000 detachments`);
+
+const warband = catalogue.detachments.find(d => d.id === 'E40K_Ork_Warband');
+if (!warband.entries.some(e => e.role === 'Main force' && e.name === 'Ork Unit' && e.points === 9))
+  throw new Error('missing Ork unit price');
+if (new Set(catalogue.detachments.map(d => d.id)).size !== catalogue.detachments.length)
+  throw new Error('duplicate detachment ID');
+const { profiles, sources } = JSON.parse(await readFile(new URL('../web/profiles.json', import.meta.url)));
+const seenProfiles = new Set();
+if (profiles.length !== 138) throw new Error('profile count changed');
+for (const profile of profiles) {
+  const { faction, group, name, speed, armour } = profile;
+  const id = [faction, group, name].join('/');
+  if (!factions.has(faction) || !sources[faction]?.startsWith('https://thehobby.zone/resources/e40k-compendium/'))
+    throw new Error('missing profile source for ' + id);
+  if (!group || !name || !/^(?:\d+cm|flyer)$/i.test(speed) || !/^\d\+$/.test(armour) ||
+    Object.values(profile).some(value => typeof value !== 'string' || value.length > 100 || /[<>]/.test(value)))
+    throw new Error('invalid profile ' + id);
+  if (seenProfiles.has(id)) throw new Error('duplicate profile ' + id);
+  seenProfiles.add(id);
+}
+if (!profiles.some(p => p.faction === 'Orks' && p.name === 'Stompa' && p.firepower === '4' && p.range === '45cm'))
+  throw new Error('missing Stompa profile');
+console.log('validated ' + profiles.length + ' Epic 40,000 unit profiles');

@@ -64,8 +64,8 @@ for (const id of ids) {
       const formationRole = role(section.name ?? 'Other');
       if (formation.pts > 0) {
         const units = formation.numunits > 1 && !new RegExp(`\\b${formation.numunits}\\b`).test(formation.name ?? '')
-          ? ` (${formation.numunits} units; listed cost)` : '';
-        entries.push({ name: entryName(`${formation.name}${units}`), role: formationRole, points: formation.pts });
+          ? ` (${formation.numunits} units)` : '';
+        entries.push({ name: formation.name === 'Command' && /HQ Tax/i.test(formation.units) ? 'Detachment HQ' : entryName(`${formation.name}${units}`), role: formationRole, points: formation.pts });
       } else if (required.has(formation.id)) {
         for (const upgrade of required.get(formation.id)) entries.push({ name: entryName(upgrade.name), role: formationRole, points: upgrade.pts });
       }
@@ -76,8 +76,10 @@ for (const id of ids) {
   for (const upgrade of list.upgrades ?? []) {
     if (!usedUpgradeIds.has(upgrade.id) || !Number.isFinite(upgrade.pts) || upgrade.pts <= 0) continue;
     const units = upgrade.numunits > 1 && !new RegExp(`\\b${upgrade.numunits}\\b`).test(upgrade.name ?? '')
-      ? ` (${upgrade.numunits} units; listed cost)` : '';
-    entries.push({ name: entryName(`${upgrade.name}${units}`), role: 'Upgrade', points: upgrade.pts });
+      ? ` (${upgrade.numunits} units)` : '';
+    const name = entryName(`${upgrade.name}${units}`);
+    if (!entries.some(e => e.name === name && e.points === upgrade.pts))
+      entries.push({ name, role: 'Upgrade', points: upgrade.pts });
   }
   const unique = [...new Map(entries.map(entry => [`${entry.role}|${entry.name}|${entry.points}`, entry])).values()];
   detachments.push({ id, faction: factionFor(id), name: entryName(String(list.id ?? '').split('<br>')[0]) || title(id),

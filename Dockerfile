@@ -84,6 +84,14 @@ RUN for part in shell backup playwright; do \
 COPY integration/necromunda/web/ packages/web/src/necromunda/
 RUN mv /tmp/catalogue.json packages/web/src/necromunda/catalogue.json
 
+COPY integration/epic/reference/validate.mjs /tmp/integration/epic/reference/validate.mjs
+COPY integration/epic/web/*.json /tmp/integration/epic/web/
+RUN node /tmp/integration/epic/reference/validate.mjs
+COPY integration/epic/backup.patch /tmp/epic-backup.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/epic-backup.patch \
+    && sed -i 's|"include": \["src",|"include": ["src", "src/epic/*.json",|' packages/web/tsconfig.json
+COPY integration/epic/web/ packages/web/src/epic/
+
 FROM depot-source AS test
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/
 COPY integration/profile-sharing/api/*.patch /tmp/profile-sharing-api/
@@ -95,6 +103,11 @@ COPY integration/necromunda/api/server.patch /tmp/necromunda-api.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/necromunda-api.patch
 COPY integration/necromunda/api/migration-contract.patch /tmp/necromunda-contract.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/necromunda-contract.patch
+COPY integration/epic/api/*.sql packages/api/migrations/
+COPY integration/epic/api/epic-migration.test.ts packages/api/src/
+COPY integration/epic/web/epic-model.ts packages/api/src/epic-model.ts
+COPY integration/epic/api/server.patch /tmp/epic-api.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/epic-api.patch
 COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
 COPY integration/ork-symbol-guide/faction.test.tsx packages/web/src/routes/factions/[factionSlug]/index.test.tsx
 RUN pnpm --filter @depot/core build && pnpm --filter @depot/api build
@@ -104,6 +117,7 @@ COPY integration/depot-context-popup/context-popup.spec.ts packages/web/e2e/
 COPY integration/profile-sharing/e2e/*.spec.ts packages/web/e2e/
 COPY integration/collection-edit/*.spec.ts packages/web/e2e/
 COPY integration/necromunda/e2e/ packages/web/e2e/
+COPY integration/epic/e2e/ packages/web/e2e/
 CMD ["pnpm", "test"]
 
 FROM depot-source AS source

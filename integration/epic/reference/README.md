@@ -1,7 +1,19 @@
-# Epic 40,000 reference import
+# Refreshing Epic 40,000
 
-`web/catalogue.json` is a static, offline catalogue of the original Armyforge Epic 40,000 lists. The import source is the [Armyforge Epic 40k index](https://ijw.on-rev.com/armyforge_temp/index_e40k.html), with each detachment's `url` pointing to its source JSON.
+The editor uses the [Armyforge third-edition lists](https://ijw.on-rev.com/armyforge_temp/index_e40k.html). Each detachment in `../web/catalogue.json` records its source URL. The import includes Firepower supplements and skips the separate IJW and Tau fan lists.
 
-The import deliberately excludes every `E40K_IJW_*` IJW fandex and Toco's Tau fandex. It includes the original index's Firepower-labelled Imperial Guard and Tyranid entries, with the source title retained where applicable. It preserves section roles (`Command`, `Main force`, `Support`) and upgrades as `Upgrade`; zero-cost formation shells are represented by their required priced alternatives, and multi-unit costs are labeled in the entry name.
+The extractor treats unpriced headings as groups of choices. It uses the priced options from required upgrade groups, removes duplicate options and skips unresolved zero-cost rows. The price covers the whole named choice. Command costs, minimum unit quantities, support ratios and upgrade eligibility need checking against the source.
 
-To refresh from the source in a network-enabled development container, run `node reference/extract.mjs`; to check the checked-in artifact offline, run `node reference/validate.mjs`. The extractor parses JSON and does not evaluate remote JavaScript.
+The [Epic 40,000 Compendium](https://thehobby.zone/resources/e40k-compendium/Content/Armies/Armies.htm) supplies the unit summaries. The six source links are in `../web/profiles.json`. The import keeps self-contained stat lines. It skips inherited profiles, complex war engine sheets and commentary. Use the linked tables for special cases.
+
+## Updating the snapshot
+
+Web and test images validate the checked-in files offline. For a deliberate refresh, start from a clean worktree. Run these commands from the parent root with the usual Compose environment configured.
+
+```sh
+docker compose --env-file .env.local --profile data run --rm --no-deps -T depot-data-test \
+  sh -ec 'cd integration/epic && node reference/extract.mjs && node reference/extract-profiles.mjs && node reference/validate.mjs'
+git diff -- integration/epic/web/catalogue.json integration/epic/web/profiles.json
+```
+
+Review the resulting changes against the source tables. If the inventory has changed, update the expected counts and representative values in `validate.mjs` and the browser tests. Existing armies keep their saved names, quantities and prices.
