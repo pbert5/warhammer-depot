@@ -8,6 +8,13 @@
 - Never commit credentials, tokens, private keys, or `.env.local`.
 - Do not broaden network exposure without explicit intent; avoid wildcard host bindings.
 
+## Game UI and reference design
+
+Read and apply the [game UI design standard](docs/game-design-standard.md) when
+planning, implementing or reviewing player-facing features and reference data
+for any game system. Use its [review checklist](docs/game-design-standard.md#review-checklist)
+to check the affected views and identify remaining gaps.
+
 ## Shared agent and Compose contract
 
 - Sub-agent delegation is the default for substantial work. The lead schedules an explicit dependency DAG, dispatches READY work continuously, integrates green checkpoints, and uses isolated worktrees for mutating workers.
