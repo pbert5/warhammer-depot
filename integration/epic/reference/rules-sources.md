@@ -12,6 +12,19 @@ Primary references consulted:
 - [Close Support](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/CloseSupport.htm)
 - [Rapid Fire](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/RapidFire.htm)
 - [Skimmer](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Skimmer.htm)
+- [Anti-tank](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SuperHeavyWeapons/AntiTank.htm)
+- [Anti-Personnel weapon](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SuperHeavyWeapons/AntiPersonnel.htm)
+- [Barrage](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SuperHeavyWeapons/Barrage.htm)
+- [Heavy Barrage](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SuperHeavyWeapons/HeavyBarrage.htm)
+- [Disrupt](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SuperHeavyWeapons/Disrupt.htm)
+- [Deathstrike Missile](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SuperHeavyWeapons/DeathstrikeMissile.htm)
+- [Transport](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/TransportX.htm)
+- [Flyers](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/Flyers/Flyers.htm)
+- [Ground Attack](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/Flyers/GroundAttack.htm)
+- [Flak](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/Flyers/Flak.htm)
+- [Supreme Commander](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/SupremeCommander.htm)
+- [Infiltrators](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Infiltrators.htm)
+- [Jump Packs](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/JumpPacks.htm)
 
 The source links are kept in this maintainer note so the application can keep
 all explanations and interactions inside Depot. The reference screen does not
