@@ -53,7 +53,7 @@ EOF
     echo "Purged E2E Depot documents for $COMPOSE_PROJECT_NAME; reserved user row retained"
 else
     echo "Dry run for reserved E2E user $user_id (users row count: $user_count)"
-    echo "Would delete $roster_count roster(s), $collection_count collection(s), $gang_count gang(s), $epic_count Epic armies and $aos_count Age of Sigmar armies:"
+    echo "Would delete rosters ($roster_count), collections ($collection_count), gangs ($gang_count), Epic armies ($epic_count) and Age of Sigmar armies ($aos_count)."
     printf '%s\n' "$inventory"
     echo "Use $0 --apply to execute and verify the purge"
 fi
