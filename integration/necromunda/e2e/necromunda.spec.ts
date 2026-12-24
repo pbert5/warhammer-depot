@@ -31,6 +31,12 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
   await expect(page.getByRole('button', { name: 'Add custom', exact: true })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Preset edition', exact: true })).toHaveValue('2023');
   await expect(page.getByRole('button', { name: 'Choose Road Boss', exact: true })).toBeVisible();
+  const picker = page.getByTestId('fighter-preset-picker');
+  await picker.locator('dt button').first().click();
+  await expect(page.getByText('Movement', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('Movement', { exact: true })).toBeHidden();
+  await expect(picker).toBeVisible();
   await noOverflow(page);
   await button('Add custom').click();
   await expect(page.getByLabel('Fighter type')).toHaveValue('');
