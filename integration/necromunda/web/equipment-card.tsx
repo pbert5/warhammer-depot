@@ -29,30 +29,28 @@ interface IconProps {
   vehicle?: boolean;
 }
 
-// Side views stay legible even at search-result size. Only catalogue weapons get a firearm icon.
-export function EquipmentIcon({ name, entry, vehicle }: IconProps) {
-  const weapon = entry?.itemClass === 'Weapons';
+function categoryIcon({ name, entry, vehicle }: IconProps) {
   const category = entry?.category ?? '';
-  const Icon =
-    vehicle || category === 'Mounts'
-      ? Truck
-      : /armour|field/i.test(category)
-        ? Shield
-        : /sight|accessories/i.test(category)
-          ? Crosshair
-          : !weapon
-            ? Backpack
-            : /hammer|maul|spud-jacker/i.test(name)
-              ? Hammer
-              : /grenades|explosives/i.test(category)
-                ? Bomb
-                : entry.profiles.some((p) => /\bmelee\b/i.test(p.traits)) ||
-                    /melee|combat weapons|primitive/i.test(category) ||
-                    /\b(hooks|saw|axe|servo arm)\b/i.test(name)
-                  ? Swords
-                  : null;
+  if (vehicle || category === 'Mounts') return Truck;
+  if (/armour|field/i.test(category)) return Shield;
+  if (/sight|accessories/i.test(category)) return Crosshair;
+  if (entry?.itemClass !== 'Weapons') return Backpack;
+  if (/hammer|maul|spud-jacker/i.test(name)) return Hammer;
+  if (/grenades|explosives/i.test(category)) return Bomb;
+  if (
+    entry.profiles.some((p) => /\bmelee\b/i.test(p.traits)) ||
+    /melee|combat weapons|primitive/i.test(category) ||
+    /\b(hooks|saw|axe|servo arm)\b/i.test(name)
+  )
+    return Swords;
+  return null;
+}
+
+// Side views stay legible even at search-result size. Only catalogue weapons get a firearm icon.
+export function EquipmentIcon(props: IconProps) {
+  const Icon = categoryIcon(props);
   if (Icon) return <Icon aria-hidden="true" className="size-[1em] shrink-0 text-accent" />;
-  const pistol = /pistol|stub gun/i.test(name);
+  const pistol = /pistol|stub gun/i.test(props.name);
   return (
     <svg
       viewBox="0 0 48 36"

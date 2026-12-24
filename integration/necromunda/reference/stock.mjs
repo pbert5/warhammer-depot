@@ -72,7 +72,7 @@ export function buildStock(seed) {
     const profiles = row.profiles?.length
       ? row.profiles
       : bundle
-        ? match.profiles.filter((p) => bundle.slice(1).includes(p.name))
+        ? (match?.profiles.filter((p) => bundle.includes(p.name, 1)) ?? [])
         : (match?.profiles ?? preset?.profiles ?? []);
     const offer = {
       name,
