@@ -115,8 +115,8 @@ test('search reference and review Munda Manager details before importing', async
 test('house shortcuts, local catalogue photos and keyboard enlargement', async ({ page }) => {
   const externalImages: string[] = [];
   // A worker profile can contain gangs from earlier tests. Show the first-visit shortcuts.
-  await page.route('**/api/gangs', route => route.fulfill({ json: [] }));
-  page.on('request', req => {
+  await page.route('**/api/gangs', (route) => route.fulfill({ json: [] }));
+  page.on('request', (req) => {
     if (req.resourceType() === 'image' && new URL(req.url()).origin !== new URL(page.url()).origin)
       externalImages.push(req.url());
   });
@@ -126,21 +126,31 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   await expect(houses.locator('img')).toHaveCount(5);
   await noOverflow(page);
   await page.getByRole('button', { name: 'Start a gang with House Goliath' }).click();
-  await expect(page.getByRole('combobox', { name: 'Gang type', exact: true })).toHaveValue('House Goliath');
+  await expect(page.getByRole('combobox', { name: 'Gang type', exact: true })).toHaveValue(
+    'House Goliath'
+  );
   await expect(page.getByRole('button', { name: 'Enlarge photo for House Goliath' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Gang type', exact: true }).selectOption('custom');
   await expect(page.locator('dialog[open] img')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Browse reference' }).click();
   const photos = page.locator('main button[aria-label^="Enlarge photo for "] img');
-  for (const [tab, count] of [['Fighters', 27], ['Equipment', 14], ['Vehicles', 3]] as const) {
+  for (const [tab, count] of [
+    ['Fighters', 27],
+    ['Equipment', 14],
+    ['Vehicles', 3]
+  ] as const) {
     await page.getByRole('button', { name: tab, exact: true }).click();
     await expect(photos).toHaveCount(count);
     const decoded = await photos.evaluateAll(async (images) => {
       const files = images as HTMLImageElement[];
-      files.forEach(img => { img.loading = "eager"; });
-      await Promise.all(files.map(img => img.decode()));
-      return files.every(img => img.naturalWidth > 0 && img.alt && new URL(img.src).origin === location.origin);
+      files.forEach((img) => {
+        img.loading = 'eager';
+      });
+      await Promise.all(files.map((img) => img.decode()));
+      return files.every(
+        (img) => img.naturalWidth > 0 && img.alt && new URL(img.src).origin === location.origin
+      );
     });
     expect(decoded).toBe(true);
     await noOverflow(page);
@@ -149,7 +159,10 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
     await page.keyboard.press('Enter');
     const viewer = page.getByTestId('necromunda-photo-dialog');
     await expect(viewer).toBeVisible();
-    await expect(viewer.locator('img')).toHaveAttribute('src', (await photos.first().getAttribute('src'))!);
+    await expect(viewer.locator('img')).toHaveAttribute(
+      'src',
+      (await photos.first().getAttribute('src'))!
+    );
     await noOverflow(page);
     await page.keyboard.press('Escape');
     await expect(viewer).toHaveCount(0);

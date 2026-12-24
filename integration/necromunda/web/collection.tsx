@@ -63,7 +63,9 @@ function Progress({ items }: { items: CollectionItem[] }) {
           <Card key={state} padding="sm" className="flex flex-col gap-1">
             <span className="type-label">{state}</span>
             <strong className="text-xl font-semibold text-foreground">{count}</strong>
-            <span className="text-xs text-muted">{total ? Math.round((count / total) * 100) : 0}%</span>
+            <span className="text-xs text-muted">
+              {total ? Math.round((count / total) * 100) : 0}%
+            </span>
           </Card>
         );
       })}
@@ -89,16 +91,20 @@ function EditForm({
   error: string;
 }) {
   const customHouse = !houses.includes(value.house);
-  const suggestions = value.kind === 'Fighter'
-    ? catalogue.fighters
-        .filter((fighter) =>
-          value.house === 'Hired Guns' ? fighter.hired : fighter.house === value.house || fighter.hired
-        )
-        .map((fighter) => fighter.name)
-    : value.kind === 'Vehicle'
-      ? catalogue.vehicles.map((vehicle) => vehicle.name)
-      : catalogue.equipment.map((item) => item.name);
-  const set = <K extends keyof Draft>(key: K, next: Draft[K]) => onChange({ ...value, [key]: next });
+  const suggestions =
+    value.kind === 'Fighter'
+      ? catalogue.fighters
+          .filter((fighter) =>
+            value.house === 'Hired Guns'
+              ? fighter.hired
+              : fighter.house === value.house || fighter.hired
+          )
+          .map((fighter) => fighter.name)
+      : value.kind === 'Vehicle'
+        ? catalogue.vehicles.map((vehicle) => vehicle.name)
+        : catalogue.equipment.map((item) => item.name);
+  const set = <K extends keyof Draft>(key: K, next: Draft[K]) =>
+    onChange({ ...value, [key]: next });
   return (
     <form
       className="flex flex-col gap-4"
@@ -121,7 +127,9 @@ function EditForm({
           list="necromunda-collection-models"
         />
         <datalist id="necromunda-collection-models">
-          {[...new Set(suggestions)].map((suggestion) => <option key={suggestion} value={suggestion} />)}
+          {[...new Set(suggestions)].map((suggestion) => (
+            <option key={suggestion} value={suggestion} />
+          ))}
         </datalist>
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -134,7 +142,9 @@ function EditForm({
             value={value.kind}
             onChange={(event) => set('kind', event.target.value as Kind)}
           >
-            {kinds.map((kind) => <option key={kind}>{kind}</option>)}
+            {kinds.map((kind) => (
+              <option key={kind}>{kind}</option>
+            ))}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
@@ -147,8 +157,8 @@ function EditForm({
             min={1}
             max={999}
             required
-            value={value.quantity}
-            onChange={(event) => set('quantity', Math.max(1, Number(event.target.value) || 1))}
+            value={value.quantity || ''}
+            onChange={(event) => set('quantity', Number(event.target.value))}
           />
         </label>
       </div>
@@ -159,9 +169,13 @@ function EditForm({
           name="collection-house"
           className="input-base"
           value={customHouse ? 'Custom' : value.house}
-          onChange={(event) => set('house', event.target.value === 'Custom' ? '' : event.target.value)}
+          onChange={(event) =>
+            set('house', event.target.value === 'Custom' ? '' : event.target.value)
+          }
         >
-          {houses.map((house) => <option key={house}>{house}</option>)}
+          {houses.map((house) => (
+            <option key={house}>{house}</option>
+          ))}
         </select>
       </label>
       {customHouse && (
@@ -185,7 +199,9 @@ function EditForm({
           value={value.state}
           onChange={(event) => set('state', event.target.value as State)}
         >
-          {states.map((state) => <option key={state}>{state}</option>)}
+          {states.map((state) => (
+            <option key={state}>{state}</option>
+          ))}
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">
@@ -202,7 +218,9 @@ function EditForm({
       </label>
       <div className="flex flex-wrap justify-end gap-2 border-t border-border-subtle pt-4">
         {error && <p className="mr-auto self-center text-sm text-danger-fg">{error}</p>}
-        <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
         <Button type="submit" disabled={busy || !value.name.trim() || !value.house.trim()}>
           {editing ? 'Save changes' : 'Add to collection'}
         </Button>
@@ -227,18 +245,25 @@ export default function Collection({ profileId }: { profileId: string }) {
     request<NecromundaCollection>(profileId)
       .then((next) => active && setCollection(next))
       .catch((cause) => active && setError(message(cause)));
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [profileId]);
 
   const items = collection?.items ?? [];
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
-    return items.filter((item) =>
-      (!term || `${item.name} ${item.house} ${item.notes}`.toLowerCase().includes(term)) &&
-      (!kind || item.kind === kind) && (!house || item.house === house)
+    return items.filter(
+      (item) =>
+        (!term || `${item.name} ${item.house} ${item.notes}`.toLowerCase().includes(term)) &&
+        (!kind || item.kind === kind) &&
+        (!house || item.house === house)
     );
   }, [items, query, kind, house]);
-  const availableHouses = useMemo(() => [...new Set(items.map((item) => item.house))].sort(), [items]);
+  const availableHouses = useMemo(
+    () => [...new Set(items.map((item) => item.house))].sort(),
+    [items]
+  );
 
   const openNew = () => {
     setError('');
@@ -256,9 +281,10 @@ export default function Collection({ profileId }: { profileId: string }) {
     setBusy(true);
     setError('');
     const nextItem: CollectionItem = { ...draft, id: panel === 'new' ? newId() : panel.id };
-    const nextItems = panel === 'new'
-      ? [...collection.items, nextItem]
-      : collection.items.map((item) => item.id === panel.id ? nextItem : item);
+    const nextItems =
+      panel === 'new'
+        ? [...collection.items, nextItem]
+        : collection.items.map((item) => (item.id === panel.id ? nextItem : item));
     try {
       const next = await request<NecromundaCollection>(profileId, {
         method: 'PUT',
@@ -279,7 +305,10 @@ export default function Collection({ profileId }: { profileId: string }) {
     try {
       const next = await request<NecromundaCollection>(profileId, {
         method: 'PUT',
-        body: JSON.stringify({ ...collection, items: collection.items.filter((entry) => entry.id !== item.id) })
+        body: JSON.stringify({
+          ...collection,
+          items: collection.items.filter((entry) => entry.id !== item.id)
+        })
       });
       setCollection(next);
     } catch (cause) {
@@ -290,46 +319,100 @@ export default function Collection({ profileId }: { profileId: string }) {
   };
 
   return (
-    <AppLayout title="Necromunda collection" heading={{ title: 'Collection', subtitle: 'Necromunda' }}>
+    <AppLayout
+      title="Necromunda collection"
+      heading={{ title: 'Collection', subtitle: 'Necromunda' }}
+    >
       <div className="flex flex-col gap-6" data-testid="necromunda-collection">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="type-label">YOUR MINIATURES</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Collection</h1>
-            <p className="mt-1 max-w-xl text-sm text-muted">Track every model you own, separately from the gangs you are currently building.</p>
+            <p className="mt-1 max-w-xl text-sm text-muted">
+              Track fighters, vehicles and equipment independently of gang rosters.
+            </p>
           </div>
-          <Button onClick={openNew} disabled={!collection}><Plus size={16} aria-hidden="true" /> Add model</Button>
+          <Button onClick={openNew} disabled={!collection || busy}>
+            <Plus size={16} aria-hidden="true" /> Add model
+          </Button>
         </div>
-        {error && !panel && <Alert variant="error" title="Collection unavailable">{error}</Alert>}
+        {error && !panel && (
+          <Alert variant="error" title="Collection unavailable">
+            {error}
+          </Alert>
+        )}
         {collection ? (
           <>
             <Progress items={items} />
-            <SectionHeader title="Inventory" count={`${totalModels(items)} models · ${items.length} entries`} />
+            <SectionHeader
+              title="Inventory"
+              count={`${totalModels(items)} owned · ${items.length} entries`}
+            />
             <div className="flex flex-col gap-3">
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
                 <label className="relative block">
-                  <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                  <input aria-label="Search collection" name="collection-search" className="input-base pl-9" placeholder="Search models, houses, notes…" value={query} onChange={(event) => setQuery(event.target.value)} />
+                  <Search
+                    size={16}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                  />
+                  <input
+                    aria-label="Search collection"
+                    name="collection-search"
+                    className="input-base pl-9"
+                    placeholder="Search models, houses, notes…"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
                 </label>
-                <select aria-label="Filter collection type" name="collection-kind-filter" className="input-base" value={kind} onChange={(event) => setKind(event.target.value as Kind | '')}>
+                <select
+                  aria-label="Filter collection type"
+                  name="collection-kind-filter"
+                  className="input-base"
+                  value={kind}
+                  onChange={(event) => setKind(event.target.value as Kind | '')}
+                >
                   <option value="">All types</option>
-                  {kinds.map((entry) => <option key={entry}>{entry}</option>)}
+                  {kinds.map((entry) => (
+                    <option key={entry}>{entry}</option>
+                  ))}
                 </select>
-                <select aria-label="Filter collection house" name="collection-house-filter" className="input-base" value={house} onChange={(event) => setHouse(event.target.value)}>
+                <select
+                  aria-label="Filter collection house"
+                  name="collection-house-filter"
+                  className="input-base"
+                  value={house}
+                  onChange={(event) => setHouse(event.target.value)}
+                >
                   <option value="">All houses</option>
-                  {availableHouses.map((entry) => <option key={entry}>{entry}</option>)}
+                  {availableHouses.map((entry) => (
+                    <option key={entry}>{entry}</option>
+                  ))}
                 </select>
               </div>
               {visible.length === 0 ? (
                 <Card className="flex flex-col items-center gap-3 py-12 text-center">
-                  <p className="font-medium text-foreground">{items.length ? 'No models match those filters' : 'Your collection is empty'}</p>
-                  <p className="max-w-md text-sm text-muted">{items.length ? 'Try a different search or clear the filters.' : 'Add your first Necromunda model to start tracking its build and paint progress.'}</p>
-                  {!items.length && <Button onClick={openNew} disabled={!collection}><Plus size={16} aria-hidden="true" /> Add your first model</Button>}
+                  <p className="font-medium text-foreground">
+                    {items.length ? 'No models match those filters' : 'Your collection is empty'}
+                  </p>
+                  <p className="max-w-md text-sm text-muted">
+                    {items.length
+                      ? 'Try a different search or clear the filters.'
+                      : 'Add your first Necromunda model to start tracking its build and paint progress.'}
+                  </p>
+                  {!items.length && (
+                    <Button onClick={openNew} disabled={!collection || busy}>
+                      <Plus size={16} aria-hidden="true" /> Add your first model
+                    </Button>
+                  )}
                 </Card>
               ) : (
                 <div className="grid gap-3 lg:grid-cols-2">
                   {visible.map((item) => (
-                    <Card key={item.id} padding="sm" data-testid="collection-item" className="flex gap-3">
+                    <Card
+                      key={item.id}
+                      padding="sm"
+                      data-testid="collection-item"
+                      className="flex gap-3"
+                    >
                       <Picture
                         name={item.name}
                         house={item.kind === 'Fighter' ? item.house : undefined}
@@ -338,15 +421,38 @@ export default function Collection({ profileId }: { profileId: string }) {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <h3 className="break-words font-semibold text-foreground">{item.name}</h3>
-                            <p className="text-sm text-muted">{item.house} · {item.kind}{item.quantity > 1 ? ` · ×${item.quantity}` : ''}</p>
+                            <h3 className="break-words font-semibold text-foreground">
+                              {item.name}
+                            </h3>
+                            <p className="break-words text-sm text-muted">
+                              {item.house} · {item.kind}
+                              {item.quantity > 1 ? ` · ×${item.quantity}` : ''}
+                            </p>
                           </div>
                           <Tag>{item.state}</Tag>
                         </div>
-                        {item.notes && <p className="mt-2 line-clamp-2 text-sm text-muted">{item.notes}</p>}
+                        {item.notes && (
+                          <p className="mt-2 break-words line-clamp-2 text-sm text-muted">
+                            {item.notes}
+                          </p>
+                        )}
                         <div className="mt-3 flex gap-1">
-                          <Button variant="ghost" size="sm" onClick={() => openEdit(item)}><Pencil size={14} aria-hidden="true" /> Edit</Button>
-                          <Button variant="ghost" size="sm" onClick={() => remove(item)}><Trash2 size={14} aria-hidden="true" /> Remove</Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => openEdit(item)}
+                          >
+                            <Pencil size={14} aria-hidden="true" /> Edit
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => remove(item)}
+                          >
+                            <Trash2 size={14} aria-hidden="true" /> Remove
+                          </Button>
                         </div>
                       </div>
                     </Card>
@@ -355,9 +461,25 @@ export default function Collection({ profileId }: { profileId: string }) {
               )}
             </div>
           </>
-        ) : !error ? <Loader /> : null}
-        <Sheet open={panel !== undefined} onClose={() => !busy && setPanel(undefined)} title={panel === 'new' ? 'Add model' : 'Edit model'} subtitle={<Tag>Necromunda collection</Tag>} data-testid="collection-editor">
-          <EditForm value={draft} editing={panel !== 'new'} busy={busy} error={error} onChange={setDraft} onCancel={() => setPanel(undefined)} onSubmit={save} />
+        ) : !error ? (
+          <Loader />
+        ) : null}
+        <Sheet
+          open={panel !== undefined}
+          onClose={() => !busy && setPanel(undefined)}
+          title={panel === 'new' ? 'Add model' : 'Edit model'}
+          subtitle={<Tag>Necromunda collection</Tag>}
+          data-testid="collection-editor"
+        >
+          <EditForm
+            value={draft}
+            editing={panel !== 'new'}
+            busy={busy}
+            error={error}
+            onChange={setDraft}
+            onCancel={() => setPanel(undefined)}
+            onSubmit={save}
+          />
         </Sheet>
       </div>
     </AppLayout>
