@@ -10,3 +10,6 @@
 [submodule "data/unit-art"]
 	path = data/unit-art
 	url = https://github.com/pbert5/warhammer-unit-art.git
+[submodule "data/rules-archive"]
+	path = data/rules-archive
+	url = https://github.com/pbert5/warhammer-rules-archive.git

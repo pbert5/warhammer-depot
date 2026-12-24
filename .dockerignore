@@ -16,3 +16,5 @@ data/lists
 vendor/depot/.env*
 integration/unit-art/model-sources
 runtime/model-photos
+data/rules-archive
+runtime/backups
