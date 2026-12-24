@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui';
 import type { Item } from './model';
+import { EquipmentBrowser } from './equipment-browser';
 
 interface Props {
   label: string;
@@ -10,12 +11,24 @@ interface Props {
   items: Item[];
   onChange: (items: Item[]) => void;
   skills?: boolean;
+  browser?: boolean;
+  fighterType?: string;
+  tradingPost?: boolean;
 }
 
-export function Items({ label, options, items, onChange, skills }: Props) {
+export function Items({ label, options, items, onChange, skills, browser, fighterType, tradingPost }: Props) {
   const [selected, select] = useState('');
   const [custom, setCustom] = useState('');
   const name = selected === 'custom' ? custom.trim() : selected;
+  if (browser && !skills) {
+    return (
+      <EquipmentBrowser
+        fighterType={fighterType}
+        tradingPost={tradingPost}
+        onAdd={(item, quantity) => onChange([...items, ...Array.from({ length: quantity }, () => item)])}
+      />
+    );
+  }
   const add = () => {
     const cost = options.find((entry) => entry.name === selected)?.cost ?? 0;
     onChange([...items, { name, cost }]);
