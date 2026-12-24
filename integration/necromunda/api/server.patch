@@ -1,11 +1,12 @@
 --- a/packages/api/src/server.ts
 +++ b/packages/api/src/server.ts
 @@ -1,3 +1,4 @@
-+import { validateGang, type Gang } from './gang-model.js';
++import { validateGang, validateNecromundaCollection, type Gang, type NecromundaCollection } from './gang-model.js';
  import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
  import { randomUUID } from 'node:crypto';
  import { Pool, type PoolClient } from 'pg';
-@@ -140,4 +141,7 @@
+@@ -139,6 +140,9 @@
+   metadata: { schemaVersion }
  });
 
 +const gangBundle = (rosters: Document[], collections: Document[], gangs: Gang[]) =>
@@ -13,9 +14,42 @@
 +
  const virtualId = (ownerId: string, id: string) => `shared~${ownerId}~${id}`;
  const parseVirtualId = (id: string) => {
-@@ -214,4 +218,45 @@
+   const match = id.match(/^shared~([^~]+)~([\s\S]+)$/);
+@@ -213,6 +217,78 @@
+   return rows.map(({ document }) => canonicalDocument(document));
  }
 
++async function readInventory(userId: string): Promise<NecromundaCollection> {
++  const { rows } = await pool.query('SELECT revision, document FROM necromunda_collections WHERE user_id = $1', [userId]);
++  return rows.length ? { revision: Number(rows[0].revision), items: rows[0].document.items } : { revision: 0, items: [] };
++}
++
++async function profileBundle(userId: string) {
++  const data = gangBundle(await ownedRows('rosters', userId), await ownedRows('collections', userId), await gangRows(userId));
++  const inventory = await readInventory(userId);
++  return inventory.revision ? { ...data, necromundaCollection: inventory } : data;
++}
++
++async function saveInventory(
++  client: PoolClient, userId: string, input: NecromundaCollection, policy?: 'create' | 'replace'
++): Promise<NecromundaCollection> {
++  const doc = { items: input.items };
++  const result = !policy && input.revision > 0
++    ? await client.query(
++        `UPDATE necromunda_collections SET document = $2, revision = revision + 1, updated_at = now()
++         WHERE user_id = $1 AND revision = $3 RETURNING revision`, [userId, doc, input.revision])
++    : await client.query(
++        `INSERT INTO necromunda_collections (user_id, revision, document) VALUES ($1, 1, $2)
++         ON CONFLICT (user_id) DO UPDATE SET document = EXCLUDED.document,
++           revision = necromunda_collections.revision + 1, updated_at = now()
++         WHERE $3::boolean RETURNING revision`, [userId, doc, policy === 'replace']);
++  if (!result.rowCount) {
++    if (policy === 'create') throw httpError(409, 'Necromunda collection already exists');
++    throw httpError(412, 'collection changed since it was loaded');
++  }
++  return { ...doc, revision: Number(result.rows[0].revision) };
++}
++
 +async function gangRows(userId: string): Promise<Gang[]> {
 +  const result = await pool.query('SELECT document, revision FROM gangs WHERE user_id = $1 ORDER BY updated_at DESC', [userId]);
 +  return result.rows.map((row) => ({ ...(row.document as Gang), revision: Number(row.revision) }));
@@ -59,9 +93,19 @@
 +
  function canonicalDocument(document: Document, id = document.id): Document {
    const { _sharing, ...content } = document;
-@@ -480,4 +525,31 @@
+   return { ...content, id };
+@@ -479,6 +555,41 @@
+     }
    }
    const userId = (await requestProfile(req)).toLowerCase();
++  if (url.pathname === '/api/necromunda/collection') {
++    if (req.method === 'GET') return json(res, 200, await readInventory(userId), noStore);
++    if (req.method === 'PUT') {
++      const inventory = validateNecromundaCollection(await readBody(req));
++      const saved = await transaction((client) => saveInventory(client, userId, inventory));
++      return json(res, 200, saved, noStore);
++    }
++  }
 +  const gangsMatch = url.pathname.match(/^\/api\/gangs(?:\/([^/]+))?$/);
 +  if (gangsMatch) {
 +    const id = gangsMatch[1] === undefined ? undefined : decodeURIComponent(gangsMatch[1]);
@@ -91,44 +135,55 @@
 +  }
    const sharingMatch = url.pathname.match(/^\/api\/(rosters|collections)\/([^/]+)\/sharing$/);
    if (sharingMatch && (req.method === 'GET' || req.method === 'PUT')) {
-@@ -530,5 +602,5 @@
+     const kind = sharingMatch[1] as Kind;
+@@ -529,7 +640,7 @@
+     }
    }
    if (url.pathname === '/api/export' && req.method === 'GET')
 -    return json(res, 200, bundle(await ownedRows('rosters', userId), await ownedRows('collections', userId)));
-+    return json(res, 200, gangBundle(await ownedRows('rosters', userId), await ownedRows('collections', userId), await gangRows(userId)));
++    return json(res, 200, await profileBundle(userId));
    const singleExport = url.pathname.match(
      /^\/api\/(rosters|collections)\/([^/]+)\/export(?:\.yaml)?$/
-@@ -574,9 +646,14 @@
+   );
+@@ -573,11 +684,17 @@
+       (source as Record<string, unknown>).formatVersion !== schemaVersion
      )
        throw new Error('unsupported depot export format or version');
 -    const input = source as { rosters?: unknown; collections?: unknown };
-+    const input = source as { rosters?: unknown; collections?: unknown; gangs?: unknown };
++    const input = source as { rosters?: unknown; collections?: unknown; gangs?: unknown; necromundaCollection?: unknown };
      if (!Array.isArray(input.rosters) || !Array.isArray(input.collections))
        throw new Error('export must contain rosters and collections arrays');
      const rosters = input.rosters.map(validateDocument);
      const collections = input.collections.map(validateDocument);
 +    if (input.gangs !== undefined && !Array.isArray(input.gangs))
 +      throw new Error('export gangs must be an array');
++    const inventory = input.necromundaCollection === undefined ? undefined : validateNecromundaCollection(input.necromundaCollection);
 +    const gangs = (input.gangs ?? []).map(validateGang);
 +    if (new Set(gangs.map((gang) => gang.id)).size !== gangs.length)
 +      throw new Error('duplicate gang ID in backup');
      const requestedPolicy = url.searchParams.get('conflict') ?? 'replace';
      if (requestedPolicy !== 'create' && requestedPolicy !== 'replace')
-@@ -588,6 +665,9 @@
+       throw new Error('conflict policy must be create or replace');
+@@ -587,14 +704,20 @@
+     await transaction(async (client) => {
        for (const doc of rosters) await saveDocument(client, 'rosters', doc, userId, null, { conflict: policy, importing: true });
        for (const doc of collections) await saveDocument(client, 'collections', doc, userId, null, { conflict: policy, importing: true });
 +      for (const gang of gangs) await saveGang(client, gang, userId, null, policy);
++      if (inventory) await saveInventory(client, userId, inventory, policy);
++    });
++    return json(res, 200, {
++      rosters: rosters.length, collections: collections.length,
++      ...(gangs.length ? { gangs: gangs.length } : {}),
++      ...(inventory ? { necromundaCollection: inventory.items.length } : {})
      });
 -    return json(res, 200, { rosters: rosters.length, collections: collections.length });
-+    return json(res, 200, gangs.length
-+      ? { rosters: rosters.length, collections: collections.length, gangs: gangs.length }
-+      : { rosters: rosters.length, collections: collections.length });
    }
    if (url.pathname === '/api/export.yaml' && req.method === 'GET')
-@@ -595,5 +675,5 @@
+     return text(
        res,
        200,
 -      stringifyYaml(bundle(await ownedRows('rosters', userId), await ownedRows('collections', userId))),
-+      stringifyYaml(gangBundle(await ownedRows('rosters', userId), await ownedRows('collections', userId), await gangRows(userId))),
++      stringifyYaml(await profileBundle(userId)),
        { 'content-type': 'application/yaml; charset=utf-8' }
      );
+   return json(res, 404, { error: 'not found' });

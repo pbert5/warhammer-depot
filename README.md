@@ -22,6 +22,8 @@ Use **Game system** in the desktop sidebar or at the top of a mobile tab. The de
 
 ### Managing a Necromunda gang
 
+Open **Collection** to track fighters, vehicles and equipment you own, including models outside your gangs. Record quantities, hobby progress and notes for each entry. Each profile has its own inventory. Gang edits and campaign casualties leave it unchanged. Profile backups include the optional `necromundaCollection` field. Restoring a backup without it preserves your inventory.
+
 Choose **New gang**, select a house or a custom gang type, then use **Add fighter**. A preset fills in editable characteristics and costs. Track XP, status, skills and equipment on each fighter. **Manage gang, stash & vehicles** also holds campaign notes, credits and reputation. The roster total counts the stash, vehicles and all fighters except dead or retired ones. Your credit limit is a planning aid. Record campaign income and expenses manually in **Credits on hand**.
 
 Select a house photo in an empty library to start a gang with that house. Tap a photo in the reference or editor for a larger view. Photos show examples, including shared gang kits and representative equipment. Arbelesta Raen Catallus is illustrated by her weapon. The [photo guide](docs/unit-photos.md#necromunda) covers local storage and verification.

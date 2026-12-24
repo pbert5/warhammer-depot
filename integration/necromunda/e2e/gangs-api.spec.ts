@@ -170,4 +170,94 @@ test.describe('Necromunda gang API', () => {
       ).status()
     ).toBe(400);
   });
+
+  test('persists a profile-scoped Necromunda collection with optimistic revisions', async ({
+    request,
+    e2eProfileId
+  }) => {
+    const headers = profileHeaders(e2eProfileId);
+    const item = {
+      id: `fighter-${Date.now()}`,
+      kind: 'Fighter',
+      house: 'House Orlock',
+      name: 'Rivet',
+      quantity: 2,
+      state: 'Built',
+      notes: 'Two fighters ready for the next cycle.'
+    } as const;
+    const absent = await request.get('/api/necromunda/collection', { headers });
+    expect(absent.status()).toBe(200);
+    expect(await absent.json()).toEqual({ revision: 0, items: [] });
+
+    const first = await request.put('/api/necromunda/collection', {
+      headers,
+      data: { revision: 0, items: [item] }
+    });
+    expect(first.status()).toBe(200);
+    const saved = await first.json();
+    expect(saved).toMatchObject({ revision: expect.any(Number), items: [item] });
+    expect(saved.revision).toBeGreaterThan(0);
+
+    const read = await request.get('/api/necromunda/collection', { headers });
+    expect(read.status()).toBe(200);
+    expect(await read.json()).toEqual(saved);
+
+    const stale = await request.put('/api/necromunda/collection', {
+      headers,
+      data: { revision: 0, items: [] }
+    });
+    expect(stale.status()).toBe(412);
+
+    const invalid = await request.put('/api/necromunda/collection', {
+      headers,
+      data: { revision: saved.revision, items: [{ ...item, kind: 'Invalid' }] }
+    });
+    expect(invalid.status()).toBeGreaterThanOrEqual(400);
+    expect(invalid.status()).toBeLessThan(500);
+
+    const other = await request.post('/api/profiles', {
+      data: { displayName: `Collection isolation ${Date.now()}`, kind: 'e2e' }
+    });
+    expect(other.ok()).toBeTruthy();
+    const otherId = ((await other.json()) as { id: string }).id;
+    const isolated = await request.get('/api/necromunda/collection', {
+      headers: profileHeaders(otherId)
+    });
+    expect(isolated.status()).toBe(200);
+    expect(await isolated.json()).toEqual({ revision: 0, items: [] });
+
+    const updated = await request.put('/api/necromunda/collection', {
+      headers,
+      data: { revision: saved.revision, items: [{ ...item, quantity: 3 }] }
+    });
+    expect(updated.status()).toBe(200);
+    expect(await updated.json()).toMatchObject({ items: [{ id: item.id, quantity: 3 }] });
+    const bundle = await (await request.get('/api/export', { headers })).json();
+    expect(bundle.necromundaCollection.items[0].quantity).toBe(3);
+    const target = profileHeaders(otherId);
+    const restore = () =>
+      request.post('/api/import?conflict=create', { headers: target, data: bundle });
+    expect((await restore()).status()).toBe(200);
+    expect((await restore()).status()).toBe(409);
+    const yaml = await (await request.get('/api/export.yaml', { headers })).text();
+    expect(yaml).toContain('necromundaCollection:');
+    expect(
+      (
+        await request.post('/api/import?conflict=replace', {
+          headers: { ...target, 'content-type': 'application/yaml' },
+          data: yaml
+        })
+      ).status()
+    ).toBe(200);
+    const legacy = { format: 'depot-user-data', formatVersion: 1, rosters: [], collections: [] };
+    expect(
+      (
+        await request.post('/api/import?conflict=replace', { headers: target, data: legacy })
+      ).status()
+    ).toBe(200);
+    const restored = await (
+      await request.get('/api/necromunda/collection', { headers: target })
+    ).json();
+    expect(restored.items).toEqual(bundle.necromundaCollection.items);
+  });
 });

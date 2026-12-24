@@ -5,7 +5,7 @@
  import { Link, NavLink } from '@/lib/navigation';
  import { useLocation } from 'react-router-dom';
 -import { ArrowLeft, ChevronRight, Home, BookOpen, Settings, Swords, WifiOff } from 'lucide-react';
-+import { ArrowLeft, ChevronRight, Home, BookOpen, Settings, Swords, WifiOff, Map } from 'lucide-react';
++import { ArrowLeft, ChevronRight, Home, BookOpen, Settings, Swords, WifiOff, Map, Boxes } from 'lucide-react';
 
  import Logo from '@/components/logo';
  import AppVersion from '@/components/shared/app-version';
@@ -23,12 +23,13 @@
    to: string;
    icon: typeof Home;
    label: string;
-@@ -44,13 +45,27 @@
+@@ -44,13 +45,28 @@
    },
    { to: '/settings', icon: Settings, label: 'Settings' }
  ];
 +const NECROMUNDA_NAV_ITEMS: typeof DEPOT_NAV_ITEMS = [
 +  { to: '/necromunda', icon: Home, label: 'Gangs', end: true },
++  { to: '/necromunda/collection', icon: Boxes, label: 'Collection' },
 +  { to: '/necromunda/reference', icon: Map, label: 'Reference' },
 +  { to: '/necromunda/settings', icon: Settings, label: 'Settings' }
 +];
@@ -121,7 +122,7 @@
  import { Routes, Route } from 'react-router-dom';
 
  // routes
-@@ -22,11 +23,20 @@
+@@ -22,11 +23,21 @@
  import AddCollectionUnits from './routes/collections/[collectionId]/add-units';
  import EditCollectionUnit from './routes/collections/[collectionId]/units/[unitId]/edit';
  import CollectionRosterSelect from './routes/collections/[collectionId]/new-roster';
@@ -141,6 +142,7 @@
 +    <Route path="/necromunda" element={<GameRoute><Necromunda /></GameRoute>} />
 +    <Route path="/necromunda/gangs/:gangId" element={<GameRoute><Necromunda /></GameRoute>} />
 +    <Route path="/necromunda/reference" element={<GameRoute><Necromunda /></GameRoute>} />
++    <Route path="/necromunda/collection" element={<GameRoute><Necromunda /></GameRoute>} />
 +    <Route path="/necromunda/settings" element={<Settings />} />
 +    <Route path="/age-of-sigmar" element={<GameRoute><AgeOfSigmar /></GameRoute>} />
 +    <Route path="/age-of-sigmar/settings" element={<Settings />} />
