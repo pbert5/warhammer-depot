@@ -172,10 +172,14 @@ test.describe('Necromunda gang API', () => {
   });
 
   test('persists a profile-scoped Necromunda collection with optimistic revisions', async ({
-    request,
-    e2eProfileId
+    request
   }) => {
-    const headers = profileHeaders(e2eProfileId);
+    // This test leaves an item behind. A browser test may reuse the worker's profile.
+    const owner = await request.post('/api/profiles', {
+      data: { displayName: `Collection owner ${Date.now()}`, kind: 'e2e' }
+    });
+    expect(owner.ok()).toBeTruthy();
+    const headers = profileHeaders((await owner.json()).id);
     const item = {
       id: `fighter-${Date.now()}`,
       kind: 'Fighter',

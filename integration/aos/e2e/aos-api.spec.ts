@@ -111,6 +111,19 @@ test('AoS JSON and YAML backups include armies and malformed imports stay atomic
     await request.post('/api/aos-armies', { ...identity(owner), data: second })
   ).toBeOK();
 
+  // IDs are independent across games, including in a single profile backup.
+  const epic = {
+    gameSystem: 'epic-40k',
+    version: 1,
+    revision: 0,
+    id: first.id,
+    name: 'Epic test army',
+    faction: 'Orks',
+    budget: 3000,
+    notes: '',
+    detachments: []
+  };
+  await expect(await request.post('/api/epic-armies', { ...identity(owner), data: epic })).toBeOK();
   const json = await request.get('/api/export', identity(owner));
   await expect(json).toBeOK();
   const bundle = (await json.json()) as {
@@ -130,7 +143,20 @@ test('AoS JSON and YAML backups include armies and malformed imports stay atomic
   const yaml = await request.get('/api/export.yaml', identity(owner));
   await expect(yaml).toBeOK();
   expect(yaml.headers()['content-type']).toContain('application/yaml');
-  expect(await yaml.text()).toContain('Backup first');
+  const data = await yaml.text();
+  expect(data).toContain('Backup first');
+  const other = await profile(request, 'Mixed backup destination');
+  const restored = await request.post('/api/import?conflict=create', {
+    ...identity(other, { 'content-type': 'application/yaml' }),
+    data
+  });
+  await expect(restored).toBeOK();
+  expect(await restored.json()).toMatchObject({ aosArmies: 2, epicArmies: 1 });
+  const result = await request.get('/api/export', identity(other));
+  expect(await result.json()).toMatchObject({
+    epicArmies: [expect.objectContaining({ id: first.id, name: epic.name })],
+    aosArmies: expect.arrayContaining([expect.objectContaining({ id: first.id, name: first.name })])
+  });
 
   const invalid = await request.post('/api/import?conflict=create', {
     ...identity(owner),
