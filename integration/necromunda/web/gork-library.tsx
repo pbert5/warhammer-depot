@@ -59,7 +59,7 @@ export function MobLaunch({ start }: { start: (house: string) => void }) {
           <h2 className="text-xl font-bold">Gorkamunda</h2>
         </div>
         <a
-          href="/necromunda/reference?game=gorkamunda"
+          href="/necromunda/reference?section=gorkamunda"
           className="focus-ring-primary flex items-center gap-2 text-sm font-bold text-amber-300 hover:underline"
         >
           <BookOpen size={16} /> Gorkamunda reference →
@@ -90,31 +90,17 @@ export function MobLaunch({ start }: { start: (house: string) => void }) {
   );
 }
 
-export function MobReferenceLink() {
+export function MobSection() {
   return (
-    <a
-      href="/necromunda/reference?game=gorkamunda"
-      className="focus-ring-primary flex items-center gap-3 rounded-sm border border-slate-700 bg-slate-950 p-3 text-white hover:border-amber-400"
-    >
-      <span className="flex -space-x-2">
-        {mobs.map((h) => (
-          <MobPhoto
-            key={h}
-            name={h}
-            model={portraitFor(h)!}
-            interactive={false}
-            className="size-14 border-2 border-slate-950 sm:size-20"
-          />
-        ))}
-      </span>
-      <span className="flex-1">
-        <strong className="block text-lg">Gorkamunda</strong>
-        <span className="text-sm text-slate-300">
-          Ork Mobs &amp; Rebel Grots · Fighters, equipment, vehicles and campaigns
-        </span>
-        <span className="block text-sm font-bold text-amber-300">Browse reference →</span>
-      </span>
-    </a>
+    <section className="grid min-w-0 gap-3" aria-labelledby="gorkamunda-heading">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="gorkamunda-heading" className="text-xl font-bold">
+          Gorkamunda
+        </h2>
+        <span className="type-label">Mektown · N26</span>
+      </div>
+      <MobLibrary />
+    </section>
   );
 }
 

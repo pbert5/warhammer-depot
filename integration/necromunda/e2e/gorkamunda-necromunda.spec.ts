@@ -120,7 +120,10 @@ test('Gorkamunda field guide separates equipment, chassis and campaign rules', a
     .getByRole('combobox', { name: 'Mob', exact: true })
     .selectOption('Gretchin Revolutionary Committee');
   await expect(page.getByText('Shokk Attackgun', { exact: true })).toHaveCount(0);
-  await button('Vehicles').click();
+  await page
+    .getByRole('group', { name: 'Gorkamunda reference' })
+    .getByRole('button', { name: 'Vehicles' })
+    .click();
   await expect(page.getByRole('combobox', { name: 'Chassis', exact: true })).toHaveValue('Light');
   await expect(
     page.getByRole('combobox', { name: 'Chassis', exact: true }).locator('option')
@@ -156,8 +159,21 @@ test('Illustrated Gorkamunda reference opens from Necromunda and covers both mob
     );
   };
   await page.goto('/necromunda/reference');
-  await loaded('main a[href*="game=gorkamunda"] img', 2);
-  await page.getByRole('link', { name: /Gorkamunda.*Browse reference/ }).click();
+  const nav = page.getByRole('navigation', { name: 'Reference sections' });
+  const gork = nav.getByRole('button', { name: 'Gorkamunda' });
+  await page.getByLabel('Search reference').fill('Orlock');
+  await gork.click();
+  await expect(gork).toHaveAttribute('aria-current', 'page');
+  await expect(page).toHaveURL(/section=gorkamunda/);
+  await expect(page.getByLabel('Search reference')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Gorkamunda', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel('Search reference')).toHaveValue('Orlock');
+  await page.goForward();
+  await expect(gork).toHaveAttribute('aria-current', 'page');
+  await page.reload();
+  await expect(gork).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('main a[href*="game=gorkamunda"]')).toHaveCount(0);
   const gallery = '[aria-label="Fighter gallery"] img';
   await loaded(gallery, 13);
   const opener = button('Enlarge photo for Dakkaboss');
@@ -180,8 +196,17 @@ test('Illustrated Gorkamunda reference opens from Necromunda and covers both mob
     .getByRole('combobox', { name: 'Mob', exact: true })
     .selectOption('Gretchin Revolutionary Committee');
   await loaded(gallery, 14);
-  await button('Vehicles').click();
+  await page
+    .getByRole('group', { name: 'Gorkamunda reference' })
+    .getByRole('button', { name: 'Vehicles' })
+    .click();
   await loaded('main button[aria-label^="Enlarge photo for "] img', 2);
   await button('Equipment').click();
   await expect(button('Enlarge photo for Grot Blasta')).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    .toBe(true);
+  await nav.getByRole('button', { name: 'Vehicles' }).click();
+  await expect(page.getByRole('region', { name: 'Gorkamunda' })).toHaveCount(0);
+  await expect(page.getByLabel('Search reference')).toBeVisible();
 });
