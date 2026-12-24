@@ -11,7 +11,7 @@ import { factions, type Faction, type Profile } from './catalogue';
 import { armyCost, copyArmy, fromProfile, validateArmy, type Army, type Unit } from './army-model';
 import { Library, home, detail } from './library';
 import { ArmyEditor, UnitEditor } from './editors';
-import { ArmyDetail } from './army-detail';
+import { ArmyDetail, UnitDetails } from './army-detail';
 import Reference from './reference';
 import { rosterText } from './roster';
 
@@ -40,7 +40,8 @@ type Panel =
   | { title: 'Edit army' }
   | { title: 'Delete army' }
   | { title: 'Add unit'; regiment?: number }
-  | { title: 'Edit unit'; unit: Unit }
+  | { title: 'Unit details'; unitId: string }
+  | { title: 'Edit unit'; unit: Unit; returnToDetails?: boolean }
   | { title: 'Remove unit'; unit: Unit }
   | { title: 'Import army' | 'Duplicate army'; copy: Army };
 
@@ -64,6 +65,10 @@ function Armies({
   const [busy, setBusy] = useState(false);
   const active = useRef(false);
   const army = armyId ? items?.[0] : undefined;
+  const selectedUnit =
+    panel?.title === 'Unit details'
+      ? army?.units.find((unit) => unit.id === panel.unitId)
+      : undefined;
   useEffect(() => {
     active.current = true;
     const controller = new AbortController();
@@ -88,6 +93,12 @@ function Armies({
     setError('');
     setPanel(next);
   };
+  const close = () =>
+    show(
+      panel?.title === 'Edit unit' && panel.returnToDetails
+        ? { title: 'Unit details', unitId: panel.unit.id }
+        : undefined
+    );
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     setError('');
@@ -109,7 +120,7 @@ function Armies({
         body: JSON.stringify(validateArmy(next))
       });
       if (!active.current) return;
-      show();
+      close();
       if (create) navigate(detail(saved.id), { replace: !!faction });
       else setItems([saved]);
     });
@@ -200,6 +211,7 @@ function Armies({
           <ArmyDetail
             army={army}
             add={(regiment) => show({ title: 'Add unit', regiment })}
+            view={(unit) => show({ title: 'Unit details', unitId: unit.id })}
             edit={(unit) => show({ title: 'Edit unit', unit })}
             remove={(unit) => show({ title: 'Remove unit', unit })}
             duplicate={() =>
@@ -214,16 +226,31 @@ function Armies({
       </div>
       {panel && (
         <Sheet
+          key={panel.title}
           open
-          title={panel.title}
+          title={selectedUnit?.name ?? panel.title}
           onClose={() => {
             if (!busy) {
-              show();
+              close();
               if (faction && !armyId) navigate(home, { replace: true });
             }
           }}
         >
           <div className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
+            {selectedUnit && (
+              <>
+                <Button
+                  variant="secondary"
+                  className="justify-self-start"
+                  onClick={() =>
+                    show({ title: 'Edit unit', unit: selectedUnit, returnToDetails: true })
+                  }
+                >
+                  <Pencil size={16} aria-hidden="true" /> Edit unit
+                </Button>
+                <UnitDetails unit={selectedUnit} />
+              </>
+            )}
             {(panel.title === 'New army' || panel.title === 'Edit army') && (
               <>
                 {panel.title === 'New army' && panel.preset && (
@@ -255,6 +282,11 @@ function Armies({
                   })
                 }
               />
+            )}
+            {panel.title === 'Edit unit' && panel.returnToDetails && (
+              <Button variant="secondary" disabled={busy} onClick={close}>
+                Cancel
+              </Button>
             )}
             {(panel.title === 'Import army' || panel.title === 'Duplicate army') && (
               <>
