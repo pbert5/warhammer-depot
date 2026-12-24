@@ -1,3 +1,5 @@
+import { Detail } from './details';
+import { Glyph } from './glyph';
 import { Picture } from './photos';
 import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
@@ -15,7 +17,7 @@ export function Profile({ stats, edition, save }: Pick<Fighter, 'stats' | 'editi
           key === 'M' ? '″' : (edition === '2026' ? ['WS','BS','Sv'] : ['WS', 'BS', 'I', 'Ld', 'Cl', 'Wil', 'Int']).includes(key) ? '+' : '';
         return (
           <div className="bg-surface-muted py-1 text-center" key={key}>
-            <dt className="type-label">{key}</dt>
+            <dt><Detail kind="stat" name={key} /></dt>
             <dd className="text-sm font-bold text-foreground">
               {value === null ? '–' : value + suffix}
             </dd>
@@ -46,39 +48,57 @@ export function Resource({ url, title, detail }: { url: string; title: string; d
 export function Reference() {
   const [query, setQuery] = useState('');
   const [house, setHouse] = useState('');
+  const [sort, setSort] = useState('default');
+  const [category, setCategory] = useState('');
+  const compare = (a: { name: string; cost: number }, b: { name: string; cost: number }) => {
+    if (sort === 'default') return 0;
+    const cost = sort === 'low' ? a.cost - b.cost : sort === 'high' ? b.cost - a.cost : 0;
+    return cost || a.name.localeCompare(b.name);
+  };
   const matches = (...fields: string[]) =>
     fields.join(' ').toLowerCase().includes(query.trim().toLowerCase());
   const fighters = catalogue.fighters.filter(
-    (f) => (!house || f.house === house) && matches(f.name, f.house, f.role, ...f.skills)
-  );
-  const equipment = catalogue.equipment.filter((e) =>
-    matches(e.name, e.category, ...e.profiles.map((p) => p.traits))
-  );
-  const vehicles = catalogue.vehicles.filter((v) => matches(v.name));
-  const none = <p className="py-4 text-sm text-muted">No matches. Try another search.</p>;
+    (f) => (!house || f.house === house) && matches(f.name, f.house, f.role, ...f.skills, ...f.equipment)
+  ).sort(compare);
+  const stock = catalogue.equipment.filter((item) => !house || item.houses.includes(house));
+  const equipment = stock.filter((e) =>
+    (!category || category === e.category) &&
+    matches(e.name, e.category, e.availability, ...e.profiles.map((p) => p.traits))
+  ).sort(compare);
+  const vehicles = catalogue.vehicles.filter((v) => matches(v.name)).sort(compare);
+  const none = <p className="py-4 text-sm text-muted">No matches. Try another search or filter.</p>;
   return (
     <AppLayout
       title="Necromunda reference"
       heading={{ title: 'Reference', subtitle: 'Necromunda' }}
     >
       <div className="grid gap-4">
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Resource
-            url="https://www.warhammer-community.com/en-gb/downloads/necromunda/"
-            title="Warhammer Community"
-            detail="Official downloads, FAQs and errata"
-          />
-          <Resource
-            url="https://www.necroraw.com.ru/docs/n26/intro"
-            title="NecroRAW · 2026"
-            detail="Community rules, gangs and Trading Post"
-          />
-        </div>
-        <div className="grid gap-2">
-          <SectionHeader title="Munda Manager presets" count="2023" />
-          <p className="text-sm text-muted">
-            These starter profiles cover five houses and a selection of gear. Photos show individual models, gang kits or example equipment. Tap a photo to enlarge it. Check costs and restrictions against your edition.
-          </p>
+        <div className="grid min-w-0 gap-3">
+          <div role="group" aria-label="Gang" className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
+            {['', ...new Set(catalogue.fighters.map((f) => f.house))].map((name) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={house === name}
+                onClick={() => { setHouse(name); setCategory(''); }}
+                className={`focus-ring-primary flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-sm border p-1 text-xs font-bold transition-colors hover:border-border-accent ${
+                  house === name ? 'border-border-accent bg-surface-accent text-accent' : 'border-border-subtle bg-surface-card text-body'
+                }`}
+              >
+                <Glyph name={name} kind={name ? 'gang' : 'all'} className="size-7" />
+                {name.replace(/^House /, '') || 'All'}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {house ? <Detail kind="gang" name={house} /> : <SectionHeader title="All gangs" />}
+            <select aria-label="Sort reference" className="input-base max-w-40 text-sm" value={sort} onChange={(event) => setSort(event.target.value)}>
+              <option value="default">Default order</option>
+              <option value="name">Name A–Z</option>
+              <option value="low">Credits ↑</option>
+              <option value="high">Credits ↓</option>
+            </select>
+          </div>
           <Search
             clearable
             label="Search reference"
@@ -86,27 +106,15 @@ export function Reference() {
             value={query}
             onChange={setQuery}
           />
-          <Tabs tabs={['Fighters', 'Equipment', 'Vehicles']}>
+          <Tabs tabs={['Fighters', 'Trading Post', 'Vehicles']}>
             <div className="grid gap-2">
-              <select
-                aria-label="Filter by house"
-                name="house-filter"
-                className="input-base text-sm"
-                value={house}
-                onChange={(e) => setHouse(e.target.value)}
-              >
-                <option value="">All houses and hired guns</option>
-                {[...new Set(catalogue.fighters.map((f) => f.house))].map((h) => (
-                  <option key={h}>{h}</option>
-                ))}
-              </select>
               {fighters.length === 0 && none}
               {fighters.map((f) => (
                 <Card key={f.house + f.name} padding="sm" className="grid gap-2">
                   <div className="flex items-center gap-3">
                     <Picture name={f.name} house={f.house} />
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-bold text-foreground">{f.name}</h3>
+                      <h3 className="font-bold text-foreground"><Detail kind="fighter" name={f.name} house={f.house} /></h3>
                       <p className="text-xs text-muted">
                         {f.house} · {f.role}
                       </p>
@@ -114,20 +122,29 @@ export function Reference() {
                     <span className="shrink-0 font-mono text-sm font-bold text-accent">{f.cost} cr</span>
                   </div>
                   <Profile stats={f.stats} />
-                  {f.equipment.length > 0 && (
-                    <p className="text-xs text-body">{[...f.equipment, ...f.skills].join(' · ')}</p>
-                  )}
+                  <div className="flex flex-wrap gap-1 empty:hidden">
+                    {f.equipment.map((name) => <Detail key={name} name={name} kind="equipment" />)}
+                    {f.skills.map((name) => <Detail key={name} name={name} kind="skill" />)}
+                    {f.rules.map((name) => <Detail key={name} name={name} kind="rule" />)}
+                  </div>
                 </Card>
               ))}
             </div>
             <div className="grid gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <select aria-label="Trading Post category" className="input-base max-w-52 text-sm" value={category} onChange={(event) => setCategory(event.target.value)}>
+                  <option value="">All categories</option>
+                  {[...new Set(stock.map((item) => item.category))].sort().map((name) => <option key={name}>{name}</option>)}
+                </select>
+                <span className="type-label" role="status">{equipment.length} of {stock.length}</span>
+              </div>
               {equipment.length === 0 && none}
               {equipment.map((item) => (
                 <Card key={item.name} padding="sm" className="grid gap-2">
                   <div className="flex items-center gap-3">
                     <Picture name={item.name} />
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-bold text-foreground">{item.name}</h3>
+                      <h3 className="font-bold text-foreground"><Detail kind="equipment" name={item.name} /></h3>
                       <p className="text-xs text-muted">
                         {item.category} · {item.availability}
                       </p>
@@ -144,23 +161,43 @@ export function Reference() {
                       <p>
                         S {p.strength} · AP {p.ap} · D {p.damage} · Ammo {p.ammo}
                       </p>
-                      {p.traits !== '-' && <p className="font-bold">{p.traits}</p>}
+                      {p.traits && p.traits !== '-' && (
+                        <div className="flex flex-wrap gap-1">
+                          {p.traits.split(', ').map((trait) => <Detail key={trait} name={trait} kind="trait" />)}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </Card>
               ))}
             </div>
             <div className="grid gap-2">
+              {house && <p className="text-sm text-muted">Vehicles are listed for all gangs.</p>}
               {vehicles.length === 0 && none}
               {vehicles.map((v) => (
                 <Card key={v.name} padding="sm" className="flex items-center gap-3 text-sm font-bold">
                   <Picture name={v.name} />
-                  <span className="min-w-0 flex-1">{v.name}</span>
+                  <span className="min-w-0 flex-1"><Detail kind="vehicle" name={v.name} /></span>
                   <span className="shrink-0 text-accent">{v.cost} cr</span>
                 </Card>
               ))}
             </div>
           </Tabs>
+          <p className="text-xs text-muted">
+            Munda Manager · 2023 starter profiles. Gang filters show gear linked to fighter types or starting kits. Check restrictions against your edition.
+          </p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Resource
+            url="https://www.warhammer-community.com/en-gb/downloads/necromunda/"
+            title="Warhammer Community"
+            detail="Official downloads, FAQs and errata"
+          />
+          <Resource
+            url="https://www.necroraw.com.ru/docs/n26/intro"
+            title="NecroRAW · 2026"
+            detail="Community rules, gangs and Trading Post"
+          />
         </div>
       </div>
     </AppLayout>

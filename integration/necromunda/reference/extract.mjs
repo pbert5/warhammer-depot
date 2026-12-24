@@ -84,6 +84,47 @@ function rows(source, table) {
   );
 }
 
+// The pinned Munda Manager seed expresses the house equipment lists as
+// INSERT .. SELECT statements. Keep the extraction data-driven by expanding
+// those selectors against the fighter and equipment rows already in the seed.
+function fighterEquipmentRows(source, fighters, equipment) {
+  const result = rows(source, 'fighter_type_equipment');
+  const statements = source.match(
+    /INSERT\s+INTO\s+public\.fighter_type_equipment\s*\([^)]*\)\s+SELECT\s+([\s\S]*?);/gi
+  ) ?? [];
+  for (const statement of statements) {
+    const names = statement.match(/e\.equipment_name\s+IN\s*\(([^)]*)\)/i)
+      ? [...statement.match(/e\.equipment_name\s+IN\s*\(([^)]*)\)/i)[1].matchAll(/'((?:''|[^'])*)'/g)].map((value) => value[1].replaceAll("''", "'"))
+      : [];
+    const exactName = statement.match(/e\.equipment_name\s*=\s*'((?:''|[^'])*)'/i)?.[1];
+    if (exactName) names.push(exactName.replaceAll("''", "'"));
+    const exactId = statement.match(/,\s*'([0-9a-f-]{36})'\s+FROM/i)?.[1];
+    const gang = statement.match(/ft\.gang_type\s*=\s*'((?:''|[^'])*)'/i)?.[1]?.replaceAll("''", "'");
+    const excludedGang = statement.match(/ft\.gang_type\s*<>\s*'((?:''|[^'])*)'/i)?.[1]?.replaceAll("''", "'");
+    const subtypeMatch = statement.match(/ft\.fighter_subtypes\s*\?\|\s*array\[([^\]]*)\]/i);
+    const subtypeValues = subtypeMatch
+      ? [...subtypeMatch[1].matchAll(/'((?:''|[^'])*)'/g)].map((value) => value[1])
+      : [];
+    const subtype = statement.match(/ft\.fighter_subtypes\s*\?\s*'((?:''|[^'])*)'/i)?.[1];
+    const matchesSubtype = (fighter) =>
+      !subtypeValues.length && !subtype ||
+      subtypeValues.some((value) => fighter.fighter_subtypes.includes(value)) ||
+      (subtype ? fighter.fighter_subtypes.includes(subtype) : false);
+    for (const fighter of fighters) {
+      if (gang && fighter.gang_type !== gang) continue;
+      if (excludedGang && fighter.gang_type === excludedGang) continue;
+      if (!matchesSubtype(fighter)) continue;
+      for (const item of equipment) {
+        if (names.length && !names.includes(item.equipment_name)) continue;
+        if (exactId && item.id !== exactId) continue;
+        if (!names.length && !exactId) continue;
+        result.push({ fighter_type_id: fighter.id, equipment_id: item.id });
+      }
+    }
+  }
+  return result;
+}
+
 function required(value, message) {
   if (value === undefined || value === null || value === '')
     throw new Error(`seed contract: ${message}`);
@@ -138,7 +179,8 @@ function extract(source) {
   const skillsById = new Map(
     skillRows.map((row) => [row.id, required(row.name, 'skill missing name')])
   );
-  const fighters = rows(source, 'fighter_types').map((row) => {
+  const fighterRows = rows(source, 'fighter_types');
+  const fighters = fighterRows.map((row) => {
     const subtypes = Array.isArray(row.fighter_subtypes) ? row.fighter_subtypes : [];
     const defaultsForFighter = defaults.get(row.id) ?? [];
     return {
@@ -173,15 +215,32 @@ function extract(source) {
       hired: row.is_gang_addition === true || row.gang_type === 'Hired Guns'
     };
   });
+  const fighterById = new Map(fighterRows.map((row) => [row.id, row]));
+  const equipmentLinks = fighterEquipmentRows(source, fighterRows, equipmentRows);
+  const equipmentHouses = new Map();
+  for (const link of [...equipmentLinks, ...rows(source, 'fighter_defaults')]) {
+    if (!link.equipment_id) continue;
+    const fighter = required(fighterById.get(link.fighter_type_id), 'unknown fighter type');
+    const item = required(equipmentById.get(link.equipment_id), 'unknown equipment');
+    const houseSet = equipmentHouses.get(item.id) ?? new Set();
+    houseSet.add(fighter.gang_type);
+    equipmentHouses.set(item.id, houseSet);
+  }
   const equipment = equipmentRows.map((row) => ({
     name: required(row.equipment_name, 'equipment missing name'),
     category: row.equipment_category ?? '',
     cost: Number(row.cost),
     availability: row.availability ?? '',
-    profiles: profiles.get(row.id) ?? []
+    profiles: profiles.get(row.id) ?? [],
+    houses: [...(equipmentHouses.get(row.id) ?? [])].sort()
   }));
   const vehicles = rows(source, 'vehicle_types').map((row) => ({
     name: required(row.vehicle_type, 'vehicle missing name'),
+    movement: row.movement,
+    handling: row.handling,
+    save: row.save,
+    hull: row.hull_points,
+    armour: [row.front, row.side, row.rear],
     cost: Number(row.cost)
   }));
   const campaigns = rows(source, 'campaign_types').map((row) =>

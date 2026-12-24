@@ -42,7 +42,17 @@ test('extracts the pinned Munda Manager reference contract', async () => {
     data.equipment.find((item) => item.name === 'Autogun').profiles[0].traits,
     'Rapid Fire (1)'
   );
-  assert.deepEqual(data.vehicles, [
+  assert.deepEqual(data.equipment.find((item) => item.name === 'Sheenbird (Exotic Beast)').houses, ['House Cawdor']);
+  assert.deepEqual(data.equipment.find((item) => item.name === 'Autogun').houses, [
+    'House Cawdor',
+    'House Delaque',
+    'House Escher',
+    'House Goliath',
+    'House Orlock'
+  ]);
+  assert.deepEqual(data.equipment.find((item) => item.name === 'Needle pistol').houses, ['Hired Guns']);
+  assert.deepEqual(data.vehicles[0].armour, [4, 3, 3]);
+  assert.deepEqual(data.vehicles.map(({name, cost}) => ({name, cost})), [
     { name: 'Orlock Outrider Quad', cost: 80 },
     { name: 'Cargo-8 Ridgehauler', cost: 230 },
     { name: 'Medium Vehicle', cost: 130 }

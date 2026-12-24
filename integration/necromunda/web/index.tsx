@@ -366,7 +366,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
               {[...gang.stash, ...gang.vehicles].map((v, i) => (
                 <div key={i} className="flex items-center gap-2">
                   <Picture name={v.name} size="item" />
-                  <span className="flex-1">{v.name}</span>
+                  <div className="flex-1"><RuleDetail name={v.name} /></div>
                   <span>{v.cost} cr</span>
                 </div>
               ))}
