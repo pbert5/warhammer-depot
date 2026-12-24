@@ -37,6 +37,7 @@ test('build an Epic army from a preset, update points and import a copy', async 
   await page.getByRole('button', { name: /Main force.*Ork Unit.*9 pts/i }).click();
   await expect(page.getByLabel('Points each')).toHaveValue('9');
   await page.getByLabel('Quantity').fill('3');
+  await expect(page.locator('dialog[open]')).toContainText('3 stands · typically 15 models');
   await fits(page);
   await button('Save unit').click();
   await expect(page.getByText('7 pts over budget')).toBeVisible();
@@ -89,6 +90,8 @@ test('browse Epic reference by faction and open unit rules in-app', async ({ pag
   await fits(page);
   await page.getByRole('link', { name: 'Land Raider', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Land Raider', exact: true })).toBeVisible();
+  await expect(page.getByText('Model breakdown', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 vehicle model', { exact: true }).first()).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Speed 20cm', exact: true })).toBeVisible();
   await expect(page.locator('main a[href^="http"], main [target="_blank"]')).toHaveCount(0);
@@ -164,6 +167,7 @@ test('browse faction detachments and open their choices without leaving Depot', 
   await choice.click();
   await expect(page.locator('dialog[open]')).toContainText('2 Space Marine Units');
   await expect(page.locator('dialog[open]')).toContainText('Main force');
+  await expect(page.locator('dialog[open]')).toContainText('2 stands · typically 10 models');
   await page.locator('dialog[open]').getByRole('button', { name: 'Close', exact: true }).click();
   await expect(choice).toBeFocused();
   const captain = page.getByRole('button', { name: /^Captain \(SM w\. Hero\)/ });

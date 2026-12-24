@@ -20,7 +20,11 @@ Epic uses its own scale-appropriate library in the private art checkout. Referen
 
 Keep each faction's `catalogue.json` under `data/unit-art/epic/<faction>/` with its `thumbs/` and `large/` WebP pairs. The manifest maps profile group and name, detachment ID, and detachment ID plus choice role and name to photo IDs. Identical subjects can share a photo across detachment choices. Store the credited subject, source page, original image URL and packaged detail dimensions with each photo. Cap the thumbnail at 256 pixels and the detail at 1600 pixels on the long edge. The detail image must be larger than 256 pixels on its long edge. Preserve the subject and aspect ratio at both sizes.
 
-Web builds validate the photo pairs and reference coverage offline when the Epic library is present. Run `integration/epic/e2e/epic-art.spec.ts` through the disposable Compose test service with `DEPOT_EXPECT_EPIC_ART=1` to check the packaged images and viewer.
+Define the views for each photo in `integration/unit-art/epic-frames/<faction>.json`. Each ID maps to a list of `[left, top, width, height]` rectangles in pixels of the original large WebP. Put the clearest single model or stand first. Use additional rectangles for other complete models or angles. Check overlapping bases at card size and in the viewer. Keep each infantry stand together.
+
+With the Epic library present, the offline build validates coverage, dimensions and frame bounds. It uses the Sharp dependency already locked for PWA artwork to render a 224 px square thumbnail and a larger square WebP for each view. It publishes the view counts and photo credits in the disposable build tree. The private originals remain unchanged. The viewer loads details on demand and supports the previous and next buttons and arrow keys.
+
+Run `integration/epic/e2e/epic-art.spec.ts` through the disposable Compose test service with `DEPOT_EXPECT_EPIC_ART=1` to check the packaged images and viewer.
 
 On the Boyz datasheet, open **Wargear & Options**, then expand **Wargear portraits** to see four Boy loadouts and seven Nob combinations. Click an individual portrait to enlarge it. Entries marked **Two reference photos** show each weapon separately. The photos come from Warhammer Community’s [Boyz kit guide](https://www.warhammer-community.com/en-gb/articles/yld1t2w1/mix-and-match-your-ork-bits-in-the-new-boyz-kit/) and [Armageddon unboxing](https://www.warhammer-community.com/en-gb/articles/dmmfaihb/warhammer-40000-armageddon-unboxing-the-orks/).
 
