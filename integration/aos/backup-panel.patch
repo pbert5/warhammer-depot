@@ -1,5 +1,5 @@
---- a/packages/web/src/routes/settings/_components/backup-panel.tsx	2026-12-24 11:28:35.873227265 -0600
-+++ b/packages/web/src/routes/settings/_components/backup-panel.tsx	2026-12-24 11:28:28.697289939 -0600
+--- a/packages/web/src/routes/settings/_components/backup-panel.tsx
++++ b/packages/web/src/routes/settings/_components/backup-panel.tsx
 @@ -6,6 +6,7 @@
  import {
    getBackupFormat,
