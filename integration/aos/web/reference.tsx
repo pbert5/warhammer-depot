@@ -5,6 +5,7 @@ import { Button, Card, SectionHeader, Tag } from '@/components/ui';
 import { Link } from '@/lib/navigation';
 import { useLocation } from 'react-router-dom';
 import { date, edition, factions, source, normalize } from './catalogue';
+import { AosPortrait, aosPhotoFor } from './aos-art';
 
 export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
   return (
@@ -215,11 +216,21 @@ export default function Reference() {
                   className="grid min-w-0 gap-2"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="grid size-9 shrink-0 place-items-center rounded-sm bg-surface-muted text-accent">
-                      <Sparkles size={17} />
-                    </div>
+                    {aosPhotoFor('unit', unit.faction, unit.name) ? (
+                      <AosPortrait
+                        asset={aosPhotoFor('unit', unit.faction, unit.name)}
+                        name={unit.name}
+                        className="size-16 sm:size-20"
+                      />
+                    ) : (
+                      <div className="grid size-9 shrink-0 place-items-center rounded-sm bg-surface-muted text-accent">
+                        <Sparkles size={17} />
+                      </div>
+                    )}
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-bold text-foreground">{unit.name}</h3>
+                      <h3 className="font-bold text-foreground [overflow-wrap:anywhere]">
+                        {unit.name}
+                      </h3>
                       <p className="text-xs text-muted">
                         {unit.faction} · {unit.alliance}
                       </p>

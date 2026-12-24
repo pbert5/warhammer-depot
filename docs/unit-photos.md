@@ -18,6 +18,24 @@ On the Boyz datasheet, open **Wargear & Options**, then expand **Wargear portrai
 
 Depot serves the original photographs in both themes. Dark mode blends each image against a soft grey gradient within its own frame. Enlarged photos have a lighter centre to keep paint details visible. Light mode uses the original on white. There is no automatic cutout or background removal.
 
+## Age of Sigmar
+
+Open **Age of Sigmar → Reference** and select a thumbnail to inspect the miniature. Select the enlarged photo again to see its native size. Scroll to inspect details and select the photo once more to fit it to the screen. Escape or **Close photo** returns focus to the thumbnail. The large file downloads only when the viewer opens.
+
+The private `data/unit-art/aos` pack covers all 28 factions, 959 unit profiles including Legends, and 409 catalogue options. Faction covers feature a unit from that faction. Some variants share a model or a group shot. **Representative photo** identifies illustrations for abstract rules, examples from manifestation lores and related models. Custom names without a catalogue match keep their text.
+
+The pack contains 906 distinct pairs. Each `thumbs/{id}.webp` is 240 pixels on its longest side. The corresponding `large/{id}.webp` retains up to 1,900 pixels, with a minimum long edge of 800 pixels. `catalogue.json` records the source, original URL, label, dimensions, SHA-256 digests and mappings. The photos come primarily from [Lexicanum](https://ageofsigmar.lexicanum.com/), [Miniset](https://miniset.net/) and [MiniCompare](https://minicompare.info/). Open **Source** for the individual credit.
+
+When refreshing profiles, update the private mappings and both sizes together. The web build checks the entire pack against the catalogue, including shared `*/manifestationLore` entries, and creates the browser index in the disposable build tree. An absent pack leaves the app usable. An incomplete pack fails the build. The Compose Playwright suite checks every published image with Chromium when the pack is present.
+
+Run the installer checks from the parent repository with the usual Compose environment.
+
+```sh
+docker compose --profile test run --rm --no-deps -T \
+  -v "$PWD/integration:/integration:ro" depot-test \
+  node --test /integration/aos/reference/install-aos-art.test.mjs
+```
+
 ## Necromunda
 
 The private art submodule stores the original files in `necromunda/photos/` and the source URLs, captions and checksums in `necromunda/sources.tsv`. [The photo map](../integration/necromunda/web/pictures.json) associates them with houses, fighters, equipment and vehicles. A fighter without a dedicated picture can use its house photo. Unrecognized custom types keep their text. The browser loads bundled assets from Depot and never contacts source sites.
