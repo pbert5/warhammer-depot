@@ -40,9 +40,7 @@ it('parses printed parameters and edition footnotes without changing the label',
   const modern = traitInfo('Rapid Fire (2)', '2026');
   expect(modern.source).toBe(modernTraitsSource);
   expect(modern.details).toContain('2 Firepower dice');
-  expect(traitInfo('Light', '2026', ['Light', 'Rapid Fire (1)']).details).toMatch(
-    /close combat/i
-  );
+  expect(traitInfo('Light', '2026', ['Light', 'Rapid Fire (1)']).details).toMatch(/close combat/i);
 });
 
 it('resolves contextual text for every catalogue profile and Goliath tool profile', () => {
@@ -51,7 +49,7 @@ it('resolves contextual text for every catalogue profile and Goliath tool profil
     for (const profile of profilesFor(entry)) {
       for (const trait of traitList(profile)) {
         const info = traitInfo(trait, entry.edition, traitList(profile));
-        if (/No local rule is available/.test(info.details))
+        if (/No local rule is available|\{\w+\}/.test(info.details))
           missing.push(`${entry.edition} ${entry.name} · ${trait}`);
       }
     }
@@ -60,7 +58,8 @@ it('resolves contextual text for every catalogue profile and Goliath tool profil
     const converted = asProfile(profile);
     for (const trait of traitList(converted)) {
       const info = traitInfo(trait, '2026', traitList(converted));
-      if (/No local rule is available/.test(info.details)) missing.push(`N26 tool ${profile.name} · ${trait}`);
+      if (/No local rule is available|\{\w+\}/.test(info.details))
+        missing.push(`N26 tool ${profile.name} · ${trait}`);
     }
   }
   expect(missing).toEqual([]);
@@ -68,7 +67,12 @@ it('resolves contextual text for every catalogue profile and Goliath tool profil
 
 it('keeps range icons, range explanations, and printed stat values data driven', () => {
   const bolt = profilesFor(equipmentFor('Bolt pistol', '2026', 'House Goliath')!)[0];
-  expect(rangeIcon(bolt)).toMatchObject({ range: '12"', melee: false, template: false, rapidFire: '1' });
+  expect(rangeIcon(bolt)).toMatchObject({
+    range: '12"',
+    melee: false,
+    template: false,
+    rapidFire: '1'
+  });
   expect(rangeKey(bolt, true)).toContain('Each full bar represents 12');
   expect(rangeKey(bolt, true)).toContain('Rapid Fire dice (1)');
   expect(weaponStats(bolt).map(([label, value]) => [label, value])).toEqual([
@@ -85,13 +89,24 @@ it('keeps range icons, range explanations, and printed stat values data driven',
 
   const template = catalogue.equipment
     .flatMap((entry) => profilesFor(entry))
-    .find((profile) => profile.short === 'T' || profile.long === 'T' || traitList(profile).some((trait) => traitParts(trait).key === 'template'));
+    .find(
+      (profile) =>
+        profile.short === 'T' ||
+        profile.long === 'T' ||
+        traitList(profile).some((trait) => traitParts(trait).key === 'template')
+    );
   expect(template).toBeDefined();
   expect(rangeIcon(template!)).toMatchObject({ template: true, melee: false });
   expect(rangeKey(template!, true)).toContain('template attack');
 });
 
 it('keeps edition names explicit for both catalogue editions', () => {
+  expect(traitInfo('Shield', '2023').details).toBe(traitInfo('Assault Shield', '2023').details);
+  expect(traitInfo('Shield', '2026').details).toContain('shooting attacks');
+  expect(traitInfo('Shield', '2023').details).toContain('front arc');
+  expect(traitInfo('Unlisted', '2023').details).toContain('No local rule');
+  expect(traitInfo('Unlisted', '2026').details).toContain('No local rule');
+  expect(traitInfo('Scarce (4+)', '2026').details).not.toEqual(traitInfo('Scarce', '2023').details);
   expect(editionName('2023')).toBe('2023');
   expect(editionName('2026')).toBe('N26');
   expect(catalogue.equipment.some((entry) => entry.edition === '2023')).toBe(true);

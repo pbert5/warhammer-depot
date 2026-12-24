@@ -2,13 +2,17 @@
 export const legacyTraitsSource =
   'https://www.necroraw.com.ru/docs/n17-n23/gang-fighters-and-their-weaponry/weapon-traits';
 
+// The Hystrar energy shield is listed simply as “Shield” in the Trading Post.
+const shield =
+  'Against attacks from the front arc, improve the armour save by 2 in melee or 1 at range, up to 2+. For Blast, check the centre of the marker. The shield needs a facing to work.';
+
 // Short reminders for cards, not replacements for the full rules.
 // Parameterised traits use {value} when the profile carries the number.
 export const legacyTraits: Record<string, string> = {
   'additional attacks':
     'Adds {value} attacks when making a Basic Attack or Reaction attacks. It cannot make normal attacks by itself.',
-  'assault shield':
-    'Improves saves against attacks from the front arc, by 2 against melee and by 1 against ranged attacks, up to 2+.',
+  'assault shield': shield,
+  shield,
   backstab: 'Attacks from outside the target vision arc gain 1 Strength.',
   blast: 'Use a Blast marker of {value}.',
   blaze:

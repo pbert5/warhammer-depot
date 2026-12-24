@@ -54,6 +54,13 @@ test('opens N26 Bolt pistol range and trait context from roster and fighter deta
   await expect(context).toBeHidden();
   await expect(armourPenetration).toBeFocused();
 
+  const key = profile.getByRole('button', { name: /^Range key for/ });
+  await key.click();
+  await expect(context).toContainText('Rapid Fire dice (1)');
+  await expect(context).toContainText('12″');
+  await page.keyboard.press('Escape');
+  await expect(key).toBeFocused();
+
   for (const trait of ['Light', 'Rapid Fire (1)', 'Ammo (3+)']) {
     const traitButton = weapon.getByRole('button', { name: trait, exact: true });
     await expect(traitButton).toBeVisible();
@@ -85,6 +92,7 @@ test('opens N26 Bolt pistol range and trait context from roster and fighter deta
   await expect(page.getByTestId('necromunda-context')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('necromunda-context')).toBeHidden();
+  await expect(detailTrait).toBeFocused();
   await expect(page.getByRole('dialog').last()).toContainText('Bully');
   await noOverflow(page);
 });
@@ -123,7 +131,7 @@ test('opens 2023 Autogun trait context from Reference cards', async ({ page }) =
     .filter({ has: page.getByRole('heading', { name: 'Autogun', exact: true }) })
     .first();
   await expect(autogun).toBeVisible();
-  const rapidFire = autogun.getByRole('button', { name: 'Rapid Fire (1)', exact: true });
+  const rapidFire = autogun.getByRole('button', { name: 'Rapid Fire (1)', exact: true }).first();
   await rapidFire.click();
   const context = page.getByTestId('necromunda-context');
   await expect(context).toContainText('Autogun');
@@ -133,4 +141,48 @@ test('opens 2023 Autogun trait context from Reference cards', async ({ page }) =
   await page.keyboard.press('Escape');
   await expect(context).toBeHidden();
   await expect(rapidFire).toBeFocused();
+});
+
+test('explains roster totals and fighter characteristics without changing the draft', async ({
+  page
+}) => {
+  await recruitBully(page);
+  const context = page.getByTestId('necromunda-context');
+  for (const [name, expected] of [
+    ['Roster cost, 70 cr', 'Fighters and gear · 70 cr'],
+    ['Cool, 6', '6 or lower on 2D6'],
+    ['Weapon Skill, 5+', '5 or higher on a D6'],
+    ['Active', 'crew'],
+    ['1 XP', 'advancements']
+  ]) {
+    const button = page.getByRole('button', { name, exact: true });
+    await button.click();
+    await expect(context).toContainText(expected);
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+  }
+  await page.getByRole('button', { name: 'Edit Bully', exact: true }).click();
+  const draft = page.getByLabel('Fighter name');
+  await draft.fill('Bully draft');
+  await page.getByRole('button', { name: 'About BS', exact: true }).click();
+  await expect(context).toContainText('Ballistic Skill');
+  await page.keyboard.press('Escape');
+  await expect(draft).toHaveValue('Bully draft');
+  await noOverflow(page);
+});
+
+test('opens skill and chassis context in Reference', async ({ page }) => {
+  await page.goto('/necromunda/reference');
+  const context = page.getByTestId('necromunda-context');
+  await page.getByRole('button', { name: 'Skills', exact: true }).click();
+  await page.getByRole('button', { name: 'Nerves of Steel', exact: true }).click();
+  await expect(context).toContainText('Cool check');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Vehicles', exact: true }).click();
+  await page
+    .getByRole('button', { name: /^Handling,/ })
+    .first()
+    .click();
+  await expect(context).toContainText('Handling test');
+  await noOverflow(page);
 });
