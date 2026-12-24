@@ -22,6 +22,8 @@ Use **Game system** in the desktop sidebar or at the top of a mobile tab. The de
 
 ### Managing a Necromunda gang
 
+In **Reference**, select **All** to browse every fighter and Trading Post entry. Choose a house or **Hired Guns** to see its fighters and the equipment linked to their profiles or starting kits. Search and sort by name or credits, or filter the Trading Post by category. Tap a glyph or name for details. Vehicles stay visible across gangs because the sample has no vehicle eligibility lists.
+
 Choose **New gang**, select a house or a custom gang type, then use **Add fighter**. Choose **Add custom** for a blank profile or switch between **2023 presets** and **2026 presets**. Tap a photo, stat, skill or rule for details. Choose a fighter to edit its profile, roll the die beside its name, or upload a portrait. Included equipment starts at zero extra credits. Switching to a different preset keeps the name and photo and resets the rest of the draft.
 
 Portraits accept JPEG, PNG and WebP files up to 10 MB. Depot resizes them to fit within 440 pixels and stores the compressed image in the gang, including exports and backups. Each gang JSON file has a 1 MB limit.

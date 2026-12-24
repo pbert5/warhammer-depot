@@ -214,11 +214,18 @@ test('gang scope follows the Trading Post and interactive glyphs', async ({ page
   const gang = (name: string) => page.getByRole('group', { name: 'Gang', exact: true })
     .getByRole('button', { name, exact: true });
   await expect(gang('All')).toHaveAttribute('aria-pressed', 'true');
+  await button('WS').first().click();
+  await expect(page.getByRole('dialog')).toContainText('Weapon Skill');
+  await page.keyboard.press('Escape');
   await gang('Cawdor').click();
   await expect(button('Road Boss')).toHaveCount(0);
   await button('Trading Post').click();
   await expect(button('Sheenbird (Exotic Beast)')).toBeVisible();
+  const category = page.getByLabel('Trading Post category');
+  await category.selectOption('Personal Equipment');
+  await expect(button('Lasgun')).toHaveCount(0);
   await gang('Orlock').click();
+  await expect(category).toHaveValue('');
   await expect(button('Sheenbird (Exotic Beast)')).toHaveCount(0);
   await expect(button('Needle pistol')).toHaveCount(0);
   await expect(button('Lasgun').locator('svg')).toHaveCount(1);
@@ -240,5 +247,21 @@ test('gang scope follows the Trading Post and interactive glyphs', async ({ page
   await expect(button('Lasgun')).toBeVisible();
   await button('Plentiful').click();
   await expect(dialog).toContainText('Lasgun');
+  await noOverflow(page);
+});
+
+test('gang details link to stock and vehicle glyphs show profiles', async ({ page }) => {
+  await page.goto('/necromunda/reference');
+  const button = (name: string) => page.getByRole('button', {name, exact: true});
+  await button('Orlock').click();
+  await button('House Orlock').click();
+  await page.getByRole('dialog').getByRole('button', {name: 'Lasgun', exact: true}).click();
+  await expect(page.getByText(/Linked gangs ·/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog').getByText(/Trading Post ·/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await button('Vehicles').click();
+  await button('Orlock Outrider Quad').click();
+  await expect(page.getByRole('dialog')).toContainText('4 / 3 / 3');
   await noOverflow(page);
 });

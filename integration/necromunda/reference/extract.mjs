@@ -89,35 +89,43 @@ function rows(source, table) {
 // those selectors against the fighter and equipment rows already in the seed.
 function fighterEquipmentRows(source, fighters, equipment) {
   const result = rows(source, 'fighter_type_equipment');
-  const statements = source.match(
-    /INSERT\s+INTO\s+public\.fighter_type_equipment\s*\([^)]*\)\s+SELECT\s+([\s\S]*?);/gi
-  ) ?? [];
+  const statements =
+    source.match(
+      /INSERT\s+INTO\s+public\.fighter_type_equipment\s*\([^)]*\)\s+SELECT\s+([\s\S]*?);/gi
+    ) ?? [];
   for (const statement of statements) {
-    const names = statement.match(/e\.equipment_name\s+IN\s*\(([^)]*)\)/i)
-      ? [...statement.match(/e\.equipment_name\s+IN\s*\(([^)]*)\)/i)[1].matchAll(/'((?:''|[^'])*)'/g)].map((value) => value[1].replaceAll("''", "'"))
-      : [];
+    const list = statement.match(/e\.equipment_name\s+IN\s*\(([^)]*)\)/i)?.[1] ?? '';
+    const names = [...list.matchAll(/'((?:''|[^'])*)'/g)].map((value) =>
+      value[1].replaceAll("''", "'")
+    );
     const exactName = statement.match(/e\.equipment_name\s*=\s*'((?:''|[^'])*)'/i)?.[1];
     if (exactName) names.push(exactName.replaceAll("''", "'"));
     const exactId = statement.match(/,\s*'([0-9a-f-]{36})'\s+FROM/i)?.[1];
-    const gang = statement.match(/ft\.gang_type\s*=\s*'((?:''|[^'])*)'/i)?.[1]?.replaceAll("''", "'");
-    const excludedGang = statement.match(/ft\.gang_type\s*<>\s*'((?:''|[^'])*)'/i)?.[1]?.replaceAll("''", "'");
+    const gang = statement
+      .match(/ft\.gang_type\s*=\s*'((?:''|[^'])*)'/i)?.[1]
+      ?.replaceAll("''", "'");
+    const excludedGang = statement
+      .match(/ft\.gang_type\s*<>\s*'((?:''|[^'])*)'/i)?.[1]
+      ?.replaceAll("''", "'");
     const subtypeMatch = statement.match(/ft\.fighter_subtypes\s*\?\|\s*array\[([^\]]*)\]/i);
     const subtypeValues = subtypeMatch
       ? [...subtypeMatch[1].matchAll(/'((?:''|[^'])*)'/g)].map((value) => value[1])
       : [];
     const subtype = statement.match(/ft\.fighter_subtypes\s*\?\s*'((?:''|[^'])*)'/i)?.[1];
-    const matchesSubtype = (fighter) =>
-      !subtypeValues.length && !subtype ||
-      subtypeValues.some((value) => fighter.fighter_subtypes.includes(value)) ||
-      (subtype ? fighter.fighter_subtypes.includes(subtype) : false);
+    if (subtype) subtypeValues.push(subtype);
+    if ((!names.length && !exactId) || (!gang && !excludedGang && !subtypeValues.length))
+      throw new Error('seed contract: unsupported equipment selector');
     for (const fighter of fighters) {
       if (gang && fighter.gang_type !== gang) continue;
       if (excludedGang && fighter.gang_type === excludedGang) continue;
-      if (!matchesSubtype(fighter)) continue;
+      if (
+        subtypeValues.length &&
+        !subtypeValues.some((value) => fighter.fighter_subtypes.includes(value))
+      )
+        continue;
       for (const item of equipment) {
         if (names.length && !names.includes(item.equipment_name)) continue;
         if (exactId && item.id !== exactId) continue;
-        if (!names.length && !exactId) continue;
         result.push({ fighter_type_id: fighter.id, equipment_id: item.id });
       }
     }
@@ -188,7 +196,7 @@ function extract(source) {
       name: required(row.fighter_type, 'fighter missing name'),
       role: subtypes[0] ?? 'Fighter',
       freeSkill: row.free_skill === true,
-      rules: [...String(row.special_rules ?? "").matchAll(/"([^"]+)"/g)].map((match) => match[1]),
+      rules: [...String(row.special_rules ?? '').matchAll(/"([^"]+)"/g)].map((match) => match[1]),
       cost: Number(row.cost),
       stats: [
         'movement',

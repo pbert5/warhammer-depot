@@ -7,7 +7,8 @@ const marks = {
   goliath: 'M2 7h4V3h4v5h1V2h4v6h1V4h4v6h2v6l-5 6H7l-5-8zM6 11v3h7v4h3v-7z',
   orlock: 'M1 4l7 2 4-4 4 4 7-2-3 10-8 8-8-8zM6 9l2 5 4 4 4-4 2-5-6 3z',
   fighter: 'M3 5l9-4 9 4v10l-4 2v5h-3v-4h-1v4h-2v-4h-1v4H7v-5l-4-2zM5 8l2 5h4v-2zM19 8l-2 5h-4v-2z',
-  vehicle: 'M1 9h5l2-5h9l2 5h4v9h-2v3h-5v-3H8v3H3v-3H1zM9 7L8 10h9l-2-3zM4 12v3h4v-3zM16 12v3h4v-3z',
+  vehicle:
+    'M1 9h5l2-5h9l2 5h4v9h-2v3h-5v-3H8v3H3v-3H1zM9 7L8 10h9l-2-3zM4 12v3h4v-3zM16 12v3h4v-3z',
   knife: 'M2 19l6-6-3-3 2-2 3 3L22 1l-2 9-7 5 3 3-2 2-4-4-5 6z',
   gun: 'M1 6h4V4h2v2h10V4h3v3h3v5h-8l2 6-4 1-2-6H8l-2 8-5-1 3-8H1zM8 8v2h7V8z',
   armour: 'M1 5l7-3 4 4 4-4 7 3-3 7-2-1v7l-6 5-6-5v-7l-2 1zM8 9v3l4 4 4-4V9l-4 3z',
@@ -19,17 +20,24 @@ const marks = {
   beast: 'M1 2l9 7 2-4 2 4 9-7-3 11-5 2-3 8-3-8-5-2z'
 };
 
-export type GlyphKind = 'gang' | 'all' | 'fighter' | 'vehicle' | 'equipment' | 'skill' | 'trait' | 'rule' | 'stat';
+export type GlyphKind =
+  'gang' | 'all' | 'fighter' | 'vehicle' | 'equipment' | 'skill' | 'trait' | 'rule' | 'stat';
 
 function markFor(name: string, kind: GlyphKind) {
   if (kind === 'gang') {
     switch (name) {
-      case 'House Cawdor': return marks.cawdor;
-      case 'House Delaque': return marks.delaque;
-      case 'House Escher': return marks.escher;
-      case 'House Goliath': return marks.goliath;
-      case 'House Orlock': return marks.orlock;
-      default: return marks.fighter;
+      case 'House Cawdor':
+        return marks.cawdor;
+      case 'House Delaque':
+        return marks.delaque;
+      case 'House Escher':
+        return marks.escher;
+      case 'House Goliath':
+        return marks.goliath;
+      case 'House Orlock':
+        return marks.orlock;
+      default:
+        return marks.fighter;
     }
   }
   if (kind === 'trait') return marks.rule;
@@ -42,8 +50,18 @@ function markFor(name: string, kind: GlyphKind) {
   return marks.equipment;
 }
 
-export function Glyph({name, kind, className}: { name: string; kind: GlyphKind; className?: string }) {
-  return <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path fillRule="evenodd" d={markFor(name,kind)} />
-  </svg>;
+export function Glyph({
+  name,
+  kind,
+  className
+}: {
+  name: string;
+  kind: GlyphKind;
+  className?: string;
+}) {
+  return (
+    <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="currentColor">
+      <path fillRule="evenodd" d={markFor(name, kind)} />
+    </svg>
+  );
 }
