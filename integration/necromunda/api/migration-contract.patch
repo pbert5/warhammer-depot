@@ -1,6 +1,6 @@
 --- a/packages/api/src/migration-contract.test.ts
 +++ b/packages/api/src/migration-contract.test.ts
-@@ -56,11 +56,10 @@
+@@ -56,11 +56,11 @@
    const files = (await readdir(migrations))
      .filter((file) => /^\d+_.+\.sql$/.test(file))
      .sort();
@@ -17,7 +17,7 @@
 
    const sql = await readFile(
      join(migrations, "004_profile_fixture_kinds.sql"),
-@@ -77,4 +76,8 @@
+@@ -77,4 +77,12 @@
    const sharingSql = await readFile(join(migrations, "005_document_sharing.sql"), "utf8");
    assert.match(sharingSql, /CREATE TABLE IF NOT EXISTS document_shares/i);
    assert.match(sharingSql, /CREATE TABLE IF NOT EXISTS document_share_members/i);
@@ -28,5 +28,5 @@
 +
 +  const collectionSql = await readFile(join(migrations, "008_necromunda_collection.sql"), "utf8");
 +  assert.match(collectionSql, /CREATE TABLE IF NOT EXISTS necromunda_collections/i);
-+  assert.match(collectionSql, /PRIMARY KEY \(user_id\)/i);
++  assert.match(collectionSql, /user_id uuid PRIMARY KEY REFERENCES users/i);
  });
