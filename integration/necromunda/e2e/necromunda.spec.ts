@@ -56,6 +56,9 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
   await button('Cancel').click();
   await expect(fighterDetails.getByText('0 XP')).toBeVisible();
   await fighterDetails.getByRole('button', { name: 'Edit fighter', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(fighterDetails.getByText('0 XP')).toBeVisible();
+  await fighterDetails.getByRole('button', { name: 'Edit fighter', exact: true }).click();
   await page.getByLabel('Experience').fill('6');
   await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('Recovery');
   await button('Save fighter').click();
