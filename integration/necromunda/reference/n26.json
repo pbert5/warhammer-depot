@@ -5,7 +5,7 @@
     "itemClass": "Weapons",
     "cost": 20,
     "priceText": "20",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
     "profiles": [
@@ -17,23 +17,13 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Rapid Fire (1)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Autogun warp round",
-    "category": "Auto/Stub Weapons",
-    "itemClass": "Weapons",
-    "cost": 30,
-    "priceText": "+10",
-    "availability": "TP 4",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "1",
+        "priceText": "20",
+        "availability": "Common"
+      },
       {
         "name": "warp round",
         "short": "8\"",
@@ -42,10 +32,12 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Cursed , Single Shot",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "+10",
+        "availability": "TP 4"
       }
     ]
   },
@@ -55,7 +47,7 @@
     "itemClass": "Weapons",
     "cost": 10,
     "priceText": "10",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
     "profiles": [
@@ -67,23 +59,13 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Light , Rapid Fire (1)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Autopistol warp round",
-    "category": "Auto/Stub Weapons",
-    "itemClass": "Weapons",
-    "cost": 20,
-    "priceText": "+10",
-    "availability": "TP 4",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "1",
+        "priceText": "10",
+        "availability": "Common"
+      },
       {
         "name": "warp round",
         "short": "4\"",
@@ -92,10 +74,12 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Cursed , Light , Single Shot",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "+10",
+        "availability": "TP 4"
       }
     ]
   },
@@ -117,10 +101,12 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Heavy , Rapid Fire (2)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "70",
+        "availability": "TP 2"
       }
     ]
   },
@@ -142,10 +128,12 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Knockback (6+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "55",
+        "availability": "TP 1"
       }
     ]
   },
@@ -155,7 +143,7 @@
     "itemClass": "Weapons",
     "cost": 5,
     "priceText": "5",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
     "profiles": [
@@ -167,23 +155,13 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Light",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Stub gun warp round",
-    "category": "Auto/Stub Weapons",
-    "itemClass": "Weapons",
-    "cost": 15,
-    "priceText": "+10",
-    "availability": "TP 4",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "1",
+        "priceText": "5",
+        "availability": "Common"
+      },
       {
         "name": "warp round",
         "short": "6\"",
@@ -192,10 +170,12 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Cursed , Light , Single Shot",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "+10",
+        "availability": "TP 4"
       }
     ]
   },
@@ -217,10 +197,12 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (3+) , Rapid Fire (1)",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "55",
+        "availability": "TP 2"
       }
     ]
   },
@@ -242,10 +224,12 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (3+) , Light , Rapid Fire (1)",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "45",
+        "availability": "TP 1"
       }
     ]
   },
@@ -267,10 +251,12 @@
         "accuracyLong": "",
         "strength": "5",
         "ap": "-2",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (3+) , Heavy , Rapid Fire (2)",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "100",
+        "availability": "TP 3"
       }
     ]
   },
@@ -292,10 +278,12 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Cursed , Rapid Fire (1) , Scarce (4+)",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "65",
+        "availability": "TP 4"
       }
     ]
   },
@@ -317,23 +305,13 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "-",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolt pistol/hand flamer primary component",
-    "category": "Combi-Pistols",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "-",
+        "priceText": "70",
+        "availability": "TP 2"
+      },
       {
         "name": "primary component",
         "short": "6\"",
@@ -342,23 +320,13 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Combi , Light , Rapid Fire (1)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolt pistol/hand flamer secondary component",
-    "category": "Combi-Pistols",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "2",
+        "priceText": "-",
+        "availability": "Common"
+      },
       {
         "name": "secondary component",
         "short": "T",
@@ -367,10 +335,12 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Blaze (5+) , Combi , Light , Template , Unstable",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "-",
+        "availability": "Common"
       }
     ]
   },
@@ -392,23 +362,13 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "-",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolt pistol/needle pistol primary component",
-    "category": "Combi-Pistols",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "-",
+        "priceText": "55",
+        "availability": "TP 2"
+      },
       {
         "name": "primary component",
         "short": "6\"",
@@ -417,23 +377,13 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Combi , Light , Rapid Fire (1)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolt pistol/needle pistol secondary component",
-    "category": "Combi-Pistols",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "2",
+        "priceText": "-",
+        "availability": "Common"
+      },
       {
         "name": "secondary component",
         "short": "4\"",
@@ -442,10 +392,12 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (3+) , Combi , Light , Toxin (3+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "-",
+        "availability": "Common"
       }
     ]
   },
@@ -467,23 +419,13 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "-",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolt pistol/plasma gun primary component",
-    "category": "Combi-Pistols",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "-",
+        "priceText": "110",
+        "availability": "TP 3"
+      },
       {
         "name": "primary component",
         "short": "6\"",
@@ -492,23 +434,13 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Combi , Light , Rapid Fire (1)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolt pistol/plasma gun secondary component",
-    "category": "Combi-Pistols",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "2",
+        "priceText": "-",
+        "availability": "Common"
+      },
       {
         "name": "secondary component",
         "short": "12\"",
@@ -517,10 +449,12 @@
         "accuracyLong": "",
         "strength": "5",
         "ap": "-2",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Combi , Damage (2) , Limited , Rapid Fire (1) , Unstable",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "-",
+        "availability": "Common"
       }
     ]
   },
@@ -542,23 +476,13 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "-",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolt pistol/plasma pistol primary component",
-    "category": "Combi-Pistols",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "-",
+        "priceText": "95",
+        "availability": "TP 3"
+      },
       {
         "name": "primary component",
         "short": "6\"",
@@ -567,23 +491,13 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Combi , Light , Rapid Fire (1)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolt pistol/plasma pistol secondary component",
-    "category": "Combi-Pistols",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "2",
+        "priceText": "-",
+        "availability": "Common"
+      },
       {
         "name": "secondary component",
         "short": "6\"",
@@ -592,10 +506,12 @@
         "accuracyLong": "",
         "strength": "5",
         "ap": "-2",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Combi , Damage (2) , Light , Limited , Unstable",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "-",
+        "availability": "Common"
       }
     ]
   },
@@ -617,23 +533,13 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "-",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolter/flamer primary component",
-    "category": "Combi-Weapons",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "-",
+        "priceText": "100",
+        "availability": "TP 2"
+      },
       {
         "name": "primary component",
         "short": "12\"",
@@ -642,23 +548,13 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Combi , Rapid Fire (1)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolter/flamer secondary component",
-    "category": "Combi-Weapons",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "2",
+        "priceText": "-",
+        "availability": "Common"
+      },
       {
         "name": "secondary component",
         "short": "T",
@@ -667,10 +563,12 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Blaze (5+) , Combi , Template , Unstable",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "-",
+        "availability": "Common"
       }
     ]
   },
@@ -692,23 +590,13 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "-",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolter/grenade launcher primary component",
-    "category": "Combi-Weapons",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "-",
+        "priceText": "75",
+        "availability": "TP 2"
+      },
       {
         "name": "primary component",
         "short": "12\"",
@@ -717,23 +605,13 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Combi , Rapid Fire (1)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolter/grenade launcher secondary component",
-    "category": "Combi-Weapons",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "2",
+        "priceText": "-",
+        "availability": "Common"
+      },
       {
         "name": "secondary component",
         "short": "6\"",
@@ -742,10 +620,12 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (5+) , Blast (3\") , Combi , Knockback (5+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "-",
+        "availability": "Common"
       }
     ]
   },
@@ -767,23 +647,13 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "-",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolter/meltagun primary component",
-    "category": "Combi-Weapons",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "-",
+        "priceText": "170",
+        "availability": "TP 4"
+      },
       {
         "name": "primary component",
         "short": "12\"",
@@ -792,23 +662,13 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Combi , Rapid Fire (1)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolter/meltagun secondary component",
-    "category": "Combi-Weapons",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "2",
+        "priceText": "-",
+        "availability": "Common"
+      },
       {
         "name": "secondary component",
         "short": "6\"",
@@ -817,10 +677,12 @@
         "accuracyLong": "",
         "strength": "8",
         "ap": "-4",
-        "damage": "3",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Combi , Damage (3) , Unstable",
-        "lethality": ""
+        "lethality": "3",
+        "priceText": "-",
+        "availability": "Common"
       }
     ]
   },
@@ -842,23 +704,13 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "-",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolter/plasma gun primary component",
-    "category": "Combi-Weapons",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "-",
+        "priceText": "115",
+        "availability": "TP 3"
+      },
       {
         "name": "primary component",
         "short": "12\"",
@@ -867,23 +719,13 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Combi , Rapid Fire (1)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Bolter/plasma gun secondary component",
-    "category": "Combi-Weapons",
-    "itemClass": "Weapons",
-    "cost": null,
-    "priceText": "-",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "2",
+        "priceText": "-",
+        "availability": "Common"
+      },
       {
         "name": "secondary component",
         "short": "12\"",
@@ -892,10 +734,12 @@
         "accuracyLong": "",
         "strength": "5",
         "ap": "-2",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Combi , Damage (2) , Limited , Rapid Fire (1) , Unstable",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "-",
+        "availability": "Common"
       }
     ]
   },
@@ -917,10 +761,12 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Breaching (5+) , Concussive (6+) , Heavy , Knockback (6+) , Rapid Fire (1)",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "65",
+        "availability": "TP 2"
       }
     ]
   },
@@ -942,10 +788,12 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-1",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Blaze (5+) , Template",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "70",
+        "availability": "TP 1"
       }
     ]
   },
@@ -967,10 +815,12 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Blaze (5+) , Light , Template",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "45",
+        "availability": "TP 1"
       }
     ]
   },
@@ -992,10 +842,12 @@
         "accuracyLong": "",
         "strength": "5",
         "ap": "-2",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Blaze (5+) , Template",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "95",
+        "availability": "TP 2"
       }
     ]
   },
@@ -1017,10 +869,12 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (5+) , Blast (3\") , Graviton Pulse",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "50",
+        "availability": "TP 4"
       }
     ]
   },
@@ -1042,10 +896,12 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (5+) , Blast (3\") , Graviton Pulse",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "40",
+        "availability": "TP 3"
       }
     ]
   },
@@ -1070,20 +926,10 @@
         "damage": "",
         "ammo": "",
         "traits": "",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Grenade launcher frag grenades",
-    "category": "Grenade Launchers",
-    "itemClass": "Weapons",
-    "cost": 80,
-    "priceText": "+0",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "",
+        "priceText": "80",
+        "availability": "TP 1"
+      },
       {
         "name": "frag grenades",
         "short": "6\"",
@@ -1092,23 +938,13 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Blast (3\") , Knockback (5+)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Grenade launcher krak grenades",
-    "category": "Grenade Launchers",
-    "itemClass": "Weapons",
-    "cost": 80,
-    "priceText": "+0",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "1",
+        "priceText": "+0",
+        "availability": "Common"
+      },
       {
         "name": "krak grenades",
         "short": "6\"",
@@ -1117,23 +953,13 @@
         "accuracyLong": "",
         "strength": "6",
         "ap": "-2",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Grenade launcher photon flash grenades",
-    "category": "Grenade Launchers",
-    "itemClass": "Weapons",
-    "cost": 95,
-    "priceText": "+15",
-    "availability": "TP 1",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "1",
+        "priceText": "+0",
+        "availability": "Common"
+      },
       {
         "name": "photon flash grenades",
         "short": "6\"",
@@ -1142,23 +968,13 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (5+) , Blast (3\") , Flash",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Grenade launcher smoke grenades",
-    "category": "Grenade Launchers",
-    "itemClass": "Weapons",
-    "cost": 95,
-    "priceText": "+15",
-    "availability": "TP 1",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "-",
+        "priceText": "+15",
+        "availability": "TP 1"
+      },
       {
         "name": "smoke grenades",
         "short": "6\"",
@@ -1167,10 +983,12 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Blast (3\") , Smoke",
-        "lethality": ""
+        "lethality": "-",
+        "priceText": "+15",
+        "availability": "TP 1"
       }
     ]
   },
@@ -1192,10 +1010,12 @@
         "accuracyLong": "",
         "strength": "10",
         "ap": "-3",
-        "damage": "3",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (5+) , Damage (2) , Heavy",
-        "lethality": ""
+        "lethality": "3",
+        "priceText": "200",
+        "availability": "TP 4"
       }
     ]
   },
@@ -1205,7 +1025,7 @@
     "itemClass": "Weapons",
     "cost": 15,
     "priceText": "15",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
     "profiles": [
@@ -1217,10 +1037,12 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "-",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "15",
+        "availability": "Common"
       }
     ]
   },
@@ -1230,7 +1052,7 @@
     "itemClass": "Weapons",
     "cost": 5,
     "priceText": "5",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
     "profiles": [
@@ -1242,10 +1064,12 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Light",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "5",
+        "availability": "Common"
       }
     ]
   },
@@ -1267,10 +1091,12 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "-",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "40",
+        "availability": "TP 1"
       }
     ]
   },
@@ -1292,10 +1118,12 @@
         "accuracyLong": "",
         "strength": "8",
         "ap": "-4",
-        "damage": "3",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Damage (3)",
-        "lethality": ""
+        "lethality": "3",
+        "priceText": "140",
+        "availability": "TP 4"
       }
     ]
   },
@@ -1317,10 +1145,12 @@
         "accuracyLong": "",
         "strength": "8",
         "ap": "-4",
-        "damage": "3",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Damage (3) , Heavy",
-        "lethality": ""
+        "lethality": "3",
+        "priceText": "150",
+        "availability": "TP 4"
       }
     ]
   },
@@ -1342,10 +1172,12 @@
         "accuracyLong": "",
         "strength": "6",
         "ap": "-2",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Blast (3\") , Damage (2) , Heavy , Unstable",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "115",
+        "availability": "TP 4"
       }
     ]
   },
@@ -1367,10 +1199,12 @@
         "accuracyLong": "",
         "strength": "5",
         "ap": "-2",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Damage (2) , Rapid Fire (1) , Unstable",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "85",
+        "availability": "TP 3"
       }
     ]
   },
@@ -1392,10 +1226,12 @@
         "accuracyLong": "",
         "strength": "5",
         "ap": "-2",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Damage (2) , Light , Unstable",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "70",
+        "availability": "TP 3"
       }
     ]
   },
@@ -1405,7 +1241,7 @@
     "itemClass": "Weapons",
     "cost": 10,
     "priceText": "10",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
     "profiles": [
@@ -1417,10 +1253,12 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (3+) , Toxin (4+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "10",
+        "availability": "Common"
       }
     ]
   },
@@ -1442,10 +1280,12 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-1",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Blast (3\") , Heavy , Rad-phage",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "55",
+        "availability": "TP 4"
       }
     ]
   },
@@ -1467,10 +1307,12 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-1",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (5+) , Rad-phage , Template",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "60",
+        "availability": "TP 3"
       }
     ]
   },
@@ -1492,10 +1334,12 @@
         "accuracyLong": "",
         "strength": "5",
         "ap": "-3",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (5+) , Drag",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "80",
+        "availability": "TP 3"
       }
     ]
   },
@@ -1517,10 +1361,12 @@
         "accuracyLong": "",
         "strength": "9",
         "ap": "-2",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Damage (2) , Light , Single Shot",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "80",
+        "availability": "TP 3"
       }
     ]
   },
@@ -1542,10 +1388,12 @@
         "accuracyLong": "",
         "strength": "9",
         "ap": "-3",
-        "damage": "3",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (5+) , Damage (2) , Heavy",
-        "lethality": ""
+        "lethality": "3",
+        "priceText": "125",
+        "availability": "TP 3"
       }
     ]
   },
@@ -1570,20 +1418,10 @@
         "damage": "",
         "ammo": "",
         "traits": "",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Combat shotgun salvo ammo",
-    "category": "Shotguns",
-    "itemClass": "Weapons",
-    "cost": 35,
-    "priceText": "+0",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "",
+        "priceText": "35",
+        "availability": "TP 1"
+      },
       {
         "name": "salvo ammo",
         "short": "4\"",
@@ -1592,23 +1430,13 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Knockback (6+)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Combat shotgun shredder ammo",
-    "category": "Shotguns",
-    "itemClass": "Weapons",
-    "cost": 35,
-    "priceText": "+0",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "1",
+        "priceText": "+0",
+        "availability": "Common"
+      },
       {
         "name": "shredder ammo",
         "short": "T",
@@ -1617,10 +1445,12 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Rapid Fire (1) , Shred (6+) , Template",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "+0",
+        "availability": "Common"
       }
     ]
   },
@@ -1645,20 +1475,10 @@
         "damage": "",
         "ammo": "",
         "traits": "",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Sawn-off shotgun scatter shot",
-    "category": "Shotguns",
-    "itemClass": "Weapons",
-    "cost": 30,
-    "priceText": "+0",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "",
+        "priceText": "30",
+        "availability": "TP 1"
+      },
       {
         "name": "scatter shot",
         "short": "4\"",
@@ -1667,23 +1487,13 @@
         "accuracyLong": "",
         "strength": "2",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Light , Rapid Fire (2)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Sawn-off shotgun solid shot",
-    "category": "Shotguns",
-    "itemClass": "Weapons",
-    "cost": 30,
-    "priceText": "+0",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "1",
+        "priceText": "+0",
+        "availability": "Common"
+      },
       {
         "name": "solid shot",
         "short": "4\"",
@@ -1692,10 +1502,12 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Light , Knockback (6+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "+0",
+        "availability": "Common"
       }
     ]
   },
@@ -1705,7 +1517,7 @@
     "itemClass": "Weapons",
     "cost": 35,
     "priceText": "35",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
     "profiles": [
@@ -1720,20 +1532,10 @@
         "damage": "",
         "ammo": "",
         "traits": "",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Shotgun scatter ammo",
-    "category": "Shotguns",
-    "itemClass": "Weapons",
-    "cost": 35,
-    "priceText": "+0",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "",
+        "priceText": "35",
+        "availability": "Common"
+      },
       {
         "name": "scatter ammo",
         "short": "4\"",
@@ -1742,23 +1544,13 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Rapid Fire (2)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Shotgun solid ammo",
-    "category": "Shotguns",
-    "itemClass": "Weapons",
-    "cost": 35,
-    "priceText": "+0",
-    "availability": "Common",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
-    "profiles": [
+        "lethality": "1",
+        "priceText": "+0",
+        "availability": "Common"
+      },
       {
         "name": "solid ammo",
         "short": "8\"",
@@ -1767,10 +1559,12 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Knockback (5+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "+0",
+        "availability": "Common"
       }
     ]
   },
@@ -1792,10 +1586,12 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Light , Toxin (3+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "25",
+        "availability": "TP 1"
       }
     ]
   },
@@ -1817,10 +1613,12 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-1",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Toxin (3+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "45",
+        "availability": "TP 2"
       }
     ]
   },
@@ -1842,10 +1640,12 @@
         "accuracyLong": "",
         "strength": "5",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Template , Web",
-        "lethality": ""
+        "lethality": "-",
+        "priceText": "65",
+        "availability": "TP 4"
       }
     ]
   },
@@ -1867,10 +1667,12 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Light , Template , Web",
-        "lethality": ""
+        "lethality": "-",
+        "priceText": "50",
+        "availability": "TP 3"
       }
     ]
   },
@@ -1892,10 +1694,12 @@
         "accuracyLong": "",
         "strength": "5",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (5+) , Blast (5\") , Knockback (5+) , Limited",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "60",
+        "availability": "TP 2"
       }
     ]
   },
@@ -1917,10 +1721,12 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (5+) , Blast (3\") , Gas , Limited , Toxin (3+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "45",
+        "availability": "TP 1"
       }
     ]
   },
@@ -1942,10 +1748,12 @@
         "accuracyLong": "",
         "strength": "6",
         "ap": "-3",
-        "damage": "3",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (6+) , Blast (5\") , Damage (2) , Limited",
-        "lethality": ""
+        "lethality": "3",
+        "priceText": "85",
+        "availability": "TP 3"
       }
     ]
   },
@@ -1955,7 +1763,7 @@
     "itemClass": "Weapons",
     "cost": 30,
     "priceText": "30",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
     "profiles": [
@@ -1967,10 +1775,12 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Blast (3\") , Knockback (6+) , Limited",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "30",
+        "availability": "Common"
       }
     ]
   },
@@ -1992,10 +1802,12 @@
         "accuracyLong": "",
         "strength": "3",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (5+) , Blast (5\") , Blaze (5+) , Limited",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "40",
+        "availability": "TP 2"
       }
     ]
   },
@@ -2017,10 +1829,12 @@
         "accuracyLong": "",
         "strength": "6",
         "ap": "-2",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Limited",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "45",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2042,10 +1856,12 @@
         "accuracyLong": "",
         "strength": "4",
         "ap": "-2",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (5+) , Blast (3\") , Blaze (5+) , Limited , Unstable",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "65",
+        "availability": "TP 3"
       }
     ]
   },
@@ -2067,10 +1883,12 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Blast (5\") , Flash , Limited",
-        "lethality": ""
+        "lethality": "-",
+        "priceText": "15",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2092,10 +1910,12 @@
         "accuracyLong": "",
         "strength": "5",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Blast (3\") , Damage (2) , Limited , Unstable",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "70",
+        "availability": "TP 3"
       }
     ]
   },
@@ -2117,10 +1937,12 @@
         "accuracyLong": "",
         "strength": "2",
         "ap": "-1",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Blast (3\") , Limited , Rad-phage",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "25",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2130,7 +1952,7 @@
     "itemClass": "Weapons",
     "cost": 15,
     "priceText": "15",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/ranged-weapons",
     "profiles": [
@@ -2142,10 +1964,12 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "-",
+        "damage": "",
         "ammo": "",
         "traits": "Ammo (4+) , Blast (3\") , Limited , Smoke",
-        "lethality": ""
+        "lethality": "-",
+        "priceText": "15",
+        "availability": "Common"
       }
     ]
   },
@@ -2167,10 +1991,12 @@
         "accuracyLong": "",
         "strength": "S",
         "ap": "-1",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Melee , Shred (5+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "20",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2192,10 +2018,12 @@
         "accuracyLong": "",
         "strength": "S",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Melee , Parry , Shred (5+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "20",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2217,10 +2045,12 @@
         "accuracyLong": "",
         "strength": "S",
         "ap": "-3",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Breaching (5+) , Melee",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "40",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2242,10 +2072,12 @@
         "accuracyLong": "",
         "strength": "S+3",
         "ap": "-3",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Breaching (6+) , Concussive (5+) , Damage (2) , Melee , Unwieldy",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "105",
+        "availability": "TP 3"
       }
     ]
   },
@@ -2267,10 +2099,12 @@
         "accuracyLong": "",
         "strength": "S",
         "ap": "-2",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Breaching (6+) , Concussive (6+) , Melee",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "40",
+        "availability": "TP 2"
       }
     ]
   },
@@ -2292,10 +2126,12 @@
         "accuracyLong": "",
         "strength": "S",
         "ap": "-2",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Backstab , Breaching (6+) , Melee",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "30",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2317,10 +2153,12 @@
         "accuracyLong": "",
         "strength": "S+1",
         "ap": "-2",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Breaching (6+) , Concussive (6+) , Melee",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "45",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2342,10 +2180,12 @@
         "accuracyLong": "",
         "strength": "S",
         "ap": "-2",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Breaching (6+) , Melee , Parry",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "40",
+        "availability": "TP 2"
       }
     ]
   },
@@ -2355,7 +2195,7 @@
     "itemClass": "Weapons",
     "cost": 15,
     "priceText": "15",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/close-combat-weapons",
     "profiles": [
@@ -2367,10 +2207,12 @@
         "accuracyLong": "",
         "strength": "S",
         "ap": "-1",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Melee",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "15",
+        "availability": "Common"
       }
     ]
   },
@@ -2380,7 +2222,7 @@
     "itemClass": "Weapons",
     "cost": 5,
     "priceText": "5",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/close-combat-weapons",
     "profiles": [
@@ -2392,10 +2234,12 @@
         "accuracyLong": "",
         "strength": "S",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Backstab , Melee",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "5",
+        "availability": "Common"
       }
     ]
   },
@@ -2405,7 +2249,7 @@
     "itemClass": "Weapons",
     "cost": 10,
     "priceText": "10",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/close-combat-weapons",
     "profiles": [
@@ -2417,10 +2261,12 @@
         "accuracyLong": "",
         "strength": "S",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Knockback (6+) , Melee",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "10",
+        "availability": "Common"
       }
     ]
   },
@@ -2430,7 +2276,7 @@
     "itemClass": "Weapons",
     "cost": 20,
     "priceText": "20",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/close-combat-weapons",
     "profiles": [
@@ -2442,10 +2288,12 @@
         "accuracyLong": "",
         "strength": "S+1",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Concussive (6+) , Melee",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "20",
+        "availability": "Common"
       }
     ]
   },
@@ -2467,10 +2315,12 @@
         "accuracyLong": "",
         "strength": "S+1",
         "ap": "-1",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Heavy , Melee , Unwieldy",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "40",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2492,10 +2342,12 @@
         "accuracyLong": "",
         "strength": "S+1",
         "ap": "-",
-        "damage": "3",
+        "damage": "",
         "ammo": "",
         "traits": "Concussive (6+) , Heavy , Melee , Unwieldy",
-        "lethality": ""
+        "lethality": "3",
+        "priceText": "40",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2517,10 +2369,12 @@
         "accuracyLong": "",
         "strength": "S+2",
         "ap": "-",
-        "damage": "2",
+        "damage": "",
         "ammo": "",
         "traits": "Melee , Unwieldy",
-        "lethality": ""
+        "lethality": "2",
+        "priceText": "40",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2542,10 +2396,12 @@
         "accuracyLong": "",
         "strength": "S",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Melee , Parry , Shock (6+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "20",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2567,10 +2423,12 @@
         "accuracyLong": "",
         "strength": "S+1",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Melee , Shock (5+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "25",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2592,10 +2450,12 @@
         "accuracyLong": "",
         "strength": "S",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Knockback (6+) , Melee , Shock (6+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "10",
+        "availability": "TP 1"
       }
     ]
   },
@@ -2617,10 +2477,12 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Melee , Toxin (3+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "25",
+        "availability": "TP 2"
       }
     ]
   },
@@ -2642,10 +2504,12 @@
         "accuracyLong": "",
         "strength": "-",
         "ap": "-1",
-        "damage": "1",
+        "damage": "",
         "ammo": "",
         "traits": "Melee , Parry , Toxin (3+)",
-        "lethality": ""
+        "lethality": "1",
+        "priceText": "45",
+        "availability": "TP 2"
       }
     ]
   },
@@ -2677,7 +2541,7 @@
     "itemClass": "Wargear",
     "cost": 10,
     "priceText": "10",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/armour",
     "profiles": []
@@ -2688,7 +2552,7 @@
     "itemClass": "Wargear",
     "cost": 40,
     "priceText": "40",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/armour",
     "profiles": []
@@ -2721,7 +2585,7 @@
     "itemClass": "Wargear",
     "cost": 25,
     "priceText": "25",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/personal-equipment",
     "profiles": []
@@ -2732,7 +2596,7 @@
     "itemClass": "Wargear",
     "cost": 10,
     "priceText": "10",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/personal-equipment",
     "profiles": []
@@ -2743,7 +2607,7 @@
     "itemClass": "Wargear",
     "cost": 25,
     "priceText": "25",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/personal-equipment",
     "profiles": []
@@ -2754,7 +2618,7 @@
     "itemClass": "Wargear",
     "cost": 30,
     "priceText": "30",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/personal-equipment",
     "profiles": []
@@ -2765,7 +2629,7 @@
     "itemClass": "Wargear",
     "cost": 20,
     "priceText": "20",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/personal-equipment",
     "profiles": []
@@ -2776,7 +2640,7 @@
     "itemClass": "Wargear",
     "cost": 35,
     "priceText": "35",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/personal-equipment",
     "profiles": []
@@ -2787,7 +2651,7 @@
     "itemClass": "Wargear",
     "cost": 15,
     "priceText": "15",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/personal-equipment",
     "profiles": []
@@ -2798,7 +2662,7 @@
     "itemClass": "Wargear",
     "cost": 15,
     "priceText": "15",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/personal-equipment",
     "profiles": []
@@ -2831,135 +2695,10 @@
     "itemClass": "Wargear",
     "cost": 25,
     "priceText": "25",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/personal-equipment",
     "profiles": []
-  },
-  {
-    "name": "Frag trap",
-    "category": "Traps",
-    "itemClass": "Wargear",
-    "cost": null,
-    "priceText": "-",
-    "availability": "TP E",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/gang-equipment",
-    "profiles": [
-      {
-        "name": "Standard",
-        "short": "-",
-        "long": "-",
-        "accuracyShort": "",
-        "accuracyLong": "",
-        "strength": "3",
-        "ap": "-",
-        "damage": "1",
-        "ammo": "",
-        "traits": "Blast (5\")",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Gas trap",
-    "category": "Traps",
-    "itemClass": "Wargear",
-    "cost": null,
-    "priceText": "-",
-    "availability": "TP E",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/gang-equipment",
-    "profiles": [
-      {
-        "name": "Standard",
-        "short": "-",
-        "long": "-",
-        "accuracyShort": "",
-        "accuracyLong": "",
-        "strength": "-",
-        "ap": "-",
-        "damage": "1",
-        "ammo": "",
-        "traits": "Blast (5\"), Gas, Toxin (3+)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Melta trap",
-    "category": "Traps",
-    "itemClass": "Wargear",
-    "cost": null,
-    "priceText": "-",
-    "availability": "TP E",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/gang-equipment",
-    "profiles": [
-      {
-        "name": "Standard",
-        "short": "-",
-        "long": "-",
-        "accuracyShort": "",
-        "accuracyLong": "",
-        "strength": "6",
-        "ap": "-2",
-        "damage": "2",
-        "ammo": "",
-        "traits": "Blast (5\"), Damage (2)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Trazior grenade launcher",
-    "category": "Trazior Pattern Sentry Gun",
-    "itemClass": "Wargear",
-    "cost": null,
-    "priceText": "-",
-    "availability": "TP E",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/gang-equipment",
-    "profiles": [
-      {
-        "name": "Standard",
-        "short": "6\"",
-        "long": "24\"",
-        "accuracyShort": "",
-        "accuracyLong": "",
-        "strength": "3",
-        "ap": "-",
-        "damage": "1",
-        "ammo": "",
-        "traits": "Arc (Front) , Blast (3\") , Knockback (5+)",
-        "lethality": ""
-      }
-    ]
-  },
-  {
-    "name": "Trazior heavy stubber",
-    "category": "Trazior Pattern Sentry Gun",
-    "itemClass": "Wargear",
-    "cost": null,
-    "priceText": "-",
-    "availability": "TP E",
-    "market": "General",
-    "source": "https://www.necroraw.com.ru/docs/n26/trading-post/gang-equipment",
-    "profiles": [
-      {
-        "name": "Standard",
-        "short": "20\"",
-        "long": "40\"",
-        "accuracyShort": "",
-        "accuracyLong": "",
-        "strength": "4",
-        "ap": "-1",
-        "damage": "1",
-        "ammo": "",
-        "traits": "Arc (Front) , Rapid Fire (3)",
-        "lethality": ""
-      }
-    ]
   },
   {
     "name": "Traps (Frag, Gas & Melta) - Frag Trap",
@@ -2967,7 +2706,7 @@
     "itemClass": "Wargear",
     "cost": 15,
     "priceText": "15",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/gang-equipment",
     "profiles": []
@@ -3006,12 +2745,12 @@
     "profiles": []
   },
   {
-    "name": "Trazior Pattern Sentry Gun",
+    "name": "Dirt Bike",
     "category": "Gang Equipment",
     "itemClass": "Wargear",
     "cost": 35,
     "priceText": "35",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/gang-equipment",
     "profiles": []
@@ -3044,7 +2783,7 @@
     "itemClass": "Wargear",
     "cost": 10,
     "priceText": "10",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/weapon-accesories",
     "profiles": []
@@ -3066,7 +2805,7 @@
     "itemClass": "Wargear",
     "cost": 20,
     "priceText": "20",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/weapon-accesories",
     "profiles": []
@@ -3077,7 +2816,7 @@
     "itemClass": "Wargear",
     "cost": 40,
     "priceText": "40",
-    "availability": "TP 0",
+    "availability": "Common",
     "market": "General",
     "source": "https://www.necroraw.com.ru/docs/n26/trading-post/weapon-accesories",
     "profiles": []
