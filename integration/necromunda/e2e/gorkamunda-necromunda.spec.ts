@@ -210,3 +210,23 @@ test('Illustrated Gorkamunda reference opens from Necromunda and covers both mob
   await expect(page.getByRole('region', { name: 'Gorkamunda' })).toHaveCount(0);
   await expect(page.getByLabel('Search reference')).toBeVisible();
 });
+
+test('Gorkamunda rules PDF opens on demand inside the reference', async ({ page }) => {
+  const url = 'https://gorkamorka.co.uk/uploads/gorkamunda-26.pdf';
+  await page.route(url, (route) => route.fulfill({ contentType: 'text/html', body: 'Preview' }));
+  await page.goto('/necromunda/reference?section=gorkamunda');
+  const controls = page.getByRole('group', { name: 'Gorkamunda reference' });
+  const viewer = page.locator('iframe[title="Gorkamorkamunda 26 rules PDF"]');
+  await expect(controls).toBeVisible();
+  await expect(viewer).toHaveCount(0);
+  await controls.getByRole('button', { name: 'Rules PDF' }).click();
+  await expect(viewer).toBeVisible();
+  await expect(viewer).toHaveAttribute('src', url);
+  const fallback = page.getByRole('link', { name: 'Open PDF in new tab' });
+  await expect(fallback).toHaveAttribute('href', url);
+  await expect(fallback).toHaveAttribute('target', '_blank');
+  await expect(fallback).toHaveAttribute('rel', /noreferrer/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await controls.getByRole('button', { name: 'Fighters' }).click();
+  await expect(viewer).toHaveCount(0);
+});
