@@ -1,5 +1,5 @@
 import { currency, isMob } from './gork';
-import { startingChoices } from './gork-recruit';
+import { startingChoices, promotion, promote, eligibleOwners } from './gork-recruit';
 import { gorkGear } from './gork-gear';
 import { skillSets } from './skills-2026';
 import { Dice5, ArrowLeft } from 'lucide-react';
@@ -19,6 +19,7 @@ type Equipment = Fighter['equipment'][number];
 interface Props {
   house: string;
   variant?: string;
+  roster?: Fighter[];
   initial?: Fighter;
   onSave: (fighter: Fighter) => void;
   onCancel: () => void;
@@ -64,7 +65,15 @@ const FieldTitle = ({ children }: { children: React.ReactNode }) => (
 const copyEquipment = (equipment: string[]): Equipment[] =>
   equipment.map((name) => ({ name, cost: 0 }));
 
-export const FighterEditor = ({ house, variant, initial, onSave, onCancel, busy }: Props) => {
+export const FighterEditor = ({
+  house,
+  variant,
+  roster = [],
+  initial,
+  onSave,
+  onCancel,
+  busy
+}: Props) => {
   const mob = isMob(house);
   const [starting, chooseSkill] = useState('');
   const [fighter, setFighter] = useState<Fighter>(() => initial ?? blankFighter());
@@ -76,6 +85,9 @@ export const FighterEditor = ({ house, variant, initial, onSave, onCancel, busy 
     presetsFor(house, edition, variant).find((p) => p.name === initial?.type)
   );
   const choices = mob && !initial ? startingChoices(preset) : [];
+  const target = initial && promotion(house, fighter);
+  const promotionCard =
+    target && presetsFor(house, edition, variant).find((p) => p.name === target);
   const kan = mob && preset?.name === 'Killa Kan';
   const availableSkills =
     mob && preset
@@ -103,6 +115,7 @@ export const FighterEditor = ({ house, variant, initial, onSave, onCancel, busy 
   if (choosing)
     return (
       <PresetPicker
+        variant={variant}
         house={house}
         edition={edition}
         onEdition={setEdition}
@@ -296,6 +309,47 @@ export const FighterEditor = ({ house, variant, initial, onSave, onCancel, busy 
         )}
       </div>
 
+      {mob && preset?.role.includes('Beast') && (
+        <label className="grid gap-1 text-sm font-bold">
+          Squig owner
+          <select
+            className="input-base"
+            value={fighter.ownerId ?? ''}
+            onChange={(e) => update('ownerId', e.target.value || undefined)}
+          >
+            <option value="">Unassigned</option>
+            {eligibleOwners(house, roster).map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name} · {o.type}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {promotionCard && (
+        <label className="grid gap-1 rounded-sm bg-surface-accent p-3 text-sm font-bold">
+          Promote to {promotionCard.name} · +15 Teef
+          <select
+            className="input-base"
+            value=""
+            onChange={(e) => {
+              if (!e.target.value) return;
+              setFighter(promote(fighter, promotionCard, e.target.value));
+              setPreset(promotionCard);
+            }}
+          >
+            <option value="">Choose a specialisation…</option>
+            {startingChoices(promotionCard).map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs font-normal">
+            Keep the current stats, Skars and equipment. Save fighter to confirm.
+          </span>
+        </label>
+      )}
       <section className="flex flex-col gap-2">
         <h3 className={labelClass}>Profile</h3>
         <div className="grid min-w-0 grid-cols-6 gap-1.5">

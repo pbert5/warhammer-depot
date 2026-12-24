@@ -38,6 +38,16 @@ The web build reads the pinned Munda Manager reference seed at `vendor/mundamana
 
 Gang saves require the Depot API. Migration `007_necromunda_gangs.sql` adds a table scoped to the active profile. Gangs are private to that profile and use revision checks to prevent stale edits. Use the download button on a gang for an individual JSON file, or **Settings → Backups** for a profile's JSON or YAML backup. Version 1 bundles include an optional `gangs` array. Restoring an older bundle leaves gangs untouched. Use PostgreSQL dumps for recovery across all profiles.
 
+### Gorkamunda
+
+Open **Necromunda → Gorkamunda** to start an Ork mob or a Gretchin Revolutionary Committee mob. The [Gorkamorkamunda 26 supplement](https://gorkamorka.co.uk/uploads/gorkamunda-26.pdf) supplies the profiles and prices. The [community site](https://gorkamorka.co.uk) and the two Community Edition documents are available under **Field guide → Sources**. Those alternative pricing and activation rules are separate from N26.
+
+- Choose Gork or Mork and a warpaint colour, or choose a revolutionary philosophy. The editor keeps these choices fixed for the campaign. Set the Teef limit agreed for your game.
+- Use **Add fighter** for the mob’s N26 cards. Pick the free starting skill when prompted. Assign Squigs to their owners on the pet card. Recruit pets separately to avoid counting their cost twice.
+- **Mob checks** flags composition issues while you work. You can save a partial roster. Custom entries, succession, situational modifiers and battle effects still need player review. At 13 Skars, edit a Yoof or Recruit and choose a specialisation to promote them. Saving adds 15 Teef to their value and keeps their existing characteristics and kit.
+- Use **Manage gang, stash & vehicles** to build a vehicle. Choose the chassis, locomotion, gun, mounting and upgrades. Select **Add vehicle to roster**, then **Save gang**. To change a loadout, remove and rebuild it before saving.
+- Open **Field guide & campaign tools** on a mob or bookmark `/necromunda/reference?game=gorkamunda`. Campaign rolls are temporary. Record results and update **Teef on hand** manually. Exports and profile backups include mob choices, vehicle configurations and Squig assignments.
+
 ## Profile sharing
 
 Open a roster or collection and choose **Manage access**. Choose **All profiles** to include current and future regular profiles, or **Selected profiles** to choose recipients individually. New grants default to **Can edit**. Choose **View only** to allow browsing without editing. Choose **Only me** to revoke access. The owner manages access and can delete the original.

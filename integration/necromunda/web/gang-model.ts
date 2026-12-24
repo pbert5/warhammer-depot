@@ -27,6 +27,7 @@ export interface Fighter extends Item {
   notes: string;
   /** A user-supplied compressed portrait, stored as a bounded data URL. */
   photo?: string;
+  ownerId?: string;
   edition?: '2023' | '2026';
   save?: number;
 }
@@ -112,6 +113,7 @@ function fighter(value: unknown): Fighter {
     ...(entry.edition === undefined ? {} : { edition: entry.edition }),
     ...(entry.save === undefined ? {} : { save: number(entry.save, 'armour save', 99) }),
     id: id(entry.id),
+    ...(entry.ownerId === undefined ? {} : { ownerId: id(entry.ownerId) }),
     type: text(entry.type, 'fighter type'),
     role: text(entry.role, 'role', true),
     xp: number(entry.xp, 'XP'),

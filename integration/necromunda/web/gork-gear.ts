@@ -193,14 +193,14 @@ const ork: GorkGear[] = [
     name: 'Auxiliary Kombi Rokkit',
     cost: 35,
     category: 'special',
-    detail: 'Auxiliary profile for a Kombi-shoota.',
+    detail: 'SR12 LR24 S6 AP−2 L2. Combi, Single Shot. One auxiliary per Kombi-shoota.',
     page: 12
   },
   {
     name: 'Auxiliary Kombi Burna',
     cost: 35,
     category: 'special',
-    detail: 'Auxiliary profile for a Kombi-shoota.',
+    detail: 'Template S5 AP−1 L1. Blaze (5+), Combi, Single Shot. One auxiliary per Kombi-shoota.',
     page: 12
   },
   {
@@ -251,14 +251,14 @@ const ork: GorkGear[] = [
     name: 'Smoke Bombs',
     cost: 15,
     category: 'grenade',
-    detail: 'LR9, Blast (3"), Limited, Smoke',
+    detail: 'LR9, Ammo (4+), Blast (3"), Limited, Smoke',
     page: 12
   },
   {
     name: 'Stikkbomb',
     cost: 30,
     category: 'grenade',
-    detail: 'S×2" S4 AP– L1. Blast (3"), Knockback (6+), Limited',
+    detail: 'S×2" S4 AP– L1. Ammo (4+), Blast (3"), Knockback (6+), Limited',
     page: 12
   },
   {
@@ -583,7 +583,7 @@ const grots: GorkGear[] = [
     name: 'Smoke Bombs',
     cost: 15,
     category: 'grenade',
-    detail: 'LR9, Blast (3"), Limited, Smoke',
+    detail: 'LR9, Ammo (4+), Blast (3"), Limited, Smoke',
     page: 12
   },
   {
@@ -718,7 +718,7 @@ const slaveGrots: GorkGear[] = [
     cost: 5,
     category: 'melee',
     detail: 'S, AP–, L1. Backstab, Breaching (6+), Melee',
-    page: 14
+    page: 13
   },
   {
     name: 'Grot Blasta',
@@ -731,7 +731,7 @@ const slaveGrots: GorkGear[] = [
     name: 'Smoke Bombs',
     cost: 15,
     category: 'grenade',
-    detail: 'LR9, Blast (3"), Limited, Smoke',
+    detail: 'LR9, Ammo (4+), Blast (3"), Limited, Smoke',
     page: 12
   },
   {
@@ -745,7 +745,7 @@ const slaveGrots: GorkGear[] = [
     name: 'Stikkbomb',
     cost: 30,
     category: 'grenade',
-    detail: 'S×2" S4 AP– L1. Blast (3"), Knockback (6+), Limited',
+    detail: 'S×2" S4 AP– L1. Ammo (4+), Blast (3"), Knockback (6+), Limited',
     page: 12
   }
 ];
@@ -833,6 +833,14 @@ export function gorkGear(house: string, fighterType?: string): GorkGear[] {
   if (house === 'Gretchin Revolutionary Committee' && f.toLowerCase() === 'killa kan')
     list = killaKanReplacements;
   if (f) list = list.filter((item) => permitted(item, f));
+  if (!fighterType && house === 'Ork Mobs') {
+    list = [
+      ...list,
+      ...slaveGrots
+        .filter((i) => !list.some((e) => e.name === i.name))
+        .map((i) => ({ ...i, restriction: 'Slave Grot only' }))
+    ];
+  }
   return list.map((item) => ({ ...item }));
 }
 

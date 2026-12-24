@@ -18,7 +18,8 @@ describe('Gorkamorkamunda equipment catalogue', () => {
       'Krak Stikkbomb',
       'Smoke Bombs',
       'Stikkbomb',
-      'Tankbusta Bomb'
+      'Tankbusta Bomb',
+      'Squig Net'
     ]);
     first[0].name = 'changed';
     expect(gorkGearByCategory('Ork Mobs', 'grenade')[0].name).toBe('Krak Stikkbomb');

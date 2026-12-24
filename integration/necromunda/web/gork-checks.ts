@@ -1,3 +1,4 @@
+import { eligibleOwners } from './gork-recruit';
 import type { Fighter, Gang } from './gang-model';
 
 /** Advisory roster checks from Gorkamorkamunda 26, pp. 6 and 18.
@@ -11,7 +12,15 @@ export function gorkChecks(gang: Gang): string[] {
   const fighters = gang.fighters.filter(
     (fighter) => fighter.status !== 'Dead' && fighter.status !== 'Retired'
   );
-  return house === 'ork mobs' ? orkChecks(fighters) : committeeChecks(fighters);
+  const warnings = house === 'ork mobs' ? orkChecks(fighters) : committeeChecks(fighters);
+  const owners = eligibleOwners(gang.house, fighters);
+  for (const pet of fighters.filter(isPet)) {
+    if (!owners.some((o) => o.id === pet.ownerId))
+      warnings.push(pet.name + ' needs an eligible Squig owner.');
+  }
+  if (fighters.flatMap((f) => f.equipment).filter((e) => e.name === 'Banna').length > 1)
+    warnings.push('Only one Banna is allowed per mob.');
+  return warnings;
 }
 
 // The name is player-editable and must never change composition classification.
@@ -58,6 +67,14 @@ function orkChecks(fighters: Fighter[]): string[] {
   for (const fighter of fighters) {
     if (has(fighter, 'yoof') && fighter.xp >= 13)
       warnings.push(`${fighter.type}: has ${fighter.xp} Skars and should be promoted to a Boy.`);
+  }
+  for (const fighter of fighters) {
+    const weapons = fighter.equipment.map((i) => i.name);
+    if (
+      weapons.filter((n) => n.startsWith('Auxiliary Kombi')).length >
+      weapons.filter((n) => n === 'Kombi-shoota').length
+    )
+      warnings.push(fighter.name + ' needs one Kombi-shoota per auxiliary weapon.');
   }
   checkOrkEquipment(fighters, warnings);
   return warnings;
@@ -131,21 +148,6 @@ function checkCommitteeEquipment(fighters: Fighter[], warnings: string[]) {
         );
       if (itemName.includes('squig prod') && !listed(fighter, 'squigherder'))
         warnings.push(`${fighter.name}: Squig Prod is restricted to a Squigherder.`);
-      if (
-        itemName.includes('war squig') &&
-        !has(
-          fighter,
-          'head honcho',
-          'stabby git',
-          'sneaky git',
-          'noizy git',
-          'banna wava',
-          'squigherder'
-        )
-      )
-        warnings.push(
-          `${fighter.name}: War Squig is restricted to a Head Honcho, Da Kommittee member or Squigherder.`
-        );
     }
   }
 }

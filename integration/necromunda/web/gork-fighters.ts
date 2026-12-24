@@ -209,7 +209,7 @@ export const gorkFighters: GorkPreset[] = [
     [],
     orkPrimary,
     ['Ork', 'Boy', 'Runtherd', 'Grot Orders', 'Keep Da Grots in Line'],
-    'At least one Runtherd is required per 1–3 Slave Grots.'
+    'Group Activate Ready Slave Grots for free. Grots within 3″ may use this Runtherd’s Cool while the handler is on the battlefield and not Seriously Injured.'
   ),
   fighter(
     'Ork Mobs',
@@ -223,7 +223,7 @@ export const gorkFighters: GorkPreset[] = [
     [],
     ['Cunning'],
     ['Slave Grot', 'Small Target', 'Grot Orders', 'Know Yer Place'],
-    'May purchase only from the Slave Grot Equipment List. Slave Grots cannot outnumber Ork models and never promote.'
+    'Only Runtherds can include Slave Grots in Group Activations. A Slave Grot attempting to activate Orks goes Out of Action. In cover, use the long-range cover bonus. Slave Grots never promote.'
   ),
   fighter(
     'Ork Mobs',
@@ -338,7 +338,7 @@ export const gorkFighters: GorkPreset[] = [
     ['Banner (included)'],
     grotPrimary,
     ['Rebel Grot', 'Kommittee', 'Banna Wava', 'Rally Round Da Banna!'],
-    'One additional Banna Wava position. Its aura grants +1 Attack to nearby Aktivists and Recruits.'
+    'One additional Banna Wava position. Engaged Aktivists and Recruits within 3″ gain +1 Attack. Multiple banners do not stack.'
   ),
   fighter(
     'Gretchin Revolutionary Committee',
@@ -352,7 +352,7 @@ export const gorkFighters: GorkPreset[] = [
     [],
     grotPrimary,
     ['Rebel Grot', 'Kommittee', 'Noizy Git', 'Revolushon!', 'Leg It, Ya Gitz!', 'Up to 11'],
-    'Knows all three Kommands. Each activation allows one normal Willpower check and a second at –1 Willpower.'
+    'Kommands reach 9″. Revolushon! (Double) borrows a Ready enemy Grot for an activation without spending its marker. Leg It, Ya Gitz! (Single) moves a friendly Grot up to its Initiative once a round. Up to 11 (Single) can Suppress a visible enemy. See p. 21 for targeting exceptions. Each activation allows one normal Willpower check and a second at –1 Willpower.'
   ),
   fighter(
     'Gretchin Revolutionary Committee',

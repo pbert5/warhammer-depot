@@ -18,7 +18,11 @@ interface EditorProps {
 
 export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorProps) {
   const [house, setHouse] = useState(
-    initial ? ((isMob(initial.house) || catalogue.houses.includes(initial.house)) ? initial.house : 'custom') : defaultHouse
+    initial
+      ? isMob(initial.house) || catalogue.houses.includes(initial.house)
+        ? initial.house
+        : 'custom'
+      : defaultHouse
   );
   const mob = isMob(house);
   const [stash, setStash] = useState(initial?.stash ?? []);
@@ -62,7 +66,8 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
       <label className="grid gap-1 font-medium">
         Gang type
         <select
-          name="gang-type" disabled={!!initial && isMob(initial.house)}
+          name="gang-type"
+          disabled={!!initial && isMob(initial.house)}
           required
           className="input-base"
           value={house}
@@ -74,11 +79,21 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
           {catalogue.houses.map((h) => (
             <option key={h}>{h}</option>
           ))}
-          <optgroup label="Gorkamunda · 2026">{mobs.map(h => <option key={h}>{h}</option>)}</optgroup>
+          <optgroup label="Gorkamunda · 2026">
+            {mobs.map((h) => (
+              <option key={h}>{h}</option>
+            ))}
+          </optgroup>
           <option value="custom">Custom gang type…</option>
         </select>
       </label>
-      {mob && <MobSetup key={house} house={house} initial={initial?.house === house ? initial.variant : undefined} />}
+      {mob && (
+        <MobSetup
+          key={house}
+          house={house}
+          initial={initial?.house === house ? initial.variant : undefined}
+        />
+      )}
       <Picture name={house} size="preview" />
       {house === 'custom' && (
         <input
@@ -150,21 +165,25 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
               <option key={c} value={c} />
             ))}
           </datalist>
-          {!mob && <><label className="col-span-2">
-            Gang variant
-            <input
-              className="input-base"
-              list="variants"
-              name="variant"
-              maxLength={100}
-              defaultValue={initial?.variant}
-            />
-          </label>
-          <datalist id="variants">
-            {catalogue.variants.map((v) => (
-              <option key={v} value={v} />
-            ))}
-          </datalist></>}
+          {!mob && (
+            <>
+              <label className="col-span-2">
+                Gang variant
+                <input
+                  className="input-base"
+                  list="variants"
+                  name="variant"
+                  maxLength={100}
+                  defaultValue={initial?.variant}
+                />
+              </label>
+              <datalist id="variants">
+                {catalogue.variants.map((v) => (
+                  <option key={v} value={v} />
+                ))}
+              </datalist>
+            </>
+          )}
           <label className="col-span-2">
             Gang notes
             <textarea
@@ -183,16 +202,24 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
           <Items
             label="Stash item"
             items={stash}
-            key={house} house={house} options={mob ? gorkGear(house).filter(i => i.category !== 'pet') : catalogue.equipment}
+            key={house}
+            house={house}
+            options={
+              mob ? gorkGear(house).filter((i) => i.category !== 'pet') : catalogue.equipment
+            }
             onChange={setStash}
           />
           <h3 className="font-bold text-foreground">Vehicles</h3>
-          {mob ? <GorkVehicles key={house} house={house} items={vehicles} onChange={setVehicles} /> : <Items
-            label="Vehicle"
-            items={vehicles}
-            options={catalogue.vehicles}
-            onChange={setVehicles}
-          />}
+          {mob ? (
+            <GorkVehicles key={house} house={house} items={vehicles} onChange={setVehicles} />
+          ) : (
+            <Items
+              label="Vehicle"
+              items={vehicles}
+              options={catalogue.vehicles}
+              onChange={setVehicles}
+            />
+          )}
         </>
       )}
       <Button disabled={busy} type="submit">

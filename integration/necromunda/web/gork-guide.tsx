@@ -47,19 +47,63 @@ const entries: Entry[] = [
     title: 'Scrap Prospectin’',
     page: 35,
     tags: ['campaign', 'scrap', 'action'],
-    text: 'Place six Scrap tokens, or agree which wreckage can be prospected. Prospect is a Double that collects automatically. Scrounge is a Single that requires an Intelligence check. A fighter may carry one Scrap, cannot Dash while carrying it, and loses it when Out of Action. Sell surviving Scrap after Wrap-up for 2D3 × 10 Teef for Ork or Rebel Grot, and D3 × 10 Teef for Slave Grot.'
+    text: 'Exclude Beasts, Brutes and Snotling Swarms. Work within 1″ and collect at most one per fighter per battle. Place six Scrap tokens, or agree which wreckage can be prospected. Prospect is a Double that collects automatically. Scrounge is a Single that requires an Intelligence check. A fighter may carry one Scrap, cannot Dash while carrying it, and loses it when Out of Action. Sell surviving Scrap after Wrap-up for 2D3 × 10 Teef for Ork or Rebel Grot, and D3 × 10 Teef for Slave Grot.'
   },
   {
     title: 'Da Toof Fairy',
     page: 36,
     tags: ['campaign', 'teef', 'action'],
-    text: 'Toof Extraktion is a Single action against a Seriously Injured enemy within 1”. Resolve an opposed Strength roll. A success earns D3 × 5 Teef and leaves the target Seriously Injured. Each enemy can suffer one successful extraction per battle. It can replace a permitted Coup de Grace Free action.'
+    text: 'Toof Extraktion is a Single action against a Seriously Injured enemy within 1”. Use Coup de Grace eligibility and opposed Strength. The same fighter cannot also use Coup de Grace on that target this activation. A success earns D3 × 5 Teef and leaves the target Seriously Injured. Each enemy can suffer one successful extraction per battle. It can replace a permitted Coup de Grace Free action.'
   },
   {
     title: 'Shared Side Jobs',
     page: 37,
     tags: ['campaign', 'side job'],
     text: 'The six replacement objectives are Teef Thief, Markin’ Territory, Oo Done Dat?!, Show ’Em Who’s Boss!, Settle Da Grudge and Da Scrap Grab. A side job’s special action only works for the assigned objective, and Beast, Brute, Swarm and Vehicle fighters cannot perform Mark Territory or Oo Done Dat?!.'
+  },
+  ...[
+    [
+      '1 · Teef Thief',
+      'Make two successful extractions in one battle. Different fighters can contribute.'
+    ],
+    [
+      '2 · Markin’ Territory',
+      'Mark three distinct terrain features entirely outside your deployment zone. Spend a Double while touching or wholly on the feature. No check.'
+    ],
+    [
+      '3 · Oo Done Dat?!',
+      'Spend a Double wholly inside the enemy deployment zone. No terrain or check is needed.'
+    ],
+    [
+      '4 · Show ’Em Who’s Boss!',
+      'Your leader must seriously injure or take out at least one enemy and beat every other friendly fighter’s tally. Count each enemy once per attacker. Ties fail.'
+    ],
+    [
+      '5 · Settle Da Grudge',
+      'Take out an enemy who already took out one of your fighters this battle. Any friendly fighter can finish the job.'
+    ],
+    [
+      '6 · Da Scrap Grab',
+      'Collect more Scrap than your opponent. Include lost tokens in the count. A tie fails.'
+    ]
+  ].map(([title, text]) => ({ title, text, page: 37, tags: ['side job'] })),
+  {
+    title: 'Scarper!',
+    page: 17,
+    tags: ['gretchin', 'movement'],
+    text: 'Before other End Phase effects, eligible Rebel Grots can move up to 3″ once per round. They can leave Engagement freely but cannot enter it and must end at least 1″ from enemies. Suppressed, Seriously Injured and Webbed fighters cannot move this way.'
+  },
+  {
+    title: 'Never Outnumbered!',
+    page: 17,
+    tags: ['gretchin', 'crew'],
+    text: 'If starting crew is capped, add up to two unselected Aktivists or Recruits before forming reinforcements. Take one of each if choosing two and both types remain. Never count these models twice.'
+  },
+  {
+    title: 'Choose yer revolution',
+    page: 17,
+    tags: ['gretchin', 'philosophy'],
+    text: 'Kollectivists can Group Activate for free while Active, even after starting Suppressed. Self-Preservationists impose −1 to hit on enemy long-range fire. Pick one for the campaign. Neither philosophy, Scarper! nor Never Outnumbered! applies to Killa Kans or Snotling Swarms.'
   },
   {
     title: 'Keywords',
@@ -91,7 +135,9 @@ export function GorkGuide({ house }: { house: string }) {
       entries.filter((entry) => {
         const category =
           section === 'rules'
-            ? entry.page <= 18
+            ? house === 'Ork Mobs'
+              ? entry.page <= 10
+              : entry.page === 17 || entry.page === 18
             : section === 'campaign'
               ? entry.page >= 35 && entry.page <= 37
               : entry.page >= 38;
@@ -102,7 +148,7 @@ export function GorkGuide({ house }: { house: string }) {
             .includes(query.trim().toLowerCase())
         );
       }),
-    [query, section]
+    [query, section, house]
   );
   return (
     <section aria-label="Gorkamunda guide" className="grid gap-4">
@@ -207,7 +253,7 @@ export function GorkGuide({ house }: { house: string }) {
             Roll and plan without changing your roster
           </h2>
           <p className="mt-1 text-sm text-muted">
-            These helpers are reminders for the table. They never update credits, fighters, stash or
+            These helpers are reminders for the table. They never update Teef, fighters, stash or
             vehicles automatically.
           </p>
         </div>
@@ -242,10 +288,13 @@ export function GorkGuide({ house }: { house: string }) {
             type="button"
             variant="secondary"
             onClick={() => {
-              const dice = collector === 'Slave Grot' ? d3() : twoD3();
+              const dice = Array.from(
+                { length: scrapCount },
+                collector === 'Slave Grot' ? d3 : twoD3
+              );
               setRoll({
                 label: 'Scrap sale',
-                result: `${scrapCount} token${scrapCount === 1 ? '' : 's'} × ${dice} × 10 Teef = ${scrapCount * dice * 10} Teef. Add it during Receive Rewards.`
+                result: `${scrapCount} token${scrapCount === 1 ? '' : 's'} · (${dice.join(' + ')}) × 10 = ${dice.reduce((a, b) => a + b, 0) * 10} Teef after Wrap-up.`
               });
             }}
           >
@@ -283,10 +332,12 @@ export function GorkGuide({ house }: { house: string }) {
               className="input-base"
               type="number"
               min={1}
-              max={6}
+              max={200}
               value={scrapCount}
               onChange={(event) =>
-                setScrapCount(Math.max(1, Math.min(6, Number(event.target.value) || 1)))
+                setScrapCount(
+                  Math.max(1, Math.min(200, Math.floor(Number(event.target.value)) || 1))
+                )
               }
             />
             <span className="text-xs font-normal text-muted">

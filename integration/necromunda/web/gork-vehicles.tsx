@@ -1,3 +1,5 @@
+import { orks, supplement } from './gork';
+import { gorkGear } from './gork-gear';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui';
 import type { Item } from './model';
@@ -81,7 +83,7 @@ const MELEE = [
 const EFFECTS: Record<string, string> = {
   'Armour Plating': 'Improve Save by 1 against ranged, Blast and Template attacks.',
   'Reinforced Ram':
-    'Replace the Standard Ram with Strength equal to Ramming Speed, AP −1, Damage 2.',
+    'Replace the Standard Ram with Strength equal to Ramming Speed, AP −1, Lethality 2, Knockback (3+).',
   'Wheel Slashas': 'Two additional melee attacks. Wheeled or Tracked only.',
   Skullz: 'The vehicle gains Fearsome.',
   'Burna Exhaust': 'Rear Arc Template, Strength 5, AP −1, Blaze (5+), Single Shot.',
@@ -90,7 +92,14 @@ const EFFECTS: Record<string, string> = {
   'Spikey Feet': 'Replace Stompy Feet with Strength S, AP −1, Breaching (5+), Melee.'
 };
 
-const shortCode = (value: string) => value.replaceAll('|', '¦');
+// The GM26 record stores indices into GUNS, UPGRADES and MELEE. Append new options only.
+const vehicleProfiles: Record<string, string> = {
+  'Twin Shoota': '8″ / 24″ · S4 AP– L1 · Ammo (3+), Rapid Fire (2)',
+  Splatapult: '12″ / 24″ · S5 AP−1 L1 · Ammo (5+), Blast (5″), Knockback (6+)',
+  'Wreckin’ Ball': 'S6 AP−1 L1 · one extra melee attack, Knockback (4+)',
+  Buzzsaw:
+    'S+4 AP−3 L3 · one extra melee attack, Breaching (6+), Concussive (5+), Damage (2), Unwieldy'
+};
 const gunSurcharge = (chassis: Chassis, gun: string, house: string) => {
   if (!gun || gun === CHASSIS[chassis].gun) return 0;
   if (chassis === 'Light' && gun === 'Twin Shoota') return 10;
@@ -123,7 +132,7 @@ export function encodeVehicle(config: {
     .join(',');
   return [
     'GM26',
-    shortCode(config.label),
+    config.label,
     config.chassis[0],
     config.locomotion === 'Walker' ? 'K' : config.locomotion[0],
     gunIndex < 0 ? '-' : gunIndex,
@@ -136,6 +145,7 @@ export function encodeVehicle(config: {
 /** Human-readable label for a stored vehicle, including legacy free-form names. */
 export function vehicleLabel(name: string) {
   const fields = name.split('|');
+  if (fields.length > 8) fields.splice(1, fields.length - 7, fields.slice(1, -6).join('|'));
   if (fields.length !== 8 || fields[0] !== 'GM26') return name;
   const chassis =
     ({ L: 'Light', M: 'Medium', H: 'Heavy' } as Record<string, string>)[fields[2]] ?? fields[2];
@@ -151,7 +161,7 @@ export function vehicleLabel(name: string) {
           .map((i) => UPGRADES[Number(i)]?.[0])
           .filter(Boolean);
   const melee = fields[7] === '-' ? '' : (MELEE[Number(fields[7])]?.[0] ?? '');
-  const label = fields[1].replaceAll('¦', '|');
+  const label = fields[1];
   return [label, `${chassis} ${locomotion}`, mount, ...upgrades, melee].filter(Boolean).join(' · ');
 }
 
@@ -212,6 +222,9 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
   const [melee, setMelee] = useState<string>('');
   const [name, setName] = useState('Custom vehicle');
   const base = CHASSIS[chassis];
+  const mainGun = gun || base.gun;
+  const gunProfile =
+    vehicleProfiles[mainGun] ?? gorkGear(orks).find((i) => i.name === mainGun)?.detail;
   const total =
     base.cost +
     gunSurcharge(chassis, gun, house) +
@@ -237,8 +250,6 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
     setUpgrades((current) =>
       current.filter((upgrade) => optionAllowed(upgrade, chassis, value, house))
     );
-    if (value !== 'Walker')
-      setUpgrades((current) => current.filter((upgrade) => upgrade !== 'Spikey Feet'));
   };
   const toggleUpgrade = (value: string) =>
     setUpgrades((current) =>
@@ -319,9 +330,20 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
         </label>
       </div>
       <div className="rounded bg-surface-muted p-2 text-xs text-muted">
-        M {base.move}
-        {locomotion === 'Wheeled' ? '' : ' (−2″)'} · T {base.toughness} · W {base.wounds} · Sv{' '}
-        {base.save} · {base.slots} upgrade slots. {base.note}
+        M {base.move - (locomotion === 'Wheeled' ? 0 : 2)}″ · WS 4+ · BS 4+ · S{' '}
+        {chassis === 'Light' ? 4 : 5} · T {base.toughness} · W {base.wounds} · I {base.move - 5} · A
+        1 · Ld 6 · Cl 7 · Wil 5 · Int 6 · Sv {base.save}
+        <p>
+          {chassis === 'Light' && 'Manoeuvrable · '}
+          {locomotion === 'Walker'
+            ? upgrades.includes('Spikey Feet')
+              ? 'Spikey Feet'
+              : 'Stompy Feet'
+            : upgrades.includes('Reinforced Ram')
+              ? 'Reinforced Ram'
+              : 'Standard Ram'}{' '}
+          · {base.slots} upgrade slots
+        </p>
       </div>
       <label className="grid gap-1 text-sm font-medium">
         Main gun
@@ -347,6 +369,22 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
           <option value="turret">Clearly modelled turret · 360° arc</option>
         </select>
       </label>
+      <div className="text-sm text-muted">
+        <strong>{mainGun}</strong> · {gunProfile}
+        {melee && (
+          <p>
+            <strong>{melee}</strong> · {vehicleProfiles[melee]}
+          </p>
+        )}
+        <a
+          href={supplement + '#page=30'}
+          target="_blank"
+          rel="noreferrer"
+          className="text-accent underline"
+        >
+          Vehicle profiles · p. 30
+        </a>
+      </div>
       <fieldset className="grid gap-1">
         <legend className="text-sm font-medium">
           Vehicle equipment · {upgrades.length}/{base.slots} slots

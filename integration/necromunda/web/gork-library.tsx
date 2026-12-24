@@ -8,8 +8,22 @@ import { GorkVehicles } from './gork-vehicles';
 import { presetsFor } from './presets';
 import { Profile, Resource } from './reference';
 
+const included: Record<string, { detail: string; page: number; restriction?: string }> = {
+  Bite: { detail: 'S3 AP– L1 · Melee', page: 13 },
+  'Ferocious Jaws': { detail: 'S AP−1 L1 · Melee, Rending (6+)', page: 13 },
+  Banner: { detail: 'S3 AP– L2 · Concussive (6+), Melee', page: 27 },
+  'Primitive Melee Weapons': { detail: 'S2 AP– L1 · Melee', page: 27 },
+  'Primitive Ranged Weapons': { detail: 'SR4 LR8 S2 AP– L1', page: 26 }
+};
+
 export function GearDetail({ house, name }: { house: string; name: string }) {
-  const item = gorkGear(house).find((i) => i.name === name);
+  const weapon = name.replace(/ \(included\)$/, '');
+  const item =
+    gorkGear(house).find((i) => i.name === weapon) ??
+    (['Powerklaw', 'Killsaw', 'Big Shoota', 'Burna', 'Rokkit Launcha'].includes(weapon)
+      ? gorkGear(orks).find((i) => i.name === weapon)
+      : undefined) ??
+    (Object.hasOwn(included, weapon) ? included[weapon] : undefined);
   if (!item) return <span className="text-sm">{name}</span>;
   return (
     <details className="min-w-0 text-sm">
