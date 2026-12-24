@@ -264,10 +264,10 @@ test('gang details link to stock and vehicle glyphs show profiles', async ({ pag
   await page.getByRole('dialog').getByRole('button', {name: 'Lasgun', exact: true}).click();
   await expect(page.getByText(/Linked gangs ·/)).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog').getByText(/Trading Post ·/)).toBeVisible();
+  await expect(page.getByRole('dialog', {name: 'House Orlock'}).getByText(/Trading Post ·/)).toBeVisible();
   await page.keyboard.press('Escape');
   await button('Vehicles').click();
   await button('Orlock Outrider Quad').click();
-  await expect(page.getByRole('dialog')).toContainText('4 / 3 / 3');
+  await expect(page.getByRole('dialog', {name: 'Orlock Outrider Quad'})).toContainText('4 / 3 / 3');
   await noOverflow(page);
 });
