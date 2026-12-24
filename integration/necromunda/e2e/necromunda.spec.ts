@@ -157,3 +157,22 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   }
   expect(externalImages).toEqual([]);
 });
+
+test('adds Necromunda collection stock and keeps it after reload', async ({ page }) => {
+  await page.goto('/necromunda/collection');
+  await expect(page.getByRole('heading', { name: /collection/i })).toBeVisible();
+  const add = page.getByRole('button', { name: /add (item|fighter)/i }).first();
+  await add.click();
+  const itemName = `Rivet ${Date.now()}`;
+  await page.getByLabel('Name', { exact: true }).fill(itemName);
+  await page.getByLabel('Kind', { exact: true }).selectOption('Fighter');
+  await page.getByLabel('House', { exact: true }).fill('House Orlock');
+  await page.getByLabel('Quantity', { exact: true }).fill('2');
+  await page.getByLabel('State', { exact: true }).selectOption('Built');
+  await page.getByRole('button', { name: /save (item|collection)/i }).click();
+  await expect(page.getByText(itemName, { exact: true })).toBeVisible();
+  await expect(page.getByText('2', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(itemName, { exact: true })).toBeVisible();
+  await expect(page.getByText('House Orlock', { exact: true })).toBeVisible();
+});
