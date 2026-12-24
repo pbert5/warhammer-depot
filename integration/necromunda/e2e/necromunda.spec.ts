@@ -115,8 +115,8 @@ test('search reference and review Munda Manager details before importing', async
 test('house shortcuts, local catalogue photos and keyboard enlargement', async ({ page }) => {
   const externalImages: string[] = [];
   // A worker profile can contain gangs from earlier tests. Show the first-visit shortcuts.
-  await page.route('**/api/gangs', route => route.fulfill({ json: [] }));
-  page.on('request', req => {
+  await page.route('**/api/gangs', (route) => route.fulfill({ json: [] }));
+  page.on('request', (req) => {
     if (req.resourceType() === 'image' && new URL(req.url()).origin !== new URL(page.url()).origin)
       externalImages.push(req.url());
   });
@@ -126,21 +126,31 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   await expect(houses.locator('img')).toHaveCount(5);
   await noOverflow(page);
   await page.getByRole('button', { name: 'Start a gang with House Goliath' }).click();
-  await expect(page.getByRole('combobox', { name: 'Gang type', exact: true })).toHaveValue('House Goliath');
+  await expect(page.getByRole('combobox', { name: 'Gang type', exact: true })).toHaveValue(
+    'House Goliath'
+  );
   await expect(page.getByRole('button', { name: 'Enlarge photo for House Goliath' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Gang type', exact: true }).selectOption('custom');
   await expect(page.locator('dialog[open] img')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Browse reference' }).click();
   const photos = page.locator('main button[aria-label^="Enlarge photo for "] img');
-  for (const [tab, count] of [['Fighters', 27], ['Equipment', 14], ['Vehicles', 3]] as const) {
+  for (const [tab, count] of [
+    ['Fighters', 27],
+    ['Equipment', 14],
+    ['Vehicles', 3]
+  ] as const) {
     await page.getByRole('button', { name: tab, exact: true }).click();
     await expect(photos).toHaveCount(count);
     const decoded = await photos.evaluateAll(async (images) => {
       const files = images as HTMLImageElement[];
-      files.forEach(img => { img.loading = "eager"; });
-      await Promise.all(files.map(img => img.decode()));
-      return files.every(img => img.naturalWidth > 0 && img.alt && new URL(img.src).origin === location.origin);
+      files.forEach((img) => {
+        img.loading = 'eager';
+      });
+      await Promise.all(files.map((img) => img.decode()));
+      return files.every(
+        (img) => img.naturalWidth > 0 && img.alt && new URL(img.src).origin === location.origin
+      );
     });
     expect(decoded).toBe(true);
     await noOverflow(page);
@@ -149,11 +159,41 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
     await page.keyboard.press('Enter');
     const viewer = page.getByTestId('necromunda-photo-dialog');
     await expect(viewer).toBeVisible();
-    await expect(viewer.locator('img')).toHaveAttribute('src', (await photos.first().getAttribute('src'))!);
+    await expect(viewer.locator('img')).toHaveAttribute(
+      'src',
+      (await photos.first().getAttribute('src'))!
+    );
     await noOverflow(page);
     await page.keyboard.press('Escape');
     await expect(viewer).toHaveCount(0);
     await expect(button).toBeFocused();
   }
   expect(externalImages).toEqual([]);
+});
+
+test('manages Necromunda collection entries independently of gangs', async ({ page }) => {
+  await page.goto('/necromunda/collection');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Add model').click();
+  await page.getByLabel('House or faction', { exact: true }).selectOption('House Orlock');
+  await page.getByLabel('Model name').fill('Road Boss');
+  await page.getByLabel('Quantity', { exact: true }).fill('2');
+  await page.getByLabel('Build state').selectOption('Built');
+  await noOverflow(page);
+  await button('Add to collection').click();
+  const entry = page.getByRole('heading', { name: 'Road Boss', exact: true });
+  await expect(entry).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('House Orlock · Fighter · ×2')).toBeVisible();
+  await noOverflow(page);
+  await button('Edit').click();
+  await page.getByLabel('Model name').fill('Rivet');
+  await button('Save changes').click();
+  await expect(entry).toHaveCount(0);
+  await page.getByLabel('Search collection').fill('unrelated');
+  await expect(button('Remove')).toHaveCount(0);
+  await page.getByLabel('Search collection').clear();
+  page.once('dialog', (dialog) => dialog.accept());
+  await button('Remove').click();
+  await expect(button('Remove')).toHaveCount(0);
 });
