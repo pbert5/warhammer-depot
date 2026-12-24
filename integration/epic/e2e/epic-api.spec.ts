@@ -1,4 +1,4 @@
-import { test, expect } from '../../necromunda/e2e/fixtures';
+import { test, expect } from './fixtures';
 
 const army = (id: string, name = id) => ({
   gameSystem: 'epic-40k',

@@ -1,23 +1,22 @@
---- a/packages/api/src/server.ts	2026-12-24 11:24:44.074886502 -0600
-+++ b/packages/api/src/server.ts	2026-12-24 11:24:28.324666198 -0600
+--- a/packages/api/src/server.ts	2026-12-24 11:27:29.190743476 -0600
++++ b/packages/api/src/server.ts	2026-12-24 11:27:29.123674254 -0600
 @@ -1,3 +1,4 @@
 +import { validateEpicArmy, type EpicArmy } from './epic-model.js';
- import { validateGang, type Gang } from './gang-model.js';
+ import { validateGang, validateNecromundaCollection, type Gang, type NecromundaCollection } from './gang-model.js';
  import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
  import { randomUUID } from 'node:crypto';
-@@ -143,6 +144,11 @@
- const gangBundle = (rosters: Document[], collections: Document[], gangs: Gang[]) =>
-   gangs.length ? { ...bundle(rosters, collections), gangs } : bundle(rosters, collections);
+@@ -225,7 +226,9 @@
+ async function profileBundle(userId: string) {
+   const data = gangBundle(await ownedRows('rosters', userId), await ownedRows('collections', userId), await gangRows(userId));
+   const inventory = await readInventory(userId);
+-  return inventory.revision ? { ...data, necromundaCollection: inventory } : data;
++  const epicArmies = await epicArmyRows(userId);
++  const profile = inventory.revision ? { ...data, necromundaCollection: inventory } : data;
++  return epicArmies.length ? { ...profile, epicArmies } : profile;
+ }
 
-+const epicBundle = (rosters: Document[], collections: Document[], gangs: Gang[], epicArmies: EpicArmy[]) => {
-+  const base = gangBundle(rosters, collections, gangs);
-+  return epicArmies.length ? { ...base, epicArmies } : base;
-+};
-+
- const virtualId = (ownerId: string, id: string) => `shared~${ownerId}~${id}`;
- const parseVirtualId = (id: string) => {
-   const match = id.match(/^shared~([^~]+)~([\s\S]+)$/);
-@@ -258,6 +264,46 @@
+ async function saveInventory(
+@@ -289,6 +292,46 @@
    return document;
  }
 
@@ -64,7 +63,7 @@
  function canonicalDocument(document: Document, id = document.id): Document {
    const { _sharing, ...content } = document;
    return { ...content, id };
-@@ -551,6 +597,33 @@
+@@ -590,6 +633,33 @@
        return json(res, 200, saved, noStore);
      }
    }
@@ -98,25 +97,16 @@
    const sharingMatch = url.pathname.match(/^\/api\/(rosters|collections)\/([^/]+)\/sharing$/);
    if (sharingMatch && (req.method === 'GET' || req.method === 'PUT')) {
      const kind = sharingMatch[1] as Kind;
-@@ -601,7 +674,7 @@
-     }
-   }
-   if (url.pathname === '/api/export' && req.method === 'GET')
--    return json(res, 200, gangBundle(await ownedRows('rosters', userId), await ownedRows('collections', userId), await gangRows(userId)));
-+    return json(res, 200, epicBundle(await ownedRows('rosters', userId), await ownedRows('collections', userId), await gangRows(userId), await epicArmyRows(userId)));
-   const singleExport = url.pathname.match(
-     /^\/api\/(rosters|collections)\/([^/]+)\/export(?:\.yaml)?$/
-   );
-@@ -645,7 +718,7 @@
+@@ -684,7 +754,7 @@
        (source as Record<string, unknown>).formatVersion !== schemaVersion
      )
        throw new Error('unsupported depot export format or version');
--    const input = source as { rosters?: unknown; collections?: unknown; gangs?: unknown };
-+    const input = source as { rosters?: unknown; collections?: unknown; gangs?: unknown; epicArmies?: unknown };
+-    const input = source as { rosters?: unknown; collections?: unknown; gangs?: unknown; necromundaCollection?: unknown };
++    const input = source as { rosters?: unknown; collections?: unknown; gangs?: unknown; necromundaCollection?: unknown; epicArmies?: unknown };
      if (!Array.isArray(input.rosters) || !Array.isArray(input.collections))
        throw new Error('export must contain rosters and collections arrays');
      const rosters = input.rosters.map(validateDocument);
-@@ -655,6 +728,10 @@
+@@ -695,6 +765,10 @@
      const gangs = (input.gangs ?? []).map(validateGang);
      if (new Set(gangs.map((gang) => gang.id)).size !== gangs.length)
        throw new Error('duplicate gang ID in backup');
@@ -127,20 +117,18 @@
      const requestedPolicy = url.searchParams.get('conflict') ?? 'replace';
      if (requestedPolicy !== 'create' && requestedPolicy !== 'replace')
        throw new Error('conflict policy must be create or replace');
-@@ -665,10 +742,13 @@
-       for (const doc of rosters) await saveDocument(client, 'rosters', doc, userId, null, { conflict: policy, importing: true });
+@@ -706,11 +780,13 @@
        for (const doc of collections) await saveDocument(client, 'collections', doc, userId, null, { conflict: policy, importing: true });
        for (const gang of gangs) await saveGang(client, gang, userId, null, policy);
+       if (inventory) await saveInventory(client, userId, inventory, policy);
 +      for (const army of epicArmies) await saveEpicArmy(client, army, userId, null, policy);
-+    });
-+    return json(res, 200, {
-+      rosters: rosters.length, collections: collections.length,
-+      ...(gangs.length ? { gangs: gangs.length } : {}),
+     });
+     return json(res, 200, {
+       rosters: rosters.length, collections: collections.length,
+       ...(gangs.length ? { gangs: gangs.length } : {}),
+-      ...(inventory ? { necromundaCollection: inventory.items.length } : {})
++      ...(inventory ? { necromundaCollection: inventory.items.length } : {}),
 +      ...(epicArmies.length ? { epicArmies: epicArmies.length } : {})
      });
--    return json(res, 200, gangs.length
--      ? { rosters: rosters.length, collections: collections.length, gangs: gangs.length }
--      : { rosters: rosters.length, collections: collections.length });
    }
    if (url.pathname === '/api/export.yaml' && req.method === 'GET')
-     return text(
