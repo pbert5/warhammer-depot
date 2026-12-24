@@ -1,6 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from './fixtures';
-import catalogue from '../src/epic/catalogue.json';
-import { profiles } from '../src/epic/profiles.json';
+
+const catalogue: typeof import('../src/epic/catalogue.json') = JSON.parse(
+  readFileSync(new URL('../src/epic/catalogue.json', import.meta.url), 'utf8')
+);
+const { profiles }: typeof import('../src/epic/profiles.json') = JSON.parse(
+  readFileSync(new URL('../src/epic/profiles.json', import.meta.url), 'utf8')
+);
 
 test.skip(process.env.DEPOT_EXPECT_EPIC_ART !== '1', 'Requires the private Epic photo library');
 
