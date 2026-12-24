@@ -126,7 +126,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
             />
           </label>
           <p className="col-span-2 text-xs text-muted">
-            Update credits on hand manually as you earn or spend them.
+            Trading Post sales and purchases update credits on hand. Record other income and expenses here.
           </p>
           <label className="col-span-2">
             Campaign
@@ -175,6 +175,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
           <h3 className="font-bold text-foreground">Stash</h3>
           <Items
             label="Stash item"
+            browser
             items={stash}
             options={catalogue.equipment}
             onChange={setStash}

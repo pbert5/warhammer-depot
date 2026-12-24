@@ -90,6 +90,55 @@ function required(value, message) {
   return value;
 }
 
+// The pinned seed uses INSERT … SELECT for these relations. Accept only its
+// small set of predicates so new restrictions cannot silently widen a list.
+function equipmentLists(source, fighters) {
+  const sql = source.replaceAll(/--[^\n]*/g, '').replaceAll(/\s+/g, ' ');
+  const inserts = (table) =>
+    sql.split(';').filter((s) => s.includes('INSERT INTO public.' + table + ' '));
+  const posts = inserts('trading_post_equipment');
+  const postId = posts[0]?.match(/SELECT '([^']+)', id FROM public\.equipment$/)?.[1];
+  const post = rows(source, 'trading_post_types').find((row) => row.id === postId);
+  if (posts.length !== 1 || post?.trading_post_name !== 'General Trading Post')
+    throw new Error('seed contract: review Trading Post membership');
+
+  const rules = inserts('fighter_type_equipment').map((statement) => {
+    const [select, where] = statement.split(' WHERE ');
+    const fixedId = select.match(/SELECT ft\.id, '([^']+)' FROM public\.fighter_types ft$/)?.[1];
+    if (
+      !where ||
+      (!fixedId &&
+        !select.endsWith('SELECT ft.id, e.id FROM public.fighter_types ft, public.equipment e'))
+    )
+      throw new Error('seed contract: review equipment list query');
+    const predicates = where.split(' AND ').map((condition) => {
+      const values = [...condition.matchAll(/'([^']+)'/g)].map((match) => match[1]);
+      if (/^e\.equipment_name (?:IN \('[^()]+?'\)|= '[^']+')$/.test(condition))
+        return (fighter, item) => values.includes(item.equipment_name);
+      if (/^ft\.fighter_subtypes \?(?:\| array\['[^\]]+'\]| '[^']+')$/.test(condition))
+        return (fighter) => values.includes(fighter.role);
+      if (/^ft\.gang_type = '[^']+'$/.test(condition))
+        return (fighter) => fighter.house === values[0];
+      if (/^ft\.gang_type <> '[^']+'$/.test(condition))
+        return (fighter) => fighter.house !== values[0];
+      throw new Error('seed contract: review fighter equipment predicate ' + condition);
+    });
+    return (fighter, item) =>
+      (!fixedId || item.id === fixedId) && predicates.every((matches) => matches(fighter, item));
+  });
+  if (rules.length !== 5) throw new Error('seed contract: review fighter equipment lists');
+  return (item) => {
+    const eligible = fighters.filter((fighter) => rules.some((matches) => matches(fighter, item)));
+    return {
+      tradingPost: true,
+      fighterTypes: eligible.map((fighter) => fighter.name),
+      houses: [...new Set(eligible.map((fighter) => fighter.house))],
+      itemClass: item.equipment_type === 'weapon' ? 'Weapons' : 'Wargear',
+      rarity: Number(item.availability?.match(/\d+/)?.[0] ?? 0)
+    };
+  };
+}
+
 function extract(source) {
   const gangTypes = rows(source, 'gang_types');
   const houses = gangTypes
@@ -171,7 +220,9 @@ function extract(source) {
       hired: row.is_gang_addition === true || row.gang_type === 'Hired Guns'
     };
   });
+  const lists = equipmentLists(source, fighters);
   const equipment = equipmentRows.map((row) => ({
+    ...lists(row),
     name: required(row.equipment_name, 'equipment missing name'),
     category: row.equipment_category ?? '',
     cost: Number(row.cost),
