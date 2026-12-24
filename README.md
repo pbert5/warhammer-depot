@@ -4,6 +4,14 @@ Private self-hosted deployment of Ash's [Depot fork](https://github.com/pbert5/d
 
 This repository is the deployment layer. See `AGENTS.md` for project boundaries and the deployment documentation for the Docker workflow.
 
+## Collecting individual models
+
+In **Collections → Add models**, search by model, equipment or a visual clue. For Orks, try `Rocket Boy`, `Burna Boy` or `backpack`. Choose the source that offers the equipment you need. A Nob from Boyz and a Nob from Nobz share one inventory total. Their equipment, build state and original rules references stay separate.
+
+Use **Model details** for visible features such as a grot backpack or a bayonet. Searching models on hand uses the details you recorded. For a conversion, choose **Custom loadout** and repeat weapons as needed. To sort a mixed batch, search the exact unit name, add the unsorted models, then use **Sort models** on part of the batch.
+
+When building a roster, another unit can use a model if its type and full equipment match a unique loadout there. Each miniature can be allocated once per draft. Existing configured units remain separate. Avoid entering the same miniatures in both places.
+
 ## Profile sharing
 
 Open a roster or collection and choose **Manage access**. Choose **All profiles** to include current and future regular profiles, or **Selected profiles** to choose recipients individually. New grants default to **Can edit**. Choose **View only** to allow browsing without editing. Choose **Only me** to revoke access. The owner manages access and can delete the original.

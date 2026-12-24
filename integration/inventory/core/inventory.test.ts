@@ -56,3 +56,13 @@ describe('inventory model lots', () => {
     ).toThrow();
   });
 });
+
+it('keeps visual details separate when splitting, moving and importing models', () => {
+  const start = addModels([], base(2));
+  const moved = moveModels(start, start[0].id, 1, { ...base(1), details: 'Grot backpack' });
+  expect(moved.map((lot) => lot.quantity)).toEqual([1, 1]);
+  expect(normalizeInventoryLots(JSON.parse(JSON.stringify(moved)))[1].details).toBe(
+    'Grot backpack'
+  );
+  expect(() => normalizeInventoryLots([{ ...moved[0], details: 3 }])).toThrow();
+});

@@ -3,35 +3,29 @@
 @@ -28,4 +28,5 @@
    /** Budget context pinned above the list — e.g. the roster points bar. */
    headerStats?: ReactNode;
-+  renderModel?: (sheet: depot.Datasheet) => ReactNode;
++  renderModels?: (sheets: depot.Datasheet[]) => ReactNode;
    effectiveKeywordAbilities?: EffectiveKeywordAbility[];
    /** Noun used in the info alert copy, e.g. "roster" or "collection". */
 @@ -41,4 +42,5 @@
    subtitle,
    headerStats,
-+  renderModel,
++  renderModels,
    onConfirm,
    effectiveKeywordAbilities
-@@ -153,5 +155,5 @@
-               effectiveKeywordAbilities={effectiveKeywordAbilities}
-               resultsClassName={hasSelections ? 'pb-28 md:pb-24' : undefined}
--              renderDatasheet={(datasheet) => (
-+              renderDatasheet={renderModel ?? ((datasheet) => (
-                 <DatasheetSelectionCard
-                   datasheet={datasheet}
-@@ -159,5 +161,5 @@
-                   getUnitCount={getUnitCount}
-                 />
--              )}
-+              ))}
-             />
-           )}
+@@ -145,4 +147,6 @@
+             </div>
++          ) : renderModels ? (
++            renderModels(factionDatasheets.filter((s) => (showLegends || !s.isLegends) && (showForgeWorld || !s.isForgeWorld)))
+           ) : (
+             <DatasheetBrowser
+               datasheets={factionDatasheets}
 --- a/packages/web/src/routes/collections/[collectionId]/add-units/index.tsx
 +++ b/packages/web/src/routes/collections/[collectionId]/add-units/index.tsx
-@@ -1,3 +1,6 @@
+@@ -1,3 +1,7 @@
 -import type { FC } from 'react';
 +import { useState, type FC } from 'react';
-+import { InventoryCard, ModelForm } from '@/inventory/stock';
++import ModelPicker from '@/inventory/model-picker';
++import { ModelForm } from '@/inventory/stock';
 +import type { depot } from '@depot/core';
 +import { Button } from '@/components/ui';
  import { useParams, useSearchParams } from 'react-router-dom';
@@ -40,7 +34,7 @@
    const navigate = useNavigate();
    const [searchParams] = useSearchParams();
 +  const [configured, setConfigured] = useState(false);
-+  const [selected,setSelected] = useState<depot.Datasheet>();
++  const [selected, setSelected] = useState<{ sheet: depot.Datasheet; role?: string; loadout?: string }>();
    const { showToast } = useToast();
    const { collection, loading, error, save } = useCollection(collectionId);
 @@ -85,7 +90,17 @@
@@ -55,12 +49,12 @@
 +      headerStats={!configured && <div className="flex flex-wrap items-center justify-between gap-2">
 +        <span className="text-sm text-muted">Choose a loadout or add unsorted models.</span>
 +        <Button variant="secondary" onClick={() => setConfigured(true)}>Add configured units</Button>
-+        {selected && <ModelForm sheet={selected} reference={selected} collection={collection} save={save}
++        {selected && <ModelForm sheet={selected.sheet} reference={selected.sheet} initialRole={selected.role} initialLoadout={selected.loadout} collection={collection} save={save}
 +          initialState={searchParams.get('state')} onClose={()=>setSelected(undefined)}
 +          onSaved={()=>navigate('/collections/' + collection.id)}/>}
 +      </div>}
-+      renderModel={configured ? undefined : (sheet) => (
-+        <InventoryCard sheet={sheet} collection={collection} onAdd={()=>setSelected(sheet)} />
++      renderModels={configured ? undefined : (sheets) => (
++        <ModelPicker sheets={sheets} collection={collection} onAdd={(sheet, role, loadout) => setSelected({ sheet, role, loadout })} />
 +      )}
        onConfirm={handleAddSelectedUnits}
      />

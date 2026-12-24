@@ -41,6 +41,7 @@ export const isInventoryLot = (value: unknown): value is InventoryLot => {
     isPositiveInteger(lot.quantity ?? 0) &&
     validState(lot.state) &&
     typeof lot.role === 'string' &&
+    (lot.details === undefined || typeof lot.details === 'string') &&
     (lot.loadout === null || typeof lot.loadout === 'string') &&
     validEquipment(lot.equipment)
   );
@@ -52,6 +53,8 @@ export const validateInventoryLot = (lot: Omit<InventoryLot, 'id'> | InventoryLo
   if (!isPositiveInteger(lot.quantity))
     throw new Error('Inventory quantity must be a positive whole number.');
   if (!validState(lot.state)) throw new Error('Inventory has an invalid hobby state.');
+  if (lot.details !== undefined && typeof lot.details !== 'string')
+    throw new Error('Invalid model details.');
   if (typeof lot.role !== 'string' || (lot.loadout !== null && typeof lot.loadout !== 'string')) {
     throw new Error('Inventory has an invalid model type or loadout.');
   }
@@ -64,6 +67,7 @@ const lotKey = (lot: Omit<InventoryLot, 'id'>): string =>
     lot.datasheet.factionSlug,
     lot.datasheet.id,
     lot.role,
+    lot.details ?? '',
     lot.loadout,
     lot.state,
     lot.equipment.map(({ id }) => id).sort()
@@ -148,6 +152,7 @@ export const moveModels = (
     quantity,
     state: target.state,
     role: target.role,
+    details: target.details ?? source.details,
     loadout: target.loadout,
     equipment: target.equipment
   });
