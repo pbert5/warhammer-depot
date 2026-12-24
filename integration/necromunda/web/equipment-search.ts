@@ -1,0 +1,61 @@
+import { useMemo } from 'react';
+import catalogue from './catalogue.json';
+type CatalogueEquipment = (typeof catalogue.equipment)[number];
+export type Source = 'fighter' | 'trading' | 'all';
+const entries = catalogue.equipment;
+export const availabilityLabel = (entry: CatalogueEquipment) =>
+  entry.availability === 'C'
+    ? 'Common'
+    : entry.rarity
+      ? 'Rare ' + entry.rarity
+      : entry.availability;
+const text = (entry: CatalogueEquipment) =>
+  [
+    entry.name,
+    entry.category,
+    entry.itemClass,
+    entry.availability,
+    availabilityLabel(entry),
+    ...entry.houses,
+    ...entry.fighterTypes,
+    ...(entry.profiles ?? []).flatMap((p) => [p.name, p.traits])
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+export function useEquipment(
+  query: string,
+  source: Source,
+  fighterType: string | undefined,
+  availability: string,
+  maxPrice: string
+) {
+  const filtered = useMemo(
+    () =>
+      entries.filter((entry) => {
+        if (source === 'fighter' && fighterType && !entry.fighterTypes.includes(fighterType))
+          return false;
+        if (source === 'trading' && !entry.tradingPost) return false;
+        return (
+          (!availability || availabilityLabel(entry) === availability) &&
+          (!maxPrice || entry.cost <= Number(maxPrice)) &&
+          (!query.trim() || text(entry).includes(query.trim().toLowerCase()))
+        );
+      }),
+    [availability, fighterType, maxPrice, query, source]
+  );
+  const groups = useMemo(() => {
+    const grouped = new Map<string, Map<string, CatalogueEquipment[]>>();
+    filtered.forEach((entry) => {
+      const kind = entry.itemClass || 'Equipment';
+      const category = entry.category || 'General';
+      if (!grouped.has(kind)) grouped.set(kind, new Map());
+      const categories = grouped.get(kind)!;
+      if (!categories.has(category)) categories.set(category, []);
+      categories.get(category)!.push(entry);
+    });
+    return grouped;
+  }, [filtered]);
+  return { filtered, groups };
+}
