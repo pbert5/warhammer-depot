@@ -1,26 +1,13 @@
 import { useMemo, useState } from 'react';
 import { ExternalLink, Filter, Plus, Search as SearchIcon, Shield, Sparkles } from 'lucide-react';
 import AppLayout from '@/components/layout';
-import { Card, SectionHeader, Tag } from '@/components/ui';
+import { Button, Card, SectionHeader, Tag } from '@/components/ui';
 import { Link } from '@/lib/navigation';
 import { useLocation } from 'react-router-dom';
-import catalogue from './catalogue.json';
+import { date, edition, factions, source, type Profile } from './catalogue';
 
-type Unit = {
-  name: string;
-  points: number;
-  size: number;
-  hero: boolean;
-  unique: boolean;
-  legends: boolean;
-  reinforceable: boolean;
-  keywords: string;
-  base: string;
-};
-
-type Faction = { name: string; alliance: string; units: Unit[] };
-type Catalogue = { source: string; edition: string; date: string; factions: Faction[] };
-const data = catalogue as Catalogue;
+type Unit = Profile & { faction: string; alliance: string };
+const normalize = (value: string) => value.toLocaleLowerCase().replace(/[’'`.,:/()-]/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
   return (
@@ -46,22 +33,25 @@ const pill = (text: string, variant: 'default' | 'primary' | 'warning' = 'defaul
 export default function Reference() {
   const location = useLocation();
   const [query, setQuery] = useState('');
-  const [faction, setFaction] = useState(() => new URLSearchParams(location.search).get('faction') ?? '');
+  const requestedFaction = new URLSearchParams(location.search).get('faction') ?? '';
+  const [faction, setFaction] = useState(() => factions.some((entry) => entry.name === requestedFaction) ? requestedFaction : '');
   const [category, setCategory] = useState('all');
   const [includeLegends, setIncludeLegends] = useState(false);
   const [sort, setSort] = useState<'name' | 'points'>('name');
   const all = useMemo(
-    () => data.factions.flatMap((entry) => entry.units.map((unit) => ({ ...unit, faction: entry.name, alliance: entry.alliance }))),
+    () => factions.flatMap((entry) => entry.units.map((unit) => ({ ...unit, faction: entry.name, alliance: entry.alliance }))),
     []
   );
-  const factions = data.factions.map((entry) => entry.name);
+  const factionNames = factions.map((entry) => entry.name);
   const matches = query.trim().toLowerCase();
-  const units = all
+  const filteredUnits = all
     .filter((unit) => !faction || unit.faction === faction)
     .filter((unit) => includeLegends || !unit.legends)
     .filter((unit) => category === 'all' || (category === 'heroes' ? unit.hero : !unit.hero))
-    .filter((unit) => !matches || `${unit.name} ${unit.faction} ${unit.alliance} ${unit.keywords}`.toLowerCase().includes(matches))
+    .filter((unit) => !matches || normalize(`${unit.name} ${unit.faction} ${unit.alliance} ${unit.keywords}`).includes(normalize(matches)))
     .sort((a, b) => sort === 'points' ? a.points - b.points || a.name.localeCompare(b.name) : a.name.localeCompare(b.name));
+  const [visibleCount, setVisibleCount] = useState(80);
+  const units = filteredUnits.slice(0, visibleCount);
 
   return (
     <AppLayout title="Age of Sigmar reference" heading={{ title: 'Reference', subtitle: 'Age of Sigmar · 4th edition' }}>
@@ -80,23 +70,23 @@ export default function Reference() {
             </div>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-            <span>{data.factions.length} factions</span><span>{all.length} units</span><span>Snapshot {data.date}</span>
+            <span>{factions.length} factions</span><span>{all.length} units</span><span>Snapshot {date}</span>
           </div>
         </Card>
 
         <div className="grid gap-2">
           <SectionHeader title="Units" count={units.length} />
           <label className="relative block">
-            <span className="sr-only">Search Age of Sigmar units</span>
+            <span className="sr-only">Search units</span>
             <SearchIcon size={16} className="pointer-events-none absolute top-3 left-3 text-muted" aria-hidden="true" />
-            <input aria-label="Search Age of Sigmar units" className="input-base w-full pl-9" placeholder="Search units, factions or keywords" value={query} onChange={(event) => setQuery(event.target.value)} />
+            <input aria-label="Search units" className="input-base w-full pl-9" placeholder="Search units, factions or keywords" value={query} onChange={(event) => { setQuery(event.target.value); setVisibleCount(80); }} />
           </label>
           <div className="grid gap-2 sm:grid-cols-3">
-            <label className="grid gap-1 text-xs font-bold text-muted"><span>Faction</span><select aria-label="Filter by faction" className="input-base text-sm" value={faction} onChange={(event) => setFaction(event.target.value)}><option value="">All factions</option>{factions.map((name) => <option key={name}>{name}</option>)}</select></label>
-            <label className="grid gap-1 text-xs font-bold text-muted"><span>Unit type</span><select aria-label="Filter by unit type" className="input-base text-sm" value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All units</option><option value="heroes">Heroes</option><option value="units">Battleline and other units</option></select></label>
-            <label className="grid gap-1 text-xs font-bold text-muted"><span>Sort by</span><select aria-label="Sort units" className="input-base text-sm" value={sort} onChange={(event) => setSort(event.target.value as 'name' | 'points')}><option value="name">Name</option><option value="points">Points</option></select></label>
+            <label className="grid gap-1 text-xs font-bold text-muted"><span>Faction</span><select aria-label="Faction" className="input-base text-sm" value={faction} onChange={(event) => { setFaction(event.target.value); setVisibleCount(80); }}><option value="">All factions</option>{factionNames.map((name) => <option key={name}>{name}</option>)}</select></label>
+            <label className="grid gap-1 text-xs font-bold text-muted"><span>Unit type</span><select aria-label="Unit type" className="input-base text-sm" value={category} onChange={(event) => { setCategory(event.target.value); setVisibleCount(80); }}><option value="all">All units</option><option value="heroes">Heroes</option><option value="units">Non-Hero units</option></select></label>
+            <label className="grid gap-1 text-xs font-bold text-muted"><span>Sort by</span><select aria-label="Sort units" className="input-base text-sm" value={sort} onChange={(event) => { setSort(event.target.value as 'name' | 'points'); setVisibleCount(80); }}><option value="name">Name</option><option value="points">Points</option></select></label>
           </div>
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-body"><input type="checkbox" className="size-4 accent-accent-600" checked={includeLegends} onChange={(event) => setIncludeLegends(event.target.checked)} /> Include Legends units</label>
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-body"><input type="checkbox" className="size-4 accent-accent-600" checked={includeLegends} onChange={(event) => { setIncludeLegends(event.target.checked); setVisibleCount(80); }} /> Include Legends units</label>
         </div>
 
         {units.length === 0 ? <Card padding="sm"><p className="text-sm text-muted">No units match those filters. Try clearing the search or including Legends.</p></Card> : <div className="grid gap-2 sm:grid-cols-2">{units.map((unit) => {
@@ -109,11 +99,12 @@ export default function Reference() {
             </div>
             <div className="flex flex-wrap gap-1">{unit.hero && pill('Hero', 'primary')}{unit.unique && pill('Unique')}{unit.legends && pill('Legends', 'warning')}{unit.reinforceable && pill('Reinforceable')}</div>
             <p className="text-xs text-body">{unit.size} model{unit.size === 1 ? '' : 's'} · Base {unit.base}{unit.keywords ? ` · ${unit.keywords}` : ''}</p>
-            <Link to={`/age-of-sigmar?${params.toString()}`} className="focus-ring-primary mt-1 inline-flex items-center justify-center gap-1 rounded-sm border border-border-strong px-2 py-1.5 text-xs font-bold text-accent hover:border-border-accent"><Plus size={14} /> Add to army</Link>
+            <Link aria-label={`Start army with ${unit.name}`} to={`/age-of-sigmar?${params.toString()}`} className="focus-ring-primary mt-1 inline-flex items-center justify-center gap-1 rounded-sm border border-border-strong px-2 py-1.5 text-xs font-bold text-accent hover:border-border-accent"><Plus size={14} /> Start army with {unit.name}</Link>
           </Card>;
         })}</div>}
 
-        <div className="flex items-center gap-2 border-t border-border-subtle pt-3 text-xs text-muted"><Filter size={14} aria-hidden="true" /> Data source <a className="text-accent underline" href={data.source} target="_blank" rel="noopener noreferrer">official battle profiles</a> · {data.edition}</div>
+        {filteredUnits.length > visibleCount && <Button variant="secondary" className="mx-auto" onClick={() => setVisibleCount((count) => count + 80)}>Show more units</Button>}
+        <div className="flex items-center gap-2 border-t border-border-subtle pt-3 text-xs text-muted"><Filter size={14} aria-hidden="true" /> Data source <a className="text-accent underline" href={source} target="_blank" rel="noopener noreferrer">official battle profiles</a> · {edition}</div>
       </div>
     </AppLayout>
   );
