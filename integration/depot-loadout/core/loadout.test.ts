@@ -78,6 +78,31 @@ describe('datasheet loadouts', () => {
     expect(recoverUpgrades(plan, saved)).toEqual(picks);
     expect(eligibleBearers(plan, picks, 0)).toEqual([]);
   });
+  it('applies both Hekatrix swaps independently of the Wyches’ paired swap', () => {
+    const wyches = sheet(
+      ['1 Hekatrix', '9 Wyches'],
+      'Every model is equipped with: splinter pistol; Hekatarii blade.',
+      ['Splinter pistol', 'Hekatarii blade', 'Blast pistol', 'Power weapon', 'Gladiatorial weapons'],
+      [
+        'The Hekatrix’s splinter pistol can be replaced with 1 blast pistol.',
+        'The Hekatrix’s Hekatarii blade can be replaced with 1 power weapon.',
+        'Up to 3 Wyches can each have their splinter pistol and Hekatarii blade replaced with 1 gladiatorial weapons.'
+      ]
+    );
+    const plan = loadoutPlan(wyches, cost(10));
+    expect(plan.unparsed).toEqual([]);
+    expect(plan.options.map(({ limit }) => limit)).toEqual([1, 1, 3]);
+    expect(eligibleBearers(plan, [], 0)).toEqual(['Hekatrix 1']);
+    expect(eligibleBearers(plan, [pick('Hekatrix 1')], 1)).toEqual(['Hekatrix 1']);
+    expect(eligibleBearers(plan, [], 2)).not.toContain('Hekatrix 1');
+
+    const picks = [pick('Hekatrix 1'), pick('Hekatrix 1', 1), pick('Wyches 1', 2)];
+    const saved = equippedWeapons(wyches.wargear, plan, picks);
+    expect(saved.find((w) => w.name === 'Blast pistol')?.bearers).toEqual(['Hekatrix 1']);
+    expect(saved.find((w) => w.name === 'Power weapon')?.bearers).toEqual(['Hekatrix 1']);
+    expect(saved.find((w) => w.name === 'Gladiatorial weapons')?.bearers).toEqual(['Wyches 1']);
+    expect(recoverUpgrades(plan, saved)).toEqual(picks);
+  });
   it('handles a single bearer carrying multiple copies and rejects conditional prose', () => {
     const wagon = sheet(
       ['1 Battlewagon model'],

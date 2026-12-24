@@ -35,7 +35,7 @@ function matchesRole(role: string, subject: string) {
 }
 
 // Only infer a composition if the total fixes all role counts uniquely.
-function composition(sheet: Datasheet, size: number) {
+export function composition(sheet: Datasheet, size: number) {
   const roles = [];
   for (const row of sheet.unitComposition ?? []) {
     const match = plain(row.description).match(
@@ -102,9 +102,10 @@ function parseOption(
   const per = text.match(/^For every (\d+) models in this unit, /i);
   if (per) text = text.slice(per[0].length);
 
+  const possessiveSwap = text.match(/^(This model|The .+?)'s (.+?) can be replaced with (.+)$/i);
   const swap =
-    text.match(/^(.+?) can (?:each )?have (?:their|its) (.+?) replaced with (.+)$/i) ??
-    text.match(/^(This model)'s (.+?) can be replaced with (.+)$/i);
+    possessiveSwap ??
+    text.match(/^(.+?) can (?:each )?have (?:their|its) (.+?) replaced with (.+)$/i);
   const add = text.match(/^(.+?) can (?:each )?be equipped with (.+)$/i);
   if (!swap && !add) return null;
   const subject = (swap ?? add)![1];
@@ -116,7 +117,7 @@ function parseOption(
     : models.find((m) => matchesRole(m.role, raw) || matchesRole(raw, m.role))?.role;
   if (role === undefined) return null;
   const eligible = models.filter((m) => !role || role === m.role).length;
-  if (/^this /i.test(subject) && eligible !== 1) return null;
+  if ((possessiveSwap || /^this /i.test(subject)) && eligible !== 1) return null;
   let limit = /^(any number of|each|every) /i.test(subject) ? eligible : Number(scope[1] ?? 1);
   if (per) {
     if (!scope[1] || !+per[1]) return null;

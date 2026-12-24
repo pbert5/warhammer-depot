@@ -24,13 +24,16 @@ test('sort loose models into kits, assemble two units, and retain the original i
   await fits(page);
   await card.getByRole('button', { name: 'Add Boyz', exact: true }).click();
   const editor = page.getByTestId('inventory-editor');
+  await expect(editor.getByLabel('Build state')).toHaveValue('built');
   await editor.getByLabel('Quantity').fill('23');
   await editor.getByTestId('inventory-save').click();
   await expect(page).toHaveURL(url);
-  const stock = page.getByTestId('inventory-boyz');
-  await expect(stock).toContainText('23 models');
+  const stock = page.getByTestId('collection-inventory');
+  const unsortedGroup = page.getByTestId('inventory-boyz');
+  await expect(unsortedGroup).toContainText('23 models');
   await page.reload();
-  await expect(stock).toContainText('23 models');
+  await expect(unsortedGroup).toContainText('23 models');
+  await expect(stock).toContainText('Assembled');
   await fits(page);
   await page.getByTestId('create-roster-from-collection-button').click();
   await expect(page.getByTestId('inventory-roster-guide')).toContainText('23 unsorted');
@@ -47,7 +50,8 @@ test('sort loose models into kits, assemble two units, and retain the original i
     await editor.getByRole('radio', { name: kit, exact: true }).click();
     await editor.getByTestId('inventory-save').click();
     await expect(editor).toHaveCount(0);
-    await expect(stock).toContainText('23 models');
+    const quantities = await stock.locator('article .font-mono.text-info-fg').allTextContents();
+    expect(quantities.reduce((sum, text) => sum + parseInt(text), 0)).toBe(23);
   };
   // Changing model type clears the previous model's loadout.
   await stock
@@ -70,7 +74,8 @@ test('sort loose models into kits, assemble two units, and retain the original i
   await split(17, 'Boy', 'Standard');
   await expect(
     stock.getByTestId('inventory-lot').filter({ hasText: 'Unsorted loadout' })
-  ).toContainText('3×');
+  ).toHaveCount(1);
+  await expect(unsortedGroup).toContainText('3 models');
   await page.reload();
   await expect(stock).toContainText('Power Klaw + Kombi-rokkit');
   await page.getByTestId('create-roster-from-collection-button').click();
@@ -95,7 +100,9 @@ test('sort loose models into kits, assemble two units, and retain the original i
   await expect(units.filter({ hasText: /rokkit launcha/i })).toHaveCount(1);
   await expect(units.filter({ hasText: /power klaw/i })).toHaveCount(1);
   await page.goto(url);
-  await expect(stock).toContainText('23 models');
+  await expect(page.getByTestId('inventory-nob')).toContainText('2 models');
+  await expect(page.getByTestId('inventory-boy')).toContainText('18 models');
+  await expect(unsortedGroup).toContainText('3 models');
 
   const unsorted = stock.getByTestId('inventory-lot').filter({ hasText: 'Unsorted loadout' });
   for (const width of [390, 360]) {
@@ -130,8 +137,9 @@ test('keeps arbitrary counts, custom loadouts and hobby state through an export 
   await editor
     .getByRole('textbox', { name: 'Custom loadout', exact: true })
     .fill('Converted weapons');
+  await editor.getByLabel('Model details').fill('Blue backpack');
   await editor.getByTestId('inventory-save').click();
-  const stock = page.getByTestId('inventory-necron-warriors');
+  const stock = page.getByTestId('collection-inventory');
   await expect(stock).toContainText('13 models');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -143,6 +151,8 @@ test('keeps arbitrary counts, custom loadouts and hobby state through an export 
   await page.getByTestId('import-collection-input').setInputFiles(file!);
   await page.getByText(name, { exact: true }).click();
   await expect(stock).toContainText('Converted weapons');
+  await page.getByLabel('Search models on hand').fill('backpack');
+  await expect(stock).toContainText('Blue backpack');
   await expect(stock).toContainText('Assembled');
   await stock.getByRole('button', { name: 'Sort models' }).click();
   await editor.getByLabel('Quantity').fill('4');
@@ -164,12 +174,14 @@ test('offers Bannernob standard equipment as an explicit loadout', async ({ page
 
   const editor = page.getByTestId('inventory-editor');
   await expect(editor.getByRole('radio', { name: 'Standard', exact: true })).toBeVisible();
+  await editor.getByLabel('Build state').selectOption('sprue');
   await editor.getByRole('radio', { name: 'Standard', exact: true }).click();
   await editor.getByTestId('inventory-save').click();
 
   await expect(page.getByTestId('inventory-bannernob')).toContainText('Standard');
   await page.reload();
   const stock = page.getByTestId('inventory-bannernob');
+  await expect(stock).toContainText('Sprue');
   await expect(stock).toContainText('Kustom Choppa');
   await expect(stock).toContainText('Shoota');
   await stock.getByRole('button', { name: 'Sort models' }).click();
@@ -182,4 +194,45 @@ test('offers Bannernob standard equipment as an explicit loadout', async ({ page
   await page.reload();
   await expect(stock).toContainText('2× Shoota');
   await fits(page);
+});
+
+test('finds Ork variants and pools Nob models from multiple units', async ({ page }) => {
+  await resetClientState(page);
+  await page.goto('/collections');
+  await page.getByTestId('create-collection-button').click();
+  await page.getByLabel('Name', { exact: true }).fill('Ork models ' + Date.now());
+  await page.getByLabel('Faction').selectOption('orks');
+  await page.getByTestId('create-collection-submit').click();
+  const search = page.getByTestId('datasheet-search');
+  const editor = page.getByTestId('inventory-editor');
+  await page.getByTestId('add-collection-units-button').click();
+  const boy = page.getByTestId('model-type-Boy');
+  for (const [query, kit] of [
+    ['Burna Boy', 'Burna'],
+    ['backpack', 'Big Shoota'],
+    ['Rocket Boy', 'Rokkit Launcha']
+  ]) {
+    await search.fill(query);
+    await expect(page.getByTestId('model-type-Battlewagon')).toHaveCount(0);
+    await expect(boy).toContainText(kit);
+    await fits(page);
+  }
+  await boy.getByRole('button', { name: 'Add Boy from Boyz' }).click();
+  await expect(editor.getByRole('radio', { name: 'Rokkit Launcha', exact: true })).toBeChecked();
+  await editor.getByTestId('inventory-save').click();
+  await expect(page.getByTestId('inventory-boy')).toContainText('Rokkit Launcha');
+  for (const sheet of ['Boyz', 'Nobz']) {
+    await page.getByTestId('add-collection-units-button').click();
+    await search.fill('Nob');
+    const nob = page.getByTestId('model-type-Nob');
+    await expect(nob).toHaveCount(1);
+    await nob.getByRole('button', { name: 'Add Nob from ' + sheet, exact: true }).click();
+    await editor.getByTestId('inventory-save').click();
+    await expect(page.getByTestId('inventory-nob')).toBeVisible();
+  }
+  await page.reload();
+  await expect(page.getByTestId('inventory-nob')).toContainText('2 models');
+  await page.getByLabel('Search models on hand').fill('rocket boy');
+  await expect(page.getByTestId('inventory-nob')).toHaveCount(0);
+  await expect(page.getByTestId('inventory-boy')).toContainText('Rokkit Launcha');
 });

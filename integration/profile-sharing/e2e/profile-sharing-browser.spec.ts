@@ -62,6 +62,14 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
           await page.getByLabel('Roster Name').fill(name);
           await page.getByRole('button', { name: 'Save roster details' }).click();
           await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+        } else {
+          await page.getByRole('button', { name: 'Edit collection' }).click();
+          const editSheet = page.getByTestId('edit-collection-sheet');
+          await expect(editSheet.getByLabel('Name')).toHaveValue(name);
+          name += ' edited';
+          await editSheet.getByLabel('Name').fill(name);
+          await editSheet.getByRole('button', { name: 'Save' }).click();
+          await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
         }
 
         await select(owner);
@@ -81,6 +89,9 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
         await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
         await expect(page.getByText('View only', { exact: false })).toBeVisible();
         await expect(edit).toHaveCount(0);
+        if (kind === 'collections') {
+          await expect(page.getByRole('button', { name: 'Edit collection' })).toHaveCount(0);
+        }
         expect(await page.evaluate(() => window.document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
 
         await page.goto(`${incomingRoute}/${kind === 'rosters' ? 'details' : 'add-units'}`);

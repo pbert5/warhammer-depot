@@ -92,8 +92,8 @@ index 84671e5..d82780b 100644
 +  readOnly?: boolean;
 +}) {
    const [source, setSource] = useState<Lot>();
+   const [query, setQuery] = useState('');
    const lots = (props.collection.inventory ?? []).filter(
-     (l) => filter === 'all' || filter === l.state
 @@ -461,9 +464,11 @@ export default function Stock({ filter, ...props }: InventoryProps & { filter: S
                          </p>
                        </div>

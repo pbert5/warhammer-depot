@@ -18,6 +18,7 @@ import UnitArt from '@/unit-art/unit-art';
 import { ModelGlyph, ModelPortrait } from '@/unit-art/model-glyph';
 import { COLLECTION_STATE_META } from '@/utils/collection';
 
+import { matchesModel, modelName } from './model-identity';
 import { Choice, CustomEquipment, Kit } from './kit';
 
 type InventoryProps = {
@@ -37,12 +38,16 @@ export function ModelForm({
   reference,
   source,
   initialState,
+  initialRole,
+  initialLoadout,
   onClose,
   onSaved
 }: InventoryProps & {
   reference: depot.DatasheetRef;
   sheet?: depot.Datasheet | null;
   source?: Lot;
+  initialRole?: string;
+  initialLoadout?: string;
   initialState?: string | null;
   onClose: () => void;
   onSaved: () => void;
@@ -51,9 +56,13 @@ export function ModelForm({
   const roles = Array.from(
     new Set([...options.map((o) => o.role), source?.role ?? ''].filter(Boolean))
   );
-  const [role, setRole] = useState(source?.role || (roles.length === 1 ? roles[0] : ''));
+  const [role, setRole] = useState(source?.role || initialRole || (roles.length === 1 ? roles[0] : ''));
   const variants = options.find((o) => o.role === role)?.variants ?? [];
   const [choice, setChoice] = useState(() => {
+    if (!source && initialLoadout) {
+      const preset = variants.find((v) => v.loadout === initialLoadout);
+      if (preset) return kitKey(preset.equipment);
+    }
     if (!source?.loadout && !source?.equipment.length) return '';
     const key = kitKey(source.equipment);
     return variants.some((v) => kitKey(v.equipment) === key && v.loadout === source.loadout)
@@ -66,12 +75,13 @@ export function ModelForm({
   );
   const [search, setSearch] = useState('');
   const filtered = variants.filter((v) =>
-    [v.loadout, ...v.equipment.map((w) => w.name)].some((name) =>
-      name.toLowerCase().includes(search.trim().toLowerCase())
-    )
+    matchesModel(reference, role, v.loadout, v.equipment, search)
   );
+  const [details, setDetails] = useState(source?.details ?? '');
   const [quantity, setQuantity] = useState(String(source?.quantity ?? 1));
-  const [state, setState] = useState<State>(source?.state ?? getCollectionUnitState(initialState));
+  const [state, setState] = useState<State>(
+    source?.state ?? getCollectionUnitState(initialState ?? 'built')
+  );
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -82,12 +92,13 @@ export function ModelForm({
     choice === 'custom'
       ? custom.trim() || (manual.length ? 'Custom' : null)
       : (selected?.loadout ?? null);
-  const savedRole = roles.length === 1 && !source?.role && !choice ? '' : role;
+  const savedRole = source && roles.length === 1 && !source.role && !choice ? '' : role;
   const n = Number(quantity);
   const valid = Number.isSafeInteger(n) && n > 0 && (!source || n <= source.quantity);
   const unchanged =
     source &&
     savedRole === source.role &&
+    details.trim() === (source.details ?? '') &&
     state === source.state &&
     loadout === source.loadout &&
     kitKey(equipment) === kitKey(source.equipment);
@@ -96,7 +107,7 @@ export function ModelForm({
     setBusy(true);
     setError('');
     try {
-      const target = { role: savedRole, loadout, equipment };
+      const target = { role: savedRole, loadout, equipment, details: details.trim() };
       const lots = collection.inventory ?? [];
       const inventory = source
         ? removing
@@ -145,7 +156,7 @@ export function ModelForm({
             <UnitArt sheet={reference} variant="editor" />
           )}
           <div className="min-w-0 break-words">
-            <h3 className="font-bold">{reference.name}</h3>
+            <h3 className="font-bold">{role ? modelName(reference, role) : reference.name}</h3>
             <p className="text-sm text-muted">
               {source
                 ? [
@@ -196,6 +207,12 @@ export function ModelForm({
           </p>
         ) : (
           <>
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              Model details (optional)
+              <input className="input-base" value={details} maxLength={180}
+                placeholder="Grot backpack, bayonet, red base…"
+                onChange={(e) => setDetails(e.target.value)} />
+            </label>
             {roles.length > 1 && (
               <fieldset className="min-w-0">
                 <legend className="mb-2 text-sm font-medium">Model type</legend>
@@ -270,7 +287,7 @@ export function ModelForm({
                   )}
                 </div>
               )}
-              {variants.length > 8 && (
+              {variants.length > 3 && (
                 <input
                   className="input-base"
                   type="search"
@@ -404,45 +421,44 @@ function SortEditor({
 
 export default function Stock({ filter, ...props }: InventoryProps & { filter: State | 'all' }) {
   const [source, setSource] = useState<Lot>();
+  const [query, setQuery] = useState('');
   const lots = (props.collection.inventory ?? []).filter(
-    (l) => filter === 'all' || filter === l.state
+    (l) => (filter === 'all' || filter === l.state) &&
+      matchesModel(l.datasheet, l.role, l.loadout ?? '', l.equipment, query, l.details ?? '')
   );
-  const groups = [...groupBy(lots, (l) => l.datasheet.id).values()].sort((a, b) =>
-    a[0].datasheet.name.localeCompare(b[0].datasheet.name)
-  );
+  const groups = [...groupBy(lots, (lot) => modelName(lot.datasheet, lot.role)).entries()]
+    .sort(([a], [b]) => a.localeCompare(b));
   return (
     <section
       className="grid gap-3 md:grid-cols-2"
       aria-label="Models on hand"
       data-testid="collection-inventory"
     >
-      {!groups.length && <p className="text-sm text-muted">No models in this state.</p>}
-      {groups.map((group) => {
-        const sheet = group[0].datasheet;
+      <input className="input-base col-span-full min-w-0" type="search"
+        aria-label="Search models on hand" placeholder="Search models, equipment or details"
+        value={query} onChange={(e) => setQuery(e.target.value)} />
+      {!groups.length && <p>{query ? 'No matching models.' : 'No models in this state.'}</p>}
+      {groups.map(([name, group]) => {
+        const { datasheet: sheet, role } = group[0];
         return (
           <article
-            key={sheet.id}
+            key={name}
             className="surface-card flex min-w-0 flex-col gap-3 p-4"
-            data-testid={'inventory-' + sheet.slug}
+            data-testid={'inventory-' + (role ? name.toLowerCase().replace(/ +/g, '-') : sheet.slug)}
           >
             <div className="flex items-center gap-3">
-              <UnitArt sheet={sheet} variant="editor" />
+              {role ? (
+                <span className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-muted">
+                  <ModelPortrait sheet={sheet} modelKey={role} role={role} roles={[role]} />
+                </span>
+              ) : <UnitArt sheet={sheet} variant="editor" />}
               <div className="min-w-0">
-                <h3 className="break-words text-lg font-bold">{sheet.name}</h3>
+                <h3 className="break-words text-lg font-bold">{name}</h3>
                 <span className="font-mono text-sm text-info-fg">{plural(count(group))}</span>
               </div>
             </div>
-            {[...groupBy(group, (l) => l.role).entries()].map(([role, rows]) => (
-              <div key={role}>
-                {role && (
-                  <h4 className="flex justify-between gap-3 border-b border-border-subtle py-1 text-xs font-bold uppercase text-muted">
-                    <span className="break-words">
-                      <ModelGlyph faction={sheet.factionSlug} unitName={sheet.name} role={role} /> {role}
-                    </span>
-                    {rows.length > 1 && <span>{count(rows)}</span>}
-                  </h4>
-                )}
-                {rows.map((lot) => (
+            <div>
+                {group.map((lot) => (
                   <div
                     key={lot.id}
                     data-testid="inventory-lot"
@@ -457,8 +473,9 @@ export default function Stock({ filter, ...props }: InventoryProps & { filter: S
                       <div className="min-w-0 break-words text-sm font-medium">
                         {lot.loadout || 'Unsorted loadout'}
                         {lot.equipment.length > 0 && <Kit items={lot.equipment} faction={sheet.factionSlug} />}
+                        {lot.details && <p>{lot.details}</p>}
                         <p className="text-xs text-muted">
-                          {COLLECTION_STATE_META[lot.state].label}
+                          {COLLECTION_STATE_META[lot.state].label} · {lot.datasheet.name}
                         </p>
                       </div>
                     </div>
@@ -468,7 +485,6 @@ export default function Stock({ filter, ...props }: InventoryProps & { filter: S
                   </div>
                 ))}
               </div>
-            ))}
           </article>
         );
       })}

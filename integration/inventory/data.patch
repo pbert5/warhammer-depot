@@ -1,6 +1,6 @@
 --- a/packages/core/src/types/depot.ts
 +++ b/packages/core/src/types/depot.ts
-@@ -285,6 +285,17 @@
+@@ -285,6 +285,18 @@
    datasheetSlug?: string;
  }
 
@@ -11,6 +11,7 @@
 +  quantity: number;
 +  state: CollectionUnitState;
 +  role: string;
++  details?: string;
 +  loadout: string | null;
 +  equipment: WargearRef[];
 +}

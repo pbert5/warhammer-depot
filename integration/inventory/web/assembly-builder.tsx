@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import type { depot } from '@depot/core';
 import { modelCostsForOrdinal, unitPoints } from '@depot/core/utils/model-costs';
-import { assembleModels, inventoryComposition } from '@depot/core/utils/collection';
+import { assembleModels, inventoryComposition, inventoryOptions } from '@depot/core/utils/collection';
 import { Button, Loader, QuantityStepper, SelectField } from '@/components/ui';
 import { useFactionsContext } from '@/contexts/factions/context';
 import { COLLECTION_STATE_META } from '@/utils/collection';
 import useAsync from '@/hooks/use-async';
 import UnitArt from '@/unit-art/unit-art';
 import { ModelGlyph } from '@/unit-art/model-glyph';
+import { compatibleLotsForSheet } from './compatible-models';
 
 type Lot = depot.InventoryLot;
 type DraftUnit = { unit: depot.RosterUnit; models: Lot[] };
@@ -30,6 +31,7 @@ function BuildUnit({
   );
   const [line, setLine] = useState('');
   const [picks, setPicks] = useState(new Map<string, number>());
+  const options = useMemo(() => sheet ? inventoryOptions(sheet) : [], [sheet]);
   if (loading) return <Loader />;
   if (!sheet) return <p>This datasheet is unavailable. Your model counts are saved.</p>;
   const costs = modelCostsForOrdinal(sheet.modelCosts, ordinal);
@@ -37,8 +39,13 @@ function BuildUnit({
   const composition = cost ? inventoryComposition(sheet, cost) : [];
   const selected: Lot[] = [];
   const missing: string[] = [];
-  const known = available.filter((l) => l.role && l.loadout && l.equipment.length);
-  const unknown = available.filter((l) => !known.includes(l)).reduce((n, l) => n + l.quantity, 0);
+  const compatible = compatibleLotsForSheet(available, reference, options);
+  const known = compatible.filter((l) => l.role && l.loadout && l.equipment.length);
+  const knownIds = new Set(known.map((lot) => lot.id));
+  const unknown = compatible
+    .filter((lot) => !knownIds.has(lot.id))
+    .reduce((n, lot) => n + lot.quantity, 0);
+  const total = compatible.reduce((sum, lot) => sum + lot.quantity, 0);
   const sections = composition.map(({ role, quantity }) => {
     const rows = known.filter((l) => l.role === role);
     let needed = quantity;
@@ -118,6 +125,7 @@ function BuildUnit({
           }}
         />
       )}
+      <p className="text-sm text-muted">{total} available for this roster</p>
       {sections}
       {unknown > 0 && (
         <p className="text-sm text-muted" data-testid="inventory-roster-guide">
@@ -127,7 +135,7 @@ function BuildUnit({
       )}
       <div aria-live="polite" className="text-sm text-muted">
         {!composition.length
-          ? 'This composition needs manual review. Use Add configured units in Collections.'
+          ? 'This composition needs manual review. Choose Bulk add by unit and Keep as configured units instead.'
           : missing.length
             ? 'Still needed · ' + missing.join(', ')
             : !unit
@@ -174,7 +182,6 @@ export default function AssemblyBuilder({
   for (const entry of draft)
     for (const lot of entry.models) used.set(lot.id, (used.get(lot.id) ?? 0) + lot.quantity);
   const available = lots
-    .filter((l) => l.datasheet.id === ref.id)
     .map((l) => ({ ...l, quantity: l.quantity - (used.get(l.id) ?? 0) }));
   const ordinals = new Map<string, number>();
   for (const u of configured) ordinals.set(u.datasheet.id, (ordinals.get(u.datasheet.id) ?? 0) + 1);
@@ -200,9 +207,6 @@ export default function AssemblyBuilder({
               onChange={(e) => setSheetId(e.target.value)}
               options={sheets.map((s) => ({ value: s.id, label: s.name }))}
             />
-            <p className="mt-1 text-sm text-muted">
-              {available.reduce((n, l) => n + l.quantity, 0)} available for this roster
-            </p>
           </div>
         </div>
         <BuildUnit
