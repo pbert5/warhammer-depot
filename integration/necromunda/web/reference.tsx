@@ -3,7 +3,7 @@ import { ReferenceStock } from './reference-stock';
 import { TradingPost } from './trading-post';
 import { Link } from '@/lib/navigation';
 import { useState, useEffect, useRef } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { Crosshair, Dumbbell, ExternalLink, Eye, Flame, FlaskConical, Hammer, LayoutGrid, Shield } from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Button, Card, SectionHeader, Sheet } from '@/components/ui';
 import catalogue from './catalogue.json';
@@ -45,6 +45,19 @@ export function Resource({ url, title, detail }: { url: string; title: string; d
     </a>
   );
 }
+
+const houseIcons: Record<string, typeof Shield> = {
+  'House Cawdor': Flame,
+  'House Delaque': Eye,
+  'House Escher': FlaskConical,
+  'House Goliath': Dumbbell,
+  'House Orlock': Hammer,
+  'Hired Guns': Crosshair
+};
+
+const factions = ['', ...catalogue.houses, ...new Set(
+  catalogue.fighters.map((f) => f.house).filter((name) => !catalogue.houses.includes(name))
+)];
 
 const sections = ['Fighters', 'Trading Post', 'Vehicles', 'Skills', 'Campaigns'] as const;
 type Section = (typeof sections)[number];
@@ -142,7 +155,10 @@ export function Reference({ profileId, request }: ReferenceProps) {
           <p className="text-sm text-muted">
             Browse five houses and 14 sample items. Open the Trading Post to compare equipment or trade with a gang. Check prices and restrictions against your edition.
           </p>
-          <input type="search" aria-label="Search reference" className="input-base min-w-0" placeholder="Search by name, class, house or trait" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <div className="flex items-center gap-2">
+            <input type="search" aria-label="Search reference" className="input-base min-w-0 flex-1" placeholder="Search by name, class, house or trait" value={query} onChange={(event) => setQuery(event.target.value)} />
+            {query && <Button size="sm" variant="ghost" aria-label="Clear search" onClick={() => setQuery('')}>Clear</Button>}
+          </div>
           <nav aria-label="Reference sections" className="flex flex-wrap gap-1 border-b border-border-subtle pb-2">
             {sections.map((name) => (
               <button key={name} ref={name === 'Trading Post' ? stockTab : undefined} type="button" aria-current={section === name ? 'page' : undefined}
@@ -153,18 +169,29 @@ export function Reference({ profileId, request }: ReferenceProps) {
           </nav>
           {section === 'Fighters' && (
             <div className="grid gap-2">
-              <select
-                aria-label="Filter by house"
-                name="house-filter"
-                className="input-base text-sm"
-                value={house}
-                onChange={(e) => setHouse(e.target.value)}
-              >
-                <option value="">All houses and hired guns</option>
-                {[...new Set(catalogue.fighters.map((f) => f.house))].map((h) => (
-                  <option key={h}>{h}</option>
-                ))}
-              </select>
+              <div role="group" aria-label="Filter by faction" className="flex flex-wrap gap-2 py-1">
+                {factions.map((name) => {
+                  const Icon = name ? houseIcons[name] ?? Shield : LayoutGrid;
+                  const selected = house === name;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      aria-label={name || 'All'}
+                      aria-pressed={selected}
+                      onClick={() => setHouse(name)}
+                      className={`focus-ring-primary inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors ${
+                        selected
+                          ? 'border-accent bg-accent-600 text-white'
+                          : 'border-border-strong bg-surface-card text-body hover:border-border-accent hover:text-accent'
+                      }`}
+                    >
+                      <Icon size={16} aria-hidden="true" />
+                      {name.replace(/^House /, '') || 'All'}
+                    </button>
+                  );
+                })}
+              </div>
               {fighters.length === 0 && none}
               {fighters.map((f) => (
                 <Card key={f.house + f.name} padding="sm" className="grid gap-2">
@@ -188,7 +215,12 @@ export function Reference({ profileId, request }: ReferenceProps) {
                       stockTab.current?.focus();
                     }}>View equipment list →</button>
                   {(f.equipment.length > 0 || f.skills.length > 0) && (
-                    <p className="text-xs text-body">{[...f.equipment, ...f.skills].join(' · ')}</p>
+                    <div className="flex flex-wrap gap-2 text-xs text-body">
+                      {f.equipment.map((name) => <button key={name} className="focus-ring-primary text-accent underline" type="button" onClick={() => {
+                        setFighterType(''); setQuery(name); setSection('Trading Post'); stockTab.current?.focus();
+                      }}>{name}</button>)}
+                      {f.skills.join(' · ')}
+                    </div>
                   )}
                 </Card>
               ))}
