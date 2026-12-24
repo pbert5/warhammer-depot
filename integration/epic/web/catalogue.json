@@ -2689,37 +2689,37 @@
         },
         {
           "name": "Sentinel",
-          "role": "Support<sup>1</sup>",
+          "role": "Support",
           "points": 8
         },
         {
           "name": "Support Weapon",
-          "role": "Support<sup>1</sup>",
+          "role": "Support",
           "points": 18
         },
         {
           "name": "Leman Russ Battle Tank",
-          "role": "Support<sup>1</sup>",
+          "role": "Support",
           "points": 32
         },
         {
           "name": "Demolisher Support Tank",
-          "role": "Support<sup>1</sup>",
+          "role": "Support",
           "points": 22
         },
         {
           "name": "Griffon Mortar",
-          "role": "Support<sup>1</sup>",
+          "role": "Support",
           "points": 19
         },
         {
           "name": "Hellhound Flame Tank",
-          "role": "Support<sup>1</sup>",
+          "role": "Support",
           "points": 12
         },
         {
           "name": "Hydra Flak Tank",
-          "role": "Support<sup>1</sup>",
+          "role": "Support",
           "points": 24
         },
         {

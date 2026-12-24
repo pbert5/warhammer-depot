@@ -61,7 +61,7 @@ for (const id of ids) {
   }
   for (const { section, formation } of formations) {
       if (!Number.isFinite(formation.pts)) continue;
-      const formationRole = role(section.name ?? 'Other');
+      const formationRole = role(clean(section.name) || 'Other');
       if (formation.pts > 0) {
         const units = formation.numunits > 1 && !new RegExp(`\\b${formation.numunits}\\b`).test(formation.name ?? '')
           ? ` (${formation.numunits} units)` : '';

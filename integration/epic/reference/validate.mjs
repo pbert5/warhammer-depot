@@ -12,7 +12,7 @@ for (const d of catalogue.detachments) {
   if (!d.entries.length) throw new Error(`empty list: ${d.id}`);
   const seen = new Set();
   for (const e of d.entries) {
-    if (!e.name || e.name.length > 100 || !e.role || e.role.length > 60 || !Number.isInteger(e.points) || e.points <= 0) throw new Error(`bad entry in ${d.id}`);
+    if (!e.name || e.name.length > 100 || !e.role || /[<>]/u.test(e.role) || e.role.length > 60 || !Number.isInteger(e.points) || e.points <= 0) throw new Error(`bad entry in ${d.id}`);
     const key = `${e.role}|${e.name}|${e.points}`;
     if (seen.has(key)) throw new Error(`duplicate entry in ${d.id}`);
     seen.add(key);
