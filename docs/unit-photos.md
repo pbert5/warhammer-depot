@@ -22,7 +22,9 @@ Depot serves the original photographs in both themes. Dark mode blends each imag
 
 The private art submodule stores the original files in `necromunda/photos/` and the source URLs, captions and checksums in `necromunda/sources.tsv`. [The photo map](../integration/necromunda/web/pictures.json) associates them with houses, fighters, equipment and vehicles. A fighter without a dedicated picture can use its house photo. Unrecognized custom types keep their text. The browser loads bundled assets from Depot and never contacts source sites.
 
-After initializing the art submodule, verify the Necromunda originals from the parent root.
+[The House of Chains gallery](../integration/necromunda/web/goliath-art.ts) matches N26 profiles, equipment and heraldry to 40 details cropped from the owner’s journal photos and six supplementary model images. The private manifest records each source and checksum. Keep the original pages and phone screenshots outside the repository. A portrait can have several examples. Select the photo and use the previous and next controls or the arrow keys to compare them. The equipment shown on a model does not change its starting gear.
+
+After initializing the art submodule, verify the Necromunda files from the parent root.
 
 ```sh
 (

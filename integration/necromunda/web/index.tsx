@@ -1,3 +1,4 @@
+import { GoliathLink } from './goliath-guide';
 import { currency, doctrine, isMob } from './gork';
 import { MobLibrary, MobLaunch, GearDetail } from './gork-library';
 import { gorkChecks } from './gork-checks';
@@ -333,6 +334,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                 </details>
               </Card>
             )}
+            {gang.house === 'House Goliath' && <GoliathLink />}
             <div className="flex items-center justify-between gap-2">
               <SectionHeader title="Fighters" count={gang.fighters.length} />
               <Button onClick={() => show({ title: 'Add fighter' })}>

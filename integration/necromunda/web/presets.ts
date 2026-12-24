@@ -1,3 +1,4 @@
+import { goliathFor } from './goliath-fighters';
 import { gorkFighters } from './gork-fighters';
 import { isMob, orks } from './gork';
 import catalogue from './catalogue.json';
@@ -28,6 +29,7 @@ const classic: Preset[] = catalogue.fighters.map((f) =>
 );
 
 export function presetsFor(house: string, edition: Edition, variant = ''): Preset[] {
+  if (house === 'House Goliath' && edition === '2026') return goliathFor(variant);
   if (isMob(house))
     return gorkFighters
       .filter((f) => f.house === house)

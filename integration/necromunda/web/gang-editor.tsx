@@ -95,6 +95,27 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
         />
       )}
       <Picture name={house} size="preview" />
+      {house === 'House Goliath' && (
+        <label className="grid gap-1 font-medium">
+          Gang variant
+          <input
+            className="input-base"
+            name="variant"
+            list="goliath-variants"
+            maxLength={100}
+            defaultValue={initial?.variant}
+            placeholder="Standard House Goliath"
+          />
+          <datalist id="goliath-variants">
+            <option value="Furnace Brutes" />
+            <option value="Unborn" />
+          </datalist>
+          <span className="text-xs font-normal text-muted">
+            Leave blank for the standard list or choose Furnace Brutes or Unborn for the N26 variant
+            fighters.
+          </span>
+        </label>
+      )}
       {house === 'custom' && (
         <input
           name="custom"
@@ -165,7 +186,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
               <option key={c} value={c} />
             ))}
           </datalist>
-          {!mob && (
+          {!mob && house !== 'House Goliath' && (
             <>
               <label className="col-span-2">
                 Gang variant

@@ -1,3 +1,4 @@
+import { GoliathGuide, GoliathLink } from './goliath-guide';
 import { MobLibrary, MobReferenceLink } from './gork-library';
 import { useLocation } from 'react-router-dom';
 import { Detail } from './details';
@@ -58,6 +59,7 @@ export function Resource({ url, title, detail }: { url: string; title: string; d
 
 export function Reference() {
   const { search } = useLocation();
+  if (new URLSearchParams(search).get('guide') === 'goliath') return <GoliathGuide />;
   if (new URLSearchParams(search).get('game') === 'gorkamunda')
     return (
       <AppLayout
@@ -106,6 +108,7 @@ function UnderhiveReference() {
       heading={{ title: 'Reference', subtitle: 'Necromunda' }}
     >
       <div className="grid gap-4">
+        <GoliathLink />
         <MobReferenceLink />
         <div className="grid min-w-0 gap-3">
           <div role="group" aria-label="Gang" className="grid grid-cols-4 gap-1.5 lg:grid-cols-7">

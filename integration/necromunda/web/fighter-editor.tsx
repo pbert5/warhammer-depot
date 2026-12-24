@@ -1,3 +1,5 @@
+import { recruitmentGear, updateGoliathGear } from './goliath-equipment';
+import { goliathFighters, goliathVariant } from './goliath-fighters';
 import { currency, isMob } from './gork';
 import { startingChoices, promotion, promote, eligibleOwners } from './gork-recruit';
 import { gorkGear } from './gork-gear';
@@ -81,10 +83,15 @@ export const FighterEditor = ({
   const [edition, setEdition] = useState<Edition>(mob ? '2026' : (initial?.edition ?? '2023'));
   const [choosing, setChoosing] = useState(!initial);
   const [processing, setProcessing] = useState(false);
-  const [preset, setPreset] = useState(() =>
-    presetsFor(house, edition, variant).find((p) => p.name === initial?.type)
-  );
+  const [preset, setPreset] = useState<Preset | undefined>(() => {
+    const profiles =
+      house === 'House Goliath' && edition === '2026'
+        ? goliathFighters
+        : presetsFor(house, edition, variant);
+    return profiles.find((p) => p.name === initial?.type);
+  });
   const choices = mob && !initial ? startingChoices(preset) : [];
+  const goliath = edition === '2026' && house === 'House Goliath' && !!preset;
   const target = initial && promotion(house, fighter);
   const promotionCard =
     target && presetsFor(house, edition, variant).find((p) => p.name === target);
@@ -378,12 +385,20 @@ export const FighterEditor = ({
 
       <section className="grid gap-2">
         <h3 className={labelClass}>Equipment</h3>
-        {!mob && edition === '2026' && (
+        {!mob && !goliath && edition === '2026' && (
           <p className="text-xs text-muted">
             Optional gear uses 2023 sample prices. Check the 2026 list and edit costs as needed.
           </p>
         )}
-        {mob && preset?.guidance && <p className="text-sm text-muted">{preset.guidance}</p>}
+        {goliath && (
+          <p className="text-xs text-muted">
+            N26 · {goliathVariant(variant) ?? house} recruitment prices. Recruit Sumpkrocs as
+            separate fighters.
+          </p>
+        )}
+        {(mob || goliath) && preset?.guidance && (
+          <p className="text-sm text-muted">{preset.guidance}</p>
+        )}
         {kan ? (
           <div className="grid gap-2">
             {[
@@ -423,9 +438,17 @@ export const FighterEditor = ({
             url={preset?.url}
             house={house}
             label="Equipment"
-            options={mob ? gorkGear(house, preset?.name ?? fighter.type) : catalogue.equipment}
+            options={
+              mob
+                ? gorkGear(house, preset?.name ?? fighter.type)
+                : goliath
+                  ? recruitmentGear(fighter.type, goliathVariant(variant), fighter.equipment)
+                  : catalogue.equipment
+            }
             items={fighter.equipment}
-            onChange={(items) => update('equipment', items)}
+            onChange={(items) =>
+              update('equipment', goliath ? updateGoliathGear(fighter.type, items) : items)
+            }
           />
         )}
       </section>
