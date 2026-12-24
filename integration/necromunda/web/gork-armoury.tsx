@@ -1,0 +1,239 @@
+import { useMemo, useState } from 'react';
+import {
+  Bomb,
+  CircleDot,
+  Crosshair,
+  ExternalLink,
+  Search,
+  Shield,
+  Sparkles,
+  Sword,
+  Wrench
+} from 'lucide-react';
+import { Card } from '@/components/ui';
+import { gorkGear, type GorkGear, type GorkGearCategory } from './gork-gear';
+import { gorkFighters } from './gork-fighters';
+import { supplement } from './gork';
+import { MobPhoto } from './gork-photos';
+
+type Props = { house: string; stock: GorkGear[] };
+
+const categoryLabels: Record<GorkGearCategory, string> = {
+  melee: 'Melee',
+  pistol: 'Pistols',
+  basic: 'Basic weapons',
+  special: 'Special weapons',
+  heavy: 'Heavy weapons',
+  grenade: 'Grenades',
+  wargear: 'Wargear',
+  armour: 'Armour',
+  mount: 'Mounts',
+  pet: 'Pets'
+};
+
+const categoryIcon: Record<GorkGearCategory, typeof Sword> = {
+  melee: Sword,
+  pistol: Crosshair,
+  basic: Crosshair,
+  special: Sparkles,
+  heavy: Wrench,
+  grenade: Bomb,
+  wargear: Wrench,
+  armour: Shield,
+  mount: CircleDot,
+  pet: CircleDot
+};
+
+const models: Record<string, string> = {
+  'Shokk Attackgun': 'big-mek-with-shokk-attack-gun.jpg',
+  'Kustom Forcefield': 'big-mek.jpg',
+  'Grot Whip': 'runtherd.jpg',
+  'Grot Zappa': 'runtherd.jpg',
+  'Weirdboy Stave': 'weirdboy.jpg',
+  'Pet Squig': 'runtherd.jpg',
+  'Loyal Attack Squig': 'warboss.jpg',
+  'Squig Hog': 'squighog-boyz.jpg',
+  'War Squig': 'squighog-boyz/02-squighog-boy-caef7b7419.webp',
+  Warbike: 'warbikers.jpg',
+  Powerklaw: 'warboss.jpg',
+  Killsaw: 'meganobz.jpg',
+  'Mega Armour': 'warboss-in-mega-armour.jpg',
+  'Rokkit Pack': 'stormboyz.jpg',
+  'Tank Hammer': 'breaka-boyz/04-breaka-boy-tankhammer-31c8b4d635.webp',
+  'Rokkit Launcha': 'tankbustas/02-tankbusta-busta-rokkit-launcha-639ce205b2.webp',
+  Burna: 'burna-boyz/02-burna-boyz-burna-84be2181c7.webp',
+  Banna: 'bannernob.webp',
+  'Big Choppa': 'nobz.jpg',
+  Choppa: 'boyz.jpg',
+  Slugga: 'boyz.jpg',
+  Shoota: 'boyz.jpg',
+  'Grot Blasta': 'gretchin/05-gretchin-b29b4f9b96.webp',
+  'Grot Slugga': 'gretchin/03-gretchin-44ac061b65.webp',
+  'Grot Shoota': 'gretchin/02-gretchin-c96c721285.webp',
+  'Grot Shiv': 'gretchin/07-gretchin-cc12842ca1.webp',
+  Shiv: 'gretchin/03-gretchin-44ac061b65.webp',
+  Stikkbomb: 'gretchin/04-gretchin-2c0b96e417.webp',
+  'Ammo Runt': 'gretchin.webp',
+  'Squig Prod': 'runtherd.jpg'
+};
+
+function GearCard({ item, house }: { item: GorkGear; house: string }) {
+  const Icon = categoryIcon[item.category];
+  const [expanded, setExpanded] = useState(false);
+  const users = gorkFighters.filter(
+    (f) => f.house === house && gorkGear(house, f.name).some((i) => i.name === item.name)
+  );
+  const model = models[item.name];
+  return (
+    <Card
+      className="group grid min-w-0 overflow-hidden border-border-subtle transition-shadow hover:shadow-md"
+      padding="none"
+    >
+      <div className="flex min-h-28 items-center gap-3 bg-surface-muted p-3">
+        {model ? (
+          <MobPhoto
+            model={model}
+            name={item.name}
+            className="h-24 w-24 shrink-0 rounded-sm object-cover"
+          />
+        ) : (
+          <span
+            className="grid h-24 w-24 shrink-0 place-items-center rounded-sm border border-border-subtle bg-surface-card text-accent"
+            aria-hidden="true"
+          >
+            <Icon size={34} strokeWidth={1.5} />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="type-label text-accent">{categoryLabels[item.category]}</p>
+          <h3 className="mt-1 break-words text-base font-bold text-foreground">
+            <button
+              type="button"
+              className="focus-ring-primary cursor-pointer text-left hover:underline"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {item.name}
+            </button>
+          </h3>
+          <p className="mt-1 text-lg font-bold tabular-nums text-foreground">{item.cost} Teef</p>
+        </div>
+      </div>
+      <details
+        open={expanded}
+        onToggle={(e) => setExpanded(e.currentTarget.open)}
+        className="group/details min-w-0 border-t border-border-subtle p-3"
+      >
+        <summary className="focus-ring-primary flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-accent [&::-webkit-details-marker]:hidden">
+          <span>Profile and restrictions</span>
+          <span
+            aria-hidden="true"
+            className="text-base transition-transform group-open/details:rotate-45"
+          >
+            +
+          </span>
+        </summary>
+        <div className="mt-3 grid gap-2 text-sm">
+          <p className="font-mono text-xs leading-relaxed text-body">{item.detail}</p>
+          {item.restriction && <strong className="text-accent">{item.restriction}</strong>}
+          <p className="text-xs text-muted">
+            {item.category === 'pet'
+              ? 'Recruit this pet as a fighter and assign its owner.'
+              : 'Available to ' + users.map((f) => f.name).join(', ')}
+          </p>
+          <a
+            className="focus-ring-primary inline-flex w-fit items-center gap-1 text-xs font-bold text-accent underline"
+            href={`${supplement}#page=${item.page}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Supplement p. {item.page} <ExternalLink size={12} aria-hidden="true" />
+          </a>
+        </div>
+      </details>
+    </Card>
+  );
+}
+
+export function Armoury({ house, stock }: Props) {
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<GorkGearCategory | ''>('');
+  const categories = useMemo(() => [...new Set(stock.map((item) => item.category))], [stock]);
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return stock.filter(
+      (item) =>
+        (!category || item.category === category) &&
+        (!needle ||
+          [item.name, item.category, item.detail, item.restriction]
+            .join(' ')
+            .toLowerCase()
+            .includes(needle))
+    );
+  }, [category, query, stock]);
+  return (
+    <section aria-label={`${house} armoury`} className="grid min-w-0 gap-4">
+      <Card className="grid gap-3 border-border-accent bg-surface-accent/30" padding="md">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="type-label text-accent">Gorkamorkamunda ’26 · {house}</p>
+            <h2 className="mt-1 text-xl font-bold text-foreground">Mob armoury</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
+              Select an item for its profile and eligible fighters. Photos show representative
+              models.
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="type-label">Available entries</p>
+            <p className="text-2xl font-bold tabular-nums text-foreground">{filtered.length}</p>
+          </div>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+          <label className="relative block">
+            <span className="sr-only">Search Equipment</span>
+            <Search
+              size={17}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+            />
+            <input
+              className="input-base pl-9"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search weapons, wargear, restrictions…"
+            />
+          </label>
+          <label className="sr-only" htmlFor="gork-armoury-category">
+            Equipment category
+          </label>
+          <select
+            id="gork-armoury-category"
+            className="input-base sm:w-48"
+            value={category}
+            onChange={(event) => setCategory(event.target.value as GorkGearCategory | '')}
+          >
+            <option value="">All categories</option>
+            {categories.map((value) => (
+              <option value={value} key={value}>
+                {categoryLabels[value]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </Card>
+      {filtered.length ? (
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3 items-start">
+          {filtered.map((item) => (
+            <GearCard key={item.name} item={item} house={house} />
+          ))}
+        </div>
+      ) : (
+        <Card padding="md">
+          <p className="text-center text-sm text-muted">No armoury entries match “{query}”.</p>
+        </Card>
+      )}
+    </section>
+  );
+}
+
+export default Armoury;
