@@ -226,6 +226,7 @@ function Armies({
       </div>
       {panel && (
         <Sheet
+          key={panel.title}
           open
           title={selectedUnit?.name ?? panel.title}
           onClose={() => {
