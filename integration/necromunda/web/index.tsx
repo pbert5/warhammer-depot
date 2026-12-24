@@ -1,7 +1,7 @@
 import { GoliathLink } from './goliath-guide';
 import { Picture } from './photos';
 import catalogue from './catalogue.json';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Download, Factory, Store, Pencil, Plus, Trash2 } from 'lucide-react';
 import AppLayout from '@/components/layout';
@@ -50,9 +50,33 @@ type Panel =
   | { title: 'New gang' | 'Edit gang'; house?: string }
   | { title: 'Delete gang' }
   | { title: 'Trading Post' }
-  | { title: 'Add fighter' | 'Edit fighter'; fighter?: Fighter }
+  | { title: 'Add fighter' }
+  | { title: 'Fighter details'; fighterId: string }
+  | { title: 'Edit fighter'; fighter: Fighter; fromDetails?: boolean }
   | { title: 'Remove fighter'; fighter: Fighter }
   | { title: 'Import gang'; preview: ReturnType<typeof importGang> };
+
+function FighterSummary({ fighter, actions }: { fighter: Fighter; actions?: ReactNode }) {
+  return (
+    <>
+      <Profile {...fighter} />
+      {fighter.equipment.length > 0 && (
+        <p className="text-sm">{fighter.equipment.map((item) => item.name).join(' · ')}</p>
+      )}
+      {fighter.skills.length > 0 && (
+        <p className="text-xs text-muted">Skills · {fighter.skills.join(', ')}</p>
+      )}
+      {fighter.notes && <p className="whitespace-pre-wrap text-sm text-body">{fighter.notes}</p>}
+      <div className="flex items-center gap-2">
+        <Tag variant={fighter.status === 'Active' ? 'success' : 'default'} size="sm">
+          {fighter.status}
+        </Tag>
+        <span className="type-label">{fighter.xp} XP</span>
+        {actions}
+      </div>
+    </>
+  );
+}
 
 function Library({ profileId, gangId }: { profileId: string; gangId?: string }) {
   const navigate = useNavigate();
@@ -61,6 +85,14 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const gang = gangId ? gangs?.[0] : undefined;
+  const viewedFighter =
+    panel?.title === 'Fighter details'
+      ? gang?.fighters.find((fighter) => fighter.id === panel.fighterId)
+      : undefined;
+  const returnPanel: Panel | undefined =
+    panel?.title === 'Edit fighter' && panel.fromDetails
+      ? { title: 'Fighter details', fighterId: panel.fighter.id }
+      : undefined;
 
   useEffect(() => {
     let active = true;
@@ -94,13 +126,13 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
       setBusy(false);
     }
   };
-  const save = (next: Gang) =>
+  const save = (next: Gang, afterSave?: Panel) =>
     void run(async () => {
       const saved = await request<Gang>(profileId, gang ? '/' + gang.id : '', {
         method: gang ? 'PUT' : 'POST',
         body: JSON.stringify(validateGang(next))
       });
-      show();
+      show(afterSave);
       if (gang) setGangs([saved]);
       else navigate(detail(saved.id));
     });
@@ -323,7 +355,16 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                 <div className="flex items-start justify-between gap-2">
                   <Picture name={f.type} house={gang.house} size="portrait" customPhoto={f.photo} />
                   <div className="grid min-w-0 flex-1 gap-1">
-                    <h3 className="font-bold text-foreground">{f.name}</h3>
+                    <h3 className="font-bold text-foreground">
+                      <button
+                        type="button"
+                        className="focus-ring-primary rounded-xs text-left text-accent underline-offset-2 hover:underline [overflow-wrap:anywhere]"
+                        aria-label={'Open details for ' + f.name}
+                        onClick={() => show({ title: 'Fighter details', fighterId: f.id })}
+                      >
+                        {f.name}
+                      </button>
+                    </h3>
                     <p className="text-xs text-muted">
                       {[f.type, f.role].filter(Boolean).join(' · ')}
                     </p>
@@ -342,29 +383,20 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                     </Button>
                   </div>
                 </div>
-                <Profile {...f} />
-                {f.equipment.length > 0 && (
-                  <p className="text-sm">{f.equipment.map((e) => e.name).join(' · ')}</p>
-                )}
-                {f.skills.length > 0 && (
-                  <p className="text-xs text-muted">Skills · {f.skills.join(', ')}</p>
-                )}
-                {f.notes && <p className="whitespace-pre-wrap text-sm text-body">{f.notes}</p>}
-                <div className="flex items-center gap-2">
-                  <Tag variant={f.status === 'Active' ? 'success' : 'default'} size="sm">
-                    {f.status}
-                  </Tag>
-                  <span className="type-label">{f.xp} XP</span>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="ml-auto"
-                    aria-label={'Remove ' + f.name}
-                    onClick={() => show({ title: 'Remove fighter', fighter: f })}
-                  >
-                    Remove
-                  </Button>
-                </div>
+                <FighterSummary
+                  fighter={f}
+                  actions={
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="ml-auto"
+                      aria-label={'Remove ' + f.name}
+                      onClick={() => show({ title: 'Remove fighter', fighter: f })}
+                    >
+                      Remove
+                    </Button>
+                  }
+                />
               </Card>
             ))}
             <SectionHeader title="Stash & vehicles" />
@@ -385,12 +417,33 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
       </div>
       {panel && (
         <Sheet
+          key={viewedFighter ? 'fighter-details' : 'gang-panel'}
           open
           onClose={() => {
-            if (!busy) show();
+            if (!busy) show(returnPanel);
           }}
-          title={panel.title}
+          title={viewedFighter?.name ?? panel.title}
         >
+          {viewedFighter && (
+            <div className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-muted">
+                  {[viewedFighter.type, viewedFighter.role, fighterCost(viewedFighter) + ' cr']
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    show({ title: 'Edit fighter', fighter: viewedFighter, fromDetails: true })
+                  }
+                >
+                  <Pencil size={16} aria-hidden="true" /> Edit fighter
+                </Button>
+              </div>
+              <FighterSummary fighter={viewedFighter} />
+            </div>
+          )}
           {gang && panel.title === 'Trading Post' && (
             <fieldset disabled={busy} className="min-w-0">
               <TradingPost gang={gang} onSave={save} onCancel={() => show()} />
@@ -428,16 +481,20 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             <FighterEditor
               house={gang.house}
               variant={gang.variant}
-              initial={panel.fighter}
+              initial={panel.title === 'Edit fighter' ? panel.fighter : undefined}
               busy={busy}
-              onCancel={() => show()}
+              onCancel={() => show(returnPanel)}
               onSave={(fighter) =>
-                save({
-                  ...gang,
-                  fighters: panel.fighter
-                    ? gang.fighters.map((f) => (f.id === fighter.id ? fighter : f))
-                    : [...gang.fighters, fighter]
-                })
+                save(
+                  {
+                    ...gang,
+                    fighters:
+                      panel.title === 'Edit fighter'
+                        ? gang.fighters.map((f) => (f.id === fighter.id ? fighter : f))
+                        : [...gang.fighters, fighter]
+                  },
+                  returnPanel
+                )
               }
             />
           )}
