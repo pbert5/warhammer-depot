@@ -267,3 +267,28 @@ test('stage purchases and settle a sale against campaign credits', async ({ page
   await expect(page.getByText('14 cr', { exact: true })).toBeVisible();
   await expect(page.getByText('Lasgun', { exact: true })).toHaveCount(1);
 });
+
+test('filters reference fighters by faction without clearing search', async ({ page }) => {
+  await page.goto('/necromunda/reference');
+  const group = page.getByRole('group', { name: 'Filter by faction' });
+  const chip = (name: string) => group.getByRole('button', { name, exact: true });
+  await expect(chip('All')).toHaveAttribute('aria-pressed', 'true');
+  await expect(group.locator('button svg')).toHaveCount(7);
+  for (const name of ['Cawdor', 'Delaque', 'Escher', 'Goliath', 'Orlock']) {
+    const button = chip('House ' + name);
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(group.locator('[aria-pressed=true]')).toHaveCount(1);
+    await expect(page.getByText('House ' + name + ' ·', { exact: false }).first()).toBeVisible();
+  }
+  await expect(page.getByRole('heading', { name: 'Forge Tyrant' })).toHaveCount(0);
+  await noOverflow(page);
+  await chip('Hired Guns').press('Enter');
+  await expect(page.getByText('Hired Guns ·', { exact: false }).first()).toBeVisible();
+  const search = page.getByLabel('Search reference');
+  await search.fill('Road Boss');
+  await expect(page.getByText(/No matches/)).toBeVisible();
+  await chip('All').press('Space');
+  await expect(search).toHaveValue('Road Boss');
+  await expect(page.getByRole('heading', { name: 'Road Boss', exact: true })).toBeVisible();
+});
