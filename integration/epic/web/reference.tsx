@@ -6,6 +6,7 @@ import { Link } from '@/lib/navigation';
 import { factions } from './army-form';
 import catalogue from './catalogue.json';
 import { profiles, sources } from './profiles.json';
+import { EpicPortrait, epicPhotoFor } from './epic-art';
 
 const stats = ['speed', 'range', 'firepower', 'assault', 'armour'] as const;
 
@@ -88,11 +89,17 @@ export function Reference() {
                   className="grid content-start gap-2"
                   padding="sm"
                 >
-                  <div>
-                    <p className="type-label">
-                      {u.faction} · {u.group}
-                    </p>
-                    <h3>
+                  <div className="flex min-w-0 items-start gap-3">
+                    <EpicPortrait
+                      asset={epicPhotoFor(u.faction, 'profile', `${u.group}/${u.name}`)}
+                      name={u.name}
+                      className="size-16 shrink-0 sm:size-20"
+                    />
+                    <div className="min-w-0">
+                      <p className="type-label">
+                        {u.faction} · {u.group}
+                      </p>
+                      <h3>
                       <a
                         className="focus-ring-primary inline-flex items-center gap-1 font-bold text-foreground hover:text-accent"
                         href={sources[u.faction as keyof typeof sources]}
@@ -102,7 +109,8 @@ export function Reference() {
                         {u.name}
                         <ExternalLink className="shrink-0 text-muted" size={12} />
                       </a>
-                    </h3>
+                      </h3>
+                    </div>
                   </div>
                   <dl className="grid grid-cols-5 gap-px overflow-hidden rounded-xs border border-border-subtle bg-border-subtle">
                     {stats.map((key) => (
@@ -130,6 +138,12 @@ export function Reference() {
                 className="surface-card p-3"
               >
                 <summary className="focus-ring-primary cursor-pointer text-sm font-bold text-foreground">
+                  <EpicPortrait
+                    asset={epicPhotoFor(d.faction, 'detachment', d.id)}
+                    name={d.name}
+                    className="mr-2 inline-block size-10 align-middle"
+                    compact
+                  />
                   {d.name}{' '}
                   <span className="ml-1 text-xs font-normal text-muted">
                     {d.faction} · {d.entries.length} choices
@@ -161,9 +175,17 @@ export function Reference() {
                     key={[e.role, e.name, e.points].join('/')}
                     className="flex items-center justify-between gap-3 border-t border-border-subtle py-2"
                   >
-                    <div className="grid">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <EpicPortrait
+                        asset={epicPhotoFor(d.faction, 'choice', `${d.id}/${e.name}`)}
+                        name={e.name}
+                        className="size-10"
+                        compact
+                      />
+                      <div className="grid min-w-0">
                       <span className="type-label">{e.role}</span>
                       <span className="text-sm text-body">{e.name}</span>
+                      </div>
                     </div>
                     <span className="shrink-0 font-mono text-xs font-bold text-accent">
                       {e.points} pts

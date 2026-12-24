@@ -10,6 +10,7 @@ import {
   type EpicDetachment,
   type EpicEntry
 } from './epic-model';
+import { EpicPortrait, epicPhotoFor } from './epic-art';
 
 type Props = {
   army: EpicArmy;
@@ -202,9 +203,11 @@ function DetachmentForm({
 
 function UnitPicker({
   detachment,
+  faction,
   select
 }: {
   detachment: EpicDetachment;
+  faction: string;
   select: (entry: EpicEntry) => void;
 }) {
   const [query, setQuery] = useState('');
@@ -246,6 +249,12 @@ function UnitPicker({
             className="focus-ring-primary flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-sm border border-border-subtle p-2 text-left hover:border-border-accent"
             onClick={() => select({ ...e, id: newId(), quantity: 1, notes: '' })}
           >
+            <EpicPortrait
+              asset={epicPhotoFor(faction, 'choice', `${detachment.template}/${e.name}`)}
+              name={e.name}
+              className="size-12 shrink-0"
+              interactive={false}
+            />
             <span className="grid">
               <span className="type-label">{e.role}</span>
               <strong className="text-sm text-foreground">{e.name}</strong>
@@ -322,7 +331,14 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
       {army.detachments.map((d) => (
         <Card key={d.id} className="grid gap-3" padding="sm">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="font-bold text-foreground">{d.name}</h3>
+            <div className="flex min-w-0 items-center gap-3">
+              <EpicPortrait
+                asset={epicPhotoFor(army.faction, 'detachment', d.template)}
+                name={d.name}
+                className="size-14 shrink-0"
+              />
+              <h3 className="font-bold text-foreground">{d.name}</h3>
+            </div>
             <Tag variant="primary" size="sm" className="shrink-0">
               {detachmentPoints(d).toLocaleString()} pts
             </Tag>
@@ -333,6 +349,11 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
               key={e.id}
               className="flex items-center gap-1 border-t border-border-subtle pt-2 text-sm"
             >
+              <EpicPortrait
+                asset={epicPhotoFor(army.faction, 'choice', `${d.template}/${e.name}`)}
+                name={e.name}
+                className="size-12 shrink-0"
+              />
               <div className="min-w-0 flex-1">
                 <p className="type-label">{e.role}</p>
                 <strong>
@@ -421,6 +442,7 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
             ) : (
               <UnitPicker
                 detachment={panel.detachment}
+                faction={army.faction}
                 select={(entry) => open({ ...panel, entry })}
               />
             ))}

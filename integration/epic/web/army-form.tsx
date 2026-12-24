@@ -4,6 +4,7 @@ import { Button } from '@/components/ui';
 import { createId } from '@/utils/id';
 import catalogue from './catalogue.json';
 import type { EpicArmy } from './epic-model';
+import { EpicPortrait, epicPhotoFor } from './epic-art';
 
 export const factions = [...new Set(catalogue.detachments.map((d) => d.faction))].sort();
 const icons: Record<string, typeof Shield> = {
@@ -55,6 +56,12 @@ export function FactionChooser({ choose }: { choose: (faction: string) => void }
               aria-label={'Start an army with ' + faction}
               className="focus-ring-primary flex cursor-pointer flex-col gap-2 rounded-sm border border-slate-700 bg-slate-900 p-3 text-left hover:border-orange-300 sm:flex-row sm:items-center sm:gap-3"
             >
+              <EpicPortrait
+                asset={epicPhotoFor(faction, 'detachment', catalogue.detachments.find((d) => d.faction === faction)?.id ?? '')}
+                name={faction}
+                className="size-14 shrink-0"
+                interactive={false}
+              />
               <Icon size={24} aria-hidden="true" className="shrink-0 text-orange-300" />
               <span className="grid gap-0.5">
                 <span className="text-sm font-bold">{faction}</span>
