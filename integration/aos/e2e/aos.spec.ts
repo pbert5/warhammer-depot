@@ -133,6 +133,7 @@ test('edits a general from unit details, charges for lore, and deletes a duplica
   await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(details.getByText('General', { exact: true })).toBeVisible();
   await edit.click();
+  await expect(regiment).toHaveValue('1');
   await page.keyboard.press('Escape');
   await expect(details.getByText('General', { exact: true })).toBeVisible();
   await edit.click();
