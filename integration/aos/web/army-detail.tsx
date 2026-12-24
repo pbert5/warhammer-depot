@@ -15,6 +15,7 @@ import {
 import { groups, labels, role, rosterText, suggestions } from './roster';
 import { home } from './library';
 import { factions } from './catalogue';
+import { AosPortrait, aosPhotoFor } from './aos-art';
 
 interface Props {
   army: Army;
@@ -26,7 +27,7 @@ interface Props {
   destroy: () => void;
 }
 
-export function UnitDetails({ unit }: { unit: Unit }) {
+export function UnitDetails({ unit, faction }: { unit: Unit; faction?: string }) {
   const models = modelCount(unit);
   return (
     <div className="grid min-w-0 gap-2 text-sm">
@@ -35,12 +36,13 @@ export function UnitDetails({ unit }: { unit: Unit }) {
         {unitCost(unit)} pts
         {unit.reinforced ? ' · Reinforced' : ''}
       </p>
-      <UnitConfiguration unit={unit} />
+      {faction && <AosPortrait asset={aosPhotoFor('unit', faction, unit.name)} name={unit.name} className="size-24" />}
+      <UnitConfiguration unit={unit} faction={faction} />
     </div>
   );
 }
 
-function UnitConfiguration({ unit }: { unit: Unit }) {
+function UnitConfiguration({ unit, faction }: { unit: Unit; faction?: string }) {
   const unitRole = role(unit);
   return (
     <>
@@ -62,7 +64,8 @@ function UnitConfiguration({ unit }: { unit: Unit }) {
       {unitOptions.map(
         (key) =>
           unit[key] && (
-            <p key={key} className="text-xs text-body">
+            <p key={key} className="flex items-center gap-2 text-xs text-body">
+              {faction && <AosPortrait asset={aosPhotoFor('option', faction, unit[key], key)} name={unit[key] ?? key} className="size-9" />}
               {labels[key]} · {unit[key]}
               {unit.costs?.[key] ? ' · ' + unit.costs[key] + ' pts' : ''}
             </p>
@@ -173,6 +176,7 @@ export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }
             {members.map((u) => (
               <div key={u.id} className="grid min-w-0 gap-2 p-3">
                 <div className="flex items-start gap-2">
+                  <AosPortrait asset={aosPhotoFor('unit', army.faction, u.name)} name={u.name} />
                   <div className="grid min-w-0 flex-1 gap-1">
                     <h3 className="text-sm font-bold text-foreground">
                       <button
@@ -206,7 +210,7 @@ export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }
                     <Trash2 size={14} />
                   </Button>
                 </div>
-                <UnitConfiguration unit={u} />
+                      <UnitConfiguration unit={u} faction={army.faction} />
               </div>
             ))}
           </div>
