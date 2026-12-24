@@ -54,7 +54,7 @@
 +          onSaved={()=>navigate('/collections/' + collection.id)}/>}
 +      </div>}
 +      renderModels={configured ? undefined : (sheets) => (
-+        <ModelPicker sheets={sheets} collection={collection} onAdd={(sheet, role, loadout) => setSelected({ sheet, role, loadout })} />
++        <ModelPicker sheets={sheets} collection={collection} save={save} initialState={searchParams.get('state')} onSaved={()=>navigate('/collections/' + collection.id)} onAdd={(sheet, role, loadout) => setSelected({ sheet, role, loadout })} />
 +      )}
        onConfirm={handleAddSelectedUnits}
      />

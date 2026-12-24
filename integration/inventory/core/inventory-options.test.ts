@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Datasheet, InventoryLot, ModelCost } from '../types/depot.js';
-import { assembleModels, inventoryComposition, inventoryOptions } from './inventory-options.js';
+import {
+  assembleModels,
+  inventoryComposition,
+  inventoryOptions,
+  inventoryUnitSizes
+} from './inventory-options.js';
 
 const cost = (description: string, points = '180'): ModelCost => ({
   datasheetId: 'boyz',
@@ -121,4 +126,21 @@ describe('inventory loadout catalogue', () => {
       assembleModels(sheet, { ...sheet.modelCosts[0], description: '11 models' }, lots)
     ).toBeNull();
   });
+});
+
+it('offers distinct sizes across price brackets without requiring parsed equipment', () => {
+  const sheet = boyz();
+  sheet.loadout = '';
+  sheet.modelCosts.push(cost('10 models', '100'), cost('per weapon', '5'), cost('15 models'));
+  const sizes = inventoryUnitSizes(sheet);
+  expect(sizes.map((s) => s.size)).toEqual([10, 15, 20]);
+  expect(sizes[0].rows).toEqual([
+    { role: 'Nob', quantity: 1 },
+    { role: 'Boy', quantity: 9 }
+  ]);
+  expect(sizes[1].rows).toEqual([]);
+  expect(sizes[2].rows).toEqual([
+    { role: 'Nob', quantity: 2 },
+    { role: 'Boy', quantity: 18 }
+  ]);
 });

@@ -35,7 +35,7 @@ function matchesRole(role: string, subject: string) {
 }
 
 // Only infer a composition if the total fixes all role counts uniquely.
-function composition(sheet: Datasheet, size: number) {
+export function composition(sheet: Datasheet, size: number) {
   const roles = [];
   for (const row of sheet.unitComposition ?? []) {
     const match = plain(row.description).match(

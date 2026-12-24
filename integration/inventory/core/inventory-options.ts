@@ -8,7 +8,7 @@ import {
   recoverUpgrades,
   type Upgrade
 } from './loadout.js';
-import { loadoutPlan, type LoadoutPlan } from './loadout-plan.js';
+import { composition, loadoutPlan, type LoadoutPlan } from './loadout-plan.js';
 import { selectableModelCosts } from './model-costs.js';
 import { slugify } from './slug.js';
 
@@ -139,4 +139,19 @@ export function assembleModels(
       ({ ability, bearers }) => ({ ...ability, bearers })
     )
   };
+}
+
+// A physical unit can have a known mix even when its weapon rules cannot be parsed.
+export function inventoryUnitSizes(sheet: Datasheet) {
+  const sizes = new Set<number>();
+  for (const cost of selectableModelCosts(sheet.modelCosts)) {
+    const size = Number(cost.description.trim().match(/^(\d+) models?$/i)?.[1]);
+    if (size > 0 && size <= 500) sizes.add(size);
+  }
+  return [...sizes]
+    .sort((a, b) => a - b)
+    .map((size) => ({
+      size,
+      rows: composition(sheet, size).map(({ role, count }) => ({ role, quantity: count }))
+    }));
 }

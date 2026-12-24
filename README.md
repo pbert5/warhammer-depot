@@ -6,6 +6,8 @@ This repository is the deployment layer. See `AGENTS.md` for project boundaries 
 
 ## Collecting individual models
 
+Use **Collections → Add models → Bulk add by unit** to enter a squad or several identical squads at once. Choose the unit, size and number of copies. Check the breakdown for one squad, then use **Split one** to give a specialist a different loadout. For example, two 10-model Boyz units with one Rokkit Launcha each add 2 Nobz, 16 other Boyz and 2 rokkit carriers. Equipment starts unsorted. When the catalogue cannot determine the mix, enter the model groups manually. The save adds individual models only.
+
 In **Collections → Add models**, search by model, equipment or a visual clue. For Orks, try `Rocket Boy`, `Burna Boy` or `backpack`. Choose the source that offers the equipment you need. A Nob from Boyz and a Nob from Nobz share one inventory total. Their equipment, build state and original rules references stay separate.
 
 Use **Model details** for visible features such as a grot backpack or a bayonet. Searching models on hand uses the details you recorded. For a conversion, choose **Custom loadout** and repeat weapons as needed. To sort a mixed batch, search the exact unit name, add the unsorted models, then use **Sort models** on part of the batch.
