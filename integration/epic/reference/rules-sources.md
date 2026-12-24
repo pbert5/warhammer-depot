@@ -1,10 +1,6 @@
 # Epic 40,000 rules glossary sources
 
-The in-app explanations in ../web/terms.ts summarize the 1997 third-edition
-Epic 40,000 profile and special-rule language. They are written as short
-reference help, rather than reproducing rulebook text.
-
-Primary references consulted:
+The following sources support the original explanations in `../web/terms.ts`.
 
 - [Epic 40,000 Compendium, Armies](https://thehobby.zone/resources/e40k-compendium/Content/Armies/Armies.htm)
 - [Data sheets](https://thehobby.zone/resources/e40k-compendium/Content/CoreRules/DataSheets.htm)
@@ -26,6 +22,19 @@ Primary references consulted:
 - [Infiltrators](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Infiltrators.htm)
 - [Jump Packs](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/JumpPacks.htm)
 
-The source links are kept in this maintainer note so the application can keep
-all explanations and interactions inside Depot. The reference screen does not
-send users to these pages.
+Additional rules and profiles
+
+- [Movement orders](https://thehobby.zone/resources/e40k-compendium/Content/CoreRules/SpecialMoves.htm)
+- [Dogfight values](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/Flyers/Intercepting.htm)
+- [Mega Cannon](https://thehobby.zone/resources/e40k-compendium/Content/More/QuestionsAndAnswers/QA_MegaCannon.htm)
+- [Chaos Black Crusade army list](https://thehobby.zone/resources/e40k-compendium/Content/Armies/ArmiesOfChaos/ChaosBlackCrusadeArmyList.htm)
+- [Ork army list](https://thehobby.zone/resources/e40k-compendium/Content/Armies/WaaaghArmiesOfTheOrks/OrkArmyList.htm)
+- [Hero](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Hero.htm)
+- [Assault](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Assault.htm)
+- [Heavy Weapons](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/HeavyWeapons.htm)
+- [Psyker](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Psyker.htm)
+- [Open Top](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/OpenTop.htm)
+- [Tunneller](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Tunneller.htm)
+- [Artillery](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Artillery.htm)
+- [Cavalry](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Cavalry.htm)
+- [Stubborn](https://thehobby.zone/resources/e40k-compendium/Content/SpecialRules/SpecialistsAndSpecialAbilities/Stubborn.htm)
