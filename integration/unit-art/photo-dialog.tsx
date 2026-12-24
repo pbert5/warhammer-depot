@@ -27,11 +27,16 @@ export function PhotoDialog({ photos, initialIndex = 0, testId, closeLabel, dism
         hasSeries ? 'w-[min(92vw,calc(94dvh-7rem),48rem)]' : 'w-[min(92vw,calc(88dvh-4rem),48rem)]'
       }`}
       onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.stopPropagation();
+          return;
+        }
         if (!hasSeries || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
         event.preventDefault();
         event.stopPropagation();
         move(event.key === 'ArrowLeft' ? -1 : 1);
       }}
+      onCancel={(event) => event.stopPropagation()}
       onClose={(event) => {
         event.stopPropagation();
         dismiss();

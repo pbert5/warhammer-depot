@@ -3,7 +3,7 @@ import { Button } from '@/components/ui';
 import { type Army, type Unit, newId, regimentName } from './army-model';
 import { factions, normalize, type Profile } from './catalogue';
 import { OptionField, readOptions } from './option-field';
-import { AosThumbnail, aosPhotoFor } from './aos-art';
+import { AosPortrait, aosPhotoFor } from './aos-art';
 
 const inputClass = 'input-base min-w-0 w-full';
 const fieldClass = 'grid min-w-0 gap-1';
@@ -240,27 +240,28 @@ function Picker({
       )}
       <div className="grid gap-2 sm:grid-cols-2">
         {results.map((p) => (
-          <button
-            key={p.name}
-            type="button"
-            className="surface-card focus-ring-primary flex min-w-0 cursor-pointer items-center justify-between gap-2 p-3 text-left hover:border-border-accent"
-            onClick={() => choose(p)}
-          >
-            <AosThumbnail asset={aosPhotoFor('unit', faction, p.name)} name={p.name} />
-            <span className="grid min-w-0 gap-1">
-              <span className="font-bold text-foreground">{p.name}</span>
-              <span className="text-xs text-muted">
-                {[
-                  p.hero && 'Hero',
-                  p.size + (p.size === 1 ? ' model' : ' models'),
-                  p.legends && 'Legends'
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+          <div key={p.name} className="surface-card flex min-w-0 items-center gap-2 p-3">
+            <AosPortrait asset={aosPhotoFor('unit', faction, p.name)} name={p.name} className="size-16" />
+            <button
+              type="button"
+              className="focus-ring-primary flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 text-left"
+              onClick={() => choose(p)}
+            >
+              <span className="grid min-w-0 gap-1">
+                <span className="font-bold text-foreground">{p.name}</span>
+                <span className="text-xs text-muted">
+                  {[
+                    p.hero && 'Hero',
+                    p.size + (p.size === 1 ? ' model' : ' models'),
+                    p.legends && 'Legends'
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
               </span>
-            </span>
-            <span className="shrink-0 font-mono font-bold text-accent">{p.points} pts</span>
-          </button>
+              <span className="shrink-0 font-mono font-bold text-accent">{p.points} pts</span>
+            </button>
+          </div>
         ))}
       </div>
     </div>
@@ -305,6 +306,7 @@ function UnitForm({
   const [reinforced, reinforce] = useState(initial?.reinforced ?? false);
   const [points, setPoints] = useState(String(base?.points ?? 0));
   const [size, setSize] = useState(String(base?.size ?? 1));
+  const [unitName, setUnitName] = useState(base?.name ?? '');
   const [error, setError] = useState('');
   const canReinforce = Number(size) > 1 && (initial?.reinforced || (preset?.reinforceable ?? true));
   const occupied = (n: number) =>
@@ -351,13 +353,15 @@ function UnitForm({
           ← Choose another unit
         </Button>
       )}
+      <AosPortrait key={unitName} asset={aosPhotoFor('unit', army.faction, unitName)} name={unitName || 'unit'} className="size-20" />
       <label className={fieldClass}>
         Unit name
         <input
           name="name"
           required
           maxLength={120}
-          defaultValue={base?.name}
+          value={unitName}
+          onChange={(event) => setUnitName(event.target.value)}
           className={inputClass}
         />
       </label>

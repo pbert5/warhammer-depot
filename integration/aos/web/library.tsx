@@ -57,25 +57,26 @@ function FactionPicker({ start }: { start: (faction: string) => void }) {
         {factions
           .filter((f) => f.alliance === selected)
           .map((f) => (
-            <button
-              type="button"
-              key={f.name}
-              onClick={() => start(f.name)}
-              aria-label={'Start army with ' + f.name}
-              className="surface-card focus-ring-primary flex cursor-pointer items-center gap-2 p-3 text-left hover:border-border-accent"
-            >
+            <div key={f.name} className="surface-card flex min-w-0 items-center gap-2 p-3">
               {aosPhotoFor('faction', f.name) ? (
-                <AosThumbnail asset={aosPhotoFor('faction', f.name)} name={f.name} className="size-12" />
+                <AosPortrait asset={aosPhotoFor('faction', f.name)} name={f.name} className="size-16" />
               ) : null}
-              <span className="grid min-w-0 flex-1 gap-1">
-                <span className="text-sm font-bold text-foreground">{f.name}</span>
-                <span className="type-label">
-                  {f.units.length} {f.units.every((u) => u.legends) ? 'Legends' : ''}{' '}
-                  {f.units.length === 1 ? 'profile' : 'profiles'}
+              <button
+                type="button"
+                onClick={() => start(f.name)}
+                aria-label={'Start army with ' + f.name}
+                className="focus-ring-primary flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+              >
+                <span className="grid min-w-0 flex-1 gap-1">
+                  <span className="text-sm font-bold text-foreground">{f.name}</span>
+                  <span className="type-label">
+                    {f.units.length} {f.units.every((u) => u.legends) ? 'Legends' : ''}{' '}
+                    {f.units.length === 1 ? 'profile' : 'profiles'}
+                  </span>
                 </span>
-              </span>
-              <Plus className="text-accent" size={16} aria-hidden="true" />
-            </button>
+                <Plus className="text-accent" size={16} aria-hidden="true" />
+              </button>
+            </div>
           ))}
       </div>
     </section>
@@ -129,24 +130,24 @@ export function Library({ armies, start }: { armies: Army[]; start: (faction: st
             {results.map((a) => {
               const total = armyCost(a);
               return (
-                <Link to={detail(a.id)} key={a.id} className="focus-ring-primary min-w-0">
-                  <Card interactive className="flex h-full items-center gap-3">
+                <Card interactive key={a.id} className="flex h-full min-w-0 items-center gap-3">
                     {aosPhotoFor('faction', a.faction) ? (
-                      <AosPortrait asset={aosPhotoFor('faction', a.faction)} name={a.faction} />
+                      <AosPortrait asset={aosPhotoFor('faction', a.faction)} name={a.faction} className="size-16" />
                     ) : <Banner alliance={factions.find((f) => f.name === a.faction)?.alliance} />}
-                    <div className="grid min-w-0 flex-1 gap-1">
-                      <span className="type-label">{a.faction}</span>
-                      <h2 className="font-bold text-foreground">{a.name}</h2>
-                      <p className="text-xs text-muted">
-                        <span className={total > a.limit ? 'text-danger-fg' : ''}>
-                          {total} / {a.limit} pts
-                        </span>{' '}
-                        · {a.units.length} {a.units.length === 1 ? 'unit' : 'units'}
-                      </p>
-                    </div>
-                    <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-accent" />
+                    <Link to={detail(a.id)} className="focus-ring-primary flex min-w-0 flex-1 items-center gap-3">
+                      <div className="grid min-w-0 flex-1 gap-1">
+                        <span className="type-label">{a.faction}</span>
+                        <h2 className="font-bold text-foreground">{a.name}</h2>
+                        <p className="text-xs text-muted">
+                          <span className={total > a.limit ? 'text-danger-fg' : ''}>
+                            {total} / {a.limit} pts
+                          </span>{' '}
+                          · {a.units.length} {a.units.length === 1 ? 'unit' : 'units'}
+                        </p>
+                      </div>
+                      <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-accent" />
+                    </Link>
                   </Card>
-                </Link>
               );
             })}
           </div>

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
 
@@ -57,6 +57,7 @@ export function AosPortrait({
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => setFailed(false), [asset?.thumbnail]);
   if (!asset) return null;
   const { photo, thumbnail } = asset;
   return (
@@ -81,6 +82,7 @@ export function AosPortrait({
             onError={() => setFailed(true)}
           />
         )}
+        {failed && <span className="grid size-full place-items-center p-1 text-center text-[10px] text-muted" role="status">Photo unavailable.</span>}
         <span className="absolute right-0.5 bottom-0.5 rounded-xs bg-black/70 p-0.5 text-white opacity-80 group-hover/aos-photo:opacity-100 group-focus-visible/aos-photo:opacity-100">
           <Maximize2 size={12} aria-hidden />
         </span>
@@ -93,10 +95,7 @@ export function AosPortrait({
             setOpen(false);
             trigger.current?.focus({ preventScroll: true });
           }}
-          photos={[{
-            name,
-            image: <AosFullImage asset={asset} />
-          }]}
+          photos={[{ name, image: <AosFullImage key={asset.full} asset={asset} /> }]}
         />
       )}
     </>
