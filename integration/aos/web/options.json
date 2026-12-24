@@ -1,0 +1,2204 @@
+{
+  "source": "https://assets.warhammer-community.com/eng_aos_battle_profiles_and_rules_updates_december_2026_profiles-3w1uzxhjsl-2dxdlebyik.pdf",
+  "sourceSha256": "9813c46e3760ffdcaa88c931da1c8aa71ff8c36c245ed9b1e7b96e1795311c5a",
+  "edition": "Age of Sigmar 4th edition",
+  "date": "December 2026",
+  "options": [
+    {
+      "faction": "*",
+      "field": "artefact",
+      "name": "Enchanted Portcullis",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "artefact",
+      "name": "Glowy Lantern",
+      "points": 20
+    },
+    {
+      "faction": "*",
+      "field": "artefact",
+      "name": "Krakenskin Sandals",
+      "points": 10
+    },
+    {
+      "faction": "*",
+      "field": "artefact",
+      "name": "Mantle of the Wood-Kings",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "artefact",
+      "name": "Massive Stuffin’ Sack",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "artefact",
+      "name": "Protecty Bits",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "formation",
+      "name": "Conquering Stomp",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "formation",
+      "name": "Eager Louts",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "formation",
+      "name": "Heirs of the Old Ways",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "formation",
+      "name": "Looting Leviathans",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "manifestationLore",
+      "name": "Aetherwrought Machineries",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "manifestationLore",
+      "name": "Forbidden Power",
+      "points": 20
+    },
+    {
+      "faction": "*",
+      "field": "manifestationLore",
+      "name": "Krondspine Incarnate",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "manifestationLore",
+      "name": "Morbid Conjuration",
+      "points": 20
+    },
+    {
+      "faction": "*",
+      "field": "manifestationLore",
+      "name": "Primal Energy",
+      "points": 10
+    },
+    {
+      "faction": "*",
+      "field": "manifestationLore",
+      "name": "Twilit Sorceries",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "prayerLore",
+      "name": "Brodd’s Bellows",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "prayerLore",
+      "name": "Prayers of the World Titan",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "spellLore",
+      "name": "Lore of Behemat",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "trait",
+      "name": "Always First In",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "trait",
+      "name": "Brute of Brutes",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "trait",
+      "name": "One-hit Wonder",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "trait",
+      "name": "Spell-chomper",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "trait",
+      "name": "Tuh ndering Titan",
+      "points": 0
+    },
+    {
+      "faction": "*",
+      "field": "trait",
+      "name": "Unreasonable Tyrant",
+      "points": 0
+    },
+    {
+      "faction": "Blades of Khorne",
+      "field": "artefact",
+      "name": "Butcher’s Blade",
+      "points": 0
+    },
+    {
+      "faction": "Blades of Khorne",
+      "field": "artefact",
+      "name": "Collar of Contempt",
+      "points": 0
+    },
+    {
+      "faction": "Blades of Khorne",
+      "field": "formation",
+      "name": "Bloodbound Warhorde",
+      "points": 0
+    },
+    {
+      "faction": "Blades of Khorne",
+      "field": "formation",
+      "name": "Brass Stampede",
+      "points": 0
+    },
+    {
+      "faction": "Blades of Khorne",
+      "field": "formation",
+      "name": "Khornate Legion",
+      "points": 0
+    },
+    {
+      "faction": "Blades of Khorne",
+      "field": "formation",
+      "name": "Murder Host",
+      "points": 0
+    },
+    {
+      "faction": "Blades of Khorne",
+      "field": "manifestationLore",
+      "name": "Judgements of Khorne",
+      "points": 0
+    },
+    {
+      "faction": "Blades of Khorne",
+      "field": "prayerLore",
+      "name": "Blood Blessings of Khorne",
+      "points": 0
+    },
+    {
+      "faction": "Blades of Khorne",
+      "field": "prayerLore",
+      "name": "Proclamations of Murder",
+      "points": 0
+    },
+    {
+      "faction": "Blades of Khorne",
+      "field": "terrain",
+      "name": "Skull Altar",
+      "points": 0
+    },
+    {
+      "faction": "Blades of Khorne",
+      "field": "trait",
+      "name": "Frenzied Taskmaster",
+      "points": 0
+    },
+    {
+      "faction": "Blades of Khorne",
+      "field": "trait",
+      "name": "Magical Scorn",
+      "points": 0
+    },
+    {
+      "faction": "Blades of Khorne",
+      "field": "trait",
+      "name": "Skull Collector",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "artefact",
+      "name": "Bones of Saint Ignifus",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "artefact",
+      "name": "The Last Blade of Embergard",
+      "points": 10
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "artefact",
+      "name": "The Sphere Celestial",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "formation",
+      "name": "Collegiate Exemplars",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "formation",
+      "name": "Stalwart Guardians",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "formation",
+      "name": "Swift Reinforcements",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "formation",
+      "name": "Zealous Hordes",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "prayerLore",
+      "name": "Scriptures of Sigmar",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "spellLore",
+      "name": "Spells of the Collegiate Arcane",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "terrain",
+      "name": "Dawner’s Triumph",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "trait",
+      "name": "Beloved Leader",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "trait",
+      "name": "Bristling Attitude",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "trait",
+      "name": "Cosmopolitan Leader",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "trait",
+      "name": "Grizzled Drillmaster",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "trait",
+      "name": "Pious Veteran",
+      "points": 0
+    },
+    {
+      "faction": "Cities of Sigmar",
+      "field": "trait",
+      "name": "Stentorian General",
+      "points": 0
+    },
+    {
+      "faction": "Daughters of Khaine",
+      "field": "artefact",
+      "name": "Crimson Draught",
+      "points": 0
+    },
+    {
+      "faction": "Daughters of Khaine",
+      "field": "artefact",
+      "name": "Darkling Elixir",
+      "points": 0
+    },
+    {
+      "faction": "Daughters of Khaine",
+      "field": "formation",
+      "name": "Cold-hearted Murderers",
+      "points": 0
+    },
+    {
+      "faction": "Daughters of Khaine",
+      "field": "formation",
+      "name": "Frenzied Devotees",
+      "points": 0
+    },
+    {
+      "faction": "Daughters of Khaine",
+      "field": "manifestationLore",
+      "name": "Manifestations of Khaine",
+      "points": 0
+    },
+    {
+      "faction": "Daughters of Khaine",
+      "field": "prayerLore",
+      "name": "Prayers of the Khainite Cult",
+      "points": 0
+    },
+    {
+      "faction": "Daughters of Khaine",
+      "field": "spellLore",
+      "name": "Lore of Shadows",
+      "points": 0
+    },
+    {
+      "faction": "Daughters of Khaine",
+      "field": "terrain",
+      "name": "Shrine of Dark Tribute",
+      "points": 20
+    },
+    {
+      "faction": "Daughters of Khaine",
+      "field": "trait",
+      "name": "Hand of Khaine",
+      "points": 0
+    },
+    {
+      "faction": "Daughters of Khaine",
+      "field": "trait",
+      "name": "Murder Manifested",
+      "points": 0
+    },
+    {
+      "faction": "Daughters of Khaine",
+      "field": "trait",
+      "name": "Murderous Duellist",
+      "points": 0
+    },
+    {
+      "faction": "Daughters of Khaine",
+      "field": "trait",
+      "name": "Shadow-blooded",
+      "points": 0
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "artefact",
+      "name": "Cloaked in Wyrdflame",
+      "points": 0
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "artefact",
+      "name": "Fate Slicer",
+      "points": 10
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "artefact",
+      "name": "Kairic Tome",
+      "points": 20
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "artefact",
+      "name": "The Five Verses of Volarian",
+      "points": 0
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "artefact",
+      "name": "The Searing Eye",
+      "points": 0
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "formation",
+      "name": "Denizens of the Silver Towers",
+      "points": 0
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "formation",
+      "name": "Fated Blades",
+      "points": 0
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "formation",
+      "name": "Malevolent Schemers",
+      "points": 0
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "formation",
+      "name": "Mutants and Mad Things",
+      "points": 0
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "manifestationLore",
+      "name": "Manifestations of Tzeentch",
+      "points": 0
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "spellLore",
+      "name": "Lore of Change",
+      "points": 0
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "spellLore",
+      "name": "Lore of Fate",
+      "points": 0
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "terrain",
+      "name": "Argent Shards",
+      "points": 0
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "trait",
+      "name": "Devolving Aura",
+      "points": 0
+    },
+    {
+      "faction": "Disciples of Tzeentch",
+      "field": "trait",
+      "name": "Grand Illusionist",
+      "points": 0
+    },
+    {
+      "faction": "Flesh-eater Courts",
+      "field": "artefact",
+      "name": "Flayed Flags",
+      "points": 0
+    },
+    {
+      "faction": "Flesh-eater Courts",
+      "field": "artefact",
+      "name": "Fool’s Cap",
+      "points": 0
+    },
+    {
+      "faction": "Flesh-eater Courts",
+      "field": "artefact",
+      "name": "Ring of Nightmarish Visions",
+      "points": 0
+    },
+    {
+      "faction": "Flesh-eater Courts",
+      "field": "artefact",
+      "name": "The Splintered Femur",
+      "points": 0
+    },
+    {
+      "faction": "Flesh-eater Courts",
+      "field": "formation",
+      "name": "Knightly Echelon",
+      "points": 0
+    },
+    {
+      "faction": "Flesh-eater Courts",
+      "field": "formation",
+      "name": "Lords of the Manor",
+      "points": 0
+    },
+    {
+      "faction": "Flesh-eater Courts",
+      "field": "formation",
+      "name": "Royal Menagerie",
+      "points": 0
+    },
+    {
+      "faction": "Flesh-eater Courts",
+      "field": "formation",
+      "name": "The Royal Hunt",
+      "points": 0
+    },
+    {
+      "faction": "Flesh-eater Courts",
+      "field": "manifestationLore",
+      "name": "Manifested Insanity",
+      "points": 0
+    },
+    {
+      "faction": "Flesh-eater Courts",
+      "field": "prayerLore",
+      "name": "Rites of Delusion",
+      "points": 0
+    },
+    {
+      "faction": "Flesh-eater Courts",
+      "field": "spellLore",
+      "name": "Lore of Madness",
+      "points": 0
+    },
+    {
+      "faction": "Flesh-eater Courts",
+      "field": "trait",
+      "name": "Cruel Taskmaster",
+      "points": 0
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "artefact",
+      "name": "Bashful Visage",
+      "points": 0
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "artefact",
+      "name": "Crown of the Ur-Slaanesh",
+      "points": 20
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "artefact",
+      "name": "The Rod of Misrule",
+      "points": 10
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "formation",
+      "name": "Artisans of Torment",
+      "points": 0
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "formation",
+      "name": "Depraved Carnival",
+      "points": 10
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "formation",
+      "name": "Godseeker Cavalcade",
+      "points": 0
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "formation",
+      "name": "Lurid Dreamers",
+      "points": 0
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "manifestationLore",
+      "name": "Manifestations of Depravity",
+      "points": 0
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "spellLore",
+      "name": "Lore of Extravagance",
+      "points": 0
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "terrain",
+      "name": "Fane of Slaanesh",
+      "points": 0
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "trait",
+      "name": "Agonisingly Elusive",
+      "points": 0
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "trait",
+      "name": "Arcane Magnetism",
+      "points": 0
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "trait",
+      "name": "Centre of Attention",
+      "points": 0
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "trait",
+      "name": "Dilettante",
+      "points": 0
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "trait",
+      "name": "Incensed",
+      "points": 10
+    },
+    {
+      "faction": "Hedonites of Slaanesh",
+      "field": "trait",
+      "name": "Unseemly Vitality",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "artefact",
+      "name": "Casque of Belittlement",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "artefact",
+      "name": "Crucible of Spite",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "artefact",
+      "name": "Gauntlets of Punishment",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "artefact",
+      "name": "Gem of Utorak",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "artefact",
+      "name": "Horn of the Bullfather",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "artefact",
+      "name": "Scroll of Petrification",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "formation",
+      "name": "Castigation Battery",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "formation",
+      "name": "Daemonsmith Cabal",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "formation",
+      "name": "Hashutite Host",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "formation",
+      "name": "The Bullfather’s Horns",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "prayerLore",
+      "name": "Prayers of the Scorched Sect",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "spellLore",
+      "name": "Lore of Infernal Power",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "trait",
+      "name": "An Eye for Weakness",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "trait",
+      "name": "Servile Automaton",
+      "points": 0
+    },
+    {
+      "faction": "Helsmiths of Hashut",
+      "field": "trait",
+      "name": "‘Fire, You Worms!’",
+      "points": 0
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "artefact",
+      "name": "Armour of the Cythai",
+      "points": 0
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "artefact",
+      "name": "Dritchleech",
+      "points": 0
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "artefact",
+      "name": "Lifekelp Pod",
+      "points": 0
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "formation",
+      "name": "Isharann Council",
+      "points": 0
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "formation",
+      "name": "Namarti Corps",
+      "points": 0
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "formation",
+      "name": "Soul-raid Ambushers",
+      "points": 0
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "manifestationLore",
+      "name": "Lore of the Abyss",
+      "points": 0
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "spellLore",
+      "name": "Lore of the Deeps",
+      "points": 0
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "terrain",
+      "name": "Gloomtide Shipwreck",
+      "points": 0
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "trait",
+      "name": "Adherent of Kir-Nadarr",
+      "points": 0
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "trait",
+      "name": "Cursed Lineage",
+      "points": 0
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "trait",
+      "name": "Form of the Fangmora",
+      "points": 20
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "trait",
+      "name": "Hunter of Souls",
+      "points": 0
+    },
+    {
+      "faction": "Idoneth Deepkin",
+      "field": "trait",
+      "name": "Nightmare Legacy",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "artefact",
+      "name": "Amberbone Whetstone",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "artefact",
+      "name": "Armour of Gork",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "artefact",
+      "name": "Chimeric Mantle",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "artefact",
+      "name": "Trophy Skulls",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "artefact",
+      "name": "Weird Skullz",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "formation",
+      "name": "Grunta Stampede",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "formation",
+      "name": "Ironfist",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "formation",
+      "name": "Ironjawz Brawl",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "formation",
+      "name": "Weirdfist",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "manifestationLore",
+      "name": "Manifestations of Gorkamorka",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "prayerLore",
+      "name": "Warbeats",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "spellLore",
+      "name": "Lore of the Weird",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "terrain",
+      "name": "Bossrokk Tower",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "trait",
+      "name": "An Eye for da Fight",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "trait",
+      "name": "Hulking Brute",
+      "points": 0
+    },
+    {
+      "faction": "Ironjawz",
+      "field": "trait",
+      "name": "Mega Bossy",
+      "points": 0
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "artefact",
+      "name": "Blazebeard and Sons Bamboozling Flakgun",
+      "points": 10
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "artefact",
+      "name": "Celestium Burst Grenade",
+      "points": 10
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "artefact",
+      "name": "Experimental Aether-Powered Ejector Rig",
+      "points": 0
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "artefact",
+      "name": "Heat-seeking Auto-endrin",
+      "points": 0
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "artefact",
+      "name": "Persistent Drillbill",
+      "points": 0
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "artefact",
+      "name": "Voidstone Orb",
+      "points": 0
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "formation",
+      "name": "Endrineers Guild Expeditionary Force",
+      "points": 20
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "formation",
+      "name": "Pioneers and Scavengers",
+      "points": 10
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "formation",
+      "name": "Rapid Redeployment Squadron",
+      "points": 0
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "formation",
+      "name": "Veteran Ground Troops",
+      "points": 0
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "terrain",
+      "name": "Zontari Endrin Dock",
+      "points": 20
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "trait",
+      "name": "Bold as Brass",
+      "points": 0
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "trait",
+      "name": "Combat Grafter",
+      "points": 0
+    },
+    {
+      "faction": "Kharadron Overlords",
+      "field": "trait",
+      "name": "Shrewd Opportunist",
+      "points": 10
+    },
+    {
+      "faction": "Khazalite Holds",
+      "field": "artefact",
+      "name": "Deep-earth Runic Weapon",
+      "points": 0
+    },
+    {
+      "faction": "Khazalite Holds",
+      "field": "artefact",
+      "name": "Flamescale Rune Cloak",
+      "points": 0
+    },
+    {
+      "faction": "Khazalite Holds",
+      "field": "artefact",
+      "name": "Hearthflares",
+      "points": 0
+    },
+    {
+      "faction": "Khazalite Holds",
+      "field": "formation",
+      "name": "Hearthsworn Defenders",
+      "points": 0
+    },
+    {
+      "faction": "Khazalite Holds",
+      "field": "formation",
+      "name": "Unyielding Anvil",
+      "points": 0
+    },
+    {
+      "faction": "Khazalite Holds",
+      "field": "formation",
+      "name": "War Callers",
+      "points": 0
+    },
+    {
+      "faction": "Khazalite Holds",
+      "field": "formation",
+      "name": "Wayfarer Nomads",
+      "points": 0
+    },
+    {
+      "faction": "Khazalite Holds",
+      "field": "prayerLore",
+      "name": "Vulkyn Gifts",
+      "points": 0
+    },
+    {
+      "faction": "Khazalite Holds",
+      "field": "trait",
+      "name": "Innate Resonance",
+      "points": 10
+    },
+    {
+      "faction": "Khazalite Holds",
+      "field": "trait",
+      "name": "Long of Beard or Braid",
+      "points": 0
+    },
+    {
+      "faction": "Khazalite Holds",
+      "field": "trait",
+      "name": "Sworn to Vengeance",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "artefact",
+      "name": "Eye-biter Ash",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "artefact",
+      "name": "Mork’s Eye Pebble",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "artefact",
+      "name": "Spell in a Rattle",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "artefact",
+      "name": "Swamp Staf",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "artefact",
+      "name": "Tattermask",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "artefact",
+      "name": "Woggly Bogstikk",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "formation",
+      "name": "Kruleboyz Klaw",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "formation",
+      "name": "Light Finga",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "formation",
+      "name": "Middul Finga",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "formation",
+      "name": "Trophy Finga",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "manifestationLore",
+      "name": "Manifestations of Gorkamorka",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "spellLore",
+      "name": "Lore of the Swamp",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "terrain",
+      "name": "Skaregob Totem",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "trait",
+      "name": "Backstabba",
+      "points": 0
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "trait",
+      "name": "Egomaniak",
+      "points": 10
+    },
+    {
+      "faction": "Kruleboyz",
+      "field": "trait",
+      "name": "Slippery Skumbag",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "artefact",
+      "name": "Phoenix Stone",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "artefact",
+      "name": "Silver Wand",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "artefact",
+      "name": "Waystone",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "formation",
+      "name": "Aelementor Guardians",
+      "points": 10
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "formation",
+      "name": "Pilgrims of Haixiah",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "formation",
+      "name": "Scinari Council",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "formation",
+      "name": "Warhost of Duality",
+      "points": 20
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "manifestationLore",
+      "name": "Manifestations of Hysh",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "spellLore",
+      "name": "Lore of Hysh",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "spellLore",
+      "name": "Lore of the Awakened Realms",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "terrain",
+      "name": "Shrine Luminor",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "trait",
+      "name": "Acolyte of the Runes",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "trait",
+      "name": "Dispassionate Soul",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "trait",
+      "name": "Flawless Commander",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "trait",
+      "name": "Masterful Tactician",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "trait",
+      "name": "Peerless Swordsman",
+      "points": 0
+    },
+    {
+      "faction": "Lumineth Realm-lords",
+      "field": "trait",
+      "name": "Scholar of the Sigils",
+      "points": 0
+    },
+    {
+      "faction": "Maggotkin of Nurgle",
+      "field": "artefact",
+      "name": "Rustfang",
+      "points": 0
+    },
+    {
+      "faction": "Maggotkin of Nurgle",
+      "field": "artefact",
+      "name": "The Carrion Dirge",
+      "points": 0
+    },
+    {
+      "faction": "Maggotkin of Nurgle",
+      "field": "artefact",
+      "name": "The Witherstave",
+      "points": 0
+    },
+    {
+      "faction": "Maggotkin of Nurgle",
+      "field": "formation",
+      "name": "Affliction Cyst",
+      "points": 0
+    },
+    {
+      "faction": "Maggotkin of Nurgle",
+      "field": "formation",
+      "name": "Nurgle’s Menagerie",
+      "points": 0
+    },
+    {
+      "faction": "Maggotkin of Nurgle",
+      "field": "formation",
+      "name": "Plague Cyst",
+      "points": 0
+    },
+    {
+      "faction": "Maggotkin of Nurgle",
+      "field": "formation",
+      "name": "Tallyband of Nurgle",
+      "points": 0
+    },
+    {
+      "faction": "Maggotkin of Nurgle",
+      "field": "prayerLore",
+      "name": "Benedictions of Sickness",
+      "points": 0
+    },
+    {
+      "faction": "Maggotkin of Nurgle",
+      "field": "prayerLore",
+      "name": "Lore of Virulence",
+      "points": 0
+    },
+    {
+      "faction": "Maggotkin of Nurgle",
+      "field": "spellLore",
+      "name": "Lore of Malignance",
+      "points": 0
+    },
+    {
+      "faction": "Maggotkin of Nurgle",
+      "field": "terrain",
+      "name": "Feculent Gnarlmaw",
+      "points": 0
+    },
+    {
+      "faction": "Maggotkin of Nurgle",
+      "field": "trait",
+      "name": "Grandfather’s Blessing",
+      "points": 0
+    },
+    {
+      "faction": "Maggotkin of Nurgle",
+      "field": "trait",
+      "name": "Overpowering Stench",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "artefact",
+      "name": "Brazier of Nagashizzar",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "artefact",
+      "name": "Ethereal Fetters",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "artefact",
+      "name": "Lightshard of the Harvest Moon",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "artefact",
+      "name": "Mirror of Echoing Failures",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "artefact",
+      "name": "Tome of the Restless Crypts",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "artefact",
+      "name": "Urn of Despondency",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "formation",
+      "name": "Death Stalkers",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "formation",
+      "name": "Quicksilver Gheists",
+      "points": 20
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "formation",
+      "name": "Royal Procession",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "formation",
+      "name": "Shrieker Host",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "manifestationLore",
+      "name": "Infernal Sorceries",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "spellLore",
+      "name": "Lore of the Underworlds",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "terrain",
+      "name": "Nexus of Grief",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "trait",
+      "name": "Deathly Possessor",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "trait",
+      "name": "Ruler of the Spectral Hosts",
+      "points": 0
+    },
+    {
+      "faction": "Nighthaunt",
+      "field": "trait",
+      "name": "Shadowy Aura",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "artefact",
+      "name": "A Choice Cut",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "artefact",
+      "name": "Carvalox Hide",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "artefact",
+      "name": "Key to the Larder",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "artefact",
+      "name": "Mantle of Entrails",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "artefact",
+      "name": "Rusty Grater",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "artefact",
+      "name": "Trophy Rack",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "formation",
+      "name": "Hinterland Hunters",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "formation",
+      "name": "Hunger-filled Tribe",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "formation",
+      "name": "Vanguard of the Mawpath",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "prayerLore",
+      "name": "Lore of the Everwinter",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "spellLore",
+      "name": "Lore of Gut Magic",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "terrain",
+      "name": "Great Mawpot",
+      "points": 20
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "terrain",
+      "name": "Mawpit",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "trait",
+      "name": "Dreaded Far and Wide",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "trait",
+      "name": "Leave Not a Morsel",
+      "points": 0
+    },
+    {
+      "faction": "Ogor Mawtribes",
+      "field": "trait",
+      "name": "The Crusherguts",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "artefact",
+      "name": "Amulet of Gnosis",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "artefact",
+      "name": "Banner of Old Ossia",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "artefact",
+      "name": "Blade of the Nadir",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "artefact",
+      "name": "Scarabaean Cloak",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "artefact",
+      "name": "Shard of the Necris",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "artefact",
+      "name": "Soulweb Gem",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "formation",
+      "name": "Border Guards",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "formation",
+      "name": "Remorseless Conquerors",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "formation",
+      "name": "Ruthless Legion",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "formation",
+      "name": "The Inevitable Empire",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "manifestationLore",
+      "name": "Horrors of the Necropolis",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "spellLore",
+      "name": "Lore of Ossian Sorcery",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "terrain",
+      "name": "Bone-tithe Nexus",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "trait",
+      "name": "Immaculate Defender",
+      "points": 0
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "trait",
+      "name": "Imperious Will",
+      "points": 20
+    },
+    {
+      "faction": "Ossiarch Bonereapers",
+      "field": "trait",
+      "name": "Manufactured Mind",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "artefact",
+      "name": "Coatl Familiar",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "artefact",
+      "name": "Crest of Chotec",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "artefact",
+      "name": "Golden Almanac",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "formation",
+      "name": "Brightfang Warhost",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "formation",
+      "name": "Shadowstrike Starhost",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "formation",
+      "name": "Swiftfeather Warhost",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "formation",
+      "name": "Tuh nderquake Starhost",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "prayerLore",
+      "name": "Prayers to the Old Ones",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "spellLore",
+      "name": "Lore of Celestial Manipulation",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "terrain",
+      "name": "Realmshaper Engine",
+      "points": 20
+    },
+    {
+      "faction": "Seraphon",
+      "field": "trait",
+      "name": "Arcane Determination",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "trait",
+      "name": "Arcane Receptivity",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "trait",
+      "name": "Beastmaster",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "trait",
+      "name": "Calm and Collected",
+      "points": 0
+    },
+    {
+      "faction": "Seraphon",
+      "field": "trait",
+      "name": "Reptilian Cunning",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "artefact",
+      "name": "Foulhide",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "artefact",
+      "name": "Skavenbrew",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "artefact",
+      "name": "Warpstone Charm",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "formation",
+      "name": "Claw-horde",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "formation",
+      "name": "Fleshmeld Menagerie",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "formation",
+      "name": "Virulent Procession",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "formation",
+      "name": "Warpcog Convocation",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "manifestationLore",
+      "name": "Manifestations of Doom",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "prayerLore",
+      "name": "Noxious Prayers",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "spellLore",
+      "name": "Lore of Ruin",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "terrain",
+      "name": "Gnawhole",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "trait",
+      "name": "Scurry Away",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "trait",
+      "name": "Short-tempered",
+      "points": 0
+    },
+    {
+      "faction": "Skaven",
+      "field": "trait",
+      "name": "Skilled Manipulator",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "artefact",
+      "name": "Aelfskin Scroll",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "artefact",
+      "name": "Darkflame Pendant",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "artefact",
+      "name": "Infernal Puppet",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "artefact",
+      "name": "Realmwarper’s Twist-rune",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "artefact",
+      "name": "Rune of Murder",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "artefact",
+      "name": "The Conqueror’s Crown",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "formation",
+      "name": "Darkoath Horde",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "formation",
+      "name": "Despoilers",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "formation",
+      "name": "Godswrath Warband",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "formation",
+      "name": "Legion of Chaos",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "manifestationLore",
+      "name": "Manifestations of Malevolence",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "spellLore",
+      "name": "Lore of the Damned",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "terrain",
+      "name": "Nexus Chaotica",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "trait",
+      "name": "Deathmonger",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "trait",
+      "name": "Favoured of the Pantheon",
+      "points": 0
+    },
+    {
+      "faction": "Slaves to Darkness",
+      "field": "trait",
+      "name": "Radiance of Dark Glory",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "artefact",
+      "name": "Amulet of Graves",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "artefact",
+      "name": "Shard of Night",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "artefact",
+      "name": "Terminus Clock",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "formation",
+      "name": "Bacchanal of Blood",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "formation",
+      "name": "Deathmarch",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "formation",
+      "name": "Deathstench Drove",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "formation",
+      "name": "Legion of Shyish",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "manifestationLore",
+      "name": "Manifestations of the Grave",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "spellLore",
+      "name": "Lore of Undeath",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "terrain",
+      "name": "Cursed Sepulchre",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "trait",
+      "name": "Eternal Thrall",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "trait",
+      "name": "Furious Endings",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "trait",
+      "name": "Immortal Ego",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "trait",
+      "name": "Lash of the Sire",
+      "points": 20
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "trait",
+      "name": "Unbending Will",
+      "points": 0
+    },
+    {
+      "faction": "Soulblight Gravelords",
+      "field": "trait",
+      "name": "Unhinged Rampager",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "artefact",
+      "name": "Blade of the Six Smiths",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "artefact",
+      "name": "Fractured Astral Jewel",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "artefact",
+      "name": "Mirrorshield",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "artefact",
+      "name": "Null Pendant",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "artefact",
+      "name": "Pennant of Azyrite Majesty",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "artefact",
+      "name": "Quicksilver Draught",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "formation",
+      "name": "Lightning Echelon",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "formation",
+      "name": "Sacrosanct Convocation",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "formation",
+      "name": "Sentinels of the Bleak Citadels",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "formation",
+      "name": "Tuh nderhead Host",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "formation",
+      "name": "Vanguard Wing",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "manifestationLore",
+      "name": "Manifestations of the Storm",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "prayerLore",
+      "name": "Prayers of the Stormhosts",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "spellLore",
+      "name": "Lore of the Storm",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "trait",
+      "name": "Shock and Awe",
+      "points": 0
+    },
+    {
+      "faction": "Stormcast Eternals",
+      "field": "trait",
+      "name": "Staunch Defender",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "artefact",
+      "name": "Amberglade Nectar",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "artefact",
+      "name": "Amulet of Resonance",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "artefact",
+      "name": "Dancing Mystiflies",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "artefact",
+      "name": "Seed of Rebirth",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "artefact",
+      "name": "Wychwood Glaive",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "formation",
+      "name": "Followers of Kurnoth",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "formation",
+      "name": "Glade Defenders",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "formation",
+      "name": "Lords of the Clan",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "formation",
+      "name": "Outcasts",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "manifestationLore",
+      "name": "Manifestations of the Deepwood",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "prayerLore",
+      "name": "Lore of the Spirit-song",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "spellLore",
+      "name": "Lore of the Deepwood",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "terrain",
+      "name": "Awakened Wyldwood",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "trait",
+      "name": "Realmroot Guide",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "trait",
+      "name": "Spellsinger",
+      "points": 0
+    },
+    {
+      "faction": "Sylvaneth",
+      "field": "trait",
+      "name": "Spirit of the Dark Forest",
+      "points": 0
+    }
+  ]
+}
