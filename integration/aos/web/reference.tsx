@@ -1,0 +1,120 @@
+import { useMemo, useState } from 'react';
+import { ExternalLink, Filter, Plus, Search as SearchIcon, Shield, Sparkles } from 'lucide-react';
+import AppLayout from '@/components/layout';
+import { Card, SectionHeader, Tag } from '@/components/ui';
+import { Link } from '@/lib/navigation';
+import { useLocation } from 'react-router-dom';
+import catalogue from './catalogue.json';
+
+type Unit = {
+  name: string;
+  points: number;
+  size: number;
+  hero: boolean;
+  unique: boolean;
+  legends: boolean;
+  reinforceable: boolean;
+  keywords: string;
+  base: string;
+};
+
+type Faction = { name: string; alliance: string; units: Unit[] };
+type Catalogue = { source: string; edition: string; date: string; factions: Faction[] };
+const data = catalogue as Catalogue;
+
+export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
+  return (
+    <a
+      className="surface-card focus-ring-primary flex min-h-16 items-center justify-between gap-3 p-3 hover:border-border-accent"
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <div className="min-w-0">
+        <h3 className="text-sm font-bold text-foreground">{title}</h3>
+        <p className="mt-0.5 text-xs text-muted">{detail}</p>
+      </div>
+      <ExternalLink size={16} className="shrink-0 text-accent" aria-hidden="true" />
+    </a>
+  );
+}
+
+const pill = (text: string, variant: 'default' | 'primary' | 'warning' = 'default') => (
+  <Tag size="sm" variant={variant}>{text}</Tag>
+);
+
+export default function Reference() {
+  const location = useLocation();
+  const [query, setQuery] = useState('');
+  const [faction, setFaction] = useState(() => new URLSearchParams(location.search).get('faction') ?? '');
+  const [category, setCategory] = useState('all');
+  const [includeLegends, setIncludeLegends] = useState(false);
+  const [sort, setSort] = useState<'name' | 'points'>('name');
+  const all = useMemo(
+    () => data.factions.flatMap((entry) => entry.units.map((unit) => ({ ...unit, faction: entry.name, alliance: entry.alliance }))),
+    []
+  );
+  const factions = data.factions.map((entry) => entry.name);
+  const matches = query.trim().toLowerCase();
+  const units = all
+    .filter((unit) => !faction || unit.faction === faction)
+    .filter((unit) => includeLegends || !unit.legends)
+    .filter((unit) => category === 'all' || (category === 'heroes' ? unit.hero : !unit.hero))
+    .filter((unit) => !matches || `${unit.name} ${unit.faction} ${unit.alliance} ${unit.keywords}`.toLowerCase().includes(matches))
+    .sort((a, b) => sort === 'points' ? a.points - b.points || a.name.localeCompare(b.name) : a.name.localeCompare(b.name));
+
+  return (
+    <AppLayout title="Age of Sigmar reference" heading={{ title: 'Reference', subtitle: 'Age of Sigmar · 4th edition' }}>
+      <div className="grid gap-4">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Resource url="https://www.warhammer-community.com/en-gb/downloads/warhammer-age-of-sigmar/" title="Warhammer Community" detail="Official rules, battle profiles, warscrolls and FAQs" />
+          <Resource url="https://wahapedia.ru/aos4/the-rules/quick-start-guide/" title="Wahapedia · 4th edition" detail="Rules, faction reference and warscrolls" />
+        </div>
+
+        <Card className="grid gap-3 bg-surface-muted" padding="sm">
+          <div className="flex items-start gap-3">
+            <div className="grid size-9 shrink-0 place-items-center rounded-sm bg-surface-accent text-accent"><Shield size={18} /></div>
+            <div className="min-w-0">
+              <h2 className="font-bold text-foreground">Battle profiles at a glance</h2>
+              <p className="mt-1 text-sm text-muted">Browse unit sizes, points and keywords from the pinned battle-profile snapshot. Use the official downloads for complete warscroll rules and current updates.</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+            <span>{data.factions.length} factions</span><span>{all.length} units</span><span>Snapshot {data.date}</span>
+          </div>
+        </Card>
+
+        <div className="grid gap-2">
+          <SectionHeader title="Units" count={units.length} />
+          <label className="relative block">
+            <span className="sr-only">Search Age of Sigmar units</span>
+            <SearchIcon size={16} className="pointer-events-none absolute top-3 left-3 text-muted" aria-hidden="true" />
+            <input aria-label="Search Age of Sigmar units" className="input-base w-full pl-9" placeholder="Search units, factions or keywords" value={query} onChange={(event) => setQuery(event.target.value)} />
+          </label>
+          <div className="grid gap-2 sm:grid-cols-3">
+            <label className="grid gap-1 text-xs font-bold text-muted"><span>Faction</span><select aria-label="Filter by faction" className="input-base text-sm" value={faction} onChange={(event) => setFaction(event.target.value)}><option value="">All factions</option>{factions.map((name) => <option key={name}>{name}</option>)}</select></label>
+            <label className="grid gap-1 text-xs font-bold text-muted"><span>Unit type</span><select aria-label="Filter by unit type" className="input-base text-sm" value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All units</option><option value="heroes">Heroes</option><option value="units">Battleline and other units</option></select></label>
+            <label className="grid gap-1 text-xs font-bold text-muted"><span>Sort by</span><select aria-label="Sort units" className="input-base text-sm" value={sort} onChange={(event) => setSort(event.target.value as 'name' | 'points')}><option value="name">Name</option><option value="points">Points</option></select></label>
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-body"><input type="checkbox" className="size-4 accent-accent-600" checked={includeLegends} onChange={(event) => setIncludeLegends(event.target.checked)} /> Include Legends units</label>
+        </div>
+
+        {units.length === 0 ? <Card padding="sm"><p className="text-sm text-muted">No units match those filters. Try clearing the search or including Legends.</p></Card> : <div className="grid gap-2 sm:grid-cols-2">{units.map((unit) => {
+          const params = new URLSearchParams({ faction: unit.faction, unit: unit.name });
+          return <Card key={`${unit.faction}/${unit.name}`} padding="sm" className="grid min-w-0 gap-2">
+            <div className="flex items-start gap-3">
+              <div className="grid size-9 shrink-0 place-items-center rounded-sm bg-surface-muted text-accent"><Sparkles size={17} /></div>
+              <div className="min-w-0 flex-1"><h3 className="font-bold text-foreground">{unit.name}</h3><p className="text-xs text-muted">{unit.faction} · {unit.alliance}</p></div>
+              <span className="shrink-0 font-mono text-sm font-bold text-accent">{unit.points} pts</span>
+            </div>
+            <div className="flex flex-wrap gap-1">{unit.hero && pill('Hero', 'primary')}{unit.unique && pill('Unique')}{unit.legends && pill('Legends', 'warning')}{unit.reinforceable && pill('Reinforceable')}</div>
+            <p className="text-xs text-body">{unit.size} model{unit.size === 1 ? '' : 's'} · Base {unit.base}{unit.keywords ? ` · ${unit.keywords}` : ''}</p>
+            <Link to={`/age-of-sigmar?${params.toString()}`} className="focus-ring-primary mt-1 inline-flex items-center justify-center gap-1 rounded-sm border border-border-strong px-2 py-1.5 text-xs font-bold text-accent hover:border-border-accent"><Plus size={14} /> Add to army</Link>
+          </Card>;
+        })}</div>}
+
+        <div className="flex items-center gap-2 border-t border-border-subtle pt-3 text-xs text-muted"><Filter size={14} aria-hidden="true" /> Data source <a className="text-accent underline" href={data.source} target="_blank" rel="noopener noreferrer">official battle profiles</a> · {data.edition}</div>
+      </div>
+    </AppLayout>
+  );
+}
