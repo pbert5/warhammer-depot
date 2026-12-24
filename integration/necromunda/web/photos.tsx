@@ -3,21 +3,31 @@ import { Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
 import catalogue from './catalogue.json';
 import pictures from './pictures.json';
+import { goliathPhotos, type Plate } from './goliath-art';
 
 const files = import.meta.glob<string>('../unit-art/necromunda/photos/*.{jpg,png,webp}', {
   eager: true,
-  query: '?url',
+  query: '?no-inline',
   import: 'default'
 });
 const entries = new Map(Object.entries(pictures));
 
 function pictureFor(name: string, house?: string) {
   if (!house) return entries.get(name);
-  const preset = catalogue.fighters.find(
-    (f) => f.name === name && (f.house === house || f.hired)
-  );
+  const preset = catalogue.fighters.find((f) => f.name === name && (f.house === house || f.hired));
   if (!preset) return;
   return entries.get(preset.house + '/' + name) ?? entries.get(preset.house);
+}
+
+export function pictureSeries(name: string, house?: string) {
+  const plates = goliathPhotos(name, house);
+  if (plates) return plates;
+  const photo = pictureFor(name, house);
+  return photo ? [photo] : [];
+}
+
+function asset(plate: Plate) {
+  return files['../unit-art/necromunda/photos/' + plate.file];
 }
 
 const sizes = {
@@ -26,33 +36,48 @@ const sizes = {
   item: 'size-10',
   cover: 'aspect-[4/3] w-full',
   gang: 'h-20 w-24 sm:w-32',
-  preview: 'h-32 w-full'
+  preview: 'h-32 w-full',
+  fighter: 'h-32 w-28 sm:h-36 sm:w-32',
+  diagram: 'h-24 w-full',
+  scene: 'aspect-[16/9] w-full',
+  banner: 'absolute inset-0 size-full'
 };
 
 export function Picture({
   name,
   house,
   size = 'reference',
-  interactive = true
+  interactive = true,
+  customPhoto
 }: {
   name: string;
   house?: string;
   size?: keyof typeof sizes;
   interactive?: boolean;
+  customPhoto?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState('');
-  const photo = pictureFor(name, house);
-  const src = photo && files['../unit-art/necromunda/photos/' + photo.file];
-  if (!src || !photo || failed === src) return null;
-  const frame = 'unit-photo-frame relative block shrink-0 overflow-hidden rounded-sm ' + sizes[size];
+  const photos = customPhoto
+    ? [{ caption: name, src: customPhoto }]
+    : pictureSeries(name, house)
+        .map((p) => ({ caption: p.caption, src: asset(p) }))
+        .filter((p) => p.src);
+  const photo = photos[0];
+  if (!photo || failed === photo.src) return null;
+  const art = size === 'scene' || size === 'banner';
+  const frame =
+    (art ? 'bg-stone-950 ' : 'unit-photo-frame ') +
+    (size === 'banner' ? '' : 'relative ') +
+    'block shrink-0 overflow-hidden rounded-sm ' +
+    sizes[size];
   const thumb = (
     <img
-      src={src}
+      src={photo.src}
       alt={interactive ? photo.caption : ''}
-      className="size-full object-contain"
-      loading="lazy"
-      onError={() => setFailed(src)}
+      className={art ? 'size-full object-cover object-[50%_71%]' : 'size-full object-contain'}
+      loading={size === 'banner' ? 'eager' : 'lazy'}
+      onError={() => setFailed(photo.src)}
     />
   );
   if (!interactive) return <span className={frame}>{thumb}</span>;
@@ -66,10 +91,10 @@ export function Picture({
       >
         {thumb}
         {size !== 'item' && (
-          <Maximize2
-            aria-hidden="true"
-            className="absolute right-1 bottom-1 size-5 rounded-xs bg-black/60 p-1 text-white"
-          />
+          <span className="absolute right-1 bottom-1 flex items-center gap-1 rounded-xs bg-black/75 px-1 py-1 text-xs font-bold text-white">
+            {photos.length > 1 && photos.length}
+            <Maximize2 aria-hidden="true" size={13} />
+          </span>
         )}
       </button>
       {open && (
@@ -77,14 +102,14 @@ export function Picture({
           testId="necromunda-photo-dialog"
           closeLabel="Close photo"
           dismiss={() => setOpen(false)}
-          photos={[{
-            name: photo.caption,
+          photos={photos.map(({ caption, src }) => ({
+            name: caption,
             image: (
-              <div className="unit-photo-frame">
-                <img src={src} alt={photo.caption} className="max-h-[70dvh] w-full object-contain" />
+              <div className={art ? 'bg-stone-950' : 'unit-photo-frame'}>
+                <img src={src} alt={caption} className="max-h-[70dvh] w-full object-contain" />
               </div>
             )
-          }]}
+          }))}
         />
       )}
     </>
