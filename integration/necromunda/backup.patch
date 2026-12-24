@@ -1,16 +1,18 @@
 diff --git a/packages/web/src/routes/settings/_components/backup-panel.tsx b/packages/web/src/routes/settings/_components/backup-panel.tsx
-index 25bd316..c387083 100644
+index 25bd316..4e2b123 100644
 --- a/packages/web/src/routes/settings/_components/backup-panel.tsx
 +++ b/packages/web/src/routes/settings/_components/backup-panel.tsx
-@@ -5,6 +5,7 @@ import ImportButton from '@/components/shared/import-button';
+@@ -5,7 +5,9 @@ import ImportButton from '@/components/shared/import-button';
  import { downloadFile, isoTimestamp } from '@/utils/file';
  import {
    getBackupFormat,
 +  getGangConflictIds,
    getConflictIds,
++  getNecromundaCollectionConflict,
    parseBackup,
    type BackupFormat,
-@@ -49,7 +50,15 @@ const BackupPanel = () => {
+   type BackupPreview,
+@@ -49,7 +51,21 @@ const BackupPanel = () => {
        const [rostersResponse, collectionsResponse] = await Promise.all([fetch('/api/rosters'), fetch('/api/collections')]);
        if (!rostersResponse.ok || !collectionsResponse.ok) throw new Error('Could not check existing data. Please try again.');
        const existing = [...(await rostersResponse.json()), ...(await collectionsResponse.json())] as Array<{ id: string }>;
@@ -23,32 +25,39 @@ index 25bd316..c387083 100644
 +        const existingGangs = (await gangsResponse.json()) as Array<{ id: string }>;
 +        conflicts += getGangConflictIds(bundle, new Set(existingGangs.map(({ id }) => id))).size;
 +      }
-+      setPreview({ bundle, format, version: bundle.formatVersion, rosters: bundle.rosters.length, collections: bundle.collections.length, gangs: bundle.gangs?.length ?? 0, conflicts });
++      if (bundle.necromundaCollection !== undefined) {
++        const collectionResponse = await fetch('/api/necromunda/collection');
++        if (!collectionResponse.ok) throw new Error('Could not check existing data. Please try again.');
++        const existingCollection = (await collectionResponse.json()) as { revision: number; items: unknown[] };
++        conflicts += getNecromundaCollectionConflict(bundle, existingCollection) ? 1 : 0;
++      }
++      setPreview({ bundle, format, version: bundle.formatVersion, rosters: bundle.rosters.length, collections: bundle.collections.length, gangs: bundle.gangs?.length ?? 0, necromundaCollectionItems: bundle.necromundaCollection?.items.length ?? 0, conflicts });
      } catch (cause) {
        console.error('Failed to inspect Depot backup', cause);
        setError(errorMessage(cause));
-@@ -63,11 +72,13 @@ const BackupPanel = () => {
+@@ -63,11 +79,14 @@ const BackupPanel = () => {
        const response = await fetch(`/api/import?conflict=${policy}`, {
          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(preview.bundle)
        });
 -      const result = (await response.json()) as { error?: string; rosters?: number; collections?: number };
-+      const result = (await response.json()) as { error?: string; rosters?: number; collections?: number; gangs?: number };
++      const result = (await response.json()) as { error?: string; rosters?: number; collections?: number; gangs?: number; necromundaCollection?: number };
        if (!response.ok) throw new Error(result.error || 'The backup could not be imported.');
        setPreview(null); setConfirmOpen(false);
        window.dispatchEvent(new CustomEvent('depot:user-data-changed'));
 -      setError(`Imported ${result.rosters ?? 0} roster${result.rosters === 1 ? '' : 's'} and ${result.collections ?? 0} collection${result.collections === 1 ? '' : 's'}.`);
-+      setError(result.gangs === undefined
++      const collectionMessage = result.necromundaCollection === undefined ? '' : `, and ${result.necromundaCollection} Necromunda collection item${result.necromundaCollection === 1 ? '' : 's'}`;
++      setError(result.gangs === undefined && !collectionMessage
 +        ? `Imported ${result.rosters ?? 0} roster${result.rosters === 1 ? '' : 's'} and ${result.collections ?? 0} collection${result.collections === 1 ? '' : 's'}.`
-+        : `Imported ${result.rosters ?? 0} roster${result.rosters === 1 ? '' : 's'}, ${result.collections ?? 0} collection${result.collections === 1 ? '' : 's'}, and ${result.gangs} gang${result.gangs === 1 ? '' : 's'}.`);
++        : `Imported ${result.rosters ?? 0} roster${result.rosters === 1 ? '' : 's'}, ${result.collections ?? 0} collection${result.collections === 1 ? '' : 's'}, and ${result.gangs ?? 0} gang${result.gangs === 1 ? '' : 's'}${collectionMessage}.`);
      } catch (cause) {
        console.error('Failed to import Depot backup', cause);
        setError(errorMessage(cause));
-@@ -84,14 +95,14 @@ const BackupPanel = () => {
+@@ -84,14 +103,14 @@ const BackupPanel = () => {
      <section className="flex flex-col gap-2">
        <SectionHeader title="Backups" />
        <div className="surface-card flex flex-col gap-3 p-3">
 -        <p className="text-sm text-body">Download all rosters and collections as a portable backup, or restore one after reviewing it.</p>
-+        <p className="text-sm text-body">Download all rosters, collections, and Necromunda gangs as a portable backup, or restore one after reviewing it.</p>
++        <p className="text-sm text-body">Download all rosters, collections, Necromunda gangs, and collection inventory as a portable backup, or restore one after reviewing it.</p>
          <div className="flex flex-wrap gap-2">
            {BACKUPS.map((backup) => <Button key={backup.format} type="button" variant="secondary" size="sm" disabled={busy !== null} onClick={() => void exportBackup(backup)} data-testid={`export-backup-${backup.format}`}><Download size={16} />{busy === backup.format ? 'Exporting…' : backup.label}</Button>)}
            <ImportButton label={busy === 'import' ? 'Reading…' : 'Import backup'} disabled={busy !== null} onFilesSelected={(files) => void inspectFile(files)} buttonTestId="import-backup-button" inputTestId="import-backup-input" />
@@ -56,17 +65,17 @@ index 25bd316..c387083 100644
          {preview && <div className="flex flex-col gap-3 border-t border-border pt-3" data-testid="backup-preview">
            <p className="text-sm font-medium text-foreground">Backup preview</p>
 -          <dl className="grid grid-cols-2 gap-2 text-sm text-body"><div><dt className="text-subtle">Format</dt><dd>{preview.format.toUpperCase()}</dd></div><div><dt className="text-subtle">Version</dt><dd>{preview.version}</dd></div><div><dt className="text-subtle">Rosters</dt><dd>{preview.rosters}</dd></div><div><dt className="text-subtle">Collections</dt><dd>{preview.collections}</dd></div></dl>
-+          <dl className="grid grid-cols-2 gap-2 text-sm text-body"><div><dt className="text-subtle">Format</dt><dd>{preview.format.toUpperCase()}</dd></div><div><dt className="text-subtle">Version</dt><dd>{preview.version}</dd></div><div><dt className="text-subtle">Rosters</dt><dd>{preview.rosters}</dd></div><div><dt className="text-subtle">Collections</dt><dd>{preview.collections}</dd></div><div><dt className="text-subtle">Necromunda gangs</dt><dd>{preview.gangs}</dd></div></dl>
++          <dl className="grid grid-cols-2 gap-2 text-sm text-body"><div><dt className="text-subtle">Format</dt><dd>{preview.format.toUpperCase()}</dd></div><div><dt className="text-subtle">Version</dt><dd>{preview.version}</dd></div><div><dt className="text-subtle">Rosters</dt><dd>{preview.rosters}</dd></div><div><dt className="text-subtle">Collections</dt><dd>{preview.collections}</dd></div><div><dt className="text-subtle">Necromunda gangs</dt><dd>{preview.gangs}</dd></div><div><dt className="text-subtle">Collection inventory</dt><dd>{preview.necromundaCollectionItems}</dd></div></dl>
            <label className="flex flex-col gap-1 text-sm font-medium text-foreground" htmlFor="backup-policy">When an ID already exists</label>
            <select id="backup-policy" className="h-11 rounded-sm border border-border-strong bg-surface-card px-2 text-sm" value={policy} onChange={(event) => setPolicy(event.target.value as ConflictPolicy)}><option value="create">Create only (keep existing)</option><option value="replace">Replace existing</option></select>
            {preview.conflicts > 0 && <p className="text-sm text-warning-fg">{policy === 'create' ? `${preview.conflicts} matching item${preview.conflicts === 1 ? '' : 's'} already exist. Create will keep them and the API will reject this import.` : `${preview.conflicts} existing item${preview.conflicts === 1 ? '' : 's'} will be replaced.`}</p>}
 diff --git a/packages/web/src/utils/backup-import.test.ts b/packages/web/src/utils/backup-import.test.ts
-index 482722f..262b93c 100644
+index 482722f..a42d77c 100644
 --- a/packages/web/src/utils/backup-import.test.ts
 +++ b/packages/web/src/utils/backup-import.test.ts
-@@ -1,6 +1,13 @@
+@@ -1,6 +1,14 @@
  import { getBackupFormat, getConflictIds, parseBackup } from './backup-import';
-+import { getGangConflictIds } from './backup-import';
++import { getGangConflictIds, getNecromundaCollectionConflict } from './backup-import';
 
  const valid = { format: 'depot-user-data', formatVersion: 1, rosters: [{ id: 'r1', name: 'Roster', factionId: 'f1' }], collections: [] };
 +const gang = {
@@ -75,10 +84,11 @@ index 482722f..262b93c 100644
 +  fighters: [{ id: 'f1', name: 'Road Boss', cost: 120, type: 'Road Boss', role: 'Leader', xp: 0,
 +    status: 'Active', stats: [5, 3, 3, 3, 4, 2, 4, 2, 4, 5, 5, 5], equipment: [], skills: [], notes: '' }]
 +};
++const necromundaCollection = { revision: 3, items: [{ id: 'stock-1', kind: 'Fighter', house: 'House Orlock', name: 'Road Boss', quantity: 1, state: 'Built', notes: '' }] };
 
  describe('backup import validation', () => {
    it('parses JSON and YAML backups and reports their shape', () => {
-@@ -21,4 +28,11 @@ describe('backup import validation', () => {
+@@ -21,4 +29,19 @@ describe('backup import validation', () => {
      expect(getBackupFormat(new File(['{}'], 'backup.json'))).toBe('json');
      expect(getConflictIds(parseBackup(JSON.stringify(valid), 'json'), new Set(['r1']))).toEqual(new Set(['r1']));
    });
@@ -89,34 +99,49 @@ index 482722f..262b93c 100644
 +    expect(parsed.gangs).toHaveLength(1);
 +    expect(getGangConflictIds(parsed, new Set(['g1']))).toEqual(new Set(['g1']));
 +  });
++
++  it('validates optional Necromunda collection inventory and compares its revision', () => {
++    const parsed = parseBackup(JSON.stringify({ ...valid, necromundaCollection }), 'json');
++    expect(parsed.necromundaCollection?.items).toHaveLength(1);
++    expect(getNecromundaCollectionConflict(parsed, { revision: 2 })).toBe(true);
++    expect(getNecromundaCollectionConflict(parsed, { revision: 3 })).toBe(false);
++    expect(getNecromundaCollectionConflict(parseBackup(JSON.stringify(valid), 'json'), { revision: 2 })).toBe(false);
++  });
  });
 diff --git a/packages/web/src/utils/backup-import.ts b/packages/web/src/utils/backup-import.ts
-index d09f713..c3374f3 100644
+index d09f713..d7871e6 100644
 --- a/packages/web/src/utils/backup-import.ts
 +++ b/packages/web/src/utils/backup-import.ts
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,10 @@
  import { parse as parseYaml } from 'yaml';
-+import { validateGang, type Gang } from '@/necromunda/model';
++import {
++  validateGang,
++  validateNecromundaCollection,
++  type Gang,
++  type NecromundaCollection
++} from '@/necromunda/model';
 
  export type BackupFormat = 'json' | 'yaml';
  export type ConflictPolicy = 'create' | 'replace';
-@@ -15,6 +16,7 @@ export interface BackupBundle {
+@@ -15,6 +21,8 @@ export interface BackupBundle {
    formatVersion: 1;
    rosters: BackupDocument[];
    collections: BackupDocument[];
 +  gangs?: Gang[];
++  necromundaCollection?: NecromundaCollection;
    [key: string]: unknown;
  }
 
-@@ -24,6 +26,7 @@ export interface BackupPreview {
+@@ -24,6 +32,8 @@ export interface BackupPreview {
    version: number;
    rosters: number;
    collections: number;
 +  gangs: number;
++  necromundaCollectionItems: number;
    conflicts: number;
  }
 
-@@ -52,12 +55,29 @@ export const parseBackup = (content: string, format: BackupFormat): BackupBundle
+@@ -52,12 +62,36 @@ export const parseBackup = (content: string, format: BackupFormat): BackupBundle
    }
    const rosters = documents(value.rosters, 'rosters');
    const collections = documents(value.collections, 'collections');
@@ -132,6 +157,9 @@ index d09f713..c3374f3 100644
 +      }
 +    });
 +  }
++  const necromundaCollection = value.necromundaCollection === undefined
++    ? undefined
++    : validateNecromundaCollection(value.necromundaCollection);
    const ids = new Set<string>();
    for (const document of [...rosters, ...collections]) {
      if (ids.has(document.id)) throw new Error(`The backup contains duplicate ID "${document.id}".`);
@@ -143,11 +171,15 @@ index d09f713..c3374f3 100644
 +    if (gangIds.has(gang.id)) throw new Error(`The backup contains duplicate gang ID "${gang.id}".`);
 +    gangIds.add(gang.id);
 +  }
-+  return { ...value, format: 'depot-user-data', formatVersion: 1, rosters, collections, ...(value.gangs !== undefined ? { gangs } : {}) } as BackupBundle;
++  return {
++    ...value, format: 'depot-user-data', formatVersion: 1, rosters, collections,
++    ...(value.gangs !== undefined ? { gangs } : {}),
++    ...(necromundaCollection !== undefined ? { necromundaCollection } : {})
++  } as BackupBundle;
  };
 
  export const getBackupFormat = (file: File): BackupFormat | null => {
-@@ -74,3 +94,9 @@ export const getConflictIds = (bundle: BackupBundle, existingIds: Set<string>):
+@@ -74,3 +108,17 @@ export const getConflictIds = (bundle: BackupBundle, existingIds: Set<string>):
    });
    return ids;
  };
@@ -157,3 +189,11 @@ index d09f713..c3374f3 100644
 +  for (const gang of bundle.gangs ?? []) if (existingIds.has(gang.id)) ids.add(gang.id);
 +  return ids;
 +};
++
++export const getNecromundaCollectionConflict = (
++  bundle: BackupBundle,
++  existing: { revision: number } | null
++): boolean => Boolean(
++  bundle.necromundaCollection && existing &&
++  bundle.necromundaCollection.revision !== existing.revision
++);
