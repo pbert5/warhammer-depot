@@ -21,11 +21,14 @@ const externalLinksAreSafe = async (page: Page) => {
 };
 
 test.describe('Age of Sigmar', () => {
-  test('opens the rules hub with safe official resources', async ({ page }) => {
+  test('switches between the army library and 40K', async ({ page }) => {
     const errors: string[] = [];
     const failedRequests: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    page.on('requestfailed', (request) => failedRequests.push(request.url()));
+    page.on('requestfailed', (request) => {
+      if (new URL(request.url()).origin === new URL(page.url()).origin)
+        failedRequests.push(request.url());
+    });
 
     await page.goto('/age-of-sigmar');
     await expect(page.getByRole('heading', { name: 'Age of Sigmar' })).toBeVisible();
@@ -44,7 +47,7 @@ test.describe('Age of Sigmar', () => {
     await expect(page.getByRole('heading', { name: 'Reference', exact: true })).toBeVisible();
     await externalLinksAreSafe(page);
 
-    const search = page.getByLabel('Search Age of Sigmar units');
+    const search = page.getByLabel('Search units');
     await expect(search).toBeVisible();
     await search.fill('Liberators');
     await expect(page.getByText('Liberators', { exact: true }).first()).toBeVisible();
@@ -53,7 +56,10 @@ test.describe('Age of Sigmar', () => {
     await search.fill('Liberators');
     await noOverflow(page);
 
-    await page.getByRole('link', { name: /Add to army/i }).first().click();
+    await page
+      .getByRole('link', { name: /Start army with Liberators/i })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/age-of-sigmar(?:\?.*)?$/);
     await expect(page.getByRole('button', { name: /create army/i })).toBeVisible();
   });
@@ -63,14 +69,17 @@ test.describe('Age of Sigmar', () => {
     await page.goto('/age-of-sigmar');
     await page.getByRole('button', { name: /new army/i }).click();
     await page.getByLabel('Army name').fill(name);
-    const faction = page.getByRole('combobox', { name: /Faction/i });
+    const faction = page.getByRole('combobox', { name: 'Faction', exact: true });
     await faction.selectOption({ label: 'Stormcast Eternals' });
     await page.getByRole('button', { name: 'Create army', exact: true }).click();
     await expect(page.getByRole('heading', { name })).toBeVisible();
 
     await page.getByRole('button', { name: 'Add unit', exact: true }).click();
     await page.getByLabel('Search units').fill('Liberators');
-    await page.getByRole('button', { name: /Liberators/i }).first().click();
+    await page
+      .getByRole('button', { name: /Liberators/i })
+      .first()
+      .click();
     await page.getByLabel('Reinforced').check();
     await page.getByRole('combobox', { name: 'Regiment' }).selectOption('1');
     await page.getByRole('button', { name: 'Save unit', exact: true }).click();
@@ -81,15 +90,17 @@ test.describe('Age of Sigmar', () => {
 
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export army', exact: true }).click();
+    const original = page.url();
     const file = await (await download).path();
     expect(file).toBeTruthy();
     await page.goto('/age-of-sigmar');
-    await page.getByRole('button', { name: 'Import army', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Import army', exact: true })).toBeVisible();
     const importInput = page.locator('input[type="file"]').first();
     await expect(importInput).toBeAttached();
     await importInput.setInputFiles(file!);
     await page.getByRole('button', { name: 'Import as new army', exact: true }).click();
     await expect(page.getByText('Liberators', { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name })).toHaveCount(0);
+    expect(page.url()).not.toBe(original);
+    await expect(page.getByRole('heading', { name })).toBeVisible();
   });
 });

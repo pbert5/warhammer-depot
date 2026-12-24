@@ -80,9 +80,13 @@ COPY integration/necromunda/*.patch /tmp/necromunda/
 RUN for part in shell backup playwright; do \
       patch --batch --forward --fuzz=0 -p1 -i "/tmp/necromunda/$part.patch" || exit 1; \
     done \
-    && sed -i 's|"include": \["src",|"include": ["src", "src/necromunda/*.json",|' packages/web/tsconfig.json
+    && sed -i 's|"include": \["src",|"include": ["src", "src/necromunda/*.json", "src/aos/*.json",|' packages/web/tsconfig.json
 COPY integration/necromunda/web/ packages/web/src/necromunda/
 RUN mv /tmp/catalogue.json packages/web/src/necromunda/catalogue.json
+COPY integration/aos/backup-*.patch /tmp/aos/
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/aos/backup-util.patch \
+    && patch --batch --forward --fuzz=0 -p1 -i /tmp/aos/backup-panel.patch
+COPY integration/aos/web/ packages/web/src/aos/
 
 FROM depot-source AS test
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/
@@ -95,6 +99,11 @@ COPY integration/necromunda/api/server.patch /tmp/necromunda-api.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/necromunda-api.patch
 COPY integration/necromunda/api/migration-contract.patch /tmp/necromunda-contract.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/necromunda-contract.patch
+COPY integration/aos/api/*.sql packages/api/migrations/
+COPY integration/aos/web/army-model.ts packages/api/src/aos-army-model.ts
+COPY integration/aos/api/*.patch /tmp/aos-api/
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/aos-api/server.patch \
+    && patch --batch --forward --fuzz=0 -p1 -i /tmp/aos-api/migration-contract.patch
 COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
 COPY integration/ork-symbol-guide/faction.test.tsx packages/web/src/routes/factions/[factionSlug]/index.test.tsx
 RUN pnpm --filter @depot/core build && pnpm --filter @depot/api build
@@ -104,6 +113,7 @@ COPY integration/depot-context-popup/context-popup.spec.ts packages/web/e2e/
 COPY integration/profile-sharing/e2e/*.spec.ts packages/web/e2e/
 COPY integration/collection-edit/*.spec.ts packages/web/e2e/
 COPY integration/necromunda/e2e/ packages/web/e2e/
+COPY integration/aos/e2e/ packages/web/e2e/
 CMD ["pnpm", "test"]
 
 FROM depot-source AS source

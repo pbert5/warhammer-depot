@@ -23,7 +23,7 @@
    to: string;
    icon: typeof Home;
    label: string;
-@@ -44,13 +45,23 @@
+@@ -44,13 +45,24 @@
    },
    { to: '/settings', icon: Settings, label: 'Settings' }
  ];
@@ -34,7 +34,8 @@
 +  { to: '/necromunda/settings', icon: Settings, label: 'Settings' }
 +];
 +const AOS_NAV_ITEMS: typeof DEPOT_NAV_ITEMS = [
-+  { to: '/age-of-sigmar', icon: Home, label: 'Resources', end: true },
++  { to: '/age-of-sigmar', icon: Swords, label: 'Armies', end: true, match: (path) => path === '/age-of-sigmar' || path.startsWith('/age-of-sigmar/armies/') },
++  { to: '/age-of-sigmar/reference', icon: BookOpen, label: 'Reference' },
 +  { to: '/age-of-sigmar/settings', icon: Settings, label: 'Settings' }
 +];
 
@@ -117,12 +118,12 @@
  import { Routes, Route } from 'react-router-dom';
 
  // routes
-@@ -22,11 +23,21 @@
+@@ -22,11 +23,23 @@
  import AddCollectionUnits from './routes/collections/[collectionId]/add-units';
  import EditCollectionUnit from './routes/collections/[collectionId]/units/[unitId]/edit';
  import CollectionRosterSelect from './routes/collections/[collectionId]/new-roster';
 +const Necromunda = lazyGame(() => import('./necromunda'));
-+const AgeOfSigmar = lazyGame(() => import('./necromunda/age-of-sigmar'));
++const AgeOfSigmar = lazyGame(() => import('./aos'));
 +const GameRoute = ({ children }: { children: ReactNode }) => <GameLoading fallback={<div className="grid min-h-screen place-items-center bg-surface-base text-sm text-muted">Loading game…</div>}>{children}</GameLoading>;
 
  const AppRoutes = () => (
@@ -135,6 +136,8 @@
 +    <Route path="/necromunda/collection" element={<GameRoute><Necromunda /></GameRoute>} />
 +    <Route path="/necromunda/settings" element={<Settings />} />
 +    <Route path="/age-of-sigmar" element={<GameRoute><AgeOfSigmar /></GameRoute>} />
++    <Route path="/age-of-sigmar/armies/:armyId" element={<GameRoute><AgeOfSigmar /></GameRoute>} />
++    <Route path="/age-of-sigmar/reference" element={<GameRoute><AgeOfSigmar /></GameRoute>} />
 +    <Route path="/age-of-sigmar/settings" element={<Settings />} />
      <Route path="/about" element={<About />} />
      <Route path="/factions" element={<Factions />} />

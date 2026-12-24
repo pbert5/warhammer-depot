@@ -34,50 +34,87 @@ export interface Unit {
   notes: string;
 }
 
-export const armyOptions = ['formation', 'spellLore', 'prayerLore', 'manifestationLore', 'terrain'] as const;
+export const armyOptions = [
+  'formation',
+  'spellLore',
+  'prayerLore',
+  'manifestationLore',
+  'terrain'
+] as const;
 export const unitOptions = ['trait', 'artefact'] as const;
-export type ArmyOption = typeof armyOptions[number];
-export type UnitOption = typeof unitOptions[number];
+export type ArmyOption = (typeof armyOptions)[number];
+export type UnitOption = (typeof unitOptions)[number];
 
 export const optionCost = ({ costs }: Army | Unit) =>
   Object.values(costs ?? {}).reduce((sum, n) => sum + n, 0);
 
 export const unitCost = (unit: Unit) => unit.points * (unit.reinforced ? 2 : 1) + optionCost(unit);
 export const modelCount = (unit: Unit) => unit.size * (unit.reinforced ? 2 : 1);
-export const armyCost = (army: Army) => army.units.reduce((sum, unit) => sum + unitCost(unit), optionCost(army));
+export const armyCost = (army: Army) =>
+  army.units.reduce((sum, unit) => sum + unitCost(unit), optionCost(army));
 export const regimentName = (n: number) =>
   n === 0 ? 'Auxiliaries' : n === 1 ? 'General’s regiment' : 'Regiment ' + n;
 
 // getRandomValues works on Depot's plain HTTP front door too.
 export function newId() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('');
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+    n.toString(16).padStart(2, '0')
+  ).join('');
 }
 
 export function fromProfile(
-  { name, size, points, hero, unique, legends }: Pick<Unit, 'name'|'size'|'points'|'hero'|'unique'|'legends'>,
+  {
+    name,
+    size,
+    points,
+    hero,
+    unique,
+    legends
+  }: Pick<Unit, 'name' | 'size' | 'points' | 'hero' | 'unique' | 'legends'>,
   regiment: number,
   leader: boolean
 ): Unit {
   return {
-    id: newId(), name, size, points, hero, unique, legends, regiment, leader,
-    reinforced: false, trait: '', artefact: '', notes: ''
+    id: newId(),
+    name,
+    size,
+    points,
+    hero,
+    unique,
+    legends,
+    regiment,
+    leader,
+    reinforced: false,
+    trait: '',
+    artefact: '',
+    notes: ''
   };
 }
 
 export const copyArmy = (army: Army): Army => ({
-  ...army, id: newId(), revision: 0,
-  units: army.units.map(unit => ({ ...unit, id: newId() }))
+  ...army,
+  id: newId(),
+  revision: 0,
+  units: army.units.map((unit) => ({ ...unit, id: newId() }))
 });
 
 type Row = Record<string, unknown>;
 function record(value: unknown): Row {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Expected an Age of Sigmar army, unit or option costs.');
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new Error('Expected an Age of Sigmar army, unit or option costs.');
   return value as Row;
 }
 
 function text(value: unknown, label: string, required = false, max = 120): string {
-  if (typeof value !== 'string' || (required && !value.trim()) || value.includes('\0') || value.length > max)
-    throw new Error('Invalid ' + label + '. Use ' + (required ? '1 to ' : 'up to ') + max + ' characters.');
+  if (
+    typeof value !== 'string' ||
+    (required && !value.trim()) ||
+    value.includes('\0') ||
+    value.length > max
+  )
+    throw new Error(
+      'Invalid ' + label + '. Use ' + (required ? '1 to ' : 'up to ') + max + ' characters.'
+    );
   return value.trim();
 }
 
@@ -115,15 +152,23 @@ function options<K extends ArmyOption | UnitOption>(row: Row, keys: readonly K[]
 function validateUnit(input: unknown): Unit {
   const row = record(input);
   const unit: Unit = {
-    id: id(row.id), name: text(row.name, 'unit name', true),
-    points: integer(row.points, 'points'), size: integer(row.size, 'unit size', 1, 999),
-    hero: flag(row.hero, 'hero'), unique: flag(row.unique, 'unique'),
-    legends: flag(row.legends, 'Legends'), reinforced: flag(row.reinforced, 'reinforced'),
-    regiment: integer(row.regiment, 'regiment', 0, 5), leader: flag(row.leader, 'leader'),
-    ...options(row, unitOptions), notes: text(row.notes, 'unit notes', false, 4000)
+    id: id(row.id),
+    name: text(row.name, 'unit name', true),
+    points: integer(row.points, 'points'),
+    size: integer(row.size, 'unit size', 1, 999),
+    hero: flag(row.hero, 'hero'),
+    unique: flag(row.unique, 'unique'),
+    legends: flag(row.legends, 'Legends'),
+    reinforced: flag(row.reinforced, 'reinforced'),
+    regiment: integer(row.regiment, 'regiment', 0, 5),
+    leader: flag(row.leader, 'leader'),
+    ...options(row, unitOptions),
+    notes: text(row.notes, 'unit notes', false, 4000)
   };
-  if (unit.leader && (!unit.hero || !unit.regiment)) throw new Error('Only a hero in a regiment can lead it.');
-  if (unit.reinforced && unit.size === 1) throw new Error('Single-model units cannot be reinforced.');
+  if (unit.leader && (!unit.hero || !unit.regiment))
+    throw new Error('Only a hero in a regiment can lead it.');
+  if (unit.reinforced && unit.size === 1)
+    throw new Error('Single-model units cannot be reinforced.');
   return unit;
 }
 
@@ -134,15 +179,22 @@ export function validateArmy(input: unknown): Army {
   if (!Array.isArray(row.units) || row.units.length > 200)
     throw new Error('An army must contain a list of up to 200 units.');
   const units = row.units.map(validateUnit);
-  if (new Set(units.map(u => u.id)).size !== units.length) throw new Error('Duplicate unit ID.');
-  const leaders = units.filter(u => u.leader);
-  if (new Set(leaders.map(u => u.regiment)).size !== leaders.length)
-    throw new Error('Each regiment can have only one leader. Choose another regiment or change its leader first.');
+  if (new Set(units.map((u) => u.id)).size !== units.length) throw new Error('Duplicate unit ID.');
+  const leaders = units.filter((u) => u.leader);
+  if (new Set(leaders.map((u) => u.regiment)).size !== leaders.length)
+    throw new Error(
+      'Each regiment can have only one leader. Choose another regiment or change its leader first.'
+    );
   return {
-    gameSystem: 'age-of-sigmar', version: 1, id: id(row.id),
+    gameSystem: 'age-of-sigmar',
+    version: 1,
+    id: id(row.id),
     revision: integer(row.revision, 'revision', 0, Number.MAX_SAFE_INTEGER),
-    name: text(row.name, 'army name', true), faction: text(row.faction, 'faction', true),
-    limit: integer(row.limit, 'points limit', 1), ...options(row, armyOptions),
-    notes: text(row.notes, 'army notes', false, 4000), units
+    name: text(row.name, 'army name', true),
+    faction: text(row.faction, 'faction', true),
+    limit: integer(row.limit, 'points limit', 1),
+    ...options(row, armyOptions),
+    notes: text(row.notes, 'army notes', false, 4000),
+    units
   };
 }
