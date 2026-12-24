@@ -1,10 +1,11 @@
 import { Picture } from './photos';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 
 import { Items } from './items';
 import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { fighterCost, newId, statLabels, statuses, type Fighter } from './model';
+import { goliathFighters, type GoliathFighter } from './goliath-fighters';
 
 type CatalogueFighter = (typeof catalogue.fighters)[number];
 type Equipment = Fighter['equipment'][number];
@@ -59,10 +60,38 @@ const optionsForHouse = (house: string) =>
 const copyEquipment = (equipment: string[]): Equipment[] =>
   equipment.map((name) => ({ name, cost: 0 }));
 
+type Preset = CatalogueFighter | GoliathFighter;
+type DraftDefaults = Pick<Fighter, 'role' | 'cost' | 'xp' | 'stats' | 'equipment' | 'skills' | 'notes'> &
+  Pick<Fighter, 'edition' | 'save'>;
+
+const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
+
+const draftDefaults = (preset: Preset): DraftDefaults => ({
+  role: preset.role,
+  cost: preset.cost,
+  xp: 'xp' in preset ? preset.xp : 0,
+  stats: preset.stats.map((stat) => stat ?? null),
+  equipment: copyEquipment(preset.equipment),
+  skills: [...preset.skills],
+  notes: 'guidance' in preset
+    ? [preset.guidance, preset.rules.length ? `Rules: ${preset.rules.join('; ')}` : '']
+        .filter(Boolean)
+        .join('\n')
+    : '',
+  edition: 'variant' in preset ? '2026' : undefined,
+  save: 'save' in preset ? preset.save : undefined
+});
+
+const isGoliath = (house: string) => house === 'House Goliath';
+
 export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props) => {
   const [fighter, setFighter] = useState<Fighter>(() => initial ?? blankFighter());
   const [error, setError] = useState('');
-  const presets = useMemo(() => optionsForHouse(house), [house]);
+  const lastDefaults = useRef<{ name: string; defaults: DraftDefaults } | null>(null);
+  const presets = useMemo<Preset[]>(
+    () => [...(isGoliath(house) ? goliathFighters : []), ...optionsForHouse(house)],
+    [house]
+  );
   const total = fighterCost(fighter);
 
   const update = <K extends keyof Fighter>(key: K, value: Fighter[K]) =>
@@ -70,19 +99,33 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
 
   const applyPreset = (value: string) => {
     if (!value) return update('type', '');
-    const preset = presets.find((candidate) => candidate.name === value) as
-      CatalogueFighter | undefined;
+    const preset = presets.find((candidate) => candidate.name === value);
     if (!preset) return;
-    setFighter((current) => ({
-      ...current,
-      type: preset.name,
-      role: preset.role,
-      cost: preset.cost,
-      stats: preset.stats.map((stat) => stat ?? null),
-      equipment: current.equipment.length ? current.equipment : copyEquipment(preset.equipment),
-      skills: current.skills.length ? current.skills : [...preset.skills]
-    }));
+    const next = draftDefaults(preset);
+    setFighter((current) => {
+      const previous = lastDefaults.current;
+      const untouched = <K extends keyof DraftDefaults>(key: K) =>
+        !previous || same(current[key], previous.defaults[key]);
+      return {
+        ...current,
+        type: preset.name,
+        role: untouched('role') ? next.role : current.role,
+        cost: untouched('cost') ? next.cost : current.cost,
+        xp: untouched('xp') ? next.xp : current.xp,
+        stats: untouched('stats') ? next.stats : current.stats,
+        equipment: untouched('equipment') ? next.equipment : current.equipment,
+        skills: untouched('skills') ? next.skills : current.skills,
+        notes: untouched('notes') ? next.notes : current.notes,
+        edition: untouched('edition') ? next.edition : current.edition,
+        save: untouched('save') ? next.save : current.save
+      };
+    });
+    lastDefaults.current = { name: preset.name, defaults: next };
   };
+
+  const selectedPreset = presets.find((preset) => preset.name === fighter.type);
+  const selectedGoliath = selectedPreset && 'guidance' in selectedPreset ? selectedPreset : undefined;
+  const profileIncomplete = selectedGoliath?.stats.some((stat) => stat === null);
 
   const save = () => {
     const name = fighter.name.trim();
@@ -100,7 +143,7 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
         <Picture name={fighter.type} house={house} size="portrait" />
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
-            {house} · 2023 presets
+            {house} · {fighter.edition === '2026' ? 'N26' : '2023'} presets
           </p>
         </div>
         <div className="shrink-0 text-right">
@@ -129,12 +172,23 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
             onChange={(event) => applyPreset(event.target.value)}
           >
             <option value="">Custom fighter…</option>
-            {presets.map((preset) => (
-              <option key={`${preset.house}-${preset.name}`} value={preset.name}>
-                {preset.name}
-                {preset.hired ? ' · hired gun' : ''}
-              </option>
-            ))}
+            {isGoliath(house) && (
+              <optgroup label="2026 core / variants">
+                {goliathFighters.map((preset) => (
+                  <option key={`2026-${preset.name}`} value={preset.name}>
+                    {preset.name}{preset.variant ? ` · ${preset.variant}` : ''}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            <optgroup label="2023 fighter types">
+              {optionsForHouse(house).map((preset) => (
+                <option key={`2023-${preset.house}-${preset.name}`} value={preset.name}>
+                  {preset.name}
+                  {preset.hired ? ' · hired gun' : ''}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </FieldLabel>
         {!presets.some((p) => p.name === fighter.type) && (
@@ -185,6 +239,25 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
             onChange={(event) => update('xp', clampNumber(event.target.value, 9999999))}
           />
         </FieldLabel>
+        {fighter.edition === '2026' && (
+          <FieldLabel htmlFor="fighter-save">
+            <FieldTitle>Armour save</FieldTitle>
+            <input
+              id="fighter-save"
+              className={inputClass}
+              type="number"
+              min={0}
+              max={99}
+              value={fighter.save ?? ''}
+              onChange={(event) =>
+                update(
+                  'save',
+                  event.target.value === '' ? undefined : clampNumber(event.target.value, 99)
+                )
+              }
+            />
+          </FieldLabel>
+        )}
         <FieldLabel htmlFor="fighter-status">
           <FieldTitle>Status</FieldTitle>
           <select
@@ -204,6 +277,17 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
 
       <section className="flex flex-col gap-2">
         <h3 className={labelClass}>Profile</h3>
+        {selectedGoliath && (
+          <div className="rounded-sm border border-border-subtle bg-surface-raised px-3 py-2 text-xs text-muted">
+            <p>{selectedGoliath.guidance}</p>
+            {selectedGoliath.rules.length > 0 && <p className="mt-1">Rules: {selectedGoliath.rules.join('; ')}</p>}
+            {selectedGoliath.skills.length > 0 && <p className="mt-1">Skills: {selectedGoliath.skills.join(', ')}</p>}
+            {profileIncomplete && <p className="mt-1 italic">Reference only: p36 profile characteristics are incomplete.</p>}
+            <a className="mt-1 inline-block underline" href="/necromunda/reference?guide=goliath">
+              Goliath reference guide
+            </a>
+          </div>
+        )}
         <div className="grid min-w-0 grid-cols-6 gap-1.5">
           {statLabels.map((label, index) => (
             <label key={label} className="flex flex-col gap-1" htmlFor={`fighter-stat-${index}`}>
