@@ -20,3 +20,4 @@ export interface Faction {
 
 export const factions: Faction[] = catalogue.factions;
 export const { source, date, edition } = catalogue;
+export const normalize = (value: string) => value.toLocaleLowerCase().replace(/[’'`.,:/()-]/g, ' ').replace(/\s+/g, ' ').trim();

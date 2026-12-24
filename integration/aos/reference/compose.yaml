@@ -1,0 +1,9 @@
+services:
+  extract:
+    build: .
+    network_mode: none
+    user: "${AOS_UID:-1000}:${AOS_GID:-100}"
+    volumes:
+      - ..:/aos
+      - ${AOS_PROFILES_PDF:?Set AOS_PROFILES_PDF to the downloaded battle profiles PDF}:/profiles.pdf:ro
+    command: ["python", "reference/extract.py", "/profiles.pdf", "web"]
