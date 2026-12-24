@@ -1,0 +1,52 @@
+--- a/packages/web/src/utils/backup-import.ts	2026-12-24 11:24:47.676296649 -0600
++++ b/packages/web/src/utils/backup-import.ts	2026-12-24 11:24:09.402200113 -0600
+@@ -1,5 +1,6 @@
+ import { parse as parseYaml } from 'yaml';
+ import { validateGang, type Gang } from '@/necromunda/model';
++import { validateArmy, type Army } from '@/aos/army-model';
+ 
+ export type BackupFormat = 'json' | 'yaml';
+ export type ConflictPolicy = 'create' | 'replace';
+@@ -17,6 +18,7 @@
+   rosters: BackupDocument[];
+   collections: BackupDocument[];
+   gangs?: Gang[];
++  aosArmies?: Army[];
+   [key: string]: unknown;
+ }
+ 
+@@ -27,6 +29,7 @@
+   rosters: number;
+   collections: number;
+   gangs: number;
++  aosArmies: number;
+   conflicts: number;
+ }
+ 
+@@ -77,7 +80,15 @@
+     if (gangIds.has(gang.id)) throw new Error(`The backup contains duplicate gang ID "${gang.id}".`);
+     gangIds.add(gang.id);
+   }
+-  return { ...value, format: 'depot-user-data', formatVersion: 1, rosters, collections, ...(value.gangs !== undefined ? { gangs } : {}) } as BackupBundle;
++  let aosArmies: Army[] = [];
++  if (value.aosArmies !== undefined) {
++    if (!Array.isArray(value.aosArmies)) throw new Error('The backup aosArmies value must be an array.');
++    aosArmies = value.aosArmies.map((entry, index) => {
++      try { return validateArmy(entry); } catch (cause) { throw new Error(`Age of Sigmar army item ${index + 1} ${cause instanceof Error ? cause.message : 'is invalid'}`); }
++    });
++    if (new Set(aosArmies.map((army) => army.id)).size !== aosArmies.length) throw new Error('The backup contains duplicate Age of Sigmar army ID.');
++  }
++  return { ...value, format: 'depot-user-data', formatVersion: 1, rosters, collections, ...(value.gangs !== undefined ? { gangs } : {}), ...(value.aosArmies !== undefined ? { aosArmies } : {}) } as BackupBundle;
+ };
+ 
+ export const getBackupFormat = (file: File): BackupFormat | null => {
+@@ -100,3 +111,9 @@
+   for (const gang of bundle.gangs ?? []) if (existingIds.has(gang.id)) ids.add(gang.id);
+   return ids;
+ };
++
++export const getAosArmyConflictIds = (bundle: BackupBundle, existingIds: Set<string>): Set<string> => {
++  const ids = new Set<string>();
++  for (const army of bundle.aosArmies ?? []) if (existingIds.has(army.id)) ids.add(army.id);
++  return ids;
++};

@@ -1,0 +1,18 @@
+--- a/packages/api/src/migration-contract.test.ts	2026-09-14 09:49:41.032820780 -0500
++++ b/packages/api/src/migration-contract.test.ts	2026-12-24 11:23:20.987449010 -0600
+@@ -60,6 +60,7 @@
+     "003_profile_kinds.sql",
+     "004_profile_fixture_kinds.sql",
+   ]);
++  assert.ok(files.includes("009_aos_armies.sql"));
+ 
+   const sql = await readFile(
+     join(migrations, "004_profile_fixture_kinds.sql"),
+@@ -72,4 +73,7 @@
+   assert.match(sql, /\^E2E chromium-narrow-360 worker \[0-9\]\+\$/);
+   assert.match(sql, /display_name = 'E2E isolation proof other worker'/);
+   assert.doesNotMatch(sql, /DELETE\s+FROM/i);
++  const aosSql = await readFile(join(migrations, "009_aos_armies.sql"), "utf8");
++  assert.match(aosSql, /CREATE TABLE IF NOT EXISTS aos_armies/i);
++  assert.match(aosSql, /PRIMARY KEY \(user_id, id\)/i);
+ });
