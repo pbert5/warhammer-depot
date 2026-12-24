@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Shield } from 'lucide-react';
 import AppLayout from '@/components/layout';
@@ -21,13 +22,18 @@ import { DetachmentPage } from './detachment-page';
 
 function ReferenceSearch() {
   const [params, setParams] = useSearchParams();
+  // Router updates can lag behind keystrokes. Keep the input synchronous.
+  const [text, setText] = useState(params.get('q') ?? '');
   return (
     <Search
       label="Search Epic reference"
       clearable
       placeholder="Search factions, units, rules or detachments"
-      value={params.get('q') ?? ''}
-      onChange={(q) => setParams(q ? { q } : {}, { replace: true })}
+      value={text}
+      onChange={(q) => {
+        setText(q);
+        setParams(q ? { q } : {}, { replace: true });
+      }}
     />
   );
 }

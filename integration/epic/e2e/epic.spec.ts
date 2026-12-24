@@ -83,7 +83,8 @@ test('browse Epic reference by faction and open unit rules in-app', async ({ pag
   await expect(page.getByRole('tab', { name: /Unit profiles/ })).toBeVisible();
   await expect(page.getByRole('tab', { name: /Detachments/ })).toBeVisible();
   const search = page.getByLabel('Search Epic reference');
-  await search.fill('Land Raider');
+  await search.pressSequentially('Land Raider');
+  await expect(search).toHaveValue('Land Raider');
   await expect(page.getByRole('link', { name: 'Land Raider', exact: true })).toHaveCount(1);
   await fits(page);
   await page.getByRole('link', { name: 'Land Raider', exact: true }).click();
