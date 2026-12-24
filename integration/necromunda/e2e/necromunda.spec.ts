@@ -128,7 +128,7 @@ test('search reference and review Munda Manager details before importing', async
   await search.fill('Road Boss');
   await expect(page.getByText('Road Boss', { exact: true })).toBeVisible();
   await expect(page.getByText('Forge Tyrant', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Equipment' }).click();
+  await page.getByRole('button', { name: 'Trading Post' }).click();
   await search.fill('Plentiful');
   await expect(page.getByText('Lasgun', { exact: true })).toBeVisible();
   await noOverflow(page);
@@ -183,7 +183,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Browse reference' }).click();
   const photos = page.locator('main button[aria-label^="Enlarge photo for "] img');
-  for (const [tab, count] of [['Fighters', 27], ['Equipment', 14], ['Vehicles', 3]] as const) {
+  for (const [tab, count] of [['Fighters', 27], ['Trading Post', 14], ['Vehicles', 3]] as const) {
     await page.getByRole('button', { name: tab, exact: true }).click();
     await expect(photos).toHaveCount(count);
     const decoded = await photos.evaluateAll(async (images) => {
@@ -206,4 +206,39 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
     await expect(button).toBeFocused();
   }
   expect(externalImages).toEqual([]);
+});
+
+test('gang scope follows the Trading Post and interactive glyphs', async ({ page }) => {
+  await page.goto('/necromunda/reference');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const gang = (name: string) => page.getByRole('group', { name: 'Gang', exact: true })
+    .getByRole('button', { name, exact: true });
+  await expect(gang('All')).toHaveAttribute('aria-pressed', 'true');
+  await gang('Cawdor').click();
+  await expect(button('Road Boss')).toHaveCount(0);
+  await button('Trading Post').click();
+  await expect(button('Sheenbird (Exotic Beast)')).toBeVisible();
+  await gang('Orlock').click();
+  await expect(button('Sheenbird (Exotic Beast)')).toHaveCount(0);
+  await expect(button('Needle pistol')).toHaveCount(0);
+  await expect(button('Lasgun').locator('svg')).toHaveCount(1);
+  await button('Lasgun').focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Linked gangs');
+  await noOverflow(page);
+  await page.keyboard.press('Escape');
+  await expect(button('Lasgun')).toBeFocused();
+  await gang('Hired Guns').click();
+  await expect(button('Needle pistol')).toBeVisible();
+  await expect(button('Lasgun')).toHaveCount(0);
+  await gang('All').click();
+  await expect(page.getByText('14 of 14')).toBeVisible();
+  await page.getByLabel('Sort reference').selectOption('name');
+  await expect(page.locator('main h3 button').first()).toHaveText('Autogun');
+  await page.getByLabel('Search reference').fill('Plentiful');
+  await expect(button('Lasgun')).toBeVisible();
+  await button('Plentiful').click();
+  await expect(dialog).toContainText('Lasgun');
+  await noOverflow(page);
 });
