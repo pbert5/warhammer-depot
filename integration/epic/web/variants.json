@@ -78,161 +78,161 @@
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific infantry",
+    "group": "Space Marine infantry",
     "base": "Space Marines",
     "name": "Blood Angels Chaplain",
     "changes": "+Hero"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific infantry",
+    "group": "Space Marine infantry",
     "base": "Space Marines",
     "name": "Blood Angels Death Company",
     "changes": "+Save, Assault, Rampage"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific infantry",
+    "group": "Space Marine vehicle",
     "base": "Bike",
     "name": "Dark Angels Master of Ravenwing",
     "changes": "+Hero, Ravenwing"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific infantry",
+    "group": "Space Marine vehicle",
     "base": "Bike",
     "name": "Dark Angels Librarian",
     "changes": "+Psyker, Hero, Ravenwing"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific vehicle",
+    "group": "Space Marine vehicle",
     "base": "Bike",
     "name": "Dark Angels Ravenwing Bike",
     "changes": "+Ravenwing"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific vehicle",
+    "group": "Space Marine vehicle",
     "base": "Land Speeder",
     "name": "Dark Angels Ravenwing Land Speeder",
     "changes": "+Ravenwing"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific vehicle",
+    "group": "Space Marine vehicle",
     "base": "Attack Bike",
     "name": "Dark Angels Attack Bike",
     "changes": "+Ravenwing"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific infantry",
+    "group": "Space Marine infantry",
     "base": "Space Marines",
     "name": "White Scars Khan",
     "changes": "+Hero"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific infantry",
+    "group": "Space Marine infantry",
     "base": "Space Marines",
     "name": "White Scars Brother Priest",
     "changes": "+Psyker, Hero"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific infantry",
+    "group": "Space Marine infantry",
     "base": "Space Marines",
     "name": "Space Wolves Wolf Lord",
     "changes": "+Hero, Space Wolves"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific infantry",
+    "group": "Space Marine infantry",
     "base": "Space Marines",
     "name": "Space Wolves Rune-Priest",
     "changes": "+Psyker, Hero, Space Wolves"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific infantry",
+    "group": "Space Marine infantry",
     "base": "Space Marines",
     "name": "Space Wolves Wolf Guard Terminators",
     "changes": "+Save, Space Wolves"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific infantry",
+    "group": "Space Marine infantry",
     "base": "Space Marines",
     "name": "Space Wolves Grey Hunters",
     "changes": "+Space Wolves"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific infantry",
+    "group": "Space Marine infantry",
     "base": "Space Marines",
     "name": "Space Wolves Blood Claws",
     "changes": "+Assault, Rampage, Space Wolves"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific infantry",
+    "group": "Space Marine infantry",
     "base": "Space Marines",
     "name": "Space Wolves Long Fangs",
     "changes": "+Space Wolves, Heavy Weapons"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific vehicle",
+    "group": "Space Marine vehicle",
     "base": "Land Speeder",
     "name": "Space Wolves Blood Land Speeder",
     "changes": "+Space Wolves"
   },
   {
     "faction": "Imperium",
-    "group": "Space Marines Chapter-specific vehicle",
+    "group": "Space Marine vehicle",
     "base": "Attack Bike",
     "name": "Space Wolves Attack Bike",
     "changes": "+Space Wolves"
   },
   {
     "faction": "Imperium",
-    "group": "Imperial Guard Vehicle Variants",
+    "group": "Imperial Guard vehicle",
     "base": "Leman Russ battle tank",
     "name": "Leman Russ Vanquisher",
     "changes": "+Tank Destroyer"
   },
   {
     "faction": "Imperium",
-    "group": "Imperial Guard Vehicle Variants",
+    "group": "Imperial Guard vehicle",
     "base": "Leman Russ battle tank",
     "name": "Leman Russ Executioner",
     "changes": "+Anti-personnel"
   },
   {
     "faction": "Imperium",
-    "group": "Imperial Guard Vehicle Variants",
+    "group": "Imperial Guard vehicle",
     "base": "Leman Russ battle tank",
     "name": "Leman Russ Conqueror",
     "changes": "+Fast"
   },
   {
     "faction": "Imperium",
-    "group": "Imperial Guard Vehicle Variants",
+    "group": "Imperial Guard vehicle",
     "base": "Leman Russ battle tank",
     "name": "Leman Russ Destroyer",
     "changes": "+Tank Destroyer"
   },
   {
     "faction": "Imperium",
-    "group": "Imperial Guard Vehicle Variants",
+    "group": "Imperial Guard vehicle",
     "base": "Leman Russ battle tank",
     "name": "Leman Russ Thunderer siege tank",
     "changes": "+Siege"
   },
   {
     "faction": "Imperium",
-    "group": "Imperial Lightning variants",
+    "group": "Imperial Lightning",
     "base": "Lightning",
     "name": "Lightning Strike",
     "changes": "+Tank Destroyer"
@@ -337,7 +337,7 @@
   },
   {
     "faction": "Tyranids",
-    "group": "Genestealer Cult",
+    "group": "Tyranid infantry",
     "base": "Genestealers",
     "name": "Patriarch",
     "changes": "+Psyker, Hero"
