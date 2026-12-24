@@ -45,6 +45,24 @@ export interface Gang {
   vehicles: Item[];
 }
 
+export const collectionKinds = ['Fighter', 'Vehicle', 'Equipment'] as const;
+export const collectionStates = ['Unbuilt', 'Built', 'Primed', 'Painted'] as const;
+
+export interface CollectionItem {
+  id: string;
+  kind: (typeof collectionKinds)[number];
+  house: string;
+  name: string;
+  quantity: number;
+  state: (typeof collectionStates)[number];
+  notes: string;
+}
+
+export interface NecromundaCollection {
+  revision: number;
+  items: CollectionItem[];
+}
+
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new Error('Expected a gang, fighter or item.');
@@ -130,5 +148,35 @@ export function validateGang(input: unknown): Gang {
     fighters,
     stash: list(entry.stash, 'stash', item),
     vehicles: list(entry.vehicles, 'vehicles', item)
+  };
+}
+
+export function validateNecromundaCollection(input: unknown): NecromundaCollection {
+  const entry = record(input);
+  if (!Array.isArray(entry.items) || entry.items.length > 1000)
+    throw new Error('Invalid collection items list. Include at most 1000 entries.');
+  const items = entry.items.map((value) => {
+    const item = record(value);
+    const kind = collectionKinds.find((candidate) => candidate === item.kind);
+    if (!kind) throw new Error('Unknown collection item kind.');
+    const state = collectionStates.find((candidate) => candidate === item.state);
+    if (!state) throw new Error('Unknown collection item state.');
+    const quantity = number(item.quantity, 'quantity', 999);
+    if (quantity < 1) throw new Error('Invalid quantity. Use a whole number from 1 to 999.');
+    return {
+      id: id(item.id),
+      kind,
+      house: text(item.house, 'house'),
+      name: text(item.name, 'name'),
+      quantity,
+      state,
+      notes: text(item.notes, 'collection item notes', true, 4000)
+    };
+  });
+  if (new Set(items.map((item) => item.id)).size !== items.length)
+    throw new Error('Duplicate collection item ID.');
+  return {
+    revision: number(entry.revision, 'revision', Number.MAX_SAFE_INTEGER),
+    items
   };
 }
