@@ -1,76 +1,88 @@
-// Short N26 weapon-trait reminders, written for the equipment browser rather
-// than as a replacement for the rulebook. Checked against the N26 reference
-// pages and weapon-trait listings at the source below (accessed 2026-12-24).
-export const modernTraitsSource = 'https://www.necroraw.com.ru/docs/n26';
+// Short N26 weapon-trait reminders for the equipment browser. They are not a
+// replacement for the rulebook. Source checked 2026-12-24.
+export const modernTraitsSource = 'https://www.necroraw.com.ru/docs/n26/weapon-traits/';
 
-/**
- * N26 trait names are normalized to lowercase and omit their printed value:
- * `Rapid Fire (2)` is looked up as `rapid fire`, for example. `{value}` is
- * replaced by the card with the value in parentheses when that is useful.
- */
+// Trait names are normalized to lowercase and omit printed values. For example
+// `Rapid Fire (2)` is looked up as `rapid fire`.
 export const modernTraits: Record<string, string> = {
+  'additional attack':
+    'Make {value} extra close-combat attacks during this model’s activation. This only applies when the weapon is neither Primary nor Secondary.',
+  'additional attacks':
+    'Make {value} extra close-combat attacks during this model’s activation. This only applies when the weapon is neither Primary nor Secondary.',
   ammo:
-    'After firing, roll the Ammo die shown in the profile. Meet the printed target (such as 4+) to keep the weapon ready; fail and it is Out of Ammo. Rapid Fire ammo symbols add their own Ammo checks.',
+    'After firing, roll a D6. A result of {value} or more leaves ammo in the weapon. A lower result gives Out of Ammo, even without Firepower dice. If that happens alongside an Out of Ammo symbol on the Firepower dice, the weapon jams for the battle.',
+  assault:
+    'After the bearer performs Dash, they may Shoot with this weapon as a Free action.',
+  auxiliary:
+    'This weapon must be attached to another weapon. It cannot be bought alone and does not use one of the three weapon slots.',
   backstab:
-    'Improve the attack’s Armour Penetration by 1 when the target is not within the attacker’s vision arc.',
+    'Gain +1 Strength when the target is Engaged with more than one model.',
   blast:
-    'Place the printed Blast marker at the target point. A failed hit scatters it; every fighter touched by the final marker is hit.',
+    'Place the printed {value} Blast marker centred on the target. A miss scatters it. Each model under the final marker suffers one automatic Hit. Rapid Fire adds further Blast markers from its Firepower results.',
   blaze:
-    'After resolving a hit, roll the printed Blaze test (usually 5+). A blazing fighter must spend actions trying to extinguish it and cannot act normally until safe.',
+    'If the Wound roll is at least {value}, the target suffers one additional Hit with the same profile. Roll that Hit separately. It cannot create another Blaze Hit.',
   breaching:
-    'The weapon can attack doors, scenery or objectives that have a Breaching rule, following the scenario’s breach instructions instead of a normal fighter attack.',
+    'If the attack Wounds and the Wound roll is at least {value}, the attack allows no Armour save.',
   combi:
-    'Choose one of the weapon’s profiles when it fires. The two profiles track ammunition separately, but each profile follows its own Ammo rules.',
+    'Choose one profile for a Shoot or Aimed Shot. You may fire both profiles at the same model with -1 to each Hit roll, resolving them simultaneously.',
   concussive:
-    'On a successful hit, apply the printed Concussive (X+) test or effect. It makes the target harder to act safely, so check the target number printed with the trait.',
+    'If the attack Wounds and the Wound roll is at least {value}, reduce the target’s Initiative by 1 until the end of its next activation.',
   cursed:
-    'A fighter hit by this weapon must pass a Willpower test or gain Insanity.',
+    'A model hit must pass a Willpower check or gain Insanity. A natural 1 on this weapon’s Hit roll also makes its bearer take that check.',
   damage:
-    'When the attack wounds, roll the printed number of Damage dice (or apply the printed Damage value) as part of resolving that hit.',
+    'A Wounded model loses {value} Wounds instead of one. If this causes Injury dice, roll the weapon’s Lethality number rather than the Wounds lost.',
   drag:
-    'If the target is wounded, move it directly toward the attacker until it contacts terrain or another base.',
+    'After a Hit that does not take the target Out of Action, choose whether to drag it. Roll a D6 and succeed on the target’s Strength. On success move it D3” toward the attacker, stopping at terrain.',
   flash:
-    'A hit forces an Initiative test. Failure leaves the target Blinded and unable to rely on its normal ready marker or Ballistic Skill until the effect ends.',
+    'The Hit causes no Wound roll. The target makes an Initiative check and gains Blind on a failure. A Blind model loses its Ready marker and close-combat attacks only Hit on natural 6 until it activates.',
   gas:
-    'Gas ignores armour saves. Resolve the Gas test against the target’s Toughness; a failed resistance roll can cause an Injury roll instead of a normal wound roll.',
+    'The attack allows no Armour save. A model with a respirator gets a 5+ Invulnerable save against Wounds from this weapon.',
   'graviton pulse':
-    'Resolve the pulse against the target’s armour: the stronger the armour save, the more punishing the pulse. Use the profile’s printed AP, Damage and target instructions.',
+    'Do not roll to Wound. Models in the Blast area make Strength checks and a failed check causes a Wound with no Armour save. Leave the marker as difficult terrain, then roll each End phase and keep it on 5+.',
   heavy:
-    'A Heavy weapon is cumbersome: its profile or the action rules restrict movement and firing in the same activation. Check the weapon’s listed Shoot action before moving.',
+    'A ranged weapon can only fire with Braced Shot. A close-combat weapon cannot be Secondary and prevents a Secondary weapon being used alongside it.',
   knockback:
-    'If the attack meets the printed Knockback target (X+), push the target directly away. A fighter near an edge can be forced to test for a fall.',
+    'If the Hit roll is at least {value}, move a Hit Fighter 1” directly away. Check for a fall. With Blast, roll against {value} for each model under the final marker and push from its centre.',
   light:
-    'A Light weapon can be used in close combat as a single attack. In N26 close combat, a Light weapon never rolls a Firepower die, even if it also has Rapid Fire.',
+    'In close combat this may be Primary or Secondary, but makes only one attack regardless of Attacks, skills or traits. A Light Template weapon makes one automatic Hit without placing the template. Shooting still uses its normal profile and Firepower rules.',
   limited:
-    'This ammunition cannot be replenished during the battle. Once its profile is Out of Ammo, switch to another available profile or leave it unused.',
+    'After this weapon runs Out of Ammo, it cannot be reloaded and cannot be used again this battle.',
   melee:
-    'This weapon is for close-combat attacks only; it cannot be selected for a normal Shoot action.',
+    'Use this weapon for attacks while Engaged.',
   paired:
-    'Paired weapons count as a dual Melee weapon when working out attacks. On a Charge, apply the N26 Paired bonus; Mounted fighters do not gain that bonus.',
+    'This weapon cannot be Secondary and prevents a Secondary weapon being used alongside it. As Primary, increase the bearer’s Attacks by {value}.',
   parry:
-    'After the opponent rolls close-combat hits, discard one successful hit die before wound rolls. Each Parry weapon supplies one use for that Fight action.',
+    'When this is Primary or Secondary in a combat, increase the model’s Save by 1. Multiple Parry weapons do not add further benefit.',
+  'power pack':
+    'This weapon does not count toward the maximum weapons carried. A Fighter can have no more than two Power Pack weapons.',
   'rad-phage':
-    'After resolving the weapon’s successful hits, roll a D6; on 4+ the target suffers an additional Flesh Wound.',
+    'An unsaved Wound gives the target Rad Poisoned. While that condition lasts, reduce its Toughness by 1 to a minimum of 1.',
   'rapid fire':
-    'Roll the normal hit die plus up to the printed number of Firepower dice. Each bullet hole adds a hit, which can be split among eligible nearby targets. Each Ammo symbol requires an Ammo check; two failed checks in one attack jam the weapon for the battle.',
+    'When shooting, follow Rapid Fire and roll Firepower dice up to {value}. Bullet holes create additional Hits and the Firepower results are resolved by the shooting rules. An Out of Ammo symbol is separate from the Ammo trait roll, but together with a failed Ammo roll it can jam the weapon. Multiple symbols also jam it. In close combat, a Light weapon makes only one attack and does not use Rapid Fire Firepower dice.',
+  reliable:
+    'Ignore the first Out of Ammo symbol rolled on Firepower dice each round.',
+  rending:
+    'If the natural Wound roll is at least {value}, improve the attack’s AP by 1. For example, AP -1 becomes AP -2.',
   scarce:
-    'If this weapon fails an Ammo check, it is Out of Ammo for the rest of the battle and cannot be reloaded.',
+    'When Reload is used, roll a D6 instead of automatically restoring ammo. A result of {value} or more reloads the weapon. Failure leaves it Out of Ammo, but another activation may try again.',
+  shield:
+    'If the model has at least one Shield weapon, improve its Save by 1 against shooting attacks. Additional Shield weapons give no further benefit.',
   shock:
-    'A natural 6 on the hit roll makes the wound roll succeed automatically; continue with saves and damage as normal.',
+    'If the Hit roll is at least {value}, the attack automatically Wounds and counts as a natural 6 Wound roll for other traits.',
   shred:
-    'On a natural 6 to wound, improve the attack’s Armour Penetration as specified by the profile’s Shred rule.',
+    'If the weapon Wounds and the Wound roll is at least {value}, increase its Lethality by 1 for that attack.',
   'single shot':
-    'This profile can be fired only once per battle. After firing, mark it spent even if it misses; other profiles on the same weapon are unaffected.',
+    'Fire this weapon only once per battle. It then goes Out of Ammo automatically and cannot be reloaded.',
   smoke:
-    'Smoke causes no hits or wounds. Mark the impact point; the smoke area blocks line of sight until it dissipates in the End phase.',
+    'Target a point instead of an enemy. Leave the final Blast marker in place as an infinitely tall line-of-sight blocking smoke column. It remains on a 5+ in each End phase. A model hit by the grenade is never Wounded or Suppressed.',
   template:
-    'Place the Flame template from the weapon and hit every eligible fighter it covers. It does not use a normal hit roll and ignores cover in the template’s area.',
+    'Place the teardrop template with its narrow end at the bearer and the target under it. Every model under it is automatically Hit. A Template Rapid Fire weapon Hits the closest model according to its Firepower results and other models once each.',
   toxin:
-    'Instead of a wound roll, roll a D6 against the target’s Toughness (a natural 6 succeeds). A failure has no normal wound effect; apply any listed Toxin result on success.',
+    'Against a Fighter, replace the Strength versus Toughness Wound roll with a roll that Wounds on {value}. Against a Vehicle, it only Wounds on a natural 6.',
   unstable:
-    'If the weapon’s Firepower or Ammo result shows the Unstable trigger, roll the Unstable test. A failed test harms the wielder and can take them Out of Action; resolve Ammo as well.',
+    'A natural 1 on the Hit roll gives the bearer an automatic Hit with this profile and no other model is hit. For a weapon without a Hit roll, roll a D6 before resolving the attack.',
   unwieldy:
-    'This weapon needs both hands or equivalent support and normally makes its Shoot action a Double action. It also prevents using another weapon for the same attack.',
+    'When used in close combat, set the attacker’s Initiative to 1 before modifiers.',
   web:
-    'A fighter hit by a Web weapon is Webbed: it cannot act normally until it escapes using the relevant Strength or Agility test/action.',
+    'The attack allows no Armour save, though Invulnerable saves work. A Wounded Fighter gains Webbed instead of losing a Wound.',
 };
