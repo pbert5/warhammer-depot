@@ -14,7 +14,7 @@ import {
   weaponIconReference,
   weaponStatReference
 } from '@/components/shared/wargear-table/weapon-stat-reference';
-import { attackRows, modelRole, modelWounds, type AttackRow, type BattleUnit } from './attacks';
+import { attackRows, modelInvulnerableSave, modelRole, modelWounds, type AttackRow, type BattleUnit } from './attacks';
 
 type ArrowProps = Pick<AttackRow, 'range' | 'blast' | 'torrent' | 'rapidFire'>;
 
@@ -516,6 +516,11 @@ export function AttackSummary({
           {modelRoles.map((role) => {
             const wounds = showModelWounds ? modelWounds(profiles, role) : undefined;
             const showWounds = wounds !== undefined && (wounds > 1 || !settings.hideSingleWoundLabels);
+            const save = showModelWounds ? modelInvulnerableSave(profiles, role) : undefined;
+            const stats = [
+              showWounds && `${wounds} ${wounds === 1 ? 'wound' : 'wounds'} per model`,
+              save && `${save.threshold} invulnerable save${save.conditional ? ' with conditions' : ''}`
+            ].filter(Boolean).join(', ');
             const RoleGlyph = (roleCounts.get(role) ?? 0) > 1 ? GroupModelGlyph : ModelGlyph;
             return (
               <ReferenceButton
@@ -525,17 +530,27 @@ export function AttackSummary({
                 details={{
                   type: 'explanation',
                   title: role,
-                  value: showWounds ? `${wounds} ${wounds === 1 ? 'wound' : 'wounds'} per model` : undefined,
+                  value: stats || undefined,
                   subject: unit.datasheet.name,
                   model: { role },
-                  paragraphs: ['This miniature icon identifies the model type. Numbers beside the icon show how many surviving models of that type carry the weapon.']
+                  paragraphs: [
+                    'This miniature icon identifies the model type. Numbers beside the icon show how many surviving models of that type carry the weapon.',
+                    ...(save?.description ? [save.description] : [])
+                  ]
                 }}
               >
                 <RoleGlyph faction={faction} unitName={unit.datasheet.name} role={role} roles={modelRoles}
                   size={faction === 'orks' ? 26 : 24} />
                 <span className="flex min-w-0 flex-col leading-tight">
                   {role}
-                  {showWounds && <span className="font-mono text-xs text-muted">W{wounds}</span>}
+                  {(showWounds || save) && (
+                    <span className="flex flex-wrap items-baseline gap-x-2 font-mono text-xs text-muted">
+                      {showWounds && <span>W{wounds}</span>}
+                      {save && (
+                        <span className="whitespace-nowrap">INV {save.threshold}{save.conditional ? '*' : ''}</span>
+                      )}
+                    </span>
+                  )}
                 </span>
               </ReferenceButton>
             );

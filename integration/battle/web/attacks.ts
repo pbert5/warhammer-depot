@@ -39,14 +39,37 @@ export function modelRole(key: string) {
   return key.replace(/\s+\d+$/, '').trim() || key;
 }
 
-export function modelWounds(profiles: depot.Model[], role: string) {
+function modelProfiles(profiles: depot.Model[], role: string) {
   const matches = profiles.filter(({ name }) => name.trim().toLowerCase() === role.toLowerCase());
-  // Legacy model keys can use a wound count shared by every profile.
-  const candidates = matches.length ? matches : profiles;
+  // Legacy model keys can use stats shared by every profile.
+  return matches.length ? matches : profiles;
+}
+
+export function modelWounds(profiles: depot.Model[], role: string) {
+  const candidates = modelProfiles(profiles, role);
   const wounds = Number(candidates[0]?.w);
   return Number.isInteger(wounds) && wounds > 0 && candidates.every(({ w }) => Number(w) === wounds)
     ? wounds
     : undefined;
+}
+
+export function modelInvulnerableSave(profiles: depot.Model[], role: string) {
+  const saves = modelProfiles(profiles, role).map(({ invSv, invSvDescr }) => {
+    const value = invSv?.trim().match(/^([2-6])\+?\s*(\*)?$/);
+    if (!value) return undefined;
+    const description = invSvDescr?.trim();
+    return {
+      threshold: `${value[1]}+`,
+      conditional: Boolean(value[2] || description),
+      description
+    };
+  });
+  const save = saves[0];
+  return save && saves.every((other) =>
+    other?.threshold === save.threshold &&
+    other.conditional === save.conditional &&
+    other.description === save.description
+  ) ? save : undefined;
 }
 
 // Some brackets name the models (e.g. "3 Wolf Guard Headtakers, 3 Hunting Wolves").

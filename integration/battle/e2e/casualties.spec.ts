@@ -55,6 +55,7 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(card.getByTestId('unit-points')).toHaveText(/^\d+ PTS$/);
     await expect(card.getByTestId('unit-wounds')).toHaveCount(0);
     const modelRoles = card.getByTestId('attack-model-roles');
+    await expect(modelRoles.getByText(/^INV /)).toHaveCount(0);
     for (const [role, label, glyph] of [
       ['Boy', 'W1', 'ork-boy'],
       ['Nob', 'W3', 'ork-nob']
@@ -92,10 +93,24 @@ test.describe('Roster casualties and attack summary', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
-  test('remembers when W1 labels are hidden and keeps higher wound labels', async ({ page }) => {
-    const { rosterBaseUrl } = await addBoyz(page, true);
-    const roles = page.getByTestId('roster-unit-card-boyz').getByTestId('attack-model-roles');
-    await expect(roles.getByText('W1', { exact: true })).toBeVisible();
+  test('places invulnerable saves beside wounds and keeps them when W1 labels are hidden', async ({ page }) => {
+    const { rosterBaseUrl } = await addBoyz(page);
+    const roles = page.getByTestId('roster-unit-card-beast-snagga-boyz').getByTestId('attack-model-roles');
+    const boy = roles.getByRole('button', { name: /^Beast Snagga Boy,/ });
+    const nob = roles.getByRole('button', { name: /^Nob,/ });
+    const wound = boy.getByText('W1', { exact: true });
+    const save = boy.getByText('INV 6+', { exact: true });
+    await expect(nob.getByText('INV 6+', { exact: true })).toBeVisible();
+    for (const width of [1280, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(wound).toBeVisible();
+      await expect(save).toBeVisible();
+      expect(await save.evaluate((label) => {
+        const wound = label.previousElementSibling!.getBoundingClientRect();
+        const invulnerable = label.getBoundingClientRect();
+        return invulnerable.left >= wound.right && invulnerable.top === wound.top;
+      })).toBe(true);
+    }
 
     await page.goto('/settings');
     const toggle = page.getByRole('switch', { name: 'Hide W1 labels' });
@@ -106,15 +121,16 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(toggle).toBeChecked();
 
     await page.goto(rosterBaseUrl);
-    await expect(roles.getByRole('button', { name: 'Boy, Boyz', exact: true })).toBeVisible();
-    await expect(roles.getByText('W1', { exact: true })).toHaveCount(0);
+    await expect(boy).toHaveAccessibleName('Beast Snagga Boy, 6+ invulnerable save, Beast Snagga Boyz');
+    await expect(wound).toHaveCount(0);
+    await expect(save).toBeVisible();
     await expect(roles.getByText('W3', { exact: true })).toBeVisible();
 
     await page.goto('/settings');
     await toggle.press('Space');
     await expect(toggle).not.toBeChecked();
     await page.goto(rosterBaseUrl);
-    await expect(roles.getByText('W1', { exact: true })).toBeVisible();
+    await expect(wound).toBeVisible();
   });
 
   test('shows equipped weapon icons and marks only multi-wound models in the casualty picker', async ({ page }) => {
