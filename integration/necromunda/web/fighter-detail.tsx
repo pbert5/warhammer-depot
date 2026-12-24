@@ -12,8 +12,19 @@ export function FighterDetail({
   url?: string;
   edition?: Edition;
 }) {
-  const modern = edition === '2026' || url?.includes('/n26/');
+  const modern = url?.includes('gorkamunda-26.pdf') || edition === '2026' || url?.includes('/n26/');
   const source = modern && skillUrl(name);
+  if (!source && url?.includes('gorkamunda-26.pdf'))
+    return (
+      <a
+        className="text-sm font-semibold text-accent underline"
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {name}
+      </a>
+    );
   if (!source) return <RuleDetail name={name} url={url} edition={edition} />;
   return (
     <details className="min-w-0 text-sm [overflow-wrap:anywhere]">

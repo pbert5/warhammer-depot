@@ -1,3 +1,5 @@
+import { MobLibrary } from './gork-library';
+import { useLocation } from 'react-router-dom';
 import { Detail } from './details';
 import { Glyph } from './glyph';
 import { Picture } from './photos';
@@ -55,6 +57,21 @@ export function Resource({ url, title, detail }: { url: string; title: string; d
 }
 
 export function Reference() {
+  const { search } = useLocation();
+  if (new URLSearchParams(search).get('game') === 'gorkamunda')
+    return (
+      <AppLayout
+        title="Gorkamunda reference"
+        heading={{ title: 'Gorkamunda', subtitle: 'Necromunda · N26' }}
+        back={{ to: '/necromunda', label: 'Gangs' }}
+      >
+        <MobLibrary />
+      </AppLayout>
+    );
+  return <UnderhiveReference />;
+}
+
+function UnderhiveReference() {
   const [query, setQuery] = useState('');
   const [house, setHouse] = useState('');
   const [sort, setSort] = useState('default');
@@ -89,6 +106,12 @@ export function Reference() {
       heading={{ title: 'Reference', subtitle: 'Necromunda' }}
     >
       <div className="grid gap-4">
+        <a
+          href="/necromunda/reference?game=gorkamunda"
+          className="focus-ring-primary font-bold text-accent hover:underline"
+        >
+          Gorkamunda · Mobs, vehicles &amp; campaign guide →
+        </a>
         <div className="grid min-w-0 gap-3">
           <div role="group" aria-label="Gang" className="grid grid-cols-4 gap-1.5 lg:grid-cols-7">
             {['', ...catalogue.houses, 'Hired Guns'].map((name) => (

@@ -1,3 +1,6 @@
+import { currency, isMob } from './gork';
+import { startingChoices } from './gork-recruit';
+import { gorkGear } from './gork-gear';
 import { skillSets } from './skills-2026';
 import { Dice5, ArrowLeft } from 'lucide-react';
 import { PresetPicker } from './preset-picker';
@@ -15,6 +18,7 @@ type Equipment = Fighter['equipment'][number];
 
 interface Props {
   house: string;
+  variant?: string;
   initial?: Fighter;
   onSave: (fighter: Fighter) => void;
   onCancel: () => void;
@@ -60,29 +64,37 @@ const FieldTitle = ({ children }: { children: React.ReactNode }) => (
 const copyEquipment = (equipment: string[]): Equipment[] =>
   equipment.map((name) => ({ name, cost: 0 }));
 
-export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props) => {
+export const FighterEditor = ({ house, variant, initial, onSave, onCancel, busy }: Props) => {
+  const mob = isMob(house);
+  const [starting, chooseSkill] = useState('');
   const [fighter, setFighter] = useState<Fighter>(() => initial ?? blankFighter());
   const [error, setError] = useState('');
-  const [edition, setEdition] = useState<Edition>(initial?.edition ?? '2023');
+  const [edition, setEdition] = useState<Edition>(mob ? '2026' : (initial?.edition ?? '2023'));
   const [choosing, setChoosing] = useState(!initial);
   const [processing, setProcessing] = useState(false);
   const [preset, setPreset] = useState(() =>
-    presetsFor(house, edition).find((p) => p.name === initial?.type)
+    presetsFor(house, edition, variant).find((p) => p.name === initial?.type)
   );
+  const choices = mob && !initial ? startingChoices(preset) : [];
+  const kan = mob && preset?.name === 'Killa Kan';
   const availableSkills =
-    edition === '2026'
-      ? Object.entries(skillSets)
-          .filter(
-            ([set]) =>
-              ['Agility', 'Brawn', 'Combat', 'Cunning', 'Savant', 'Shooting'].includes(set) ||
-              preset?.primary?.includes(set)
-          )
-          .sort(
-            ([a], [b]) =>
-              Number(!!preset?.primary?.includes(b)) - Number(!!preset?.primary?.includes(a))
-          )
-          .flatMap(([, skills]) => Object.keys(skills))
-      : catalogue.skills;
+    mob && preset
+      ? [...(preset.primary ?? []), ...(preset.secondary ?? [])].flatMap((set) =>
+          Object.keys(skillSets[set] ?? {})
+        )
+      : edition === '2026'
+        ? Object.entries(skillSets)
+            .filter(
+              ([set]) =>
+                ['Agility', 'Brawn', 'Combat', 'Cunning', 'Savant', 'Shooting'].includes(set) ||
+                preset?.primary?.includes(set)
+            )
+            .sort(
+              ([a], [b]) =>
+                Number(!!preset?.primary?.includes(b)) - Number(!!preset?.primary?.includes(a))
+            )
+            .flatMap(([, skills]) => Object.keys(skills))
+        : catalogue.skills;
   const total = fighterCost(fighter);
 
   const update = <K extends keyof Fighter>(key: K, value: Fighter[K]) =>
@@ -95,7 +107,8 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
         edition={edition}
         onEdition={setEdition}
         onPick={(next?: Preset) => {
-          if (next !== preset || edition !== fighter.edition) {
+          if (next?.name !== preset?.name || edition !== fighter.edition) {
+            chooseSkill('');
             setFighter({
               ...blankFighter(),
               edition,
@@ -108,7 +121,9 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
                 xp: next.xp ?? 0,
                 stats: [...next.stats],
                 save: next.save,
-                equipment: copyEquipment(next.equipment),
+                equipment: copyEquipment(
+                  next.name === 'Killa Kan' ? ['Big Shoota', 'Powerklaw'] : next.equipment
+                ),
                 skills: [...next.skills]
               })
             });
@@ -127,7 +142,15 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
     if (!fighter.type.trim()) return setError('Choose a fighter type or enter a custom type.');
     if (fighter.notes.length > 4000) return setError('Notes are limited to 4,000 characters.');
     setError('');
-    onSave({ ...fighter, name, type: fighter.type.trim(), role: fighter.role.trim() });
+    if (choices.length && !starting) return setError('Choose a free starting skill before saving.');
+    onSave({
+      ...fighter,
+      skills: starting ? [...new Set([...fighter.skills, starting])] : fighter.skills,
+      edition,
+      name,
+      type: fighter.type.trim(),
+      role: fighter.role.trim()
+    });
   };
 
   return (
@@ -156,7 +179,9 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
         </div>
         <div className="shrink-0 text-right">
           <p className={labelClass}>Fighter cost</p>
-          <p className="text-xl font-bold tabular-nums text-foreground">{total} cr</p>
+          <p className="text-xl font-bold tabular-nums text-foreground">
+            {total} {currency(house)}
+          </p>
         </div>
       </div>
 
@@ -227,7 +252,7 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
           />
         </FieldLabel>
         <FieldLabel htmlFor="fighter-xp">
-          <FieldTitle>Experience</FieldTitle>
+          <FieldTitle>{mob ? 'Skars' : 'Experience'}</FieldTitle>
           <input
             id="fighter-xp"
             className={inputClass}
@@ -299,23 +324,77 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
 
       <section className="grid gap-2">
         <h3 className={labelClass}>Equipment</h3>
-        {edition === '2026' && (
+        {!mob && edition === '2026' && (
           <p className="text-xs text-muted">
             Optional gear uses 2023 sample prices. Check the 2026 list and edit costs as needed.
           </p>
         )}
-        <Items
-          edition={edition}
-          url={preset?.url}
-          label="Equipment"
-          options={catalogue.equipment}
-          items={fighter.equipment}
-          onChange={(items) => update('equipment', items)}
-        />
+        {mob && preset?.guidance && <p className="text-sm text-muted">{preset.guidance}</p>}
+        {kan ? (
+          <div className="grid gap-2">
+            {[
+              [
+                { name: 'Big Shoota', cost: 0 },
+                { name: 'Burna', cost: 20 },
+                { name: 'Rokkit Launcha', cost: 25 }
+              ],
+              [
+                { name: 'Powerklaw', cost: 0 },
+                { name: 'Killsaw', cost: 0 }
+              ]
+            ].map((options, i) => (
+              <label key={i} className="grid gap-1 text-sm">
+                Built-in {i ? 'melee' : 'ranged'} weapon
+                <select
+                  className="input-base"
+                  value={fighter.equipment[i]?.name}
+                  onChange={(e) => {
+                    const equipment = [...fighter.equipment];
+                    equipment[i] = options.find((o) => o.name === e.target.value)!;
+                    update('equipment', equipment);
+                  }}
+                >
+                  {options.map((o) => (
+                    <option value={o.name} key={o.name}>
+                      {o.name} · {o.cost ? '+' + o.cost + ' Teef' : 'included'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        ) : (
+          <Items
+            edition={edition}
+            url={preset?.url}
+            house={house}
+            label="Equipment"
+            options={mob ? gorkGear(house, preset?.name ?? fighter.type) : catalogue.equipment}
+            items={fighter.equipment}
+            onChange={(items) => update('equipment', items)}
+          />
+        )}
       </section>
       <section className="grid gap-2">
         <h3 className={labelClass}>Skills &amp; rules</h3>
-        {preset?.freeSkill && (
+        {choices.length > 0 && (
+          <label className="grid gap-1 text-sm font-bold">
+            Free starting skill
+            <select
+              className="input-base"
+              value={starting}
+              onChange={(e) => chooseSkill(e.target.value)}
+            >
+              <option value="">Choose one…</option>
+              {choices.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!mob && preset?.freeSkill && (
           <p className="text-sm text-muted">
             Choose a starting skill. Use Custom skill for one outside the list.
           </p>
@@ -328,6 +407,9 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
             ))}
           </div>
         ) : null}
+        {preset?.secondary && (
+          <p className="text-sm">Secondary skill sets · {preset.secondary.join(', ')}</p>
+        )}
         {preset?.rules?.map((name) => (
           <FighterDetail key={name} name={name} url={preset.url} edition={edition} />
         ))}
@@ -346,7 +428,7 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
           url={preset?.url}
           label="Skill"
           skills
-          options={availableSkills.map((name) => ({ name, cost: 0 }))}
+          options={availableSkills.filter((s) => s !== starting).map((name) => ({ name, cost: 0 }))}
           items={fighter.skills.map((name) => ({ name, cost: 0 }))}
           onChange={(items) =>
             update(

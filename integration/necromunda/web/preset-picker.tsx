@@ -1,3 +1,4 @@
+import { currency, isMob } from './gork';
 import { ExternalLink, Plus } from 'lucide-react';
 import { Picture } from './photos';
 import { Profile } from './reference';
@@ -8,6 +9,7 @@ type Edition = '2023' | '2026';
 
 interface Props {
   house: string;
+  variant?: string;
   edition: Edition;
   onEdition: (edition: Edition) => void;
   onPick: (preset?: Preset) => void;
@@ -17,8 +19,8 @@ const list = (items: string[] | undefined) => items?.filter(Boolean) ?? [];
 
 /** The first step of adding a fighter. Cards deliberately expose all of the
  * defaults before a player commits to editing the fighter. */
-export function PresetPicker({ house, edition, onEdition, onPick }: Props) {
-  const presets = presetsFor(house, edition);
+export function PresetPicker({ house, variant, edition, onEdition, onPick }: Props) {
+  const presets = presetsFor(house, edition, variant);
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-preset-picker">
       <div className="flex min-w-0 items-start gap-3 border-b border-border-subtle pb-3">
@@ -26,19 +28,23 @@ export function PresetPicker({ house, edition, onEdition, onPick }: Props) {
           <p className="type-label text-accent">{house}</p>
           <h2 className="mt-1 text-lg font-bold text-foreground">Choose a fighter</h2>
         </div>
-        <label className="flex w-32 shrink-0 flex-col gap-1" htmlFor="fighter-preset-edition">
-          <span className="type-label">Edition</span>
-          <select
-            id="fighter-preset-edition"
-            aria-label="Preset edition"
-            className="input-base h-10 text-sm"
-            value={edition}
-            onChange={(event) => onEdition(event.target.value as Edition)}
-          >
-            <option value="2023">2023 presets</option>
-            <option value="2026">2026 presets</option>
-          </select>
-        </label>
+        {isMob(house) ? (
+          <span className="type-label">Gorkamunda · N26</span>
+        ) : (
+          <label className="flex w-32 shrink-0 flex-col gap-1" htmlFor="fighter-preset-edition">
+            <span className="type-label">Edition</span>
+            <select
+              id="fighter-preset-edition"
+              aria-label="Preset edition"
+              className="input-base h-10 text-sm"
+              value={edition}
+              onChange={(event) => onEdition(event.target.value as Edition)}
+            >
+              <option value="2023">2023 presets</option>
+              <option value="2026">2026 presets</option>
+            </select>
+          </label>
+        )}
       </div>
 
       <button
@@ -106,19 +112,23 @@ function PresetCard({
             {preset.hired ? ' · Hired gun' : ''}
           </p>
           <h3 className="mt-1 break-words text-base font-bold text-foreground">{preset.name}</h3>
-          <p className="mt-1 text-sm text-muted">{flavorFor(preset)}</p>
+          <p className="mt-1 text-sm text-muted">{preset.guidance ?? flavorFor(preset)}</p>
         </div>
         <div className="shrink-0 text-right">
           <span className="type-label">Base</span>
-          <p className="text-lg font-bold tabular-nums text-foreground">{preset.cost} cr</p>
+          <p className="text-lg font-bold tabular-nums text-foreground">
+            {preset.cost} {currency(house)}
+          </p>
         </div>
       </div>
       <div className="relative z-10 grid gap-3 border-t border-border-subtle bg-surface-muted p-3 text-sm pointer-events-none">
         <div>
-          <h4 className="type-label mb-1">Profile · {preset.xp ?? 0} XP</h4>
+          <h4 className="type-label mb-1">
+            Profile · {preset.xp ?? 0} {isMob(house) ? 'Skars' : 'XP'}
+          </h4>
           <Profile
             stats={preset.stats}
-            edition={preset.url?.includes('/n26/') ? '2026' : '2023'}
+            edition={isMob(house) || preset.url?.includes('/n26/') ? '2026' : '2023'}
             save={preset.save}
           />
         </div>
@@ -130,6 +140,9 @@ function PresetCard({
         {preset.primary?.length ? (
           <DetailList title="Primary skill sets" values={preset.primary} links={preset.url} />
         ) : null}
+        {preset.secondary && (
+          <DetailList title="Secondary skill sets" values={preset.secondary} links={preset.url} />
+        )}
         {preset.freeSkill ? (
           <p className="text-xs text-muted">
             <span className="font-bold text-foreground">Free skill</span> Choose one skill during

@@ -1,3 +1,8 @@
+import { currency, doctrine, isMob } from './gork';
+import { MobLibrary, MobLaunch, GearDetail } from './gork-library';
+import { gorkChecks } from './gork-checks';
+import { vehicleLabel } from './gork-vehicles';
+import { presetsFor } from './presets';
 import { RuleDetail } from './rule-detail';
 import { Picture } from './photos';
 import catalogue from './catalogue.json';
@@ -134,6 +139,9 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
     </Alert>
   );
   const title = gang?.name ?? (gangId ? 'Gang' : 'Gangs');
+  const mob = gang && isMob(gang.house);
+  const unit = currency(gang?.house ?? '');
+  const checks = gang ? gorkChecks(gang) : [];
   const total = gang ? rosterCost(gang) : 0;
 
   return (
@@ -177,6 +185,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
         {!gangs && !error && <Loader className="mx-auto my-8" />}
         {!gangId && gangs && (
           <>
+            <MobLaunch start={house => show({title:'New gang',house})} />
             {gangs.length === 0 ? (
               <div className="relative overflow-hidden rounded-sm bg-slate-950 px-5 py-6 text-white">
                 <Factory
@@ -227,7 +236,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                         <span className="type-label">{g.house}</span>
                         <h2 className="font-bold text-foreground">{g.name}</h2>
                         <span className="text-sm text-muted">
-                          {g.fighters.length} fighters · {rosterCost(g)} cr
+                          {g.fighters.length} fighters · {rosterCost(g)} {currency(g.house)}
                           {g.campaign ? ' · ' + g.campaign : ''}
                         </span>
                       </div>
@@ -263,8 +272,8 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             <Card className="grid gap-3" padding="sm">
               <dl className="grid grid-cols-3 gap-2">
                 {[
-                  ['Roster cost', total + ' cr'],
-                  ['On hand', gang.credits + ' cr'],
+                  ['Roster cost', total + ' ' + unit],
+                  ['On hand', gang.credits + ' ' + unit],
                   ['Reputation', gang.reputation]
                 ].map(([label, value]) => (
                   <div key={label}>
@@ -284,9 +293,9 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                     />
                   </div>
                   <div className="flex justify-between gap-2 text-xs text-muted">
-                    <span>Limit {gang.budget} cr</span>
+                    <span>Limit {gang.budget} {unit}</span>
                     <span className={total > gang.budget ? 'font-bold text-danger-fg' : ''}>
-                      {Math.abs(gang.budget - total)} cr{' '}
+                      {Math.abs(gang.budget - total)} {unit}{' '}
                       {total > gang.budget ? 'over limit' : 'remaining'}
                     </span>
                   </div>
@@ -299,6 +308,15 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
               )}
               {gang.notes && <p className="whitespace-pre-wrap text-sm text-body">{gang.notes}</p>}
             </Card>
+            {mob && <Card className="grid gap-2 text-sm" padding="sm">
+              <h2 className="type-label text-accent">Gorkamunda · N26</h2>
+              <p>{doctrine(gang.variant)}</p>
+              {checks.length > 0 && <div><h3 className="font-bold">Mob checks</h3>
+                <ul className="list-disc pl-5">{checks.map((m,i) => <li key={i}>{m}</li>)}</ul></div>}
+              <details><summary className="focus-ring-primary cursor-pointer py-2 font-bold text-accent">Field guide &amp; campaign tools</summary>
+                <MobLibrary initial={gang.house} />
+              </details>
+            </Card>}
             <div className="flex items-center justify-between gap-2">
               <SectionHeader title="Fighters" count={gang.fighters.length} />
               <Button onClick={() => show({ title: 'Add fighter' })}>
@@ -306,7 +324,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                 Add fighter
               </Button>
             </div>
-            {gang.fighters.length === 0 && (
+            {!mob && gang.fighters.length === 0 && (
               <p className="text-sm text-muted">
                 Choose a 2023 or 2026 preset or enter a custom fighter. Check rules and prices
                 against your edition.
@@ -324,7 +342,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <span className="font-mono text-sm font-bold text-accent">
-                      {fighterCost(f)} cr
+                      {fighterCost(f)} {unit}
                     </span>
                     <Button
                       size="sm"
@@ -337,8 +355,12 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                   </div>
                 </div>
                 <Profile stats={f.stats} edition={f.edition} save={f.save} />
+                {mob && presetsFor(gang.house,'2026',gang.variant).filter(p=>p.name===f.type).map(p=>
+                  <details key={p.name} className="text-sm"><summary className="cursor-pointer font-bold text-accent">Fighter rules</summary>
+                    <p>{p.guidance}</p><a href={p.url} target="_blank" rel="noreferrer" className="underline">{p.rules?.join(' · ')}</a>
+                  </details>)}
                 {f.equipment.length > 0 && (
-                  <div className="flex flex-wrap gap-2">{f.equipment.map((e,i) => <RuleDetail key={i} name={e.name} edition={f.edition} />)}</div>
+                  <div className="flex flex-wrap gap-2">{f.equipment.map((e,i) => mob ? <GearDetail key={i} house={gang.house} name={e.name}/> : <RuleDetail key={i} name={e.name} edition={f.edition} />)}</div>
                 )}
                 {f.skills.length > 0 && (
                   <div className="flex flex-wrap gap-2">{f.skills.map((name,i) => <RuleDetail key={i} name={name} edition={f.edition} />)}</div>
@@ -348,7 +370,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                   <Tag variant={f.status === 'Active' ? 'success' : 'default'} size="sm">
                     {f.status}
                   </Tag>
-                  <span className="type-label">{f.xp} XP</span>
+                  <span className="type-label">{f.xp} {mob ? 'Skars' : 'XP'}</span>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -365,9 +387,9 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             <div className="grid gap-2 text-sm text-body">
               {[...gang.stash, ...gang.vehicles].map((v, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <Picture name={v.name} size="item" />
-                  <div className="flex-1"><RuleDetail name={v.name} /></div>
-                  <span>{v.cost} cr</span>
+                  {!mob && <Picture name={v.name} size="item" />}
+                  <div className="flex-1">{mob ? i < gang.stash.length ? <GearDetail house={gang.house} name={v.name}/> : vehicleLabel(v.name) : <RuleDetail name={v.name} />}</div>
+                  <span>{v.cost} {unit}</span>
                 </div>
               ))}
               <Button variant="secondary" onClick={() => show({ title: 'Edit gang' })}>
@@ -391,12 +413,12 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                 {panel.preview.gang.name} · {panel.preview.gang.house}
               </h3>
               <p>
-                {panel.preview.gang.fighters.length} fighters · {rosterCost(panel.preview.gang)} cr
-                · {panel.preview.gang.credits} cr on hand
+                {panel.preview.gang.fighters.length} fighters · {rosterCost(panel.preview.gang)} {currency(panel.preview.gang.house)}
+                · {panel.preview.gang.credits} {currency(panel.preview.gang.house)} on hand
               </p>
               {panel.preview.gang.fighters.map((f) => (
                 <p key={f.id}>
-                  {f.name} · {f.type} · {fighterCost(f)} cr
+                  {f.name} · {f.type} · {fighterCost(f)} {currency(panel.preview.gang.house)}
                 </p>
               ))}
               {panel.preview.warnings.map((w, i) => (
@@ -416,6 +438,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
           {gang && (panel.title === 'Add fighter' || panel.title === 'Edit fighter') && (
             <FighterEditor
               house={gang.house}
+              variant={gang.variant}
               initial={panel.fighter}
               busy={busy}
               onCancel={() => show()}

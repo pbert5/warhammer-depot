@@ -1,3 +1,5 @@
+import { currency, isMob } from './gork';
+import { GearDetail } from './gork-library';
 import { FighterDetail } from './fighter-detail';
 import type { Edition } from './presets';
 import { Picture } from './photos';
@@ -7,6 +9,7 @@ import { Button } from '@/components/ui';
 import type { Item } from './model';
 
 interface Props {
+  house?: string;
   edition?: Edition;
   url?: string;
   label: string;
@@ -16,10 +19,25 @@ interface Props {
   skills?: boolean;
 }
 
-export function Items({ edition, url, label, options, items, onChange, skills }: Props) {
+export function Items({
+  house = '',
+  edition,
+  url,
+  label,
+  options,
+  items,
+  onChange,
+  skills
+}: Props) {
   const [selected, select] = useState('');
   const [custom, setCustom] = useState('');
   const name = selected === 'custom' ? custom.trim() : selected;
+  const detail = (value: string) =>
+    isMob(house) && !skills ? (
+      <GearDetail house={house} name={value} />
+    ) : (
+      <FighterDetail name={value} edition={edition} url={url} />
+    );
   const add = () => {
     const cost = options.find((entry) => entry.name === selected)?.cost ?? 0;
     onChange([...items, { name, cost }]);
@@ -40,7 +58,7 @@ export function Items({ edition, url, label, options, items, onChange, skills }:
           {options.map((item) => (
             <option key={item.name} value={item.name}>
               {item.name}
-              {skills ? '' : ` · ${item.cost} cr`}
+              {skills ? '' : ` · ${item.cost} ${currency(house)}`}
             </option>
           ))}
           <option value="custom">Custom {label.toLowerCase()}…</option>
@@ -55,10 +73,8 @@ export function Items({ edition, url, label, options, items, onChange, skills }:
           Add {label.toLowerCase()}
         </Button>
       </div>
-      {!skills && selected && <Picture name={selected} size="preview" />}
-      {selected && selected !== 'custom' && (
-        <FighterDetail name={selected} edition={edition} url={url} />
-      )}
+      {!skills && !isMob(house) && selected && <Picture name={selected} size="preview" />}
+      {selected && selected !== 'custom' && detail(selected)}
       {selected === 'custom' && (
         <input
           aria-label={`Custom ${label.toLowerCase()}`}
@@ -72,10 +88,8 @@ export function Items({ edition, url, label, options, items, onChange, skills }:
       )}
       {items.map((item, index) => (
         <div key={index} className="flex items-center gap-2 border-b border-border-subtle text-sm">
-          {!skills && <Picture name={item.name} size="item" />}
-          <div className="min-w-0 flex-1">
-            <FighterDetail name={item.name} edition={edition} url={url} />
-          </div>
+          {!skills && !isMob(house) && <Picture name={item.name} size="item" />}
+          <div className="min-w-0 flex-1">{detail(item.name)}</div>
           {!skills && (
             <>
               <input
@@ -92,7 +106,7 @@ export function Items({ edition, url, label, options, items, onChange, skills }:
                   )
                 }
               />
-              <span className="type-label">cr</span>
+              <span className="type-label">{currency(house)}</span>
             </>
           )}
           <button
