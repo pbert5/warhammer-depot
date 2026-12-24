@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 164" role="img" aria-labelledby="title desc">
+  <title id="title">40K weapon key</title>
+  <desc id="desc">All four ranged examples have an 18-inch arrow with one full bar and one half bar.
+    Rapid Fire 2 adds two branches, Blast a circle and Torrent a filled triangle.
+    Crossed blades identify a melee profile.</desc>
+  <defs>
+    <!-- RangeArrow in integration/battle/web/attack-summary.tsx, at 18 inches. -->
+    <g id="range">
+      <path d="M6 6 12 1.5l6 4.5 M12 1.5V31"/>
+      <path d="M4 11.5h16 M12 16.5h8" stroke="#7dd3fc" stroke-width="2.8"/>
+    </g>
+    <g id="arrow">
+      <use href="#range"/>
+      <path d="M12 31v5"/>
+    </g>
+  </defs>
+  <rect width="900" height="164" rx="12" fill="#192633"/>
+  <path d="M180 20v124 M360 20v124 M540 20v124 M720 20v124" stroke="#435362"/>
+  <g fill="none" stroke="#dbeafe" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">
+    <use href="#arrow" transform="translate(66 14) scale(2)"/>
+    <g transform="translate(246 14) scale(2)">
+      <use href="#arrow"/>
+      <path d="M12 31 22 22m0 4v-4h-4 M12 31 2 22m0 4v-4h4" stroke="#fcd34d"/>
+    </g>
+    <g transform="translate(426 14) scale(2)">
+      <use href="#range"/>
+      <circle cx="12" cy="34" r="3" stroke="#fda4af"/>
+    </g>
+    <g transform="translate(606 14) scale(2)">
+      <use href="#arrow"/>
+      <path d="M7 22h10l-5 9z" fill="#fda4af" stroke="#fda4af"/>
+    </g>
+  </g>
+  <!-- Melee class from integration/weapon-icons/weapon-class.ts. -->
+  <path transform="translate(778 18) scale(2)" fill="#c4b5fd" fill-rule="evenodd"
+        d="M3 2l8 3 16 18-4 4L5 11Zm26 0-2 9-7 7-4-4 5-9ZM7 20l5 5-6 6-5-5Zm18 0 6 6-5 5-6-6Z"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle">
+    <g font-size="19" font-weight="700" fill="#f1f5f9">
+      <text x="90" y="116">18″ range</text>
+      <text x="270" y="116">Rapid Fire 2</text>
+      <text x="450" y="116">Blast</text>
+      <text x="630" y="116">Torrent</text>
+      <text x="810" y="116">Melee</text>
+    </g>
+    <g font-size="15" fill="#cbd5e1">
+      <text x="90" y="141">12″ + 6″</text>
+      <text x="270" y="141">+2 within 9″</text>
+      <text x="450" y="141">Circle at the tail</text>
+      <text x="630" y="141">Filled triangle</text>
+      <text x="810" y="141">Crossed blades</text>
+    </g>
+  </g>
+</svg>

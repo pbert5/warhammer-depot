@@ -4,6 +4,11 @@
 adapters: Codex uses `.codex/`, Claude Code uses `.claude/`, and neither may
 define a competing ownership model.
 
+For player-facing work, map the affected screens and game data to the
+[game UI design standard](game-design-standard.md) before splitting tasks.
+Include its [review checklist](game-design-standard.md#review-checklist) in
+the handoff between implementation and acceptance.
+
 ## Standing roles
 
 | Role | Responsibility | Mutation |
