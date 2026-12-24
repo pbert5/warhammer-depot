@@ -233,7 +233,7 @@ test('stage purchases and settle a sale against campaign credits', async ({ page
   await page.goto('/necromunda');
   await button('New gang').click();
   await page.getByLabel('Gang name').fill(name);
-  await page.getByLabel('Gang type', { exact: true }).selectOption('House Orlock');
+  await page.getByRole('combobox', { name: 'Gang type', exact: true }).selectOption('House Orlock');
   await page.getByText('Campaign & notes', { exact: true }).click();
   await page.getByLabel('Credits on hand').fill('35');
   await button('Create gang').click();
