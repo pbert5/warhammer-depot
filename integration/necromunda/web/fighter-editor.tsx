@@ -1,5 +1,5 @@
 import { Picture } from './photos';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Items } from './items';
 import { Button } from '@/components/ui';
@@ -23,6 +23,7 @@ interface Props {
   house: string;
   variant?: string;
   initial?: Fighter;
+  equip?: boolean;
   onSave: (fighter: Fighter) => void;
   onCancel: () => void;
   busy: boolean;
@@ -73,7 +74,26 @@ const copyEquipment = (equipment: string[]): Equipment[] =>
 type Preset = CatalogueFighter | GoliathFighter;
 const isGoliath = (house: string) => house === 'House Goliath';
 
-export const FighterEditor = ({ house, variant, initial, onSave, onCancel, busy }: Props) => {
+export const FighterEditor = ({
+  house,
+  variant,
+  initial,
+  equip,
+  onSave,
+  onCancel,
+  busy
+}: Props) => {
+  const equipment = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!equip) return;
+    const frame = requestAnimationFrame(() => {
+      equipment.current
+        ?.querySelector<HTMLElement>('input, select')
+        ?.focus({ preventScroll: true });
+      equipment.current?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [equip]);
   const [fighter, setFighter] = useState<Fighter>(() => initial ?? blankFighter());
   const [error, setError] = useState('');
   const list = goliathVariant(variant);
@@ -344,7 +364,7 @@ export const FighterEditor = ({ house, variant, initial, onSave, onCancel, busy 
         </div>
       </section>
 
-      <section className="grid gap-2">
+      <section ref={equipment} className="grid min-w-0 scroll-mt-2 gap-2">
         <h3 className={labelClass}>Equipment</h3>
         {selectedGoliath && (
           <p className="text-xs text-muted">
@@ -357,6 +377,8 @@ export const FighterEditor = ({ house, variant, initial, onSave, onCancel, busy 
         <Items
           key={fighter.type}
           label="Equipment"
+          edition={fighter.edition}
+          house={house}
           browser={!selectedGoliath}
           fighterType={selectedPreset?.name}
           options={

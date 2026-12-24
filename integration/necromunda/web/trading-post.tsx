@@ -3,7 +3,6 @@ import { ArrowDown, Coins, X } from 'lucide-react';
 import { Button, Card, SectionHeader } from '@/components/ui';
 import { EquipmentBrowser } from './equipment-browser';
 import { EquipmentCard } from './equipment-card';
-import catalogue from './catalogue.json';
 import type { Gang, Item } from './model';
 import { buyItem, moveEquipmentToStash, moveStashItem, sellStashItem } from './transactions';
 
@@ -36,7 +35,6 @@ export function TradingPost({ gang, initialItem, onSave, onCancel }: Props) {
     setDraft(next);
   };
   const total = draft.stash.reduce((sum, item) => sum + item.cost, 0);
-  const entryFor = (name: string) => catalogue.equipment.find((entry) => entry.name === name);
   return (
     <div className="grid min-w-0 gap-5 text-sm text-body [overflow-wrap:anywhere]">
       <Card className="grid gap-3" padding="sm">
@@ -91,80 +89,80 @@ export function TradingPost({ gang, initialItem, onSave, onCancel }: Props) {
           <EquipmentCard
             key={`${item.name}-${index}`}
             item={item}
-            entry={entryFor(item.name)}
+            house={gang.house}
             actions={
               <div className="flex flex-wrap items-center gap-2">
-              {fighters.length > 0 && (
-                <select
-                  aria-label={`Move ${item.name} to fighter`}
-                  className="input-base min-w-0 basis-full"
-                  value=""
-                  onChange={(event) => {
-                    const fighterId = event.target.value;
-                    if (fighterId) {
-                      setDraft((current) => moveStashItem(current, index, fighterId));
-                      setSalePrices({});
-                      setFeedback('');
-                    }
+                {fighters.length > 0 && (
+                  <select
+                    aria-label={`Move ${item.name} to fighter`}
+                    className="input-base min-w-0 basis-full"
+                    value=""
+                    onChange={(event) => {
+                      const fighterId = event.target.value;
+                      if (fighterId) {
+                        setDraft((current) => moveStashItem(current, index, fighterId));
+                        setSalePrices({});
+                        setFeedback('');
+                      }
+                    }}
+                  >
+                    <option value="">Move to fighter…</option>
+                    {fighters.map((fighter) => (
+                      <option
+                        disabled={fighter.equipment.length >= 200}
+                        key={fighter.id}
+                        value={fighter.id}
+                      >
+                        {fighter.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <input
+                  aria-label={`Sale price for ${item.name}`}
+                  className="input-base w-24"
+                  type="number"
+                  min="0"
+                  max="9999999"
+                  placeholder="Sale cr"
+                  value={salePrices[index] ?? ''}
+                  onChange={(event) =>
+                    setSalePrices((prices) => ({ ...prices, [index]: event.target.value }))
+                  }
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={
+                    !/^\d+$/.test(salePrices[index] ?? '') ||
+                    draft.credits + Number(salePrices[index]) > 9999999
+                  }
+                  onClick={() => {
+                    const price = Number(salePrices[index]);
+                    setDraft((current) => sellStashItem(current, index, price));
+                    setSalePrices({});
+                    setFeedback('');
                   }}
                 >
-                  <option value="">Move to fighter…</option>
-                  {fighters.map((fighter) => (
-                    <option
-                      disabled={fighter.equipment.length >= 200}
-                      key={fighter.id}
-                      value={fighter.id}
-                    >
-                      {fighter.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <input
-                aria-label={`Sale price for ${item.name}`}
-                className="input-base w-24"
-                type="number"
-                min="0"
-                max="9999999"
-                placeholder="Sale cr"
-                value={salePrices[index] ?? ''}
-                onChange={(event) =>
-                  setSalePrices((prices) => ({ ...prices, [index]: event.target.value }))
-                }
-              />
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={
-                  !/^\d+$/.test(salePrices[index] ?? '') ||
-                  draft.credits + Number(salePrices[index]) > 9999999
-                }
-                onClick={() => {
-                  const price = Number(salePrices[index]);
-                  setDraft((current) => sellStashItem(current, index, price));
-                  setSalePrices({});
-                  setFeedback('');
-                }}
-              >
-                Sell
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                aria-label={`Remove ${item.name}`}
-                onClick={() => {
-                  setDraft((current) => ({
-                    ...current,
-                    stash: current.stash.filter((_, position) => position !== index)
-                  }));
-                  setSalePrices({});
-                  setFeedback('');
-                }}
-              >
-                <X size={15} />
-              </Button>
+                  Sell
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  aria-label={`Remove ${item.name}`}
+                  onClick={() => {
+                    setDraft((current) => ({
+                      ...current,
+                      stash: current.stash.filter((_, position) => position !== index)
+                    }));
+                    setSalePrices({});
+                    setFeedback('');
+                  }}
+                >
+                  <X size={15} />
+                </Button>
               </div>
             }
           />
@@ -177,7 +175,8 @@ export function TradingPost({ gang, initialItem, onSave, onCancel }: Props) {
             <EquipmentCard
               key={`${item.name}-${index}`}
               item={item}
-              entry={entryFor(item.name)}
+              house={gang.house}
+              edition={fighter.edition}
               actions={
                 <Button
                   type="button"

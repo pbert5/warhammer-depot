@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
 import catalogue from './catalogue.json';
@@ -11,9 +11,14 @@ const files = import.meta.glob<string>('../unit-art/necromunda/photos/*.{jpg,png
   import: 'default'
 });
 const entries = new Map(Object.entries(pictures));
+const equipmentPhotos = new Map(
+  Object.entries(pictures)
+    .filter(([name]) => !name.includes('/'))
+    .map(([name, photo]) => [name.toLowerCase(), photo])
+);
 
 function pictureFor(name: string, house?: string) {
-  if (!house) return entries.get(name);
+  if (!house) return entries.get(name) ?? equipmentPhotos.get(name.toLowerCase());
   const preset = catalogue.fighters.find((f) => f.name === name && (f.house === house || f.hired));
   if (!preset) return;
   return entries.get(preset.house + '/' + name) ?? entries.get(preset.house);
@@ -48,13 +53,15 @@ export function Picture({
   house,
   size = 'reference',
   interactive = true,
-  customPhoto
+  customPhoto,
+  fallback = null
 }: {
   name: string;
   house?: string;
   size?: keyof typeof sizes;
   interactive?: boolean;
   customPhoto?: string;
+  fallback?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState('');
@@ -64,7 +71,7 @@ export function Picture({
         .map((p) => ({ caption: p.caption, src: asset(p) }))
         .filter((p) => p.src);
   const photo = photos[0];
-  if (!photo || failed === photo.src) return null;
+  if (!photo || failed === photo.src) return <>{fallback}</>;
   const art = size === 'scene' || size === 'banner';
   const frame =
     (art ? 'bg-stone-950 ' : 'unit-photo-frame ') +

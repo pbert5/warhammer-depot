@@ -232,39 +232,65 @@ export const jobs: JournalEntry[] = [
   }
 ];
 
-export const tools: JournalEntry[] = [
+// Keep the guide and the equipped weapon grid on the same journal transcription.
+export const toolProfiles = [
   {
     name: 'Ignition cannon',
     image: 'Ignition cannon',
-    profile: '5″ / 10″ · S 6 · AP −2 · L 2',
+    short: '5″',
+    long: '10″',
+    strength: '6',
+    ap: '−2',
+    lethality: '2',
     text: 'Ammo (6+), Blaze (5+), Damage (2)',
     flavor: 'A blast strong enough to light a furnace can blow the doors off a barricade.'
   },
   {
     name: 'Crucible hooks',
     image: 'Crucible hooks',
-    profile: 'E / – · S +1 · AP −2 · L 2',
+    short: 'E',
+    long: '–',
+    strength: '+1',
+    ap: '−2',
+    lethality: '2',
     text: 'Melee, Paired (2)',
     flavor: 'A fist-mounted hook leaves the other hand free to work.'
   },
   {
     name: 'Forge axe',
     image: 'Forge axe',
-    profile: 'E / – · S +1 · AP −1 · L 2',
+    short: 'E',
+    long: '–',
+    strength: '+1',
+    ap: '−1',
+    lethality: '2',
     text: 'Heavy, Melee, Parry, Unwieldy',
     flavor: 'A worn axe earns respect, especially in the hands of its first owner.'
   },
   {
     name: 'Forge hammer',
-    profile: 'E / – · S +1 · AP – · L 3',
+    short: 'E',
+    long: '–',
+    strength: '+1',
+    ap: '–',
+    lethality: '3',
     text: 'Heavy, Knockback (5+), Melee, Unwieldy'
   },
   {
     name: 'Servo-arm',
-    profile: 'E / – · S +3 · AP – · L 2',
+    short: 'E',
+    long: '–',
+    strength: '+3',
+    ap: '–',
+    lethality: '2',
     text: 'Concussive (5+), Melee, Unwieldy'
   }
 ];
+
+export const tools: JournalEntry[] = toolProfiles.map((tool) => ({
+  ...tool,
+  profile: `${tool.short} / ${tool.long} · S ${tool.strength} · AP ${tool.ap} · L ${tool.lethality}`
+}));
 
 export const personal: JournalEntry[] = [
   {

@@ -188,38 +188,38 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
                       const defaults = catalogue.fighters
                         .filter((fighter) => fighter.equipment.includes(item.name))
                         .map((fighter) => fighter.name);
-                        return (
-                          <EquipmentCard
-                            key={item.name}
-                            item={{ name: item.name, cost: item.cost }}
-                            entry={item}
-                            actions={
-                              <>
-                                {eligible.length > 0 && (
-                                  <details className="text-xs text-muted">
-                                    <summary className="cursor-pointer py-1 font-semibold text-foreground">
-                                      Fighter lists ({eligible.length})
-                                    </summary>
-                                    {eligible.join(', ')}
-                                  </details>
-                                )}
-                                {defaults.length > 0 && (
-                                  <p className="text-xs text-muted">
-                                    Starting gear · {defaults.join(', ')}
-                                  </p>
-                                )}
-                                {onTrade && (
-                                  <button
-                                    type="button"
-                                    className="focus-ring-primary min-h-10 justify-self-start text-sm font-bold text-accent hover:underline"
-                                    onClick={() => onTrade(item.name)}
-                                  >
-                                    Trade {item.name}
-                                  </button>
-                                )}
-                              </>
-                            }
-                          />
+                      return (
+                        <EquipmentCard
+                          key={item.name}
+                          item={item}
+                          entry={item}
+                          actions={
+                            <>
+                              {eligible.length > 0 && (
+                                <details className="text-xs text-muted">
+                                  <summary className="cursor-pointer py-1 font-semibold text-foreground">
+                                    Fighter lists ({eligible.length})
+                                  </summary>
+                                  {eligible.join(', ')}
+                                </details>
+                              )}
+                              {defaults.length > 0 && (
+                                <p className="text-xs text-muted">
+                                  Starting gear · {defaults.join(', ')}
+                                </p>
+                              )}
+                              {onTrade && (
+                                <button
+                                  type="button"
+                                  className="focus-ring-primary min-h-10 justify-self-start text-sm font-bold text-accent hover:underline"
+                                  onClick={() => onTrade(item.name)}
+                                >
+                                  Trade {item.name}
+                                </button>
+                              )}
+                            </>
+                          }
+                        />
                       );
                     })}
                   </div>

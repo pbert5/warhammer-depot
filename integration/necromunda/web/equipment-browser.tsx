@@ -234,7 +234,7 @@ export function EquipmentBrowser({
                       }}
                     >
                       <EquipmentIcon name={entry.name} entry={entry} />
-                      <span className="min-w-0">
+                      <span className="min-w-0 flex-1">
                         <span className="block break-words">{entry.name}</span>
                         <span className="text-xs text-muted">
                           {availabilityLabel(entry)}
@@ -285,11 +285,7 @@ export function EquipmentBrowser({
               />
             ) : (
               selected && (
-                <EquipmentCard
-                  item={{ name: selected.name, cost }}
-                  entry={selected}
-                  showCost={!selected.variable || Boolean(selectedPrice)}
-                />
+                <EquipmentCard item={selected} entry={selected} showCost={!selected.variable} />
               )
             )}
           </div>

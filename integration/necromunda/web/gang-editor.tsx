@@ -199,6 +199,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
           <h3 className="font-bold text-foreground">Stash</h3>
           <Items
             label="Stash item"
+            house={house}
             browser
             items={stash}
             options={catalogue.equipment}
@@ -207,6 +208,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
           <h3 className="font-bold text-foreground">Vehicles</h3>
           <Items
             label="Vehicle"
+            vehicle
             items={vehicles}
             options={catalogue.vehicles}
             onChange={setVehicles}

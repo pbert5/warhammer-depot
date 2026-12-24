@@ -1,12 +1,12 @@
 import catalogue from './catalogue.json';
-import { equipmentFor } from './equipment-profile';
+import { equipmentFor, profilesFor } from './equipment-profile';
 import { expect, it } from 'vitest';
 
 const goliath26 = catalogue.equipment.find(
-  (entry) => entry.edition === '2026' && entry.houses.includes('House Goliath') && entry.name.startsWith('Bolt pistol')
-);
-const goliath23 = catalogue.equipment.find(
-  (entry) => entry.edition === '2023' && entry.houses.includes('House Goliath') && entry.name.startsWith('Bolt pistol')
+  (entry) =>
+    entry.edition === '2026' &&
+    entry.houses.includes('House Goliath') &&
+    entry.name.startsWith('Bolt pistol')
 );
 const trading23 = catalogue.equipment.find(
   (entry) => entry.edition === '2023' && entry.name === 'Bolt pistol'
@@ -37,7 +37,6 @@ it('keeps an unqualified 2023 Trading Post name exact, including with an owner',
 });
 
 it('keeps edition-specific profiles isolated', () => {
-  expect(goliath23).toBeDefined();
   expect(trading23).toBeDefined();
   expect(equipmentFor('Bolt pistol', '2023', 'House Goliath')).toBe(trading23);
   expect(equipmentFor('Bolt pistol', '2026', 'House Goliath')).toBe(goliath26);
@@ -51,8 +50,33 @@ it('resolves a qualified general N26 name without an owner', () => {
   expect(equipmentFor('Bolt pistol [N26]', '2026', 'Unknown owner')).toBe(general26);
 });
 
-it('does not guess when a base name is custom', () => {
-  expect(equipmentFor('Ashs mystery pistol', '2026', 'House Goliath')).toBeUndefined();
+it('does not guess when a base name is custom or only exists in another edition', () => {
+  expect(equipmentFor('Mystery pistol', '2026', 'House Goliath')).toBeUndefined();
+  expect(equipmentFor('Arc rifle', '2026', 'House Goliath')).toBeUndefined();
+});
+
+it('resolves journal and recruitment names without substituting extra ammunition', () => {
+  const loadout = (name: string) => profilesFor(equipmentFor(name, '2026', 'House Goliath')!);
+  expect(loadout('“Krumper” rivet cannon')[0].strength).toBeTruthy();
+  expect(loadout('Servo-arm')[0]).toMatchObject({ strength: '+3', lethality: '2' });
+  expect(loadout('Ignition cannon')[0]).toMatchObject({
+    short: '5″',
+    long: '10″',
+    strength: '6',
+    ap: '−2'
+  });
+  expect(loadout('Grenade launcher with frag and krak grenades').map((p) => p.name)).toEqual([
+    'frag grenades',
+    'krak grenades'
+  ]);
+  expect(loadout('Grenade launcher · smoke grenades').map((p) => p.name)).toEqual([
+    'smoke grenades'
+  ]);
+  expect(loadout('Shotgun with solid and scatter ammo')).toHaveLength(2);
+  expect(profilesFor(equipmentFor('Combat shotgun [N26]')!).map((p) => p.name)).toEqual([
+    'salvo ammo',
+    'shredder ammo'
+  ]);
 });
 
 it('lets an exact qualified name carry its own edition and owner context', () => {

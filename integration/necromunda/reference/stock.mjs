@@ -20,6 +20,21 @@ const fields = [
 const profile = (row) =>
   Object.fromEntries(fields.map((field) => [field, String(row[field] ?? '')]));
 
+// N26 gang lists name the included shells in the offer. Use only those modes
+// of the matching Trading Post gun, never its optional ammunition upgrades.
+const bundles = new Map([
+  ['combat shotgun with salvo & shredder ammo', ['combat shotgun', 'salvo ammo', 'shredder ammo']],
+  ['shotgun with solid & scatter ammo', ['shotgun', 'solid ammo', 'scatter ammo']],
+  [
+    'grenade launcher with frag & krak grenades',
+    ['grenade launcher', 'frag grenades', 'krak grenades']
+  ],
+  [
+    'grenade launcher with frag & krak grenades — smoke grenades',
+    ['grenade launcher', 'smoke grenades']
+  ]
+]);
+
 // Saved equipment is a name and price snapshot. Keep existing names stable and
 // qualify offers that have a different price list, gang or edition.
 export function buildStock(seed) {
@@ -52,10 +67,13 @@ export function buildStock(seed) {
     names.add(key(name));
     const availability = row.availability.replace(/[¹²³⁴^]/g, '');
     const price = row.priceText ?? '';
-    const match = byName.get(edition + base);
+    const bundle = edition === '2026' && market === 'House' && bundles.get(base);
+    const match = byName.get(edition + (bundle ? bundle[0] : base));
     const profiles = row.profiles?.length
       ? row.profiles
-      : (match?.profiles ?? preset?.profiles ?? []);
+      : bundle
+        ? match.profiles.filter((p) => bundle.slice(1).includes(p.name))
+        : (match?.profiles ?? preset?.profiles ?? []);
     const offer = {
       name,
       edition,

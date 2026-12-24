@@ -40,11 +40,23 @@ test('extracts the pinned Munda Manager reference contract', async () => {
     data.equipment.find((item) => item.name === 'Autogun').profiles[0].traits,
     'Rapid Fire (1)'
   );
-  assert.deepEqual(data.vehicles, [
-    { name: 'Orlock Outrider Quad', cost: 80 },
-    { name: 'Cargo-8 Ridgehauler', cost: 230 },
-    { name: 'Medium Vehicle', cost: 130 }
-  ]);
+  assert.deepEqual(
+    data.vehicles.map(({ name, cost }) => ({ name, cost })),
+    [
+      { name: 'Orlock Outrider Quad', cost: 80 },
+      { name: 'Cargo-8 Ridgehauler', cost: 230 },
+      { name: 'Medium Vehicle', cost: 130 }
+    ]
+  );
+  assert.deepEqual(data.vehicles[0], {
+    name: 'Orlock Outrider Quad',
+    cost: 80,
+    movement: 9,
+    handling: 4,
+    save: 5,
+    hull: 2,
+    armour: [4, 3, 3]
+  });
 });
 
 test('fails closed when the pinned house set changes', async () => {
@@ -106,6 +118,16 @@ test('ships independent priced markets and searchable gang lists across editions
   assert.equal(lookup('Autogun [N26]').cost, 20);
   assert.equal(lookup('Autogun [N26]').profiles[0].lethality, '1');
   assert.equal(lookup('Autogun — warp round [N26]').priceText, '+10 cr');
+  assert.deepEqual(
+    lookup('Grenade launcher with frag & krak grenades [Goliath · N26]').profiles.map(
+      (p) => p.name
+    ),
+    ['frag grenades', 'krak grenades']
+  );
+  assert.deepEqual(
+    lookup('Combat shotgun with salvo & shredder ammo [Goliath · N26]').profiles.map((p) => p.name),
+    ['salvo ammo', 'shredder ammo']
+  );
   assert.equal(lookup('Blast carbine [Nomad]').cost, 25);
   assert.equal(lookup('Lasgun [Escher]').cost, 5);
   assert.equal(lookup('Lasgun [Van Saar]').cost, 10);

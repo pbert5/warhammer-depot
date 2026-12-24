@@ -232,6 +232,11 @@ function extract(source) {
   }));
   const vehicles = rows(source, 'vehicle_types').map((row) => ({
     name: required(row.vehicle_type, 'vehicle missing name'),
+    movement: row.movement,
+    handling: row.handling,
+    save: row.save,
+    hull: row.hull_points,
+    armour: [row.front, row.side, row.rear],
     cost: Number(row.cost)
   }));
   const campaigns = rows(source, 'campaign_types').map((row) =>

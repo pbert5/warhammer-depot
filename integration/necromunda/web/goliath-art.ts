@@ -83,6 +83,8 @@ export const goliathGear = Object.keys(equipment);
 const gearByName = new Map(goliathGear.map((name) => [name.toLowerCase(), equipment[name]]));
 gearByName.set('“krumper” rivet cannon', equipment['Rivet cannon']);
 gearByName.set('“pulverizer” serrated axe', equipment['Serrated axe']);
+gearByName.set("'krumper' rivet cannon", equipment['Rivet cannon']);
+gearByName.set("'pulverizer' serrated axe", equipment['Serrated axe']);
 
 export function goliathPhotos(name: string, house?: string): Plate[] | undefined {
   if (house) {
