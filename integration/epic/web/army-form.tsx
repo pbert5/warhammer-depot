@@ -6,7 +6,7 @@ import catalogue from './catalogue.json';
 import type { EpicArmy } from './epic-model';
 
 export const factions = [...new Set(catalogue.detachments.map((d) => d.faction))].sort();
-const icons: Record<string, typeof Shield> = {
+export const icons: Record<string, typeof Shield> = {
   Chaos: Flame,
   Eldar: Orbit,
   Imperium: Shield,

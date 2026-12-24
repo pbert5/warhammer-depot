@@ -42,7 +42,9 @@ describe('Epic reference relations', () => {
     );
     const linked = choices.filter(([faction, choice]) => profilesForChoice(faction, choice).length);
     const linkedProfiles = new Set(
-      linked.flatMap(([faction, choice]) => profilesForChoice(faction, choice).map((profile) => profile.name + '/' + faction))
+      linked.flatMap(([faction, choice]) =>
+        profilesForChoice(faction, choice).map((profile) => profile.name + '/' + faction)
+      )
     );
     expect(choices.length).toBe(709);
     expect(linked.length).toBeGreaterThan(400);

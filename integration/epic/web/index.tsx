@@ -277,7 +277,7 @@ export default function Epic() {
   const { armyId } = useParams();
   const { pathname } = useLocation();
   const { profile, loading, refresh } = useProfileContext();
-  if (pathname.replace(/\/$/, '') === home + '/reference') return <Reference />;
+  if (pathname.startsWith(home + '/reference')) return <Reference />;
   if (!profile)
     return (
       <AppLayout title="Epic 40,000" heading={{ title: 'Epic 40,000' }}>

@@ -72,6 +72,7 @@ test('build an Epic army from a preset, update points and import a copy', async 
 test('browse Epic reference by faction and open unit rules in-app', async ({ page }) => {
   await page.goto('/epic-40k/reference');
   await expect(page.getByRole('combobox', { name: 'Game system' })).toHaveValue('/epic-40k');
+  await expect(page.locator('main a[href^="http"], main [target="_blank"]')).toHaveCount(0);
   for (const faction of ['Chaos', 'Eldar', 'Imperium', 'Orks', 'Squats', 'Tyranids']) {
     await expect(page.getByRole('link', { name: faction, exact: true })).toHaveCount(1);
   }
@@ -87,25 +88,72 @@ test('browse Epic reference by faction and open unit rules in-app', async ({ pag
   await fits(page);
   await page.getByRole('link', { name: 'Land Raider', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Land Raider', exact: true })).toBeVisible();
+  await page.reload();
   await expect(page.getByRole('button', { name: 'Speed 20cm', exact: true })).toBeVisible();
+  await expect(page.locator('main a[href^="http"], main [target="_blank"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Speed 20cm', exact: true }).click();
   await expect(page.locator('dialog[open]')).toContainText('Speed');
   await expect(page.locator('dialog[open]')).toContainText('20cm');
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Transport (2)', exact: true }).click();
   await expect(page.locator('dialog[open]')).toContainText('Transport');
-  await expect(page.locator('dialog[open]')).toContainText('2');
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.locator('dialog[open]')).toContainText('5cm');
+  await page.locator('dialog[open]').getByRole('button', { name: 'Close', exact: true }).click();
+  for (const [stat, detail] of [
+    ['Range 45cm', 'centimetres'],
+    ['Firepower 2 x Anti-tank', '4+'],
+    ['Assault 2', 'support'],
+    ['Armour 6+', '6+']
+  ]) {
+    const trigger = page.getByRole('button', { name: stat, exact: true });
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('dialog[open]')).toContainText(detail);
+    await fits(page);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+  }
+  await page.goBack();
+  await expect(search).toHaveValue('Land Raider');
   await fits(page);
 });
 
-test('browse faction detachments and open their choices without leaving Depot', async ({ page }) => {
+test('search all factions, inspect a special rule on a card, then open its profile', async ({
+  page
+}) => {
+  await page.goto('/epic-40k/reference');
+  const search = page.getByLabel('Search Epic reference');
+  for (const [name, rule, explanation] of [
+    ['Griffon mortar', 'Artillery', 'direct line of fire'],
+    ['Demolisher support tank', 'Close Support', 'Firepower']
+  ]) {
+    await search.fill(name);
+    await page.getByRole('button', { name: rule, exact: true }).click();
+    await expect(page.locator('dialog[open]')).toContainText(explanation);
+    await fits(page);
+    await page.keyboard.press('Escape');
+    await page.getByRole('link', { name, exact: true }).click();
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(search).toHaveValue(name);
+  }
+  await search.fill('No matching faction or unit');
+  await expect(page.getByText(/No matches/)).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(page.getByRole('link', { name: 'Orks', exact: true })).toBeVisible();
+});
+
+test('browse faction detachments and open their choices without leaving Depot', async ({
+  page
+}) => {
   await page.goto('/epic-40k/reference/imperium');
   await expect(page.getByRole('heading', { name: 'Imperium', exact: true })).toBeVisible();
   await page.getByRole('tab', { name: /Detachments/ }).click();
   const search = page.getByLabel('Search Epic reference');
   await search.fill('Space Marine Detachment');
-  await expect(page.getByRole('link', { name: 'Space Marine Detachment', exact: true })).toHaveCount(1);
+  await expect(
+    page.getByRole('link', { name: 'Space Marine Detachment', exact: true })
+  ).toHaveCount(1);
   await page.getByRole('link', { name: 'Space Marine Detachment', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Space Marine Detachment', exact: true })
@@ -115,7 +163,7 @@ test('browse faction detachments and open their choices without leaving Depot', 
   await choice.click();
   await expect(page.locator('dialog[open]')).toContainText('2 Space Marine Units');
   await expect(page.locator('dialog[open]')).toContainText('Main force');
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('link', { name: 'Start an army', exact: true }).click();
   await expect(page.getByLabel('First detachment')).toHaveValue('E40K_Imperium_SM_Detachment');
   await page.getByLabel('Army name').fill('Epic reference ' + Date.now());
