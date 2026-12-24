@@ -1,0 +1,306 @@
+import { useMemo, useState } from 'react';
+import { Button, Search } from '@/components/ui';
+import type { Item } from './model';
+import catalogue from './catalogue.json';
+import { Picture } from './photos';
+
+type CatalogueEquipment = (typeof catalogue.equipment)[number];
+
+interface Props {
+  onAdd: (item: Item, quantity: number) => void;
+  credits?: number;
+  action?: string;
+  tradingPost?: boolean;
+  fighterType?: string;
+  capacity: number;
+}
+
+const entries = catalogue.equipment;
+const availabilityLabel = (entry: CatalogueEquipment) =>
+  entry.availability === 'C'
+    ? 'Common'
+    : entry.rarity
+      ? 'Rare ' + entry.rarity
+      : entry.availability;
+const text = (entry: CatalogueEquipment) =>
+  [
+    entry.name,
+    entry.category,
+    entry.itemClass,
+    entry.availability,
+    availabilityLabel(entry),
+    ...(entry.houses ?? []),
+    ...(entry.profiles ?? []).flatMap((p) => [p.name, p.traits])
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+export function EquipmentBrowser({
+  onAdd,
+  credits,
+  action = 'Add',
+  tradingPost,
+  fighterType,
+  capacity
+}: Props) {
+  const [query, setQuery] = useState('');
+  const [availability, setAvailability] = useState('');
+  const [selected, setSelected] = useState<CatalogueEquipment | null>(null);
+  const [quantityText, setQuantity] = useState('1');
+  const quantity = Number(quantityText);
+  const [custom, setCustom] = useState(false);
+  const [customName, setCustomName] = useState('');
+  const [customCost, setCustomCost] = useState('0');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [source, setSource] = useState<'fighter' | 'trading' | 'all'>(
+    fighterType ? 'fighter' : tradingPost === true ? 'trading' : 'all'
+  );
+  const filtered = useMemo(
+    () =>
+      entries.filter((entry) => {
+        if (source === 'fighter' && fighterType && !entry.fighterTypes.includes(fighterType))
+          return false;
+        if (source === 'trading' && !entry.tradingPost) return false;
+        return (
+          (!availability || availabilityLabel(entry) === availability) &&
+          (!maxPrice || entry.cost <= Number(maxPrice)) &&
+          (!query.trim() || text(entry).includes(query.trim().toLowerCase()))
+        );
+      }),
+    [availability, fighterType, maxPrice, query, source]
+  );
+  const groups = useMemo(() => {
+    const grouped = new Map<string, Map<string, CatalogueEquipment[]>>();
+    filtered.forEach((entry) => {
+      const kind = entry.itemClass || 'Equipment';
+      const category = entry.category || 'General';
+      if (!grouped.has(kind)) grouped.set(kind, new Map());
+      const categories = grouped.get(kind)!;
+      if (!categories.has(category)) categories.set(category, []);
+      categories.get(category)!.push(entry);
+    });
+    return grouped;
+  }, [filtered]);
+  const cost = custom ? Number(customCost) : (selected?.cost ?? 0);
+  const canAdd =
+    capacity > 0 &&
+    Number.isSafeInteger(cost) &&
+    cost >= 0 &&
+    cost <= 9999999 &&
+    Number.isSafeInteger(quantity) &&
+    Boolean(custom ? customName.trim() && customCost : selected && filtered.includes(selected)) &&
+    quantity > 0 &&
+    quantity <= capacity &&
+    (credits === undefined || cost * quantity <= credits);
+  const add = () => {
+    if (!canAdd) return;
+    onAdd(
+      { name: custom ? customName.trim() : selected!.name, cost },
+      Math.min(quantity, capacity)
+    );
+    setSelected(null);
+    setCustom(false);
+    setCustomName('');
+    setCustomCost('0');
+    setQuantity('1');
+  };
+  return (
+    <div
+      className="grid min-w-0 gap-2"
+      data-testid="equipment-browser"
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' && event.target instanceof HTMLInputElement)
+          event.preventDefault();
+      }}
+    >
+      <div className="grid min-w-0 gap-2 grid-cols-2">
+        <Search
+          className="col-span-2 min-w-0"
+          clearable
+          label="Search equipment"
+          placeholder="Search by name, class, trait or house"
+          value={query}
+          onChange={(value) => {
+            setSelected(null);
+            setQuery(value);
+          }}
+        />
+        {!tradingPost && (
+          <select
+            aria-label="Equipment source"
+            className="input-base col-span-2 text-sm"
+            value={source}
+            onChange={(event) => {
+              setSelected(null);
+              setSource(event.target.value as typeof source);
+            }}
+          >
+            {fighterType && <option value="fighter">Fighter's list</option>}
+            <option value="trading">Trading Post</option>
+            <option value="all">Unrestricted</option>
+          </select>
+        )}
+        <select
+          aria-label="Filter by availability"
+          className="input-base min-w-0 text-sm"
+          value={availability}
+          onChange={(event) => {
+            setSelected(null);
+            setAvailability(event.target.value);
+          }}
+        >
+          <option value="">All availability</option>
+          {[...new Set(entries.map(availabilityLabel))].map((value) => (
+            <option key={value}>{value}</option>
+          ))}
+        </select>
+        <input
+          aria-label="Maximum price"
+          className="input-base min-w-0 text-sm"
+          type="text"
+          inputMode="numeric"
+          maxLength={7}
+          placeholder="Max price (cr)"
+          value={maxPrice}
+          onChange={(event) => {
+            setSelected(null);
+            setMaxPrice(event.target.value.replace(/\D/g, ''));
+          }}
+        />
+      </div>
+      <div className="max-h-72 overflow-y-auto rounded-sm border border-border-subtle p-1">
+        {[...groups.entries()].map(([kind, categories]) => (
+          <details key={kind + query + availability + maxPrice + source} open>
+            <summary className="cursor-pointer px-2 py-1 text-xs font-bold uppercase tracking-wide text-accent">
+              {kind}
+            </summary>
+            {[...categories.entries()].map(([category, categoryEntries]) => (
+              <details
+                key={category}
+                className="ml-2"
+                open={Boolean(query.trim() || availability || maxPrice)}
+              >
+                <summary className="cursor-pointer px-2 py-2 text-sm font-semibold text-foreground">
+                  {category}{' '}
+                  <span className="text-xs font-normal text-muted">({categoryEntries.length})</span>
+                </summary>
+                <div className="grid gap-1 pb-1 pl-2">
+                  {categoryEntries.map((entry) => (
+                    <button
+                      key={entry.name}
+                      aria-pressed={selected === entry}
+                      type="button"
+                      className={`flex min-w-0 items-center justify-between gap-2 rounded-sm border px-2 py-1.5 text-left text-sm ${selected?.name === entry.name ? 'border-border-accent bg-surface-muted' : 'border-transparent hover:border-border-subtle'}`}
+                      onClick={() => {
+                        setSelected(entry);
+                        setCustom(false);
+                      }}
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate">{entry.name}</span>
+                        <span className="text-xs text-muted">
+                          {availabilityLabel(entry)}
+                          {entry.profiles?.length
+                            ? ` · ${entry.profiles
+                                .map((p) => p.traits)
+                                .filter(Boolean)
+                                .join(', ')}`
+                            : ''}
+                        </span>
+                      </span>
+                      <span className="shrink-0 tabular-nums">{entry.cost} cr</span>
+                    </button>
+                  ))}
+                </div>
+              </details>
+            ))}
+          </details>
+        ))}
+        {!filtered.length && <p className="p-3 text-sm text-muted">No matching equipment.</p>}
+      </div>
+      <button
+        type="button"
+        className="text-left text-xs font-semibold text-accent hover:underline"
+        onClick={() => {
+          setCustom(true);
+          setSelected(null);
+        }}
+      >
+        + Add custom equipment
+      </button>
+      {(selected || custom) && (
+        <div className="grid min-w-0 grid-cols-2 items-center gap-2 rounded-sm border border-border-subtle bg-surface-muted p-2">
+          <div className="col-span-2 flex min-w-0 items-center gap-2">
+            {selected && <Picture name={selected.name} size="item" />}
+            {custom ? (
+              <input
+                aria-label="Custom equipment"
+                className="input-base"
+                maxLength={100}
+                placeholder="Equipment name"
+                value={customName}
+                onChange={(event) => setCustomName(event.target.value)}
+              />
+            ) : (
+              <div className="self-center text-sm font-semibold">{selected?.name}</div>
+            )}
+          </div>
+          {custom && (
+            <label className="col-span-2 flex items-center gap-1 text-xs text-muted">
+              Cost{' '}
+              <input
+                aria-label="Custom equipment cost"
+                className="input-base h-9 w-24"
+                type="number"
+                min={0}
+                max={9999999}
+                value={customCost}
+                onChange={(event) => setCustomCost(event.target.value)}
+              />{' '}
+              cr
+            </label>
+          )}
+          <label className="flex items-center gap-1 text-xs text-muted">
+            Qty{' '}
+            <input
+              aria-label="Equipment quantity"
+              className="input-base h-9 w-16"
+              type="number"
+              min={1}
+              max={capacity}
+              value={quantityText}
+              onChange={(event) => setQuantity(event.target.value)}
+            />
+          </label>
+          <Button type="button" variant="secondary" size="sm" disabled={!canAdd} onClick={add}>
+            {action}
+            {cost ? ` · ${cost * quantity} cr` : ''}
+          </Button>
+        </div>
+      )}
+      {selected?.profiles.map((profile) => (
+        <div key={profile.name} className="text-xs text-muted">
+          <strong>{profile.name}</strong> · Range {profile.short} / {profile.long} · Accuracy{' '}
+          {profile.accuracyShort} / {profile.accuracyLong}
+          <p>
+            S {profile.strength} · AP {profile.ap} · D {profile.damage} · Ammo {profile.ammo}
+          </p>
+          {profile.traits}
+        </div>
+      ))}
+      {credits !== undefined && cost * quantity > credits && (
+        <p role="status" className="text-xs text-danger-fg">
+          Short by {cost * quantity - credits} cr
+        </p>
+      )}
+      {!capacity && <p className="text-xs text-danger-fg">This roster is full.</p>}
+      {capacity > 0 && quantity > capacity && (
+        <p className="text-xs text-danger-fg">Choose {capacity} or fewer.</p>
+      )}
+      {credits === undefined && (
+        <p className="text-xs text-muted">Roster edits leave credits on hand unchanged.</p>
+      )}
+    </div>
+  );
+}
