@@ -28,12 +28,36 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
   await button('Create gang').click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await button('Add fighter').click();
+  await expect(page.getByRole('button', { name: 'Add custom', exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Preset edition', exact: true })).toHaveValue('2023');
+  await expect(page.getByRole('button', { name: 'Choose Road Boss', exact: true })).toBeVisible();
+  await expect(page.getByText('Default weapons', { exact: true })).toBeVisible();
+  await expect(page.locator('details').first()).toBeVisible();
+  await page.getByRole('combobox', { name: 'Preset edition', exact: true }).selectOption('2026');
+  await expect(page.getByText(/2026 preset data/i)).toBeVisible();
+  await page.getByRole('combobox', { name: 'Preset edition', exact: true }).selectOption('2023');
+  await page.getByRole('button', { name: 'Choose Road Boss', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Back to presets', exact: true })).toBeVisible();
+  const randomize = page.getByRole('button', { name: 'Randomize name', exact: true });
+  await expect(randomize).toBeVisible();
+  await randomize.click();
+  await expect(page.getByLabel('Fighter name')).not.toHaveValue('');
   await page.getByLabel('Fighter name').fill('Rivet');
-  await page.getByRole('combobox', { name: 'Fighter type', exact: true }).selectOption('Road Boss');
+  const customPhoto = page.locator('input[type="file"]');
+  await expect(customPhoto).toHaveCount(1);
+  await customPhoto.setInputFiles({
+    name: 'rivet.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64'
+    )
+  });
   await expect(page.getByLabel('Base cost')).toHaveValue('120');
-  await page.getByLabel('Equipment', { exact: true }).selectOption('Autogun');
+  await expect(page.getByText('Autogun', { exact: true })).toBeVisible();
+  await page.getByLabel('Equipment', { exact: true }).selectOption('Lasgun');
   await button('Add equipment').click();
-  await expect(page.getByLabel('Autogun cost')).toHaveValue('15');
+  await expect(page.getByLabel('Lasgun cost')).toHaveValue('5');
   await noOverflow(page);
   await button('Save fighter').click();
   await expect(page.getByText('865 cr remaining')).toBeVisible();
