@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { BookOpen, Wrench, Users, Flag } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { BookOpen } from 'lucide-react';
+import { Button, Sheet } from '@/components/ui';
 import { mobs, orks, supplement } from './gork';
 import { gorkGear } from './gork-gear';
 import { GorkGuide } from './gork-guide';
 import { GorkVehicles } from './gork-vehicles';
-import { presetsFor } from './presets';
+import { Armoury } from './gork-armoury';
+import { MobPhoto, portraitFor } from './gork-photos';
+import { startingChoices } from './gork-recruit';
+import { presetsFor, type Preset } from './presets';
 import { Profile, Resource } from './reference';
 
 const included: Record<string, { detail: string; page: number; restriction?: string }> = {
@@ -59,7 +62,7 @@ export function MobLaunch({ start }: { start: (house: string) => void }) {
           href="/necromunda/reference?game=gorkamunda"
           className="focus-ring-primary flex items-center gap-2 text-sm font-bold text-amber-300 hover:underline"
         >
-          <BookOpen size={16} /> Field guide
+          <BookOpen size={16} /> Gorkamunda reference →
         </a>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -70,11 +73,7 @@ export function MobLaunch({ start }: { start: (house: string) => void }) {
             onClick={() => start(h)}
             className="focus-ring-primary flex cursor-pointer items-start gap-3 rounded-sm border border-slate-600 bg-slate-800 p-3 text-left hover:border-amber-400"
           >
-            {h === orks ? (
-              <Wrench className="shrink-0 text-amber-400" />
-            ) : (
-              <Flag className="shrink-0 text-amber-400" />
-            )}
+            <MobPhoto name={h} model={portraitFor(h)!} interactive={false} className="size-20" />
             <span>
               <strong className="block">{h}</strong>
               <span className="text-sm text-slate-300">
@@ -91,119 +90,268 @@ export function MobLaunch({ start }: { start: (house: string) => void }) {
   );
 }
 
-export function MobLibrary({ initial = orks }: { initial?: string }) {
-  const [house, setHouse] = useState(initial);
-  const [view, setView] = useState('Mob rules');
-  const [query, search] = useState('');
-  const [category, filter] = useState('');
-  const matches = (value: string) => value.toLowerCase().includes(query.toLowerCase().trim());
-  const gear = gorkGear(house);
-  const stock = gear.filter(
-    (i) =>
-      (!category || i.category === category) &&
-      matches([i.name, i.detail, i.category, i.restriction].join(' '))
-  );
-  const fighters = presetsFor(house, '2026').filter((f) =>
-    matches([f.name, f.role, f.guidance, ...f.skills, ...(f.rules ?? [])].join(' '))
-  );
+export function MobReferenceLink() {
   return (
-    <div className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
-      <label className="grid gap-1 text-sm font-bold">
-        Mob
-        <select
-          className="input-base"
-          value={house}
-          onChange={(e) => {
-            setHouse(e.target.value);
-            filter('');
-          }}
-        >
-          {mobs.map((h) => (
-            <option key={h}>{h}</option>
-          ))}
-        </select>
-      </label>
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Gorkamunda reference">
-        {['Mob rules', 'Fighters', 'Equipment', 'Vehicles', 'Sources'].map((name) => (
-          <Button
-            size="sm"
-            type="button"
-            key={name}
-            variant={view === name ? undefined : 'secondary'}
-            aria-pressed={view === name}
-            onClick={() => {
-              setView(name);
-              search('');
-            }}
-          >
-            {name}
-          </Button>
+    <a
+      href="/necromunda/reference?game=gorkamunda"
+      className="focus-ring-primary flex items-center gap-3 rounded-sm border border-slate-700 bg-slate-950 p-3 text-white hover:border-amber-400"
+    >
+      <span className="flex -space-x-2">
+        {mobs.map((h) => (
+          <MobPhoto
+            key={h}
+            name={h}
+            model={portraitFor(h)!}
+            interactive={false}
+            className="size-14 border-2 border-slate-950 sm:size-20"
+          />
         ))}
+      </span>
+      <span className="flex-1">
+        <strong className="block text-lg">Gorkamunda</strong>
+        <span className="text-sm text-slate-300">
+          Ork Mobs &amp; Rebel Grots · Fighters, equipment, vehicles and campaigns
+        </span>
+        <span className="block text-sm font-bold text-amber-300">Browse reference →</span>
+      </span>
+    </a>
+  );
+}
+
+function FighterCard({ f, close }: { f: Preset; close: () => void }) {
+  const gear = gorkGear(f.house, f.name);
+  const choices = startingChoices(f);
+  return (
+    <Sheet open onClose={close} title={f.name}>
+      <div className="grid min-w-0 gap-4 text-sm [overflow-wrap:anywhere]">
+        <MobPhoto model={portraitFor(f.name)!} name={f.name} className="h-52 w-full" />
+        <div>
+          <p className="type-label">
+            {f.role} · {f.cost} Teef · {f.xp} Skars
+          </p>
+          <Profile stats={f.stats} save={f.save} edition="2026" />
+        </div>
+        <p>{f.guidance}</p>
+        {(
+          [
+            ['Special rules', f.rules],
+            ['Skills', f.skills],
+            ['Primary', f.primary],
+            ['Secondary', f.secondary]
+          ] as const
+        ).map(([title, values]) =>
+          values?.length ? (
+            <div key={title}>
+              <h4 className="type-label">{title}</h4>
+              {values.join(' · ')}
+            </div>
+          ) : null
+        )}
+        {f.equipment.length > 0 && (
+          <div>
+            <h4 className="type-label">Included equipment</h4>
+            {f.equipment.map((name) => (
+              <GearDetail key={name} name={name} house={f.house} />
+            ))}
+          </div>
+        )}
+        {choices.length > 0 && (
+          <details>
+            <summary className="cursor-pointer font-bold">
+              Starting choices ({choices.length})
+            </summary>
+            {choices.map((c) => (
+              <p key={c.label} className="py-1">
+                {c.label}
+              </p>
+            ))}
+          </details>
+        )}
+        {gear.length > 0 && (
+          <details>
+            <summary className="cursor-pointer font-bold">
+              Available equipment ({gear.length})
+            </summary>
+            {gear.map((i) => (
+              <div
+                className="flex items-baseline justify-between gap-2 border-b border-border-subtle"
+                key={i.name}
+              >
+                <GearDetail house={f.house} name={i.name} />
+                <span className="shrink-0 tabular-nums">{i.cost} Teef</span>
+              </div>
+            ))}
+          </details>
+        )}
+        <a
+          href={f.url}
+          target="_blank"
+          rel="noreferrer"
+          className="font-bold text-accent underline"
+        >
+          Supplement · p. {f.url?.split('#page=')[1]} ↗
+        </a>
       </div>
-      {view === 'Mob rules' && <GorkGuide key={house} house={house} />}
-      {view === 'Vehicles' && <GorkVehicles key={house} house={house} />}
-      {['Equipment', 'Fighters'].includes(view) && (
+    </Sheet>
+  );
+}
+
+function Fighters({ house }: { house: string }) {
+  const [query, search] = useState('');
+  const [variant, change] = useState('Gork');
+  const [role, filter] = useState('');
+  const [selected, show] = useState<Preset>();
+  const all = presetsFor(house, '2026', variant);
+  const fighters = all.filter(
+    (f) =>
+      (!role || role === f.role) &&
+      [
+        f.name,
+        f.role,
+        f.guidance,
+        ...f.skills,
+        ...f.equipment,
+        ...(f.rules ?? []),
+        ...(f.primary ?? []),
+        ...(f.secondary ?? [])
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase())
+  );
+  const series = fighters.map((f) => ({ name: f.name, model: portraitFor(f.name)! }));
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2 sm:flex">
         <input
           type="search"
-          className="input-base"
-          aria-label={'Search ' + view}
-          placeholder={'Search ' + view.toLowerCase() + '…'}
+          className="input-base col-span-2 min-w-0 flex-1"
+          aria-label="Search Fighters"
+          placeholder="Search fighters, skills and rules…"
           value={query}
           onChange={(e) => search(e.target.value)}
         />
-      )}
-      {view === 'Equipment' && (
-        <>
+        <select
+          aria-label="Fighter role"
+          className="input-base min-w-0 sm:w-auto"
+          value={role}
+          onChange={(e) => filter(e.target.value)}
+        >
+          <option value="">All roles</option>
+          {[...new Set(all.map((f) => f.role))].map((r) => (
+            <option key={r}>{r}</option>
+          ))}
+        </select>
+        {house === orks && (
           <select
-            aria-label="Equipment category"
-            className="input-base"
-            value={category}
-            onChange={(e) => filter(e.target.value)}
+            aria-label="Skill access"
+            className="input-base min-w-0 sm:w-auto"
+            value={variant}
+            onChange={(e) => change(e.target.value)}
           >
-            <option value="">All categories</option>
-            {[...new Set(gear.map((i) => i.category))].map((c) => (
-              <option key={c}>{c}</option>
+            <option value="Gork">Gork skills</option>
+            <option value="Mork">Mork skills</option>
+          </select>
+        )}
+      </div>
+      <p className="text-xs text-muted" aria-live="polite">
+        {fighters.length} of {all.length} profiles · Miniatures are examples. See profiles for
+        loadouts.
+      </p>
+      {!fighters.length && (
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            search('');
+            filter('');
+          }}
+        >
+          Clear fighter filters
+        </Button>
+      )}
+      <div
+        aria-label="Fighter gallery"
+        role="region"
+        className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4"
+      >
+        {fighters.map((f, i) => (
+          <article
+            className="flex min-w-0 flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface"
+            key={f.name}
+          >
+            <MobPhoto {...series[i]} series={series} className="aspect-square w-full" />
+            <button
+              type="button"
+              aria-label={'View profile for ' + f.name}
+              onClick={() => show(f)}
+              className="focus-ring-primary flex flex-1 cursor-pointer flex-col items-start gap-1 p-3 text-left hover:bg-accent/5"
+            >
+              <span className="text-xs text-muted">{f.role}</span>
+              <strong>{f.name}</strong>
+              <span className="mt-auto text-xs tabular-nums">
+                {f.cost} Teef · {f.xp} Skars
+              </span>
+              <span className="pt-1 text-xs font-bold text-accent">View profile →</span>
+            </button>
+          </article>
+        ))}
+      </div>
+      {selected && <FighterCard f={selected} close={() => show(undefined)} />}
+    </>
+  );
+}
+
+export function MobLibrary({ initial = orks }: { initial?: string }) {
+  const [house, setHouse] = useState(initial);
+  const [view, setView] = useState('Fighters');
+  return (
+    <div className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
+      <label className="flex min-w-0 items-center gap-3 text-sm font-bold">
+        <MobPhoto
+          model={portraitFor(house)!}
+          name={house}
+          interactive={false}
+          className="size-14"
+        />
+        <span className="grid min-w-0 flex-1 gap-1">
+          Mob
+          <select
+            className="input-base min-w-0"
+            value={house}
+            onChange={(e) => setHouse(e.target.value)}
+          >
+            {mobs.map((h) => (
+              <option key={h}>{h}</option>
             ))}
           </select>
-          <p className="text-xs text-muted">
-            {stock.length} items · Select a name for its profile and restrictions.
-          </p>
-          {stock.map((i) => (
-            <div
-              className="flex items-start justify-between gap-2 border-b border-border-subtle pb-2"
-              key={i.name}
+        </span>
+      </label>
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Gorkamunda reference">
+        {['Fighters', 'Equipment', 'Vehicles', 'Mob rules', 'Campaign', 'Keywords', 'Sources'].map(
+          (name) => (
+            <Button
+              size="sm"
+              type="button"
+              key={name}
+              variant={view === name ? undefined : 'secondary'}
+              aria-pressed={view === name}
+              onClick={() => setView(name)}
             >
-              <GearDetail name={i.name} house={house} />
-              <span className="shrink-0 text-sm tabular-nums">{i.cost} Teef</span>
-            </div>
-          ))}
-        </>
-      )}
-      {view === 'Fighters' && (
-        <>
-          <p className="flex items-center gap-2 text-sm text-muted">
-            <Users size={16} /> {fighters.length} profiles
-          </p>
-          {fighters.map((f) => (
-            <article
-              key={f.name}
-              className="grid min-w-0 gap-2 rounded-sm border border-border-subtle p-3 text-sm"
-            >
-              <p className="type-label">
-                {f.role} · {f.xp} Skars
-              </p>
-              <h3 className="font-bold">
-                {f.name} · {f.cost} Teef
-              </h3>
-              <Profile stats={f.stats} save={f.save} edition="2026" />
-              <p>{[...f.skills, ...f.equipment, ...(f.rules ?? [])].join(' · ')}</p>
-              <p>{f.guidance}</p>
-              <a className="text-accent underline" href={f.url} target="_blank" rel="noreferrer">
-                Fighter card ↗
-              </a>
-            </article>
-          ))}
-        </>
+              {name}
+            </Button>
+          )
+        )}
+      </div>
+      {view === 'Fighters' && <Fighters key={house} house={house} />}
+      {view === 'Equipment' && <Armoury house={house} stock={gorkGear(house)} />}
+      {view === 'Vehicles' && <GorkVehicles key={house} house={house} />}
+      {['Mob rules', 'Campaign', 'Keywords'].includes(view) && (
+        <GorkGuide
+          key={house + view}
+          house={house}
+          section={view === 'Campaign' ? 'campaign' : view === 'Keywords' ? 'reference' : 'rules'}
+        />
       )}
       {view === 'Sources' && (
         <>

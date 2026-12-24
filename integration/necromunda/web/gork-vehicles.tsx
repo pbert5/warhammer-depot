@@ -3,6 +3,7 @@ import { gorkGear } from './gork-gear';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui';
 import type { Item } from './model';
+import { MobPhoto } from './gork-photos';
 
 /** Vehicle reference and builder for Gorkamorkamunda 26 (pp. 28–32). */
 type Chassis = 'Light' | 'Medium' | 'Heavy';
@@ -182,6 +183,96 @@ export const gorkVehicleReference = {
   melee: MELEE.map(([name, cost]) => ({ name, cost }))
 } as const;
 
+const chassisPhoto: Record<Chassis, string> = {
+  Light: 'grot-tanks/01-grot-tanks-4922268e80.webp',
+  Medium: 'trukk.jpg',
+  Heavy: 'gunwagon.jpg'
+};
+
+const chassisDescriptor: Record<Chassis, string> = {
+  Light: 'Rebel Grot only. Starts with Manoeuvrable and can swap its Shoota for a Twin Shoota.',
+  Medium: 'Available to either mob. Rebel Grots can swap the Twin Shoota for a Splatapult.',
+  Heavy: 'A tough Ork platform with a larger upgrade allowance and room for one melee attachment.'
+};
+
+function ChassisCards({
+  house,
+  selected,
+  onSelect
+}: {
+  house: string;
+  selected?: Chassis;
+  onSelect?: (chassis: Chassis) => void;
+}) {
+  const choices = (Object.keys(CHASSIS) as Chassis[]).filter((chassis) => allowed(house, chassis));
+  return (
+    <section aria-labelledby="gork-vehicle-chassis" className="grid gap-3">
+      <div>
+        <p className="type-label text-accent">Vehicle reference · pp. 28–32</p>
+        <h3 id="gork-vehicle-chassis" className="mt-1 text-lg font-bold text-foreground">
+          Choose a chassis
+        </h3>
+        <p className="mt-1 text-sm text-muted">
+          Compare the complete chassis profiles before choosing a loadout. Ork mobs can field Medium
+          and Heavy chassis. Rebel Grot mobs can field Light and Medium chassis.
+        </p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {choices.map((chassis) => {
+          const data = CHASSIS[chassis];
+          const active = selected === chassis;
+          return (
+            <article
+              key={chassis}
+              className={`min-w-0 overflow-hidden rounded-sm border ${active ? 'border-border-accent bg-surface-accent' : 'border-border-subtle bg-surface-card'}`}
+            >
+              <MobPhoto
+                model={chassisPhoto[chassis]}
+                name={`${chassis} chassis`}
+                className="h-36 w-full"
+              />
+              <button
+                type="button"
+                aria-pressed={active}
+                aria-label={`Choose ${chassis} chassis`}
+                onClick={() => onSelect?.(chassis)}
+                className="focus-ring-primary w-full cursor-pointer text-left hover:bg-surface-soft"
+              >
+                <span className="grid gap-2 p-3">
+                  <span className="flex items-center justify-between gap-2">
+                    <strong className="text-base text-foreground">{chassis} chassis</strong>
+                    <span className="font-mono text-sm font-bold text-accent">
+                      {data.cost} Teef
+                    </span>
+                  </span>
+                  <span className="text-xs text-muted">{chassisDescriptor[chassis]}</span>
+                  <span className="grid grid-cols-3 gap-1 rounded-xs border border-border-subtle bg-surface-muted p-2 text-center text-xs">
+                    <span>
+                      <b className="block text-foreground">M {data.move}″</b>
+                      <span>Wheeled</span>
+                    </span>
+                    <span>
+                      <b className="block text-foreground">T {data.toughness}</b>
+                      <span>Wounds {data.wounds}</span>
+                    </span>
+                    <span>
+                      <b className="block text-foreground">Sv {data.save}</b>
+                      <span>{data.slots} slots</span>
+                    </span>
+                  </span>
+                  <span className="text-xs font-semibold text-accent">
+                    Included · {data.gun} · {data.slots} upgrades
+                  </span>
+                </span>
+              </button>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function allowed(house: string, chassis: Chassis) {
   return house === 'Gretchin Revolutionary Committee' ? chassis !== 'Heavy' : chassis !== 'Light';
 }
@@ -276,188 +367,193 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
       }
     ]);
   return (
-    <section
-      className="grid gap-3 rounded-lg border border-border-subtle p-3"
-      aria-label="Gorkamunda vehicle builder"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="font-bold text-foreground">Build a custom vehicle</h3>
-          <p className="text-xs text-muted">
-            Gorkamorkamunda 26 · pp. 28–32 · {house || 'Choose a mob first'}
-          </p>
+    <div className="grid gap-4" aria-label="Gorkamunda vehicle reference">
+      {!onChange && <ChassisCards house={house} selected={chassis} onSelect={chooseChassis} />}
+      <section
+        className="grid gap-3 rounded-lg border border-border-subtle p-3"
+        aria-label="Gorkamunda vehicle builder"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="font-bold text-foreground">Build a custom vehicle</h3>
+            <p className="text-xs text-muted">
+              Gorkamorkamunda 26 · pp. 28–32 · {house || 'Choose a mob first'}
+            </p>
+          </div>
+          <strong className="text-xl tabular-nums text-accent">{total} Teef</strong>
         </div>
-        <strong className="text-xl tabular-nums text-accent">{total} Teef</strong>
-      </div>
-      <label className="grid gap-1 text-sm font-medium">
-        Vehicle name
-        <input
-          className="input-base"
-          maxLength={60}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <span className="text-xs font-normal text-muted">
-          Up to 60 characters keeps the compact loadout within Depot’s 100-character item limit.
-        </span>
-      </label>
-      <div className="grid grid-cols-2 gap-2">
         <label className="grid gap-1 text-sm font-medium">
-          Chassis
-          <select
+          Vehicle name
+          <input
             className="input-base"
-            value={chassis}
-            onChange={(e) => chooseChassis(e.target.value as Chassis)}
-          >
-            {validChassis.map((c) => (
-              <option key={c} value={c}>
-                {c} · {CHASSIS[c].cost} Teef
-              </option>
-            ))}
-          </select>
+            maxLength={60}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <span className="text-xs font-normal text-muted">
+            Up to 60 characters keeps the compact loadout within Depot’s 100-character item limit.
+          </span>
         </label>
-        <label className="grid gap-1 text-sm font-medium">
-          Locomotion
-          <select
-            className="input-base"
-            value={locomotion}
-            onChange={(e) => chooseLocomotion(e.target.value as Locomotion)}
-          >
-            {(['Wheeled', 'Tracked', 'Walker'] as Locomotion[]).map((l) => (
-              <option key={l}>{l}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="rounded bg-surface-muted p-2 text-xs text-muted">
-        M {base.move - (locomotion === 'Wheeled' ? 0 : 2)}″ · WS 4+ · BS 4+ · S{' '}
-        {chassis === 'Light' ? 4 : 5} · T {base.toughness} · W {base.wounds} · I {base.move - 5} · A
-        1 · Ld 6 · Cl 7 · Wil 5 · Int 6 · Sv {base.save}
-        <p>
-          {chassis === 'Light' && 'Manoeuvrable · '}
-          {locomotion === 'Walker'
-            ? upgrades.includes('Spikey Feet')
-              ? 'Spikey Feet'
-              : 'Stompy Feet'
-            : upgrades.includes('Reinforced Ram')
-              ? 'Reinforced Ram'
-              : 'Standard Ram'}{' '}
-          · {base.slots} upgrade slots
-        </p>
-      </div>
-      <label className="grid gap-1 text-sm font-medium">
-        Main gun
-        <select className="input-base" value={gun} onChange={(e) => setGun(e.target.value)}>
-          <option value="">Keep included {base.gun}</option>
-          {GUNS.filter(
-            (g) => g[0] !== base.gun && optionAllowed(g[0], chassis, locomotion, house)
-          ).map((g) => (
-            <option key={g[0]} value={g[0]}>
-              {g[0]} · +{gunSurcharge(chassis, g[0], house)} Teef
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="grid gap-1 text-sm font-medium">
-        Mounting
-        <select
-          className="input-base"
-          value={mount}
-          onChange={(e) => setMount(e.target.value as Mount)}
-        >
-          <option value="front">Fixed front arc</option>
-          <option value="turret">Clearly modelled turret · 360° arc</option>
-        </select>
-      </label>
-      <div className="text-sm text-muted">
-        <strong>{mainGun}</strong> · {gunProfile}
-        {melee && (
-          <p>
-            <strong>{melee}</strong> · {vehicleProfiles[melee]}
-          </p>
-        )}
-        <a
-          href={supplement + '#page=30'}
-          target="_blank"
-          rel="noreferrer"
-          className="text-accent underline"
-        >
-          Vehicle profiles · p. 30
-        </a>
-      </div>
-      <fieldset className="grid gap-1">
-        <legend className="text-sm font-medium">
-          Vehicle equipment · {upgrades.length}/{base.slots} slots
-        </legend>
-        {UPGRADES.filter((u) => optionAllowed(u[0], chassis, locomotion, house)).map((u) => (
-          <label key={u[0]} className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={upgrades.includes(u[0])}
-              onChange={() => toggleUpgrade(u[0])}
-              disabled={!upgrades.includes(u[0]) && upgrades.length >= base.slots}
-            />
-            <span>
-              {u[0]}{' '}
-              <span className="text-muted">
-                {u[1]} Teef · {u[2]}
-              </span>
-              <small className="block text-muted">{EFFECTS[u[0]]}</small>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      {chassis === 'Heavy' && (
-        <label className="grid gap-1 text-sm font-medium">
-          Melee attachment
-          <select className="input-base" value={melee} onChange={(e) => setMelee(e.target.value)}>
-            <option value="">None</option>
-            {MELEE.map((m) => (
-              <option key={m[0]} value={m[0]}>
-                {m[0]} · {m[1]} Teef
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {onChange && (
-        <Button type="button" variant="secondary" onClick={add}>
-          Add vehicle to roster · {total} Teef
-        </Button>
-      )}
-      <details className="border-t border-border-subtle pt-2">
-        <summary className="cursor-pointer text-sm font-bold">Vehicle rules and passengers</summary>
-        <ul className="mt-2 grid gap-1 pl-5 text-xs text-muted">
-          {gorkVehicleReference.rules.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ul>
-      </details>
-      {!!items.length && (
-        <div className="grid gap-1 border-t border-border-subtle pt-2">
-          <h4 className="text-sm font-bold">Roster vehicles</h4>
-          {items.map((item, index) => (
-            <div
-              key={`${item.name}-${index}`}
-              className="flex items-center justify-between gap-2 text-sm"
+        <div className="grid grid-cols-2 gap-2">
+          <label className="grid gap-1 text-sm font-medium">
+            Chassis
+            <select
+              className="input-base"
+              value={chassis}
+              onChange={(e) => chooseChassis(e.target.value as Chassis)}
             >
-              <span className="min-w-0 truncate">{vehicleLabel(item.name)}</span>
-              <span className="shrink-0 tabular-nums">{item.cost} Teef</span>
-              {onChange && (
-                <button
-                  type="button"
-                  className="text-danger-fg"
-                  aria-label={`Remove ${vehicleLabel(item.name)}`}
-                  onClick={() => onChange(items.filter((_, i) => i !== index))}
-                >
-                  Remove
-                </button>
-              )}
-            </div>
-          ))}
+              {validChassis.map((c) => (
+                <option key={c} value={c}>
+                  {c} · {CHASSIS[c].cost} Teef
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm font-medium">
+            Locomotion
+            <select
+              className="input-base"
+              value={locomotion}
+              onChange={(e) => chooseLocomotion(e.target.value as Locomotion)}
+            >
+              {(['Wheeled', 'Tracked', 'Walker'] as Locomotion[]).map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </label>
         </div>
-      )}
-    </section>
+        <div className="rounded bg-surface-muted p-2 text-xs text-muted">
+          M {base.move - (locomotion === 'Wheeled' ? 0 : 2)}″ · WS 4+ · BS 4+ · S{' '}
+          {chassis === 'Light' ? 4 : 5} · T {base.toughness} · W {base.wounds} · I {base.move - 5} ·
+          A 1 · Ld 6 · Cl 7 · Wil 5 · Int 6 · Sv {base.save}
+          <p>
+            {chassis === 'Light' && 'Manoeuvrable · '}
+            {locomotion === 'Walker'
+              ? upgrades.includes('Spikey Feet')
+                ? 'Spikey Feet'
+                : 'Stompy Feet'
+              : upgrades.includes('Reinforced Ram')
+                ? 'Reinforced Ram'
+                : 'Standard Ram'}{' '}
+            · {base.slots} upgrade slots
+          </p>
+        </div>
+        <label className="grid gap-1 text-sm font-medium">
+          Main gun
+          <select className="input-base" value={gun} onChange={(e) => setGun(e.target.value)}>
+            <option value="">Keep included {base.gun}</option>
+            {GUNS.filter(
+              (g) => g[0] !== base.gun && optionAllowed(g[0], chassis, locomotion, house)
+            ).map((g) => (
+              <option key={g[0]} value={g[0]}>
+                {g[0]} · +{gunSurcharge(chassis, g[0], house)} Teef
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grid gap-1 text-sm font-medium">
+          Mounting
+          <select
+            className="input-base"
+            value={mount}
+            onChange={(e) => setMount(e.target.value as Mount)}
+          >
+            <option value="front">Fixed front arc</option>
+            <option value="turret">Clearly modelled turret · 360° arc</option>
+          </select>
+        </label>
+        <div className="text-sm text-muted">
+          <strong>{mainGun}</strong> · {gunProfile}
+          {melee && (
+            <p>
+              <strong>{melee}</strong> · {vehicleProfiles[melee]}
+            </p>
+          )}
+          <a
+            href={supplement + '#page=30'}
+            target="_blank"
+            rel="noreferrer"
+            className="text-accent underline"
+          >
+            Vehicle profiles · p. 30
+          </a>
+        </div>
+        <fieldset className="grid gap-1">
+          <legend className="text-sm font-medium">
+            Vehicle equipment · {upgrades.length}/{base.slots} slots
+          </legend>
+          {UPGRADES.filter((u) => optionAllowed(u[0], chassis, locomotion, house)).map((u) => (
+            <label key={u[0]} className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={upgrades.includes(u[0])}
+                onChange={() => toggleUpgrade(u[0])}
+                disabled={!upgrades.includes(u[0]) && upgrades.length >= base.slots}
+              />
+              <span>
+                {u[0]}{' '}
+                <span className="text-muted">
+                  {u[1]} Teef · {u[2]}
+                </span>
+                <small className="block text-muted">{EFFECTS[u[0]]}</small>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {chassis === 'Heavy' && (
+          <label className="grid gap-1 text-sm font-medium">
+            Melee attachment
+            <select className="input-base" value={melee} onChange={(e) => setMelee(e.target.value)}>
+              <option value="">None</option>
+              {MELEE.map((m) => (
+                <option key={m[0]} value={m[0]}>
+                  {m[0]} · {m[1]} Teef
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {onChange && (
+          <Button type="button" variant="secondary" onClick={add}>
+            Add vehicle to roster · {total} Teef
+          </Button>
+        )}
+        <details className="border-t border-border-subtle pt-2">
+          <summary className="cursor-pointer text-sm font-bold">
+            Vehicle rules and passengers
+          </summary>
+          <ul className="mt-2 grid gap-1 pl-5 text-xs text-muted">
+            {gorkVehicleReference.rules.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ul>
+        </details>
+        {!!items.length && (
+          <div className="grid gap-1 border-t border-border-subtle pt-2">
+            <h4 className="text-sm font-bold">Roster vehicles</h4>
+            {items.map((item, index) => (
+              <div
+                key={`${item.name}-${index}`}
+                className="flex items-center justify-between gap-2 text-sm"
+              >
+                <span className="min-w-0 truncate">{vehicleLabel(item.name)}</span>
+                <span className="shrink-0 tabular-nums">{item.cost} Teef</span>
+                {onChange && (
+                  <button
+                    type="button"
+                    className="text-danger-fg"
+                    aria-label={`Remove ${vehicleLabel(item.name)}`}
+                    onClick={() => onChange(items.filter((_, i) => i !== index))}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 

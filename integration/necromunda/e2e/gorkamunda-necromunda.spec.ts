@@ -116,15 +116,72 @@ test('Gorkamunda field guide separates equipment, chassis and campaign rules', a
   await page.getByLabel('Search Equipment').fill('Shokk Attackgun');
   await page.getByText('Shokk Attackgun', { exact: true }).click();
   await expect(page.getByText(/Bigmek only/)).toBeVisible();
-  await page.getByRole('combobox', { name: 'Mob', exact: true }).selectOption('Gretchin Revolutionary Committee');
+  await page
+    .getByRole('combobox', { name: 'Mob', exact: true })
+    .selectOption('Gretchin Revolutionary Committee');
   await expect(page.getByText('Shokk Attackgun', { exact: true })).toHaveCount(0);
   await button('Vehicles').click();
-  await expect(page.getByLabel('Chassis')).toHaveValue('Light');
-  await expect(page.getByLabel('Chassis').locator('option')).toHaveCount(2);
-  await page.getByLabel('Chassis').selectOption('Medium');
+  await expect(page.getByRole('combobox', { name: 'Chassis', exact: true })).toHaveValue('Light');
+  await expect(
+    page.getByRole('combobox', { name: 'Chassis', exact: true }).locator('option')
+  ).toHaveCount(2);
+  await page.getByRole('combobox', { name: 'Chassis', exact: true }).selectOption('Medium');
   await page.getByLabel('Main gun').selectOption('Splatapult');
   await expect(page.getByText('190 Teef', { exact: true })).toBeVisible();
   await button('Sources').click();
   await expect(page.getByRole('link', { name: /Teef System/ })).toHaveAttribute('href', /1PBzA3O/);
-  await expect(page.getByRole('link', { name: /Gorkgo-Morkgo/ })).toHaveAttribute('href', /1xwPSRB/);
+  await expect(page.getByRole('link', { name: /Gorkgo-Morkgo/ })).toHaveAttribute(
+    'href',
+    /1xwPSRB/
+  );
+});
+
+test('Illustrated Gorkamunda reference opens from Necromunda and covers both mobs', async ({
+  page
+}) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const loaded = async (selector: string, count: number) => {
+    const images = page.locator(selector);
+    await expect(images).toHaveCount(count);
+    await images.evaluateAll(async (nodes) =>
+      Promise.all(
+        nodes.map(async (node) => {
+          const img = node as HTMLImageElement;
+          img.loading = 'eager';
+          await img.decode();
+          if (new URL(img.src).origin !== location.origin || !img.naturalWidth)
+            throw Error(img.alt);
+        })
+      )
+    );
+  };
+  await page.goto('/necromunda/reference');
+  await loaded('main a[href*="game=gorkamunda"] img', 2);
+  await page.getByRole('link', { name: /Gorkamunda.*Browse reference/ }).click();
+  const gallery = '[aria-label="Fighter gallery"] img';
+  await loaded(gallery, 13);
+  const opener = button('Enlarge photo for Dakkaboss');
+  await opener.click();
+  const photo = page.getByTestId('necromunda-photo-dialog');
+  await expect(photo).toHaveAccessibleName('Dakkaboss');
+  await loaded('dialog[open] img', 1);
+  await page.keyboard.press('ArrowRight');
+  await expect(photo).toHaveAccessibleName('Ardboss');
+  await loaded('dialog[open] img', 1);
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  await page.getByLabel('Search Fighters').fill('Bigmek');
+  await loaded(gallery, 3);
+  await button('View profile for Bigmek').click();
+  await page.getByText(/Available equipment \(/).click();
+  await expect(page.getByText('Shokk Attackgun', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('combobox', { name: 'Mob', exact: true })
+    .selectOption('Gretchin Revolutionary Committee');
+  await loaded(gallery, 14);
+  await button('Vehicles').click();
+  await loaded('main button[aria-label^="Enlarge photo for "] img', 2);
+  await button('Equipment').click();
+  await expect(button('Enlarge photo for Grot Blasta')).toBeVisible();
 });

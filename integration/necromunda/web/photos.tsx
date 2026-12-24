@@ -1,3 +1,5 @@
+import { MobPhoto, portraitFor } from './gork-photos';
+import { isMob } from './gork';
 import { useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
@@ -47,6 +49,9 @@ export function Picture({
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState('');
+  const model = isMob(house ?? name) ? portraitFor(name) : undefined;
+  if (model && !customPhoto)
+    return <MobPhoto model={model} name={name} className={sizes[size]} interactive={interactive} />;
   const photo = pictureFor(name, house);
   const src = customPhoto ?? (photo && files['../unit-art/necromunda/photos/' + photo.file]);
   if (!src || failed === src) return null;

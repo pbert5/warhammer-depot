@@ -122,9 +122,14 @@ const entries: Entry[] = [
 const d3 = () => Math.floor(Math.random() * 3) + 1;
 const twoD3 = () => d3() + d3();
 
-export function GorkGuide({ house }: { house: string }) {
+export function GorkGuide({
+  house,
+  section
+}: {
+  house: string;
+  section: 'rules' | 'campaign' | 'reference';
+}) {
   const [query, setQuery] = useState('');
-  const [section, setSection] = useState<'rules' | 'campaign' | 'reference'>('rules');
   const [roll, setRoll] = useState<{ label: string; result: string }>();
   const [collector, setCollector] = useState<'Ork' | 'Rebel Grot' | 'Slave Grot'>(
     house === 'Gretchin Revolutionary Committee' ? 'Rebel Grot' : 'Ork'
@@ -156,7 +161,13 @@ export function GorkGuide({ house }: { house: string }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="type-label text-accent">Gorkamorkamunda ’26</p>
-            <h2 className="mt-1 text-xl font-bold text-foreground">{house} field guide</h2>
+            <h2 className="mt-1 text-xl font-bold text-foreground">
+              {section === 'campaign'
+                ? 'Campaign'
+                : section === 'reference'
+                  ? 'Keywords & special rules'
+                  : house}
+            </h2>
             <p className="mt-1 max-w-2xl text-sm text-muted">
               A quick reference for the unofficial Gorkamorka supplement using the Necromunda N26
               Core Rules.
@@ -171,7 +182,7 @@ export function GorkGuide({ house }: { house: string }) {
             <BookOpen size={16} /> Full supplement <ExternalLink size={13} />
           </a>
         </div>
-        <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+        <div className="grid gap-2 ">
           <label className="sr-only" htmlFor="gork-guide-search">
             Search guide
           </label>
@@ -188,32 +199,6 @@ export function GorkGuide({ house }: { house: string }) {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search rules, actions, keywords…"
             />
-          </div>
-          <div role="group" aria-label="Guide sections" className="flex gap-1">
-            <button
-              type="button"
-              aria-pressed={section === 'rules'}
-              onClick={() => setSection('rules')}
-              className={`focus-ring-primary rounded-sm px-3 py-2 text-xs font-bold ${section === 'rules' ? 'bg-accent text-on-accent' : 'bg-surface-card text-body'}`}
-            >
-              Mob rules
-            </button>
-            <button
-              type="button"
-              aria-pressed={section === 'campaign'}
-              onClick={() => setSection('campaign')}
-              className={`focus-ring-primary rounded-sm px-3 py-2 text-xs font-bold ${section === 'campaign' ? 'bg-accent text-on-accent' : 'bg-surface-card text-body'}`}
-            >
-              Campaign
-            </button>
-            <button
-              type="button"
-              aria-pressed={section === 'reference'}
-              onClick={() => setSection('reference')}
-              className={`focus-ring-primary rounded-sm px-3 py-2 text-xs font-bold ${section === 'reference' ? 'bg-accent text-on-accent' : 'bg-surface-card text-body'}`}
-            >
-              Reference
-            </button>
           </div>
         </div>
       </Card>
@@ -246,107 +231,109 @@ export function GorkGuide({ house }: { house: string }) {
           <p className="py-6 text-center text-sm text-muted">No guide entries match “{query}”.</p>
         )}
       </div>
-      <Card padding="md" className="grid gap-3">
-        <div>
-          <p className="type-label text-accent">Campaign desk</p>
-          <h2 className="mt-1 text-lg font-bold text-foreground">
-            Roll and plan without changing your roster
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            These helpers are reminders for the table. They never update Teef, fighters, stash or
-            vehicles automatically.
-          </p>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-3">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() =>
-              setRoll({
-                label: 'Scrounge',
-                result:
-                  'Make an Intelligence check for the activating fighter. A pass collects one Scrap token.'
-              })
-            }
-          >
-            <Dice5 size={16} /> Scrounge reminder
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              const result = d3();
-              setRoll({
-                label: 'Toof Extraktion reward',
-                result: `${result} × 5 Teef = ${result * 5} Teef — record only after a successful opposed Strength roll.`
-              });
-            }}
-          >
-            <Sparkles size={16} /> Toof reward
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              const dice = Array.from(
-                { length: scrapCount },
-                collector === 'Slave Grot' ? d3 : twoD3
-              );
-              setRoll({
-                label: 'Scrap sale',
-                result: `${scrapCount} token${scrapCount === 1 ? '' : 's'} · (${dice.join(' + ')}) × 10 = ${dice.reduce((a, b) => a + b, 0) * 10} Teef after Wrap-up.`
-              });
-            }}
-          >
-            Roll scrap sale
-          </Button>
-        </div>
-        {roll && (
-          <output
-            className="rounded-sm border border-border-subtle bg-surface-muted p-3 text-sm"
-            aria-live="polite"
-          >
-            <strong>{roll.label}</strong>
-            <span className="ml-2 text-body">{roll.result}</span>
-          </output>
-        )}
-        <div className="grid gap-2 sm:grid-cols-2">
-          <label className="grid gap-1 text-sm font-medium">
-            Scrap collector keyword
-            <select
-              className="input-base"
-              value={collector}
-              onChange={(event) => setCollector(event.target.value as typeof collector)}
-            >
-              <option>Ork</option>
-              <option>Rebel Grot</option>
-              <option>Slave Grot</option>
-            </select>
-            <span className="text-xs font-normal text-muted">
-              Ork and Rebel Grot sell for 2D3 × 10 Teef. Slave Grot sells for D3 × 10 Teef.
-            </span>
-          </label>
-          <label className="grid gap-1 text-sm font-medium">
-            Scrap tokens to plan
-            <input
-              className="input-base"
-              type="number"
-              min={1}
-              max={200}
-              value={scrapCount}
-              onChange={(event) =>
-                setScrapCount(
-                  Math.max(1, Math.min(200, Math.floor(Number(event.target.value)) || 1))
-                )
+      {section === 'campaign' && (
+        <Card padding="md" className="grid gap-3">
+          <div>
+            <p className="type-label text-accent">Campaign desk</p>
+            <h2 className="mt-1 text-lg font-bold text-foreground">
+              Roll and plan without changing your roster
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              These helpers are reminders for the table. They never update Teef, fighters, stash or
+              vehicles automatically.
+            </p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-3">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() =>
+                setRoll({
+                  label: 'Scrounge',
+                  result:
+                    'Make an Intelligence check for the activating fighter. A pass collects one Scrap token.'
+                })
               }
-            />
-            <span className="text-xs font-normal text-muted">
-              Tokens are lost when their carrier goes Out of Action and never persist between
-              battles.
-            </span>
-          </label>
-        </div>
-      </Card>
+            >
+              <Dice5 size={16} /> Scrounge reminder
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                const result = d3();
+                setRoll({
+                  label: 'Toof Extraktion reward',
+                  result: `${result} × 5 Teef = ${result * 5} Teef — record only after a successful opposed Strength roll.`
+                });
+              }}
+            >
+              <Sparkles size={16} /> Toof reward
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                const dice = Array.from(
+                  { length: scrapCount },
+                  collector === 'Slave Grot' ? d3 : twoD3
+                );
+                setRoll({
+                  label: 'Scrap sale',
+                  result: `${scrapCount} token${scrapCount === 1 ? '' : 's'} · (${dice.join(' + ')}) × 10 = ${dice.reduce((a, b) => a + b, 0) * 10} Teef after Wrap-up.`
+                });
+              }}
+            >
+              Roll scrap sale
+            </Button>
+          </div>
+          {roll && (
+            <output
+              className="rounded-sm border border-border-subtle bg-surface-muted p-3 text-sm"
+              aria-live="polite"
+            >
+              <strong>{roll.label}</strong>
+              <span className="ml-2 text-body">{roll.result}</span>
+            </output>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="grid gap-1 text-sm font-medium">
+              Scrap collector keyword
+              <select
+                className="input-base"
+                value={collector}
+                onChange={(event) => setCollector(event.target.value as typeof collector)}
+              >
+                <option>Ork</option>
+                <option>Rebel Grot</option>
+                <option>Slave Grot</option>
+              </select>
+              <span className="text-xs font-normal text-muted">
+                Ork and Rebel Grot sell for 2D3 × 10 Teef. Slave Grot sells for D3 × 10 Teef.
+              </span>
+            </label>
+            <label className="grid gap-1 text-sm font-medium">
+              Scrap tokens to plan
+              <input
+                className="input-base"
+                type="number"
+                min={1}
+                max={200}
+                value={scrapCount}
+                onChange={(event) =>
+                  setScrapCount(
+                    Math.max(1, Math.min(200, Math.floor(Number(event.target.value)) || 1))
+                  )
+                }
+              />
+              <span className="text-xs font-normal text-muted">
+                Tokens are lost when their carrier goes Out of Action and never persist between
+                battles.
+              </span>
+            </label>
+          </div>
+        </Card>
+      )}
       <p className="text-xs text-muted">
         Source and community updates are at{' '}
         <a className="text-accent underline" href={SITE} target="_blank" rel="noreferrer">

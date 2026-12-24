@@ -1,4 +1,4 @@
-import { MobLibrary } from './gork-library';
+import { MobLibrary, MobReferenceLink } from './gork-library';
 import { useLocation } from 'react-router-dom';
 import { Detail } from './details';
 import { Glyph } from './glyph';
@@ -106,12 +106,7 @@ function UnderhiveReference() {
       heading={{ title: 'Reference', subtitle: 'Necromunda' }}
     >
       <div className="grid gap-4">
-        <a
-          href="/necromunda/reference?game=gorkamunda"
-          className="focus-ring-primary font-bold text-accent hover:underline"
-        >
-          Gorkamunda · Mobs, vehicles &amp; campaign guide →
-        </a>
+        <MobReferenceLink />
         <div className="grid min-w-0 gap-3">
           <div role="group" aria-label="Gang" className="grid grid-cols-4 gap-1.5 lg:grid-cols-7">
             {['', ...catalogue.houses, 'Hired Guns'].map((name) => (
