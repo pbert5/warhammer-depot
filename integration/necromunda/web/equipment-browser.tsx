@@ -13,6 +13,7 @@ interface Props {
   tradingPost?: boolean;
   fighterType?: string;
   capacity: number;
+  initialItem?: string;
 }
 
 const entries = catalogue.equipment;
@@ -42,11 +43,13 @@ export function EquipmentBrowser({
   action = 'Add',
   tradingPost,
   fighterType,
-  capacity
+  capacity,
+  initialItem
 }: Props) {
-  const [query, setQuery] = useState('');
+  const initialEntry = initialItem ? entries.find((entry) => entry.name === initialItem) : undefined;
+  const [query, setQuery] = useState(initialItem ?? '');
   const [availability, setAvailability] = useState('');
-  const [selected, setSelected] = useState<CatalogueEquipment | null>(null);
+  const [selected, setSelected] = useState<CatalogueEquipment | null>(initialEntry ?? null);
   const [quantityText, setQuantity] = useState('1');
   const quantity = Number(quantityText);
   const [custom, setCustom] = useState(false);
