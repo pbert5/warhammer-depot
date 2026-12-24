@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button, Search } from '@/components/ui';
 import type { Item } from './model';
 import catalogue from './catalogue.json';
-import { Picture } from './photos';
+import { EquipmentCard, EquipmentIcon } from './equipment-card';
 
 type CatalogueEquipment = (typeof catalogue.equipment)[number];
 
@@ -233,6 +233,7 @@ export function EquipmentBrowser({
                         setCustom(false);
                       }}
                     >
+                      <EquipmentIcon name={entry.name} entry={entry} />
                       <span className="min-w-0">
                         <span className="block break-words">{entry.name}</span>
                         <span className="text-xs text-muted">
@@ -272,8 +273,7 @@ export function EquipmentBrowser({
       </button>
       {(selected || custom) && (
         <div className="grid min-w-0 grid-cols-2 items-center gap-2 rounded-sm border border-border-subtle bg-surface-muted p-2">
-          <div className="col-span-2 flex min-w-0 items-center gap-2">
-            {selected && <Picture name={selected.name} size="item" />}
+          <div className="col-span-2 min-w-0">
             {custom ? (
               <input
                 aria-label="Custom equipment"
@@ -284,10 +284,13 @@ export function EquipmentBrowser({
                 onChange={(event) => setCustomName(event.target.value)}
               />
             ) : (
-              <div className="min-w-0 self-center text-sm font-semibold">
-                {selected?.name}
-                <span className="ml-2 text-xs text-muted">{selected?.priceText}</span>
-              </div>
+              selected && (
+                <EquipmentCard
+                  item={{ name: selected.name, cost }}
+                  entry={selected}
+                  showCost={!selected.variable || Boolean(selectedPrice)}
+                />
+              )
             )}
           </div>
           {selected?.variable && (
@@ -337,35 +340,6 @@ export function EquipmentBrowser({
             {cost ? ` · ${cost * quantity} cr` : ''}
           </Button>
         </div>
-      )}
-      {selected?.profiles.map((profile) => (
-        <div key={profile.name} className="text-xs text-muted">
-          <strong>{profile.name}</strong> · Range {profile.short} / {profile.long} · Accuracy{' '}
-          {profile.accuracyShort} / {profile.accuracyLong}
-          <p>
-            {[
-              profile.strength && `S ${profile.strength}`,
-              profile.ap && `AP ${profile.ap}`,
-              profile.damage && `D ${profile.damage}`,
-              profile.ammo && `Ammo ${profile.ammo}`,
-              profile.lethality && `Lethality ${profile.lethality}`
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-          {profile.traits}
-          {profile.lethality ? ` · Lethality ${profile.lethality}` : ''}
-        </div>
-      ))}
-      {selected?.source && (
-        <a
-          className="text-xs text-accent underline"
-          href={selected.source}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Source
-        </a>
       )}
       {credits !== undefined && cost * quantity > credits && (
         <p role="status" className="text-xs text-danger-fg">
