@@ -187,7 +187,8 @@ index 576c3d0..3b0f96b 100644
        data-testid={testId}
        aria-label={ariaLabel}
 +      aria-labelledby={ariaLabelledBy}
-       onClose={() => onClose?.()}
+-      onClose={() => onClose?.()}
++      onClose={(event) => { if (event.target === event.currentTarget) onClose?.(); }}
        onClick={(event) => {
          if (event.target === event.currentTarget) onClose?.();
        }}

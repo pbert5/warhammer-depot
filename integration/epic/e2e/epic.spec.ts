@@ -164,6 +164,16 @@ test('browse faction detachments and open their choices without leaving Depot', 
   await expect(page.locator('dialog[open]')).toContainText('2 Space Marine Units');
   await expect(page.locator('dialog[open]')).toContainText('Main force');
   await page.locator('dialog[open]').getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(choice).toBeFocused();
+  const captain = page.getByRole('button', { name: /^Captain \(SM w\. Hero\)/ });
+  await captain.click();
+  const hero = page.locator('dialog[open]').getByRole('button', { name: 'Hero', exact: true });
+  await hero.click();
+  await expect(page.locator('dialog[open] dialog[open]')).toContainText('Save');
+  await page.keyboard.press('Escape');
+  await expect(hero).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(captain).toBeFocused();
   await page.getByRole('link', { name: 'Start an army', exact: true }).click();
   await expect(page.getByLabel('First detachment')).toHaveValue('E40K_Imperium_SM_Detachment');
   await page.getByLabel('Army name').fill('Epic reference ' + Date.now());
@@ -175,4 +185,26 @@ test('browse faction detachments and open their choices without leaving Depot', 
     page.getByRole('button', { name: /Main force.*2 Space Marine Units.*30 pts/i })
   ).toHaveCount(1);
   await fits(page);
+});
+
+test('read a variant and follow the detachment choice back to its base profile', async ({
+  page
+}) => {
+  await page.goto('/epic-40k/reference/imperium');
+  await page.getByLabel('Search Epic reference').fill('Vanquisher');
+  await page.getByRole('link', { name: 'Leman Russ battle tank', exact: true }).click();
+  await page.getByRole('button', { name: 'Leman Russ Vanquisher', exact: true }).click();
+  await expect(page.locator('dialog[open]')).toContainText('Tank Destroyer');
+  await fits(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: /Imperial Guard Tank Detachment/ }).click();
+  await page.getByRole('button', { name: /^Leman Russ Battle Tank/i }).click();
+  await page
+    .locator('dialog[open]')
+    .getByRole('link', { name: /Leman Russ battle tank/i })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Leman Russ battle tank', exact: true })
+  ).toBeVisible();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
 });
