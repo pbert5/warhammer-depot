@@ -20,15 +20,6 @@ export function Items({ label, options, items, onChange, skills, browser, fighte
   const [selected, select] = useState('');
   const [custom, setCustom] = useState('');
   const name = selected === 'custom' ? custom.trim() : selected;
-  if (browser && !skills) {
-    return (
-      <EquipmentBrowser
-        fighterType={fighterType}
-        tradingPost={tradingPost}
-        onAdd={(item, quantity) => onChange([...items, ...Array.from({ length: quantity }, () => item)])}
-      />
-    );
-  }
   const add = () => {
     const cost = options.find((entry) => entry.name === selected)?.cost ?? 0;
     onChange([...items, { name, cost }]);
@@ -37,6 +28,16 @@ export function Items({ label, options, items, onChange, skills, browser, fighte
   };
   return (
     <div className="flex min-w-0 flex-col gap-2">
+      {browser && !skills && (
+        <EquipmentBrowser
+          key={`${label}-${fighterType ?? ''}`}
+          fighterType={fighterType}
+          tradingPost={tradingPost}
+          capacity={Math.max(0, 200 - items.length)}
+          onAdd={(item, quantity) => onChange([...items, ...Array.from({ length: quantity }, () => item)])}
+        />
+      )}
+      {(!browser || skills) && <>
       <div className="flex items-center gap-2">
         <select
           aria-label={label}
@@ -107,6 +108,14 @@ export function Items({ label, options, items, onChange, skills, browser, fighte
           >
             <X size={16} />
           </button>
+        </div>
+      ))}
+      </>}
+      {browser && !skills && items.map((item, index) => (
+        <div key={`browser-${index}`} className="flex items-center gap-2 border-b border-border-subtle text-sm">
+          <Picture name={item.name} size="item" /><span className="min-w-0 flex-1 break-words">{item.name}</span>
+          <input aria-label={`${item.name} cost`} type="number" min={0} max={9999999} className="input-base h-9 max-w-24 text-right text-sm" value={item.cost} onChange={(e) => onChange(items.map((v, i) => i === index ? { ...v, cost: Math.max(0, Math.trunc(Number(e.target.value) || 0)) } : v))} /><span className="type-label">cr</span>
+          <button type="button" aria-label={`Remove ${item.name}`} className="focus-ring-primary grid size-10 cursor-pointer place-items-center text-muted hover:text-danger-fg" onClick={() => onChange(items.filter((_, i) => i !== index))}><X size={16} /></button>
         </div>
       ))}
     </div>
