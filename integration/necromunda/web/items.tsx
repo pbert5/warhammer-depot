@@ -1,4 +1,4 @@
-import { RuleDetail } from './rule-detail';
+import { FighterDetail } from './fighter-detail';
 import type { Edition } from './presets';
 import { Picture } from './photos';
 import { useState } from 'react';
@@ -56,7 +56,7 @@ export function Items({ edition, url, label, options, items, onChange, skills }:
         </Button>
       </div>
       {!skills && selected && <Picture name={selected} size="preview" />}
-      {selected && selected !== 'custom' && <RuleDetail name={selected} edition={edition} url={url} />}
+      {selected && selected !== 'custom' && <FighterDetail name={selected} edition={edition} url={url} />}
       {selected === 'custom' && (
         <input
           aria-label={`Custom ${label.toLowerCase()}`}
@@ -71,7 +71,7 @@ export function Items({ edition, url, label, options, items, onChange, skills }:
       {items.map((item, index) => (
         <div key={index} className="flex items-center gap-2 border-b border-border-subtle text-sm">
           {!skills && <Picture name={item.name} size="item" />}
-          <div className="min-w-0 flex-1"><RuleDetail name={item.name} edition={edition} url={url} /></div>
+          <div className="min-w-0 flex-1"><FighterDetail name={item.name} edition={edition} url={url} /></div>
           {!skills && (
             <>
               <input

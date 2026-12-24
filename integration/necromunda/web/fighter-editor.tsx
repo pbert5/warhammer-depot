@@ -1,7 +1,8 @@
+import { skillSets } from './skills-2026';
 import { Dice5, ArrowLeft } from 'lucide-react';
 import { PresetPicker } from './preset-picker';
 import { presetsFor, randomName, type Edition, type Preset } from './presets';
-import { RuleDetail } from './rule-detail';
+import { FighterDetail } from './fighter-detail';
 import { FighterPhotoEditor, Picture } from './photos';
 import React, { useState } from 'react';
 
@@ -66,6 +67,11 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
   const [choosing, setChoosing] = useState(!initial);
   const [processing, setProcessing] = useState(false);
   const [preset, setPreset] = useState(() => presetsFor(house, edition).find(p => p.name === initial?.type));
+  const availableSkills = edition === '2026'
+    ? Object.entries(skillSets).filter(([set]) => ['Agility','Brawn','Combat','Cunning','Savant','Shooting'].includes(set) || preset?.primary?.includes(set))
+      .sort(([a],[b]) => Number(!!preset?.primary?.includes(b)) - Number(!!preset?.primary?.includes(a)))
+      .flatMap(([,skills]) => Object.keys(skills))
+    : catalogue.skills;
   const total = fighterCost(fighter);
 
   const update = <K extends keyof Fighter>(key: K, value: Fighter[K]) =>
@@ -230,13 +236,13 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
       <section className="grid gap-2">
         <h3 className={labelClass}>Skills &amp; rules</h3>
         {preset?.freeSkill && <p className="text-sm text-muted">Choose a starting skill. Use Custom skill for one outside the list.</p>}
-        {preset?.primary?.length ? <p className="text-sm">Primary skill sets · {preset.primary.join(', ')}</p> : null}
-        {preset?.rules?.map(name => <RuleDetail key={name} name={name} url={preset.url} edition={edition} />)}
+        {preset?.primary?.length ? <div className="flex flex-wrap items-center gap-2 text-sm">Primary skill sets {preset.primary.map(set => <FighterDetail key={set} name={set} edition={edition} />)}</div> : null}
+        {preset?.rules?.map(name => <FighterDetail key={name} name={name} url={preset.url} edition={edition} />)}
         {preset?.url && <a className="text-sm text-accent underline" href={preset.url} target="_blank" rel="noreferrer">View fighter rules ↗</a>}
         <Items edition={edition} url={preset?.url}
           label="Skill"
           skills
-          options={catalogue.skills.map((name) => ({ name, cost: 0 }))}
+          options={availableSkills.map((name) => ({ name, cost: 0 }))}
           items={fighter.skills.map((name) => ({ name, cost: 0 }))}
           onChange={(items) =>
             update(

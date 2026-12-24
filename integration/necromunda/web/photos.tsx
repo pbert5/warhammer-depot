@@ -15,11 +15,12 @@ const entries = new Map(Object.entries(pictures));
 
 function pictureFor(name: string, house?: string) {
   if (!house) return entries.get(name);
+  const localName = name.replace(house.replace('House ', '') + ' ', '');
   const preset = catalogue.fighters.find(
-    (f) => f.name === name && (f.house === house || f.hired)
+    (f) => f.name === localName && (f.house === house || f.hired)
   );
   if (!preset) return entries.get(house);
-  return entries.get(preset.house + '/' + name) ?? entries.get(preset.house);
+  return entries.get(preset.house + '/' + localName) ?? entries.get(preset.house);
 }
 
 const sizes = {

@@ -2,7 +2,7 @@ import { ExternalLink, Plus } from 'lucide-react';
 import { Picture } from './photos';
 import { Profile } from './reference';
 import { presetsFor, type Preset } from './presets';
-import { RuleDetail } from './rule-detail';
+import { FighterDetail } from './fighter-detail';
 
 type Edition = '2023' | '2026';
 
@@ -112,7 +112,7 @@ function DetailList({ title, values, links }: { title: string; values: string[];
   return (
     <div>
       <h4 className="type-label mb-1">{title}</h4>
-      {values.length ? <ul className="flex flex-wrap gap-1.5">{values.map((value) => <li className="pointer-events-auto" key={value}><RuleDetail name={value} url={links} /></li>)}</ul> : <p className="text-xs text-muted">None listed</p>}
+      {values.length ? <ul className="flex flex-wrap gap-1.5">{values.map((value) => <li className="pointer-events-auto" key={value}><FighterDetail name={value} url={links} /></li>)}</ul> : <p className="text-xs text-muted">None listed</p>}
     </div>
   );
 }
