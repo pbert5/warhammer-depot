@@ -25,7 +25,6 @@ export function PresetPicker({ house, edition, onEdition, onPick }: Props) {
         <div className="min-w-0 flex-1">
           <p className="type-label text-accent">{house}</p>
           <h2 className="mt-1 text-lg font-bold text-foreground">Choose a fighter</h2>
-
         </div>
         <label className="flex w-32 shrink-0 flex-col gap-1" htmlFor="fighter-preset-edition">
           <span className="type-label">Edition</span>
@@ -55,32 +54,57 @@ export function PresetPicker({ house, edition, onEdition, onPick }: Props) {
           <span className="block font-bold text-foreground">Add custom</span>
           <span className="mt-0.5 block text-sm text-muted">Start with a blank profile.</span>
         </span>
-        <span className="text-xl text-accent transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
+        <span
+          className="text-xl text-accent transition-transform group-hover:translate-x-0.5"
+          aria-hidden="true"
+        >
+          →
+        </span>
       </button>
 
       {presets.length ? (
         <div className="grid min-w-0 gap-3">
-          {presets.map((preset) => <PresetCard key={`${edition}-${preset.house}-${preset.name}`} preset={preset} house={house} onPick={onPick} />)}
+          {presets.map((preset) => (
+            <PresetCard
+              key={`${edition}-${preset.house}-${preset.name}`}
+              preset={preset}
+              house={house}
+              onPick={onPick}
+            />
+          ))}
         </div>
       ) : (
         <div className="rounded-sm border border-border-subtle bg-surface-muted p-4 text-sm text-muted">
-          No presets are available for this house in the {edition} edition yet. Choose Add custom to continue.
+          No presets are available for this house in the {edition} edition yet. Choose Add custom to
+          continue.
         </div>
       )}
     </div>
   );
 }
 
-function PresetCard({ preset, house, onPick }: { preset: Preset; house: string; onPick: (preset: Preset) => void }) {
+function PresetCard({
+  preset,
+  house,
+  onPick
+}: {
+  preset: Preset;
+  house: string;
+  onPick: (preset: Preset) => void;
+}) {
   const equipment = list(preset.equipment);
   const skills = list(preset.skills);
   return (
     <article className="relative flex min-w-0 flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface-card shadow-sm transition-shadow hover:shadow-md">
-      <button type="button" aria-label={`Choose ${preset.name}`} className="absolute inset-0 z-0 cursor-pointer rounded-sm focus-ring-primary hover:ring-2 hover:ring-inset hover:ring-accent" onClick={() => onPick(preset)} />
       <div className="relative z-10 flex min-w-0 gap-3 p-3 pointer-events-none">
-        <span className="pointer-events-auto"><Picture name={preset.name} house={house} size="portrait" /></span>
+        <span className="pointer-events-auto">
+          <Picture name={preset.name} house={house} size="portrait" />
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="type-label text-accent">{preset.role}{preset.hired ? ' · Hired gun' : ''}</p>
+          <p className="type-label text-accent">
+            {preset.role}
+            {preset.hired ? ' · Hired gun' : ''}
+          </p>
           <h3 className="mt-1 break-words text-base font-bold text-foreground">{preset.name}</h3>
           <p className="mt-1 text-sm text-muted">{flavorFor(preset)}</p>
         </div>
@@ -92,17 +116,46 @@ function PresetCard({ preset, house, onPick }: { preset: Preset; house: string; 
       <div className="relative z-10 grid gap-3 border-t border-border-subtle bg-surface-muted p-3 text-sm pointer-events-none">
         <div>
           <h4 className="type-label mb-1">Profile · {preset.xp ?? 0} XP</h4>
-          <Profile stats={preset.stats} edition={preset.url?.includes('/n26/') ? '2026' : '2023'} save={preset.save} />
+          <Profile
+            stats={preset.stats}
+            edition={preset.url?.includes('/n26/') ? '2026' : '2023'}
+            save={preset.save}
+          />
         </div>
         <DetailList title="Starting weapons & gear" values={equipment} links={preset.url} />
         <DetailList title="Starting skills" values={skills} links={preset.url} />
-        {preset.rules?.length ? <DetailList title="Rules" values={preset.rules} links={preset.url} /> : null}
-        {preset.primary?.length ? <DetailList title="Primary skill sets" values={preset.primary} links={preset.url} /> : null}
-        {preset.freeSkill ? <p className="text-xs text-muted"><span className="font-bold text-foreground">Free skill</span> Choose one skill during customization.</p> : null}
+        {preset.rules?.length ? (
+          <DetailList title="Rules" values={preset.rules} links={preset.url} />
+        ) : null}
+        {preset.primary?.length ? (
+          <DetailList title="Primary skill sets" values={preset.primary} links={preset.url} />
+        ) : null}
+        {preset.freeSkill ? (
+          <p className="text-xs text-muted">
+            <span className="font-bold text-foreground">Free skill</span> Choose one skill during
+            customization.
+          </p>
+        ) : null}
       </div>
-      <div className="relative z-10 flex items-center gap-2 border-t border-border-subtle p-3 pointer-events-none">
-        {preset.url ? <a className="pointer-events-auto focus-ring-primary inline-flex min-h-9 items-center gap-1 text-xs font-bold text-accent hover:underline" href={preset.url} target="_blank" rel="noreferrer">Source <ExternalLink size={13} aria-hidden="true" /></a> : null}
-        <span className="ml-auto text-sm font-bold text-accent">Choose {preset.name} →</span>
+      <div className="flex items-center gap-2 border-t border-border-subtle p-3">
+        {preset.url ? (
+          <a
+            className="relative z-10 focus-ring-primary inline-flex min-h-9 items-center gap-1 text-xs font-bold text-accent hover:underline"
+            href={preset.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Source <ExternalLink size={13} aria-hidden="true" />
+          </a>
+        ) : null}
+        <button
+          type="button"
+          aria-label={`Choose ${preset.name}`}
+          onClick={() => onPick(preset)}
+          className="focus-ring-primary ml-auto min-h-10 cursor-pointer text-sm font-bold text-accent after:absolute after:inset-0 hover:underline"
+        >
+          Choose {preset.name} →
+        </button>
       </div>
     </article>
   );
@@ -112,19 +165,35 @@ function DetailList({ title, values, links }: { title: string; values: string[];
   return (
     <div>
       <h4 className="type-label mb-1">{title}</h4>
-      {values.length ? <ul className="flex flex-wrap gap-1.5">{values.map((value) => <li className="pointer-events-auto" key={value}><FighterDetail name={value} url={links} /></li>)}</ul> : <p className="text-xs text-muted">None listed</p>}
+      {values.length ? (
+        <ul className="flex flex-wrap gap-1.5">
+          {values.map((value) => (
+            <li className="pointer-events-auto" key={value}>
+              <FighterDetail name={value} url={links} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-muted">None listed</p>
+      )}
     </div>
   );
 }
 
 function flavorFor(preset: Preset) {
   const role = preset.role.toLowerCase();
-  if (preset.hired) return 'A patient hunter who knows the value of a clear sightline and a quiet exit.';
-  if (role.includes('pet') || role.includes('beast')) return 'A loyal shadow at its handler’s heels, ready to pounce.';
-  if (role.includes('leader') || role.includes('boss') || role.includes('champion')) return 'A veteran commander whose presence keeps the gang focused when the shooting starts.';
-  if (role.includes('special')) return 'A specialist built around a distinctive battlefield job and a carefully chosen loadout.';
-  if (role.includes('prospect') || role.includes('juve')) return 'A fast-rising recruit with room to grow into a dangerous and dependable fighter.';
-  if (role.includes('brute')) return 'A powerful close-quarters threat who brings muscle and momentum to the crew.';
+  if (preset.hired)
+    return 'A patient hunter who knows the value of a clear sightline and a quiet exit.';
+  if (role.includes('pet') || role.includes('beast'))
+    return 'A loyal shadow at its handler’s heels, ready to pounce.';
+  if (role.includes('leader') || role.includes('boss') || role.includes('champion'))
+    return 'A veteran commander whose presence keeps the gang focused when the shooting starts.';
+  if (role.includes('special'))
+    return 'A specialist built around a distinctive battlefield job and a carefully chosen loadout.';
+  if (role.includes('prospect') || role.includes('juve'))
+    return 'A fast-rising recruit with room to grow into a dangerous and dependable fighter.';
+  if (role.includes('brute'))
+    return 'A powerful close-quarters threat who brings muscle and momentum to the crew.';
   return 'A dependable line fighter ready to hold ground, work the angles, and earn their place in the gang.';
 }
 

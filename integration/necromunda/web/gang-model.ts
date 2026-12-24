@@ -27,7 +27,7 @@ export interface Fighter extends Item {
   notes: string;
   /** A user-supplied compressed portrait, stored as a bounded data URL. */
   photo?: string;
-  edition?: "2023" | "2026";
+  edition?: '2023' | '2026';
   save?: number;
 }
 
@@ -98,15 +98,19 @@ function fighter(value: unknown): Fighter {
   );
   if (stats.length !== statLabels.length) throw new Error('Expected 12 fighter characteristics.');
   const photo = entry.photo;
-  if (entry.edition !== undefined && entry.edition !== "2023" && entry.edition !== "2026") throw new Error("Invalid fighter edition.");
-  if (photo !== undefined &&
-    (typeof photo !== 'string' || photo.length > 50_000 ||
-      !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(photo)))
+  if (entry.edition !== undefined && entry.edition !== '2023' && entry.edition !== '2026')
+    throw new Error('Invalid fighter edition.');
+  if (
+    photo !== undefined &&
+    (typeof photo !== 'string' ||
+      photo.length > 50_000 ||
+      !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(photo))
+  )
     throw new Error('Invalid fighter photo. Use a JPEG, PNG or WebP image under 50 KB.');
   return {
     ...item(entry),
     ...(entry.edition === undefined ? {} : { edition: entry.edition }),
-    ...(entry.save === undefined ? {} : { save: number(entry.save, "armour save", 99) }),
+    ...(entry.save === undefined ? {} : { save: number(entry.save, 'armour save', 99) }),
     id: id(entry.id),
     type: text(entry.type, 'fighter type'),
     role: text(entry.role, 'role', true),

@@ -66,33 +66,59 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
   const [edition, setEdition] = useState<Edition>(initial?.edition ?? '2023');
   const [choosing, setChoosing] = useState(!initial);
   const [processing, setProcessing] = useState(false);
-  const [preset, setPreset] = useState(() => presetsFor(house, edition).find(p => p.name === initial?.type));
-  const availableSkills = edition === '2026'
-    ? Object.entries(skillSets).filter(([set]) => ['Agility','Brawn','Combat','Cunning','Savant','Shooting'].includes(set) || preset?.primary?.includes(set))
-      .sort(([a],[b]) => Number(!!preset?.primary?.includes(b)) - Number(!!preset?.primary?.includes(a)))
-      .flatMap(([,skills]) => Object.keys(skills))
-    : catalogue.skills;
+  const [preset, setPreset] = useState(() =>
+    presetsFor(house, edition).find((p) => p.name === initial?.type)
+  );
+  const availableSkills =
+    edition === '2026'
+      ? Object.entries(skillSets)
+          .filter(
+            ([set]) =>
+              ['Agility', 'Brawn', 'Combat', 'Cunning', 'Savant', 'Shooting'].includes(set) ||
+              preset?.primary?.includes(set)
+          )
+          .sort(
+            ([a], [b]) =>
+              Number(!!preset?.primary?.includes(b)) - Number(!!preset?.primary?.includes(a))
+          )
+          .flatMap(([, skills]) => Object.keys(skills))
+      : catalogue.skills;
   const total = fighterCost(fighter);
 
   const update = <K extends keyof Fighter>(key: K, value: Fighter[K]) =>
     setFighter((current) => ({ ...current, [key]: value }));
 
-  if (choosing) return <PresetPicker house={house} edition={edition} onEdition={setEdition}
-    onPick={(next?: Preset) => {
-      if (next !== preset || edition !== fighter.edition) {
-        setFighter({
-          ...blankFighter(), edition, name: fighter.name, photo: fighter.photo,
-          ...(next && {
-            type: next.name, role: next.role, cost: next.cost, xp: next.xp ?? 0,
-            stats: [...next.stats], save: next.save,
-            equipment: copyEquipment(next.equipment), skills: [...next.skills]
-          })
-        });
-      }
-      setPreset(next);
-      setError('');
-      setChoosing(false);
-    }} />;
+  if (choosing)
+    return (
+      <PresetPicker
+        house={house}
+        edition={edition}
+        onEdition={setEdition}
+        onPick={(next?: Preset) => {
+          if (next !== preset || edition !== fighter.edition) {
+            setFighter({
+              ...blankFighter(),
+              edition,
+              name: fighter.name,
+              photo: fighter.photo,
+              ...(next && {
+                type: next.name,
+                role: next.role,
+                cost: next.cost,
+                xp: next.xp ?? 0,
+                stats: [...next.stats],
+                save: next.save,
+                equipment: copyEquipment(next.equipment),
+                skills: [...next.skills]
+              })
+            });
+          }
+          setPreset(next);
+          setError('');
+          setChoosing(false);
+        }}
+      />
+    );
 
   const save = () => {
     const name = fighter.name.trim();
@@ -106,11 +132,23 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-editor">
-      {!initial && <button type="button" disabled={busy || processing} className="focus-ring-primary flex w-fit items-center gap-1 text-sm font-bold text-accent" onClick={() => setChoosing(true)}>
-        <ArrowLeft size={16} /> Back to presets
-      </button>}
+      {!initial && (
+        <button
+          type="button"
+          disabled={busy || processing}
+          className="focus-ring-primary flex w-fit items-center gap-1 text-sm font-bold text-accent"
+          onClick={() => setChoosing(true)}
+        >
+          <ArrowLeft size={16} /> Back to presets
+        </button>
+      )}
       <div className="flex items-center justify-between gap-3">
-        <Picture name={fighter.type || 'Custom fighter'} customPhoto={fighter.photo} house={house} size="portrait" />
+        <Picture
+          name={fighter.type || 'Custom fighter'}
+          customPhoto={fighter.photo}
+          house={house}
+          size="portrait"
+        />
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
             {house} · {edition}
@@ -124,21 +162,46 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
 
       <div className="grid min-w-0 grid-cols-2 gap-3">
         <div className="col-span-2">
-          <label className={labelClass} htmlFor="fighter-name">Fighter name</label>
+          <label className={labelClass} htmlFor="fighter-name">
+            Fighter name
+          </label>
           <div className="mt-1 flex gap-2">
-            <input id="fighter-name" autoFocus className={inputClass} maxLength={100}
-              value={fighter.name} onChange={(event) => update('name', event.target.value)} />
-            <Button type="button" variant="secondary" aria-label="Randomize name" title="Randomize name"
-              onClick={() => update('name', randomName(fighter.name))}><Dice5 size={19} /></Button>
+            <input
+              id="fighter-name"
+              autoFocus
+              className={inputClass}
+              maxLength={100}
+              value={fighter.name}
+              onChange={(event) => update('name', event.target.value)}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              aria-label="Randomize name"
+              title="Randomize name"
+              onClick={() => update('name', randomName(fighter.name))}
+            >
+              <Dice5 size={19} />
+            </Button>
           </div>
         </div>
         <div className="col-span-2">
-          <FighterPhotoEditor fighter={fighter} setWorking={setProcessing} onChange={(value) => update('photo',value)} />
+          <FighterPhotoEditor
+            fighter={fighter}
+            setWorking={setProcessing}
+            onChange={(value) => update('photo', value)}
+          />
         </div>
         <FieldLabel htmlFor="fighter-type">
           <FieldTitle>Fighter type</FieldTitle>
-          <input id="fighter-type" className={inputClass} maxLength={100} value={fighter.type}
-            onChange={(event) => update('type',event.target.value)} placeholder="e.g. Hive Scum" />
+          <input
+            id="fighter-type"
+            className={inputClass}
+            maxLength={100}
+            value={fighter.type}
+            onChange={(event) => update('type', event.target.value)}
+            placeholder="e.g. Hive Scum"
+          />
         </FieldLabel>
         <FieldLabel htmlFor="fighter-role">
           <FieldTitle>Role</FieldTitle>
@@ -190,11 +253,22 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
             ))}
           </select>
         </FieldLabel>
-        {edition === '2026' && <FieldLabel htmlFor="fighter-save">
-          <FieldTitle>Armour save (Sv)</FieldTitle>
-          <input id="fighter-save" type="number" min={0} max={99} className={inputClass} value={fighter.save ?? ''}
-            onChange={e => update('save',e.target.value ? clampNumber(e.target.value,99) : undefined)} />
-        </FieldLabel>}
+        {edition === '2026' && (
+          <FieldLabel htmlFor="fighter-save">
+            <FieldTitle>Armour save (Sv)</FieldTitle>
+            <input
+              id="fighter-save"
+              type="number"
+              min={0}
+              max={99}
+              className={inputClass}
+              value={fighter.save ?? ''}
+              onChange={(e) =>
+                update('save', e.target.value ? clampNumber(e.target.value, 99) : undefined)
+              }
+            />
+          </FieldLabel>
+        )}
       </div>
 
       <section className="flex flex-col gap-2">
@@ -225,8 +299,14 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
 
       <section className="grid gap-2">
         <h3 className={labelClass}>Equipment</h3>
-        {edition === '2026' && <p className="text-xs text-muted">Optional gear uses 2023 sample prices. Check the 2026 list and edit costs as needed.</p>}
-        <Items edition={edition} url={preset?.url}
+        {edition === '2026' && (
+          <p className="text-xs text-muted">
+            Optional gear uses 2023 sample prices. Check the 2026 list and edit costs as needed.
+          </p>
+        )}
+        <Items
+          edition={edition}
+          url={preset?.url}
           label="Equipment"
           options={catalogue.equipment}
           items={fighter.equipment}
@@ -235,11 +315,35 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
       </section>
       <section className="grid gap-2">
         <h3 className={labelClass}>Skills &amp; rules</h3>
-        {preset?.freeSkill && <p className="text-sm text-muted">Choose a starting skill. Use Custom skill for one outside the list.</p>}
-        {preset?.primary?.length ? <div className="flex flex-wrap items-center gap-2 text-sm">Primary skill sets {preset.primary.map(set => <FighterDetail key={set} name={set} edition={edition} />)}</div> : null}
-        {preset?.rules?.map(name => <FighterDetail key={name} name={name} url={preset.url} edition={edition} />)}
-        {preset?.url && <a className="text-sm text-accent underline" href={preset.url} target="_blank" rel="noreferrer">View fighter rules ↗</a>}
-        <Items edition={edition} url={preset?.url}
+        {preset?.freeSkill && (
+          <p className="text-sm text-muted">
+            Choose a starting skill. Use Custom skill for one outside the list.
+          </p>
+        )}
+        {preset?.primary?.length ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            Primary skill sets{' '}
+            {preset.primary.map((set) => (
+              <FighterDetail key={set} name={set} edition={edition} />
+            ))}
+          </div>
+        ) : null}
+        {preset?.rules?.map((name) => (
+          <FighterDetail key={name} name={name} url={preset.url} edition={edition} />
+        ))}
+        {preset?.url && (
+          <a
+            className="text-sm text-accent underline"
+            href={preset.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            View fighter rules ↗
+          </a>
+        )}
+        <Items
+          edition={edition}
+          url={preset?.url}
           label="Skill"
           skills
           options={availableSkills.map((name) => ({ name, cost: 0 }))}

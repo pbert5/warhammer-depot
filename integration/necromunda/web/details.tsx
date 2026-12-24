@@ -69,7 +69,7 @@ function Details({ name, kind, house, url, edition }: Props) {
     {skill && !modern && <p>{skill[1]}</p>}
     {!modern && users.length > 0 && <p>Fighters · {users.map(f => f.name).join(' · ')}</p>}
     {kind === 'trait' && <p>Weapons · {weapons.map(e => e.name).join(' · ')}</p>}
-    {!gear && !skill && !users.length && !weapons.length && <p>No profile in the starter catalogue.</p>}
+    {!url && !gear && !skill && !users.length && !weapons.length && <p>No profile in the starter catalogue.</p>}
     {source && <a className="text-accent underline" href={source} target="_blank" rel="noreferrer">Read {name} rules ↗</a>}
   </div>;
 }

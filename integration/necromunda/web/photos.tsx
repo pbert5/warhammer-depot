@@ -50,11 +50,12 @@ export function Picture({
   const photo = pictureFor(name, house);
   const src = customPhoto ?? (photo && files['../unit-art/necromunda/photos/' + photo.file]);
   if (!src || failed === src) return null;
-  const frame = 'unit-photo-frame relative block shrink-0 overflow-hidden rounded-sm ' + sizes[size];
+  const frame =
+    'unit-photo-frame relative block shrink-0 overflow-hidden rounded-sm ' + sizes[size];
   const thumb = (
     <img
       src={src}
-      alt={interactive ? (customPhoto ? name : photo?.caption ?? name) : ''}
+      alt={interactive ? (customPhoto ? name : (photo?.caption ?? name)) : ''}
       className="size-full object-contain"
       loading="lazy"
       onError={() => setFailed(src)}
@@ -82,14 +83,20 @@ export function Picture({
           testId="necromunda-photo-dialog"
           closeLabel="Close photo"
           dismiss={() => setOpen(false)}
-          photos={[{
-            name: customPhoto ? name : photo?.caption ?? name,
-            image: (
-              <div className="unit-photo-frame">
-                <img src={src} alt={customPhoto ? name : photo?.caption ?? name} className="max-h-[70dvh] w-full object-contain" />
-              </div>
-            )
-          }]}
+          photos={[
+            {
+              name: customPhoto ? name : (photo?.caption ?? name),
+              image: (
+                <div className="unit-photo-frame">
+                  <img
+                    src={src}
+                    alt={customPhoto ? name : (photo?.caption ?? name)}
+                    className="max-h-[70dvh] w-full object-contain"
+                  />
+                </div>
+              )
+            }
+          ]}
         />
       )}
     </>
@@ -123,13 +130,20 @@ export function FighterPhotoEditor({
       setError('Images must be 10 MB or smaller.');
       return;
     }
-    markWorking(true); setWorking(true);
+    markWorking(true);
+    setWorking(true);
     try {
       const source = await new Promise<HTMLImageElement>((resolve, reject) => {
         const url = URL.createObjectURL(file);
         const image = new Image();
-        image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
-        image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read image.')); };
+        image.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(image);
+        };
+        image.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Could not read image.'));
+        };
         image.src = url;
       });
       const scale = Math.min(1, 440 / Math.max(source.naturalWidth, source.naturalHeight));
@@ -144,12 +158,14 @@ export function FighterPhotoEditor({
         result = canvas.toDataURL('image/jpeg', quality);
         if (result.length <= maxPhotoBytes) break;
       }
-      if (result.length > maxPhotoBytes) throw new Error('That image could not be compressed below 50 KB.');
+      if (result.length > maxPhotoBytes)
+        throw new Error('That image could not be compressed below 50 KB.');
       onChange(result);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not process image.');
     } finally {
-      markWorking(false); setWorking(false);
+      markWorking(false);
+      setWorking(false);
       if (input.current) input.current.value = '';
     }
   };
@@ -158,18 +174,42 @@ export function FighterPhotoEditor({
     <section className="grid gap-2" aria-label="Custom fighter photo">
       <span className="text-[10px] font-bold uppercase tracking-wide text-muted">Custom photo</span>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="secondary" size="sm" onClick={() => input.current?.click()} disabled={working}>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => input.current?.click()}
+          disabled={working}
+        >
           {working ? 'Processing…' : fighter.photo ? 'Replace photo' : 'Upload photo'}
         </Button>
         {fighter.photo && (
-          <Button type="button" variant="ghost" size="sm" onClick={() => onChange(undefined)} disabled={working}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => onChange(undefined)}
+            disabled={working}
+          >
             Remove
           </Button>
         )}
-        <input ref={input} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void select(event.currentTarget.files?.[0])} />
+        <input
+          ref={input}
+          hidden
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(event) => void select(event.currentTarget.files?.[0])}
+        />
       </div>
-      {error && <p className="text-sm text-danger-fg" role="alert">{error}</p>}
-      <p className="text-xs text-muted">Images are resized to 440 px and stored in this gang only.</p>
+      {error && (
+        <p className="text-sm text-danger-fg" role="alert">
+          {error}
+        </p>
+      )}
+      <p className="text-xs text-muted">
+        Images are resized to 440 px and stored in this gang only.
+      </p>
     </section>
   );
 }

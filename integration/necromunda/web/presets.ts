@@ -14,17 +14,48 @@ export type Preset = Pick<Fighter, 'role' | 'stats' | 'name' | 'cost' | 'skills'
   freeSkill?: boolean;
 };
 
-const classic: Preset[] = catalogue.fighters.map(f => f.hired ? {
-  ...f, url: 'https://www.necroraw.com.ru/docs/n17-n23/gangs/gang-additions/hired-guns/bounty-hunters/'
-} : f);
+const classic: Preset[] = catalogue.fighters.map((f) =>
+  f.hired
+    ? {
+        ...f,
+        url: 'https://www.necroraw.com.ru/docs/n17-n23/gangs/gang-additions/hired-guns/bounty-hunters/'
+      }
+    : f
+);
 
 export function presetsFor(house: string, edition: Edition): Preset[] {
   const fighters = edition === '2026' ? presets2026 : classic;
   return fighters.filter((f) => f.house === house || f.hired);
 }
 
-const given = ['Axel', 'Kit', 'Jax', 'Nyx', 'Ash', 'Vera', 'Ivo', 'Juno', 'Sil', 'Dax', 'Tess', 'Vex'];
-const bynames = ['Blackwire', 'Soot', 'Bolt', 'Scrapper', 'Halfmask', 'Grinder', 'Ironhand', 'Sparks', 'Cinder', 'Rust', 'Kiln', 'Latch'];
+const given = [
+  'Axel',
+  'Kit',
+  'Jax',
+  'Nyx',
+  'Ash',
+  'Vera',
+  'Ivo',
+  'Juno',
+  'Sil',
+  'Dax',
+  'Tess',
+  'Vex'
+];
+const bynames = [
+  'Blackwire',
+  'Soot',
+  'Bolt',
+  'Scrapper',
+  'Halfmask',
+  'Grinder',
+  'Ironhand',
+  'Sparks',
+  'Cinder',
+  'Rust',
+  'Kiln',
+  'Latch'
+];
 export function randomName(current: string) {
   const first = given[Math.floor(Math.random() * given.length)];
   const index = Math.floor(Math.random() * bynames.length);

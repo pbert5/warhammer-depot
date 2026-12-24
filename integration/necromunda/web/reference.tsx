@@ -10,7 +10,7 @@ import { statLabels, type Fighter } from './model';
 
 export function Profile({ stats, edition, save }: Pick<Fighter, 'stats' | 'edition' | 'save'>) {
   return (
-    <dl className="grid grid-cols-6 gap-px overflow-hidden rounded-xs border border-border-subtle bg-border-subtle sm:grid-cols-12">
+    <dl className="grid grid-cols-6 gap-px overflow-hidden rounded-xs border border-border-subtle bg-border-subtle">
       {(edition === '2026' ? [...statLabels, 'Sv'] : statLabels).map((key, i) => {
         const value = key === 'Sv' ? save ?? null : stats[i];
         const suffix =
