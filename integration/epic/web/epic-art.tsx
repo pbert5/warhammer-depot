@@ -1,14 +1,12 @@
 import { useRef, useState } from 'react';
-import { Maximize2 } from 'lucide-react';
+import { Layers, Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
 import catalogue from './catalogue.json';
 
 type EpicPhoto = {
-  source: string;
   label: string;
   kind: 'photo' | 'proxy' | 'representative';
-  width: number;
-  height: number;
+  views: number;
 };
 
 type Manifest = {
@@ -18,12 +16,12 @@ type Manifest = {
   choices: Record<string, string>;
 };
 
-const manifests = import.meta.glob<Manifest>('../unit-art/epic/*/catalogue.json', {
+const manifests = import.meta.glob<Manifest>('../unit-art/epic/*/portraits.json', {
   eager: true,
   import: 'default'
 });
 const slug = (faction: string) => faction.toLowerCase();
-const manifestFor = (faction: string) => manifests[`../unit-art/epic/${slug(faction)}/catalogue.json`];
+const manifestFor = (faction: string) => manifests[`../unit-art/epic/${slug(faction)}/portraits.json`];
 
 export function epicPhotoFor(
   faction: string,
@@ -37,11 +35,11 @@ export function epicPhotoFor(
   const photo = id && manifest?.photos[id];
   if (!id || !photo) return undefined;
   const base = `/epic-art/${slug(faction)}`;
-  return {
-    photo,
-    thumbnail: `${base}/thumbs/${id}.webp`,
-    full: `${base}/large/${id}.webp`
-  };
+  const views = Array.from({ length: photo.views }, (_, index) => ({
+    thumbnail: `${base}/thumbs/${id}.${index + 1}.webp`,
+    full: `${base}/large/${id}.${index + 1}.webp`
+  }));
+  return { photo, views };
 }
 
 export const epicFactionForTemplate = (template: string) =>
@@ -65,7 +63,8 @@ export function EpicPortrait({
   const [failedThumbnail, setFailedThumbnail] = useState<string>();
   const trigger = useRef<HTMLButtonElement>(null);
   if (!asset) return null;
-  const { photo, thumbnail } = asset;
+  const { photo, views } = asset;
+  const { thumbnail } = views[0];
   const kindLabel = { proxy: 'Proxy miniature', representative: 'Representative photo' };
   return (
     <>
@@ -75,24 +74,23 @@ export function EpicPortrait({
         className={`focus-ring-primary group/epic-photo relative block shrink-0 cursor-zoom-in overflow-hidden rounded-md border border-border-subtle bg-surface-muted ${className}`}
         aria-label={`Enlarge photo of ${name}`}
         aria-haspopup="dialog"
+        title={views.length > 1 ? `View ${views.length} photos of ${name}` : `Enlarge photo of ${name}`}
         onClick={() => setOpen(true)}
       >
         {failedThumbnail !== thumbnail && (
           <img
             src={thumbnail}
             alt={photo.label}
-            width={photo.width}
-            height={photo.height}
+            width={224}
+            height={224}
             loading="lazy"
             decoding="async"
-            className={photo.width > 2.5 * photo.height
-              ? 'size-full object-cover'
-              : 'size-full object-contain'}
+            className="size-full object-contain"
             onError={() => setFailedThumbnail(thumbnail)}
           />
         )}
         <span className="absolute bottom-0.5 right-0.5 rounded-xs bg-black/70 p-0.5 text-white opacity-80 group-hover/epic-photo:opacity-100 group-focus-visible/epic-photo:opacity-100">
-          <Maximize2 size={12} aria-hidden />
+          {views.length > 1 ? <Layers size={12} aria-hidden /> : <Maximize2 size={12} aria-hidden />}
         </span>
       </button>
       {open && (
@@ -103,47 +101,38 @@ export function EpicPortrait({
             setOpen(false);
             trigger.current?.focus({ preventScroll: true });
           }}
-          photos={[{
+          photos={views.map((view) => ({
             name,
             image: (
               <figure className="grid gap-2 p-2">
-                <EpicFullImage key={asset.full} asset={asset} />
+                <EpicFullImage key={view.full} {...view} label={photo.label} />
                 <figcaption className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-2 pb-1 text-xs text-muted">
                   {photo.kind !== 'photo' && (
                     <span className="font-semibold">{kindLabel[photo.kind]}</span>
                   )}
                   <span>{photo.label}</span>
-                  <a
-                    className="focus-ring-primary font-semibold text-accent underline"
-                    href={photo.source}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Source
-                  </a>
                 </figcaption>
               </figure>
             )
-          }]}
+          }))}
         />
       )}
     </>
   );
 }
 
-function EpicFullImage({ asset }: { asset: NonNullable<ReturnType<typeof epicPhotoFor>> }) {
-  const { photo, thumbnail, full } = asset;
+function EpicFullImage({ thumbnail, full, label }: { thumbnail: string; full: string; label: string }) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
   const [thumbFailed, setThumbFailed] = useState(false);
-  const imageClass = 'col-start-1 row-start-1 max-h-[70dvh] w-full object-contain';
+  const imageClass = 'col-start-1 row-start-1 aspect-square max-h-[max(8rem,calc(94dvh-14rem))] w-full object-contain';
   return (
     <div className="grid min-w-0 items-center">
       {status !== 'loaded' && !thumbFailed && (
         <img
           src={thumbnail}
-          alt={photo.label}
-          width={photo.width}
-          height={photo.height}
+          alt={label}
+          width={320}
+          height={320}
           className={imageClass}
           onError={() => setThumbFailed(true)}
         />
@@ -151,9 +140,9 @@ function EpicFullImage({ asset }: { asset: NonNullable<ReturnType<typeof epicPho
       {status !== 'failed' && (
         <img
           src={full}
-          alt={photo.label}
-          width={photo.width}
-          height={photo.height}
+          alt={label}
+          width={320}
+          height={320}
           className={status === 'loading' ? imageClass + ' invisible' : imageClass}
           onLoad={() => setStatus('loaded')}
           onError={() => setStatus('failed')}

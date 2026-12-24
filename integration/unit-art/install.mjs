@@ -23,7 +23,7 @@ if (existsSync(publishedCatalogue)) {
     });
   }
 }
-installEpicArt();
+await installEpicArt();
 
 // The photo and the link are siblings so each remains a separate focus target.
 integrate('datasheet/datasheet-list-item-card.tsx', [
