@@ -16,3 +16,6 @@ integration/unit-art/large/*/*.webp
 integration/unit-art/model-sources/
 runtime/model-photos/
 integration/unit-art/model-photo-public/
+
+# Local runtime selection
+/.dev-runtime-mode
