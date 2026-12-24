@@ -1,33 +1,33 @@
---- a/packages/web/src/utils/backup-import.ts	2026-12-24 11:24:47.676296649 -0600
-+++ b/packages/web/src/utils/backup-import.ts	2026-12-24 11:24:09.402200113 -0600
-@@ -1,5 +1,6 @@
- import { parse as parseYaml } from 'yaml';
- import { validateGang, type Gang } from '@/necromunda/model';
+--- a/packages/web/src/utils/backup-import.ts	2026-12-24 11:28:35.873506225 -0600
++++ b/packages/web/src/utils/backup-import.ts	2026-12-24 11:28:09.763822999 -0600
+@@ -5,6 +5,7 @@
+   type Gang,
+   type NecromundaCollection
+ } from '@/necromunda/model';
 +import { validateArmy, type Army } from '@/aos/army-model';
  
  export type BackupFormat = 'json' | 'yaml';
  export type ConflictPolicy = 'create' | 'replace';
-@@ -17,6 +18,7 @@
-   rosters: BackupDocument[];
+@@ -23,6 +24,7 @@
    collections: BackupDocument[];
    gangs?: Gang[];
+   necromundaCollection?: NecromundaCollection;
 +  aosArmies?: Army[];
    [key: string]: unknown;
  }
  
-@@ -27,6 +29,7 @@
-   rosters: number;
+@@ -34,6 +36,7 @@
    collections: number;
    gangs: number;
+   necromundaCollectionItems: number;
 +  aosArmies: number;
    conflicts: number;
  }
  
-@@ -77,7 +80,15 @@
-     if (gangIds.has(gang.id)) throw new Error(`The backup contains duplicate gang ID "${gang.id}".`);
-     gangIds.add(gang.id);
-   }
--  return { ...value, format: 'depot-user-data', formatVersion: 1, rosters, collections, ...(value.gangs !== undefined ? { gangs } : {}) } as BackupBundle;
+@@ -77,6 +80,14 @@
+   const necromundaCollection = value.necromundaCollection === undefined
+     ? undefined
+     : validateNecromundaCollection(value.necromundaCollection);
 +  let aosArmies: Army[] = [];
 +  if (value.aosArmies !== undefined) {
 +    if (!Array.isArray(value.aosArmies)) throw new Error('The backup aosArmies value must be an array.');
@@ -36,17 +36,29 @@
 +    });
 +    if (new Set(aosArmies.map((army) => army.id)).size !== aosArmies.length) throw new Error('The backup contains duplicate Age of Sigmar army ID.');
 +  }
-+  return { ...value, format: 'depot-user-data', formatVersion: 1, rosters, collections, ...(value.gangs !== undefined ? { gangs } : {}), ...(value.aosArmies !== undefined ? { aosArmies } : {}) } as BackupBundle;
+   const ids = new Set<string>();
+   for (const document of [...rosters, ...collections]) {
+     if (ids.has(document.id)) throw new Error(`The backup contains duplicate ID "${document.id}".`);
+@@ -90,7 +101,8 @@
+   return {
+     ...value, format: 'depot-user-data', formatVersion: 1, rosters, collections,
+     ...(value.gangs !== undefined ? { gangs } : {}),
+-    ...(necromundaCollection !== undefined ? { necromundaCollection } : {})
++    ...(necromundaCollection !== undefined ? { necromundaCollection } : {}),
++    ...(value.aosArmies !== undefined ? { aosArmies } : {})
+   } as BackupBundle;
  };
  
- export const getBackupFormat = (file: File): BackupFormat | null => {
-@@ -100,3 +111,9 @@
-   for (const gang of bundle.gangs ?? []) if (existingIds.has(gang.id)) ids.add(gang.id);
+@@ -115,6 +127,12 @@
    return ids;
  };
-+
+ 
 +export const getAosArmyConflictIds = (bundle: BackupBundle, existingIds: Set<string>): Set<string> => {
 +  const ids = new Set<string>();
 +  for (const army of bundle.aosArmies ?? []) if (existingIds.has(army.id)) ids.add(army.id);
 +  return ids;
 +};
++
+ export const getNecromundaCollectionConflict = (
+   bundle: BackupBundle,
+   existing: { revision: number } | null
