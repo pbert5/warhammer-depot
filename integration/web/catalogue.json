@@ -1,0 +1,4487 @@
+{
+  "source": "https://ijw.on-rev.com/armyforge_temp/index_e40k.html",
+  "detachments": [
+    {
+      "id": "E40K_ChaosBlackCrusade_CSM_Detachment",
+      "faction": "Chaos",
+      "name": "Chaos Space Marine Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_ChaosBlackCrusade_CSM_Detachment.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Chaos Lord",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Mounted Chaos Lord",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Chaos Sorcerer",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Mounted Chaos Sorcerer",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Chaos Space Marine Terminator Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Chaos Space Marine Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Chaos Space Marine Biker Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Khorne Daemon Engine",
+          "role": "Support",
+          "points": 26
+        },
+        {
+          "name": "Nurgle Daemon Engine",
+          "role": "Support",
+          "points": 31
+        },
+        {
+          "name": "Slaanesh Daemon Engine",
+          "role": "Support",
+          "points": 29
+        },
+        {
+          "name": "Chaos Artillery",
+          "role": "Support",
+          "points": 50
+        },
+        {
+          "name": "Silver Tower",
+          "role": "Support",
+          "points": 18
+        },
+        {
+          "name": "Chaos Space Marine Dreadnought",
+          "role": "Support",
+          "points": 24
+        },
+        {
+          "name": "Chaos Space Marine Land Raider",
+          "role": "Support",
+          "points": 45
+        },
+        {
+          "name": "Chaos Space Marine Predator",
+          "role": "Support",
+          "points": 26
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "Chaos Space Marine Terminator Unit (CSM w. Save)",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "Khorne Berzerker Terminator Unit (CSM w. Save, Rampage, Assault)",
+          "role": "Upgrade",
+          "points": 21
+        },
+        {
+          "name": "Noise Marine Terminator Unit (CSM w. Save, Heavy Weapons, Stubborn, no Rapid Fire)",
+          "role": "Upgrade",
+          "points": 27
+        },
+        {
+          "name": "Thousand Sons Terminator Unit (CSM w. Save, Stubborn)",
+          "role": "Upgrade",
+          "points": 19
+        },
+        {
+          "name": "1 Chaos Space Marine Unit",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "2 Chaos Space Marine Units",
+          "role": "Upgrade",
+          "points": 30
+        },
+        {
+          "name": "1 Veteran Unit (CSM w. Infiltrator)",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "2 Veteran Units (CSM w. Infiltrator)",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "1 Khorne Berzerker Unit (CSM w. Rampage, Assault)",
+          "role": "Upgrade",
+          "points": 17
+        },
+        {
+          "name": "2 Khorne Berzerker Units (CSM w. Rampage, Assault)",
+          "role": "Upgrade",
+          "points": 34
+        },
+        {
+          "name": "1 Noise Marine Unit (CSM w. Heavy Weapons, Stubborn, No Rapid Fire)",
+          "role": "Upgrade",
+          "points": 21
+        },
+        {
+          "name": "2 Noise Marine Units (CSM w. Heavy Weapons, Stubborn, No Rapid Fire)",
+          "role": "Upgrade",
+          "points": 38
+        },
+        {
+          "name": "1 Thousand Sons Unit (CSM w. Stubborn)",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "2 Thousand Sons Units (CSM w. Stubborn)",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "Chaos Space Marine Biker Unit",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Chaos Lord (CSM w. Hero)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Chaos Lord on Juggernaut or Steed (CSM w. Hero, Cavalry)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Chaos Sorcerer (CSM w. Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 35
+        },
+        {
+          "name": "Chaos Sorcerer on Disc of Tzeentch (CSM w. Hero, Psyker, Cavalry, Skimmer)",
+          "role": "Upgrade",
+          "points": 35
+        },
+        {
+          "name": "Juggernaut or Steed (Cavalry)",
+          "role": "Upgrade",
+          "points": 0
+        },
+        {
+          "name": "Disc of Tzeentch (Cavalry, Skimmer)",
+          "role": "Upgrade",
+          "points": 0
+        }
+      ]
+    },
+    {
+      "id": "E40K_ChaosBlackCrusade_Cultist_Detachment",
+      "faction": "Chaos",
+      "name": "Chaos Cultist Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_ChaosBlackCrusade_Cultist_Detachment.json",
+      "entries": [
+        {
+          "name": "Coven",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Cultist Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Beastman Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Sentinel Squadron",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Support Weapon Battery",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Leman Russ Battle Tank",
+          "role": "Support",
+          "points": 32
+        },
+        {
+          "name": "Demolisher Support Tank",
+          "role": "Support",
+          "points": 22
+        },
+        {
+          "name": "Griffon Mortar",
+          "role": "Support",
+          "points": 19
+        },
+        {
+          "name": "Hellhound Flame Tank",
+          "role": "Support",
+          "points": 12
+        },
+        {
+          "name": "Hydra Flak Tank",
+          "role": "Support",
+          "points": 24
+        },
+        {
+          "name": "Chimera",
+          "role": "Support",
+          "points": 14
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "Mount in a Chimera",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Mount in a Land Transporter (Chimera w. FP0)",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Cultist Unit",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Beastmen Unit",
+          "role": "Upgrade",
+          "points": 5
+        },
+        {
+          "name": "Beastmen Champion (w. Assault)",
+          "role": "Upgrade",
+          "points": 6
+        },
+        {
+          "name": "Sentinel",
+          "role": "Upgrade",
+          "points": 8
+        },
+        {
+          "name": "Support Weapon",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "Coven (Chaos Cultist Unit)",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "Coven with Demagogue (Cultist w. Hero)",
+          "role": "Upgrade",
+          "points": 40
+        },
+        {
+          "name": "Coven with Magus (Cultist w. Psyker)",
+          "role": "Upgrade",
+          "points": 42
+        },
+        {
+          "name": "Coven with Demagogue & Magus (Cultist w. Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 50
+        },
+        {
+          "name": "zzzDemagogue (add Hero)",
+          "role": "Upgrade",
+          "points": 8
+        },
+        {
+          "name": "zzzMagus (add Psyker)",
+          "role": "Upgrade",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "id": "E40K_ChaosBlackCrusade_Daemon_Detachment",
+      "faction": "Chaos",
+      "name": "Daemon Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_ChaosBlackCrusade_Daemon_Detachment.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Khorne Daemon Pack",
+          "role": "Daemons",
+          "points": 0
+        },
+        {
+          "name": "Slaanesh Daemon Pack",
+          "role": "Daemons",
+          "points": 0
+        },
+        {
+          "name": "Nurgle Daemon Pack",
+          "role": "Daemons",
+          "points": 0
+        },
+        {
+          "name": "Tzeentch Daemon Pack",
+          "role": "Daemons",
+          "points": 0
+        },
+        {
+          "name": "Bloodthirster",
+          "role": "Upgrade",
+          "points": 29
+        },
+        {
+          "name": "Bloodletters (Daemon w. Rampage)",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "Flesh Hounds (Daemon w. Cavalry)",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "Keeper of Secrets",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Daemonettes (Daemon w. Psyker)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Fiends of Slaanesh (Daemon w. Cavalry)",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "Great Unclean One",
+          "role": "Upgrade",
+          "points": 27
+        },
+        {
+          "name": "Plaguebearers (Daemon w. Psyker)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Lord of Change",
+          "role": "Upgrade",
+          "points": 27
+        },
+        {
+          "name": "Pink Horrors (Daemon w. Psyker)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Flamers (Daemon w. Jump Pack)",
+          "role": "Upgrade",
+          "points": 14
+        }
+      ]
+    },
+    {
+      "id": "E40K_ChaosBlackCrusade_Flyer",
+      "faction": "Chaos",
+      "name": "Flyer Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_ChaosBlackCrusade_Flyer.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Firelord",
+          "role": "Main force",
+          "points": 53
+        },
+        {
+          "name": "Doomwing",
+          "role": "Main force",
+          "points": 31
+        }
+      ]
+    },
+    {
+      "id": "E40K_ChaosBlackCrusade_Chaos_Engines_Detachment",
+      "faction": "Chaos",
+      "name": "Chaos Engine Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_ChaosBlackCrusade_Chaos_Engines_Detachment.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Khorne Daemon Engine",
+          "role": "Main force",
+          "points": 26
+        },
+        {
+          "name": "Nurgle Daemon Engine",
+          "role": "Main force",
+          "points": 31
+        },
+        {
+          "name": "Slaanesh Daemon Engine",
+          "role": "Main force",
+          "points": 29
+        },
+        {
+          "name": "Chaos Artillery",
+          "role": "Main force",
+          "points": 50
+        },
+        {
+          "name": "Silver Tower",
+          "role": "Main force",
+          "points": 18
+        },
+        {
+          "name": "Chaos Space Marine Squad",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "1 Chaos Space Marine Unit",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "2 Chaos Space Marine Units",
+          "role": "Upgrade",
+          "points": 30
+        },
+        {
+          "name": "1 Veteran Unit (CSM w. Infiltrator)",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "2 Veteran Units (CSM w. Infiltrator)",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "1 Khorne Berzerker Unit (CSM w. Rampage, Assault)",
+          "role": "Upgrade",
+          "points": 17
+        },
+        {
+          "name": "2 Khorne Berzerker Units (CSM w. Rampage, Assault)",
+          "role": "Upgrade",
+          "points": 34
+        },
+        {
+          "name": "1 Noise Marine Unit (CSM w. Heavy Weapons, Stubborn, No Rapid Fire)",
+          "role": "Upgrade",
+          "points": 21
+        },
+        {
+          "name": "2 Noise Marine Units (CSM w. Heavy Weapons, Stubborn, No Rapid Fire)",
+          "role": "Upgrade",
+          "points": 38
+        },
+        {
+          "name": "1 Thousand Sons Unit (CSM w. Stubborn)",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "2 Thousand Sons Units (CSM w. Stubborn)",
+          "role": "Upgrade",
+          "points": 32
+        }
+      ]
+    },
+    {
+      "id": "E40K_ChaosBlackCrusade_CSM_Armoured_Detachment",
+      "faction": "Chaos",
+      "name": "Chaos Space Marine Armoured Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_ChaosBlackCrusade_CSM_Armoured_Detachment.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Chaos Space Marine Dreadnought",
+          "role": "Main force",
+          "points": 24
+        },
+        {
+          "name": "Chaos Space Marine Land Raider",
+          "role": "Main force",
+          "points": 44
+        },
+        {
+          "name": "Chaos Space Marine Predator",
+          "role": "Main force",
+          "points": 26
+        },
+        {
+          "name": "Chaos Space Marine Squad",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "1 Chaos Space Marine Unit",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "2 Chaos Space Marine Units",
+          "role": "Upgrade",
+          "points": 30
+        },
+        {
+          "name": "1 Veteran Unit (CSM w. Infiltrator)",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "2 Veteran Units (CSM w. Infiltrator)",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "1 Khorne Berzerker Unit (CSM w. Rampage, Assault)",
+          "role": "Upgrade",
+          "points": 17
+        },
+        {
+          "name": "2 Khorne Berzerker Units (CSM w. Rampage, Assault)",
+          "role": "Upgrade",
+          "points": 34
+        },
+        {
+          "name": "1 Noise Marine Unit (CSM w. Heavy Weapons, Stubborn, No Rapid Fire)",
+          "role": "Upgrade",
+          "points": 21
+        },
+        {
+          "name": "2 Noise Marine Units (CSM w. Heavy Weapons, Stubborn, No Rapid Fire)",
+          "role": "Upgrade",
+          "points": 38
+        },
+        {
+          "name": "1 Thousand Sons Unit (CSM w. Stubborn)",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "2 Thousand Sons Units (CSM w. Stubborn)",
+          "role": "Upgrade",
+          "points": 32
+        }
+      ]
+    },
+    {
+      "id": "E40K_ChaosBlackCrusade_War_Engine",
+      "faction": "Chaos",
+      "name": "War Engine Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_ChaosBlackCrusade_War_Engine.json",
+      "entries": [
+        {
+          "name": "Slaanesh Scout Titans",
+          "role": "War Engines",
+          "points": 0
+        },
+        {
+          "name": "Nurgle Plague Tower",
+          "role": "War Engines",
+          "points": 170
+        },
+        {
+          "name": "Warhound Titans",
+          "role": "War Engines",
+          "points": 0
+        },
+        {
+          "name": "Reaver Titan",
+          "role": "War Engines",
+          "points": 390
+        },
+        {
+          "name": "Khorne Lord of Battle",
+          "role": "War Engines",
+          "points": 225
+        },
+        {
+          "name": "Warlord Titan",
+          "role": "War Engines",
+          "points": 555
+        },
+        {
+          "name": "Banelord Titan",
+          "role": "War Engines",
+          "points": 545
+        },
+        {
+          "name": "Subjugator Scout Titan",
+          "role": "Upgrade",
+          "points": 160
+        },
+        {
+          "name": "Questor Scout Titan",
+          "role": "Upgrade",
+          "points": 135
+        },
+        {
+          "name": "Warhound Titan",
+          "role": "Upgrade",
+          "points": 200
+        }
+      ]
+    },
+    {
+      "id": "E40K_ChaosBlackCrusade_Supreme_Commander",
+      "faction": "Chaos",
+      "name": "Supreme Commander Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_ChaosBlackCrusade_Supreme_Commander.json",
+      "entries": [
+        {
+          "name": "Chaos Warlord (CSM w. Hero, Commander)",
+          "role": "Command",
+          "points": 50
+        },
+        {
+          "name": "Daemon Prince (Commander)",
+          "role": "Command",
+          "points": 45
+        },
+        {
+          "name": "Daemon Prince of Khorne (Commander)",
+          "role": "Command",
+          "points": 45
+        },
+        {
+          "name": "Daemon Prince of Slaanesh (Commander)",
+          "role": "Command",
+          "points": 45
+        },
+        {
+          "name": "Daemon Prince of Nurgle (Commander)",
+          "role": "Command",
+          "points": 45
+        },
+        {
+          "name": "Daemon Prince of Tzeentch (Commander)",
+          "role": "Command",
+          "points": 45
+        },
+        {
+          "name": "Chaos Space Marine Terminator Squad",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Chaos Space Marine Squad",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "Chaos Space Marine Terminator Unit (CSM w. Save)",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "Khorne Berzerker Terminator Unit (CSM w. Save, Rampage, Assault)",
+          "role": "Upgrade",
+          "points": 21
+        },
+        {
+          "name": "Noise Marine Terminator Unit (CSM w. Save, Heavy Weapons, Stubborn, no Rapid Fire)",
+          "role": "Upgrade",
+          "points": 27
+        },
+        {
+          "name": "Thousand Sons Terminator Unit (CSM w. Save, Stubborn)",
+          "role": "Upgrade",
+          "points": 19
+        },
+        {
+          "name": "1 Chaos Space Marine Unit",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "2 Chaos Space Marine Units",
+          "role": "Upgrade",
+          "points": 30
+        },
+        {
+          "name": "1 Veteran Unit (CSM w. Infiltrator)",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "2 Veteran Units (CSM w. Infiltrator)",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "1 Khorne Berzerker Unit (CSM w. Rampage, Assault)",
+          "role": "Upgrade",
+          "points": 17
+        },
+        {
+          "name": "2 Khorne Berzerker Units (CSM w. Rampage, Assault)",
+          "role": "Upgrade",
+          "points": 34
+        },
+        {
+          "name": "1 Noise Marine Unit (CSM w. Heavy Weapons, Stubborn, No Rapid Fire)",
+          "role": "Upgrade",
+          "points": 21
+        },
+        {
+          "name": "2 Noise Marine Units (CSM w. Heavy Weapons, Stubborn, No Rapid Fire)",
+          "role": "Upgrade",
+          "points": 38
+        },
+        {
+          "name": "1 Thousand Sons Unit (CSM w. Stubborn)",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "2 Thousand Sons Units (CSM w. Stubborn)",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "Chaos Warlord",
+          "role": "Upgrade",
+          "points": 0
+        },
+        {
+          "name": "Chaos Warlord on Juggernaut or Steed (Cavalry)1",
+          "role": "Upgrade",
+          "points": 0
+        },
+        {
+          "name": "Chaos Warlord on Disc of Tzeentch (Cavalry, Skimmer)1",
+          "role": "Upgrade",
+          "points": 0
+        },
+        {
+          "name": "zzzJuggernaut or Steed (Cavalry)",
+          "role": "Upgrade",
+          "points": 0
+        },
+        {
+          "name": "zzzDisc of Tzeentch (Cavalry, Skimmer)",
+          "role": "Upgrade",
+          "points": 0
+        },
+        {
+          "name": "Assault",
+          "role": "Upgrade",
+          "points": 2
+        },
+        {
+          "name": "Psyker",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Rampage",
+          "role": "Upgrade",
+          "points": 2
+        },
+        {
+          "name": "Skimmer",
+          "role": "Upgrade",
+          "points": 3
+        },
+        {
+          "name": "Increase Assault Value by 1",
+          "role": "Upgrade",
+          "points": 2
+        },
+        {
+          "name": "Terrifying (At start of a CC, enemy detachments in base contact must pass LD or break and retreat)",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Magic Immunity (Cannot be target of psychic Fate Cards, enemy psykers in base contact don't count for combat res.)",
+          "role": "Upgrade",
+          "points": 5
+        },
+        {
+          "name": "Mighty Wings (Increase Speed by 10cm, must have Skimmer)",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Psychic Mastery (+1 to value of psychic Fate Cards, +1 to assault and firefight combat res, must have Psyker)",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Warp Power (When using a psychic Fate Card, retain it on a 4+, must have Psyker)",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Cloud of Flies (Enemy units in base contact have halved Assault values, rounded up.)",
+          "role": "Upgrade",
+          "points": 5
+        },
+        {
+          "name": "Nurgle's Rot (At start of CC, Snap Fire all enemy units in base contact.)",
+          "role": "Upgrade",
+          "points": 5
+        },
+        {
+          "name": "Stream of Corruption (Gains range 30cm, Firepower 2.)",
+          "role": "Upgrade",
+          "points": 5
+        },
+        {
+          "name": "Aura of Slaanesh (At start of CC, enemy detachments in base contact must pass LD or gain a BM.)",
+          "role": "Upgrade",
+          "points": 5
+        },
+        {
+          "name": "Inspiring Commander (Detachment containing the DP is Stubborn.)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Acquiescence (Enemy units in base contact that withdraw are destroyed.)",
+          "role": "Upgrade",
+          "points": 5
+        }
+      ]
+    },
+    {
+      "id": "E40K_Imperium_IG_Tank",
+      "faction": "Imperium",
+      "name": "Imperial Guard Tank Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Imperium_IG_Tank.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Leman Russ Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Demolisher Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Griffon Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Hellhound Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Imperial Guard Squad",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Imperial Guard Heavy Weapon Squad",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Sentinel Squadron",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Support Weapon Battery",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Basilisk Mobile Artillery",
+          "role": "Support",
+          "points": 41
+        },
+        {
+          "name": "Bombard Siege Mortar/Manticore Rocket Launcher",
+          "role": "Support",
+          "points": 54
+        },
+        {
+          "name": "Deathstrike Missile Launcher",
+          "role": "Support",
+          "points": 53
+        },
+        {
+          "name": "Hydra Flak Tank",
+          "role": "Support",
+          "points": 28
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "Mount in a Chimera",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Fandex - mount in a Chimera",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Leman Russ Battle Tank",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "Demolisher Support Tank",
+          "role": "Upgrade",
+          "points": 22
+        },
+        {
+          "name": "Griffon Mortar",
+          "role": "Upgrade",
+          "points": 19
+        },
+        {
+          "name": "Hellhound Flame Tank",
+          "role": "Upgrade",
+          "points": 12
+        },
+        {
+          "name": "Sentinel",
+          "role": "Upgrade",
+          "points": 8
+        },
+        {
+          "name": "Support Weapon",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "Imperial Guard Unit",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Imperial Guard Unit w. Commissar (Hero)",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "1 Heavy Weapon Unit (IG w. Heavy Weapons)",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "1 Heavy Weapon Unit w. Commissar (IG w. Heavy Weapons, Hero)",
+          "role": "Upgrade",
+          "points": 20
+        }
+      ]
+    },
+    {
+      "id": "E40K_Imperium_IG_Artillery",
+      "faction": "Imperium",
+      "name": "Imperial Guard Artillery Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Imperium_IG_Artillery.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Basilisk Mobile Artillery",
+          "role": "Main force",
+          "points": 41
+        },
+        {
+          "name": "Bombard Siege Mortar/Manticore Rocket Launcher",
+          "role": "Main force",
+          "points": 54
+        },
+        {
+          "name": "Deathstrike Missile Launcher",
+          "role": "Main force",
+          "points": 53
+        },
+        {
+          "name": "Griffon Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Imperial Guard Squad (Support)",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Imperial Guard Heavy Weapon Squad (Support)",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Leman Russ Squadron",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Hydra Flak Tank",
+          "role": "Support",
+          "points": 28
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "Mount in a Chimera",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Fandex - mount in a Chimera",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Griffon Mortar",
+          "role": "Upgrade",
+          "points": 19
+        },
+        {
+          "name": "Leman Russ Battle Tank",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "Imperial Guard Unit",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Imperial Guard Unit w. Commissar (Hero)",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "1 Heavy Weapon Unit (IG w. Heavy Weapons)",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "1 Heavy Weapon Unit w. Commissar (IG w. Heavy Weapons, Hero)",
+          "role": "Upgrade",
+          "points": 20
+        }
+      ]
+    },
+    {
+      "id": "E40K_Imperium_IG_Commander",
+      "faction": "Imperium",
+      "name": "IG Supreme Commander Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Imperium_IG_Commander.json",
+      "entries": [
+        {
+          "name": "Imperial Guard Colonel",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Imperial Guard Tank Colonel",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Imperial Guard Commissar-General",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Imperial Guard Tank Commissar-General",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Inquisitor Lord",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Mounted Inquisitor Lord",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Imperial Guard Squad",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Imperial Guard Heavy Weapon Squad",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Rough Rider Squad",
+          "role": "Bodyguard",
+          "points": 10
+        },
+        {
+          "name": "Ogryn Squad",
+          "role": "Bodyguard",
+          "points": 10
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "Mount in a Chimera",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Mount in a Razorback",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Imperial Guard Unit",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Imperial Guard Unit w. Commissar (Hero)",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "1 Heavy Weapon Unit (IG w. Heavy Weapons)",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "1 Heavy Weapon Unit w. Commissar (IG w. Heavy Weapons, Hero)",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Imperial Guard Colonel (IG w. Hero, Commander)",
+          "role": "Upgrade",
+          "points": 40
+        },
+        {
+          "name": "Imperial Guard Colonel with Primaris Psyker (IG w. Hero, Commander, Psyker)",
+          "role": "Upgrade",
+          "points": 50
+        },
+        {
+          "name": "Imperial Guard Colonel in Leman Russ (Leman Russ w. Hero, Commander)",
+          "role": "Upgrade",
+          "points": 66
+        },
+        {
+          "name": "Imperial Guard Commissar-General (IG w. Hero, Commander)",
+          "role": "Upgrade",
+          "points": 40
+        },
+        {
+          "name": "Imperial Guard Commissar-General in Leman Russ (Leman Russ w. Hero, Commander)",
+          "role": "Upgrade",
+          "points": 66
+        },
+        {
+          "name": "Inquisitor Lord (SM w. Hero, Commander)",
+          "role": "Upgrade",
+          "points": 50
+        },
+        {
+          "name": "Ordo Malleaus Inquisitor (SM w. Hero, Commander, Psyker)",
+          "role": "Upgrade",
+          "points": 60
+        },
+        {
+          "name": "Inquisitor Lord on Bike (SM Bike w. Hero, Commander)",
+          "role": "Upgrade",
+          "points": 50
+        },
+        {
+          "name": "Ordo Malleaus Inquisitor on Bike (SM Bike w. Hero, Commander, Psyker)",
+          "role": "Upgrade",
+          "points": 60
+        },
+        {
+          "name": "Inquisitor Lord in Land Speeder (Land Speeder w. Hero, Commander)",
+          "role": "Upgrade",
+          "points": 50
+        },
+        {
+          "name": "Ordo Malleaus Inquisitor in Land Speeder (Land Speeder w. Hero, Commander, Psyker)",
+          "role": "Upgrade",
+          "points": 60
+        }
+      ]
+    },
+    {
+      "id": "E40K_Imperium_Superheavy_Tank",
+      "faction": "Imperium",
+      "name": "Imperial Guard Super Heavy Tank Company",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Imperium_Superheavy_Tank.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Leviathan",
+          "role": "War Engines",
+          "points": 330
+        },
+        {
+          "name": "Super Heavy Tanks",
+          "role": "War Engines",
+          "points": 0
+        },
+        {
+          "name": "Baneblade",
+          "role": "Upgrade",
+          "points": 110
+        },
+        {
+          "name": "Shadowsword",
+          "role": "Upgrade",
+          "points": 110
+        }
+      ]
+    },
+    {
+      "id": "E40K_Imperium_SM_Detachment",
+      "faction": "Imperium",
+      "name": "Space Marine Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Imperium_SM_Detachment.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Captain",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Mounted Captain",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Librarian",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Mounted Librarian",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Terminator Squad",
+          "role": "Main force",
+          "points": 19
+        },
+        {
+          "name": "Space Marine Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Biker Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Scout Squad",
+          "role": "Main force",
+          "points": 16
+        },
+        {
+          "name": "Space Marine Land Speeder Squadron",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Attack Bike Squadron",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Support Weapon Battery",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Razorback",
+          "role": "Support",
+          "points": 15
+        },
+        {
+          "name": "Space Marine Whirlwind",
+          "role": "Support",
+          "points": 26
+        },
+        {
+          "name": "Space Marine Dreadnought",
+          "role": "Support",
+          "points": 27
+        },
+        {
+          "name": "Space Marine Land Raider",
+          "role": "Support",
+          "points": 45
+        },
+        {
+          "name": "Space Marine Predator",
+          "role": "Support",
+          "points": 27
+        },
+        {
+          "name": "Space Marine Vindicator",
+          "role": "Support",
+          "points": 22
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "Mount in a Razorback",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "2 Space Marine Units",
+          "role": "Upgrade",
+          "points": 30
+        },
+        {
+          "name": "2 Assault Units (SM w. Assault, Jump Packs)",
+          "role": "Upgrade",
+          "points": 34
+        },
+        {
+          "name": "2 Devastator Units (SM w. Heavy Weapons, no Rapid Fire)",
+          "role": "Upgrade",
+          "points": 40
+        },
+        {
+          "name": "Land Speeder",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Attack Bike",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "SM Support Weapon",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "Space Marine Biker Unit",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Captain (SM w. Hero)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Captain with Jump Pack (SM w. Hero, Jump Packs)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Captain on Bike (SM Bike w. Hero)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Librarian (SM w. Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 35
+        },
+        {
+          "name": "Librarian with Jump Pack (SM w. Hero, Psyker, Jump Packs)",
+          "role": "Upgrade",
+          "points": 35
+        },
+        {
+          "name": "Librarian on Bike (SM Bike w. Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 35
+        },
+        {
+          "name": "Juggernaut or Steed (Cavalry)",
+          "role": "Upgrade",
+          "points": 0
+        },
+        {
+          "name": "Disc of Tzeentch (Cavalry, Skimmer)",
+          "role": "Upgrade",
+          "points": 0
+        }
+      ]
+    },
+    {
+      "id": "E40K_Imperium_SM_Armoured",
+      "faction": "Imperium",
+      "name": "Space Marine Armoured Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Imperium_SM_Armoured.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Captain",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Mounted Captain",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Librarian",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Mounted Librarian",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Land Speeder Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Attack Bike Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Land Raider Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Predator Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Whirlwind Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Razorback Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Vindicator Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Terminator Squad",
+          "role": "Support",
+          "points": 19
+        },
+        {
+          "name": "Space Marine Squad",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Biker Squad",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "Mount in a Razorback",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Land Speeder",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Attack Bike",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "Predator",
+          "role": "Upgrade",
+          "points": 27
+        },
+        {
+          "name": "Whirlwind",
+          "role": "Upgrade",
+          "points": 26
+        },
+        {
+          "name": "Razorback",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Vindicator",
+          "role": "Upgrade",
+          "points": 22
+        },
+        {
+          "name": "2 Space Marine Units",
+          "role": "Upgrade",
+          "points": 30
+        },
+        {
+          "name": "2 Assault Units (SM w. Assault, Jump Packs)",
+          "role": "Upgrade",
+          "points": 34
+        },
+        {
+          "name": "2 Devastator Units (SM w. Heavy Weapons, no Rapid Fire)",
+          "role": "Upgrade",
+          "points": 40
+        },
+        {
+          "name": "Space Marine Biker Unit",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Captain (SM w. Hero)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Captain with Jump Pack (SM w. Hero, Jump Packs)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Captain on Bike (SM Bike w. Hero)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Librarian (SM w. Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 35
+        },
+        {
+          "name": "Librarian with Jump Pack (SM w. Hero, Psyker, Jump Packs)",
+          "role": "Upgrade",
+          "points": 35
+        },
+        {
+          "name": "Librarian on Bike (SM Bike w. Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 35
+        }
+      ]
+    },
+    {
+      "id": "E40K_Imperium_SM_Commander",
+      "faction": "Imperium",
+      "name": "SM Supreme Commander Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Imperium_SM_Commander.json",
+      "entries": [
+        {
+          "name": "Supreme Commander1",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Mounted Supreme Commander1",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Terminator Squad",
+          "role": "Bodyguard",
+          "points": 19
+        },
+        {
+          "name": "Space Marine Squad",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Bike Squad",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Land Speeder Squadron",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Attack Bike Squadron",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "Mount in a Razorback",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Chapter Master (SM w. Hero, Commander)",
+          "role": "Upgrade",
+          "points": 50
+        },
+        {
+          "name": "Chapter Master with Jump Pack (SM w. Hero, Commander, Jump Packs)",
+          "role": "Upgrade",
+          "points": 50
+        },
+        {
+          "name": "Chapter Master on Bike (SM Bike w. Hero, Commander)1",
+          "role": "Upgrade",
+          "points": 50
+        },
+        {
+          "name": "Chapter Master in Land Speeder (SM Land Speeder w. Hero, Commander)",
+          "role": "Upgrade",
+          "points": 50
+        },
+        {
+          "name": "2 Space Marine Units",
+          "role": "Upgrade",
+          "points": 30
+        },
+        {
+          "name": "2 Assault Units (SM w. Assault, Jump Packs)",
+          "role": "Upgrade",
+          "points": 34
+        },
+        {
+          "name": "2 Devastator Units (SM w. Heavy Weapons, no Rapid Fire)",
+          "role": "Upgrade",
+          "points": 40
+        },
+        {
+          "name": "Land Speeder",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Attack Bike",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Space Marine Biker Unit",
+          "role": "Upgrade",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "id": "E40K_Imperium_SM_Deathwing",
+      "faction": "Imperium",
+      "name": "Deathwing Detachment (Firepower #2)",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Imperium_SM_Deathwing.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Master of the Deathwing",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Deathwing Librarian",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Deathwing Terminator Squad",
+          "role": "Main force",
+          "points": 24
+        },
+        {
+          "name": "Dreadnought",
+          "role": "Support",
+          "points": 27
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "Mount in a Razorback",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "2 Space Marine Units",
+          "role": "Upgrade",
+          "points": 30
+        },
+        {
+          "name": "2 Assault Units (SM w. Assault, Jump Packs)",
+          "role": "Upgrade",
+          "points": 34
+        },
+        {
+          "name": "2 Devastator Units (SM w. Heavy Weapons, no Rapid Fire)",
+          "role": "Upgrade",
+          "points": 40
+        },
+        {
+          "name": "Land Speeder",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Attack Bike",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Support Weapon",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "Space Marine Biker Unit",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Master of the Deathwing (SM w. Save, Hero)1",
+          "role": "Upgrade",
+          "points": 30
+        },
+        {
+          "name": "Deathwing Librarian (SM w. Save, Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 40
+        },
+        {
+          "name": "Juggernaut or Steed (Cavalry)",
+          "role": "Upgrade",
+          "points": 0
+        },
+        {
+          "name": "Disc of Tzeentch (Cavalry, Skimmer)",
+          "role": "Upgrade",
+          "points": 0
+        }
+      ]
+    },
+    {
+      "id": "E40K_Imperium_SM_Ravenwing",
+      "faction": "Imperium",
+      "name": "Ravenwing Detachment (Firepower #2)",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Imperium_SM_Ravenwing.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Master of the Ravenwing",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Ravenwing Librarian",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Ravenwing Bike Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Ravenwing Land Speeder Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Ravenwing Attack Bike Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "Mount in a Razorback",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Space Marine Biker Unit",
+          "role": "Upgrade",
+          "points": 12
+        },
+        {
+          "name": "Land Speeder",
+          "role": "Upgrade",
+          "points": 22
+        },
+        {
+          "name": "Attack Bike",
+          "role": "Upgrade",
+          "points": 12
+        },
+        {
+          "name": "Master of the Ravenwing on Bike (SM Bike w. Save, Hero)1",
+          "role": "Upgrade",
+          "points": 21
+        },
+        {
+          "name": "Master of the Ravenwing in Land Speeder (Land Speeder w. Save, Hero)1",
+          "role": "Upgrade",
+          "points": 31
+        },
+        {
+          "name": "Ravenwing Librarian on Bike (SM Bike w. Save, Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 31
+        },
+        {
+          "name": "Ravenwing Librarian in Land Speeder (Land Speeder w. Save, Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 41
+        },
+        {
+          "name": "zzzJuggernaut or Steed (Cavalry)",
+          "role": "Upgrade",
+          "points": 0
+        },
+        {
+          "name": "zzzDisc of Tzeentch (Cavalry, Skimmer)",
+          "role": "Upgrade",
+          "points": 0
+        }
+      ]
+    },
+    {
+      "id": "E40K_Imperium_SM_White_Scars",
+      "faction": "Imperium",
+      "name": "White Scars Detachment (Firepower #2)",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Imperium_SM_White_Scars.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Khan",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Khan with Transport",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Brother Priest",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Brother Priest with Transport",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "White Scars Terminator Squad",
+          "role": "Main force",
+          "points": 20
+        },
+        {
+          "name": "White Scars Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "White Scars Assault Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "White Scars Bike Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "White Scars Scout Squad",
+          "role": "Main force",
+          "points": 17
+        },
+        {
+          "name": "White Scars Land Speeder Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "White Scars Attack Bike Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Space Marine Razorback",
+          "role": "Support",
+          "points": 15
+        },
+        {
+          "name": "Space Marine Whirlwind",
+          "role": "Support",
+          "points": 26
+        },
+        {
+          "name": "Space Marine Land Raider",
+          "role": "Support",
+          "points": 45
+        },
+        {
+          "name": "Space Marine Predator",
+          "role": "Support",
+          "points": 27
+        },
+        {
+          "name": "Space Marine Vindicator",
+          "role": "Support",
+          "points": 22
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Mount in a Land Raider",
+          "role": "Upgrade",
+          "points": 45
+        },
+        {
+          "name": "Mount in a Razorback",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "2 Space Marine Units",
+          "role": "Upgrade",
+          "points": 38
+        },
+        {
+          "name": "2 Assault Units (SM w. Assault, Jump Packs)",
+          "role": "Upgrade",
+          "points": 38
+        },
+        {
+          "name": "Land Speeder",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Attack Bike",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Space Marine Biker Unit",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Khan (SM w. Hero)",
+          "role": "Upgrade",
+          "points": 26
+        },
+        {
+          "name": "Khan with Jump Pack (SM w. Hero, Jump Packs)1",
+          "role": "Upgrade",
+          "points": 30
+        },
+        {
+          "name": "Khan on Bike (SM Bike w. Hero)",
+          "role": "Upgrade",
+          "points": 26
+        },
+        {
+          "name": "Khan in Land Speeder (Land Speeder w. Hero)",
+          "role": "Upgrade",
+          "points": 26
+        },
+        {
+          "name": "Brother Priest (SM w. Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 36
+        },
+        {
+          "name": "Brother Priest with Jump Pack (SM w. Hero, Psyker, Jump Packs)1",
+          "role": "Upgrade",
+          "points": 40
+        },
+        {
+          "name": "Brother Priest on Bike (SM Bike w. Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 36
+        },
+        {
+          "name": "Brother Priest in Land Speeder (Land Speeder w. Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 36
+        },
+        {
+          "name": "Juggernaut or Steed (Cavalry)",
+          "role": "Upgrade",
+          "points": 0
+        },
+        {
+          "name": "Disc of Tzeentch (Cavalry, Skimmer)",
+          "role": "Upgrade",
+          "points": 0
+        }
+      ]
+    },
+    {
+      "id": "E40K_Imperium_Titan_Legion",
+      "faction": "Imperium",
+      "name": "Imperial War Engine Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Imperium_Titan_Legion.json",
+      "entries": [
+        {
+          "name": "Warhound Titans",
+          "role": "War Engines",
+          "points": 0
+        },
+        {
+          "name": "Reaver Titan",
+          "role": "War Engines",
+          "points": 390
+        },
+        {
+          "name": "Warlord Titan",
+          "role": "War Engines",
+          "points": 555
+        },
+        {
+          "name": "Imperator Titan",
+          "role": "War Engines",
+          "points": 900
+        },
+        {
+          "name": "Adeptus Mechanicus Ordinatus",
+          "role": "War Engines",
+          "points": 0
+        },
+        {
+          "name": "Ordinatus Mars (Sonic Cannon)",
+          "role": "Upgrade",
+          "points": 200
+        },
+        {
+          "name": "Ordinatus Golgotha (Vortex Missiles)",
+          "role": "Upgrade",
+          "points": 200
+        },
+        {
+          "name": "Ordinatus Armageddon (Plasma Annihilator)",
+          "role": "Upgrade",
+          "points": 200
+        },
+        {
+          "name": "Warhound Titan",
+          "role": "Upgrade",
+          "points": 200
+        }
+      ]
+    },
+    {
+      "id": "E40K_Imperium_Air",
+      "faction": "Imperium",
+      "name": "Imperial Air Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Imperium_Air.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Thunderhawk",
+          "role": "Main force",
+          "points": 80
+        },
+        {
+          "name": "Marauder",
+          "role": "Main force",
+          "points": 45
+        },
+        {
+          "name": "Thunderbolt",
+          "role": "Main force",
+          "points": 30
+        }
+      ]
+    },
+    {
+      "id": "E40K_Tyranid_Swarm",
+      "faction": "Tyranids",
+      "name": "Tyranid Swarm",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Tyranid_Swarm.json",
+      "entries": [
+        {
+          "name": "Synapse",
+          "role": "Synapse Creatures",
+          "points": 0
+        },
+        {
+          "name": "Termagant Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Hormagaunt Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Genestealer Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Lictor Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Carnifex Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Zoanthrope Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Biovore Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Assault Spawn Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Exocrine Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Dactylis Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Termagant Unit",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Hormagaunt Unit",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Genestealer Unit",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Lictor",
+          "role": "Upgrade",
+          "points": 17
+        },
+        {
+          "name": "Carnifex",
+          "role": "Upgrade",
+          "points": 26
+        },
+        {
+          "name": "Zoanthrope",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Biovore",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Assault Spawn",
+          "role": "Upgrade",
+          "points": 24
+        },
+        {
+          "name": "Exocrine",
+          "role": "Upgrade",
+          "points": 28
+        },
+        {
+          "name": "Dactylis",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "Hive Tyrant",
+          "role": "Upgrade",
+          "points": 50
+        },
+        {
+          "name": "1x Tyranid Warrior Unit",
+          "role": "Upgrade",
+          "points": 17
+        },
+        {
+          "name": "2x Tyranid Warrior Units (2 units; listed cost)",
+          "role": "Upgrade",
+          "points": 34
+        },
+        {
+          "name": "3x Tyranid Warrior Units (3 units; listed cost)",
+          "role": "Upgrade",
+          "points": 51
+        },
+        {
+          "name": "4x Tyranid Warrior Units (4 units; listed cost)",
+          "role": "Upgrade",
+          "points": 68
+        },
+        {
+          "name": "5x Tyranid Warrior Units (5 units; listed cost)",
+          "role": "Upgrade",
+          "points": 85
+        },
+        {
+          "name": "6x Tyranid Warrior Units (6 units; listed cost)",
+          "role": "Upgrade",
+          "points": 102
+        }
+      ]
+    },
+    {
+      "id": "E40K_Tyranid_Mycetic_Swarm",
+      "faction": "Tyranids",
+      "name": "Tyranid Mycetic Swarm",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Tyranid_Mycetic_Swarm.json",
+      "entries": [
+        {
+          "name": "Synapse",
+          "role": "Synapse Creatures",
+          "points": 0
+        },
+        {
+          "name": "Termagant Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Hormagaunt Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Genestealer Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Lictor Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Carnifex Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Zoanthrope Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Biovore Brood",
+          "role": "Broods",
+          "points": 0
+        },
+        {
+          "name": "Termagant Unit",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Hormagaunt Unit",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Genestealer Unit",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Lictor",
+          "role": "Upgrade",
+          "points": 17
+        },
+        {
+          "name": "Carnifex",
+          "role": "Upgrade",
+          "points": 26
+        },
+        {
+          "name": "Zoanthrope",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Biovore",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Assault Spawn",
+          "role": "Upgrade",
+          "points": 24
+        },
+        {
+          "name": "Exocrine",
+          "role": "Upgrade",
+          "points": 28
+        },
+        {
+          "name": "Dactylis",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "Hive Tyrant",
+          "role": "Upgrade",
+          "points": 50
+        },
+        {
+          "name": "1x Tyranid Warrior Unit",
+          "role": "Upgrade",
+          "points": 17
+        },
+        {
+          "name": "2x Tyranid Warrior Units (2 units; listed cost)",
+          "role": "Upgrade",
+          "points": 34
+        },
+        {
+          "name": "3x Tyranid Warrior Units (3 units; listed cost)",
+          "role": "Upgrade",
+          "points": 51
+        },
+        {
+          "name": "4x Tyranid Warrior Units (4 units; listed cost)",
+          "role": "Upgrade",
+          "points": 68
+        },
+        {
+          "name": "5x Tyranid Warrior Units (5 units; listed cost)",
+          "role": "Upgrade",
+          "points": 85
+        },
+        {
+          "name": "6x Tyranid Warrior Units (6 units; listed cost)",
+          "role": "Upgrade",
+          "points": 102
+        }
+      ]
+    },
+    {
+      "id": "E40K_Tyranid_Bio-Titan",
+      "faction": "Tyranids",
+      "name": "Tyranid Bio-Titan Brood",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Tyranid_Bio-Titan.json",
+      "entries": [
+        {
+          "name": "Hierodule Bio-Titan Brood",
+          "role": "War Engines",
+          "points": 0
+        },
+        {
+          "name": "Hierophant Bio-Titan",
+          "role": "War Engines",
+          "points": 480
+        },
+        {
+          "name": "Hierodule Bio-Titan",
+          "role": "Upgrade",
+          "points": 325
+        },
+        {
+          "name": "end upgrade",
+          "role": "Upgrade",
+          "points": 0
+        }
+      ]
+    },
+    {
+      "id": "E40K_Tyranid_Nexus",
+      "faction": "Tyranids",
+      "name": "Tyranid Hive Mind Synapse-Nexus",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Tyranid_Nexus.json",
+      "entries": [
+        {
+          "name": "Dominatrix (Psyker)",
+          "role": "Synapse-Nexus",
+          "points": 490
+        },
+        {
+          "name": "end upgrade",
+          "role": "Upgrade",
+          "points": 0
+        }
+      ]
+    },
+    {
+      "id": "E40K_Eldar_Warhost",
+      "faction": "Eldar",
+      "name": "Eldar Warhost",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Eldar_Warhost.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Farseer",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Farseer Vyper",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Eldar Guardian Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Eldar Jetbike Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Scouts Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Aspect Warrior Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Falcon",
+          "role": "Main force",
+          "points": 29
+        },
+        {
+          "name": "Aspect Warrior Squad (Support)",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Wraithguard Squad",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Falcon (Support)",
+          "role": "Support",
+          "points": 29
+        },
+        {
+          "name": "Vyper",
+          "role": "Support",
+          "points": 22
+        },
+        {
+          "name": "Dreadnoughts/Wraithlords",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "War Walkers",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Support Platform Battery",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Night Spinner",
+          "role": "Support",
+          "points": 41
+        },
+        {
+          "name": "Fire Prism",
+          "role": "Support",
+          "points": 40
+        },
+        {
+          "name": "Wave Serpent",
+          "role": "Support",
+          "points": 28
+        },
+        {
+          "name": "Mount in a Falcon",
+          "role": "Upgrade",
+          "points": 29
+        },
+        {
+          "name": "Mount in a Wave Serpent",
+          "role": "Upgrade",
+          "points": 28
+        },
+        {
+          "name": "Eldar Guardian Unit",
+          "role": "Upgrade",
+          "points": 8
+        },
+        {
+          "name": "Eldar Guardians with Warlock (Guardian w. Psyker)",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "Eldar Jetbike Unit",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Eldar Jetbike Warlock (Eldar Jetbike w. Psyker)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Eldar Scout Unit",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Aspect Warrior Unit",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Swooping Hawks/Warp Spiders (Aspect Warriors w. Jump Packs)",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Dark Reapers (Aspect Warriors with Heavy Weapons)",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Aspect Warriors with Warlock",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Swooping Hawks/Warp Spiders with Warlock (Aspect Warriors w. Jump Packs, Psyker)",
+          "role": "Upgrade",
+          "points": 24
+        },
+        {
+          "name": "Dark Reapers with Warlock (Aspect Warriors w. Heavy Weapons, Psyker)",
+          "role": "Upgrade",
+          "points": 30
+        },
+        {
+          "name": "Aspect Warriors with Exarch",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "Swooping Hawks/Warp Spiders with Exarch (Aspect Warriors w. Jump Packs, Assault)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Dark Reapers with Exarch (Aspect Warriors w. Heavy Weapons, Assault)",
+          "role": "Upgrade",
+          "points": 21
+        },
+        {
+          "name": "Aspect Warriors with Warlock & Exarch",
+          "role": "Upgrade",
+          "points": 21
+        },
+        {
+          "name": "Swooping Hawks/Warp Spiders with Warlock & Exarch (Aspect Warriors w. Jump Packs, Psyker, Warlock)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Dark Reapers with Exarch & Warlock (Aspect Warriors w. Heavy Weapons, Assault, Psyker)",
+          "role": "Upgrade",
+          "points": 31
+        },
+        {
+          "name": "Wraithguard",
+          "role": "Upgrade",
+          "points": 19
+        },
+        {
+          "name": "Wraithguard with Warlock",
+          "role": "Upgrade",
+          "points": 29
+        },
+        {
+          "name": "Dreadnought/Wraithlord",
+          "role": "Upgrade",
+          "points": 28
+        },
+        {
+          "name": "War Walker",
+          "role": "Upgrade",
+          "points": 24
+        },
+        {
+          "name": "Eldar Support Platform",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "Farseer (Guardian w. Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 50
+        },
+        {
+          "name": "Farseer on Vyper (Vyper w. Hero, Psyker)",
+          "role": "Upgrade",
+          "points": 65
+        }
+      ]
+    },
+    {
+      "id": "E40K_Eldar_Harlequins",
+      "faction": "Eldar",
+      "name": "Eldar Harlequin Masque",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Eldar_Harlequins.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Great Harlequin",
+          "role": "Command",
+          "points": 45
+        },
+        {
+          "name": "Great Harlequin on Vyper",
+          "role": "Command",
+          "points": 60
+        },
+        {
+          "name": "Shadowseer",
+          "role": "Command",
+          "points": 55
+        },
+        {
+          "name": "Shadowseer on Vyper",
+          "role": "Command",
+          "points": 70
+        },
+        {
+          "name": "Harlequin Troupe",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Harlequin Jetbike Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Mount in a Falcon",
+          "role": "Upgrade",
+          "points": 29
+        },
+        {
+          "name": "Mount in a Wave Serpent",
+          "role": "Upgrade",
+          "points": 28
+        },
+        {
+          "name": "Harlequin Unit (Aspect Warrior Unit)",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Harlequins with Solitaire (Aspect Warrior Unit w. Assault)",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "Harlequins with Warlock (Aspect Warrior Unit w. Psyker)",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Harlequins with Death Jester (Aspect Warrior Unit w. Heavy Weapons)",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Harlequin Jetbike Unit (Eldar Jetbike)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Wraithguard",
+          "role": "Upgrade",
+          "points": 19
+        },
+        {
+          "name": "Wraithguard with Warlock",
+          "role": "Upgrade",
+          "points": 29
+        },
+        {
+          "name": "Dreadnought/Wraithlord",
+          "role": "Upgrade",
+          "points": 28
+        },
+        {
+          "name": "War Walker",
+          "role": "Upgrade",
+          "points": 24
+        },
+        {
+          "name": "Eldar Support Platform",
+          "role": "Upgrade",
+          "points": 18
+        }
+      ]
+    },
+    {
+      "id": "E40K_Eldar_Titans",
+      "faction": "Eldar",
+      "name": "Eldar Titan Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Eldar_Titans.json",
+      "entries": [
+        {
+          "name": "Revenant Scout Titans",
+          "role": "War Engines",
+          "points": 0
+        },
+        {
+          "name": "Phantom Titan",
+          "role": "War Engines",
+          "points": 380
+        },
+        {
+          "name": "Warlock Titan",
+          "role": "War Engines",
+          "points": 390
+        },
+        {
+          "name": "Revenant Scout Titan",
+          "role": "Upgrade",
+          "points": 185
+        }
+      ]
+    },
+    {
+      "id": "E40K_Eldar_Engines",
+      "faction": "Eldar",
+      "name": "Eldar Engines of Vaul Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Eldar_Engines.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Super Heavy Grav-Tanks",
+          "role": "War Engines",
+          "points": 0
+        },
+        {
+          "name": "Cobra",
+          "role": "Upgrade",
+          "points": 110
+        },
+        {
+          "name": "Tempest/Scorpion",
+          "role": "Upgrade",
+          "points": 110
+        }
+      ]
+    },
+    {
+      "id": "E40K_Eldar_Fleet",
+      "faction": "Eldar",
+      "name": "Eldar Fleet Detachment",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Eldar_Fleet.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Night Wing Interceptor",
+          "role": "Main force",
+          "points": 40
+        },
+        {
+          "name": "Phoenix Bomber",
+          "role": "Main force",
+          "points": 50
+        },
+        {
+          "name": "Vampire Raider",
+          "role": "Main force",
+          "points": 60
+        }
+      ]
+    },
+    {
+      "id": "E40K_Eldar_Commander",
+      "faction": "Eldar",
+      "name": "Eldar Commander",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Eldar_Commander.json",
+      "entries": [
+        {
+          "name": "Avatar",
+          "role": "Command",
+          "points": 40
+        },
+        {
+          "name": "Farseer",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Farseer Vyper",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Eldar Guardian Squad",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Eldar Jetbike Squad",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Aspect Warrior Squad",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Wraithguard Squad",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Dreadnought/Wraithlord",
+          "role": "Bodyguard",
+          "points": 28
+        },
+        {
+          "name": "Falcon",
+          "role": "Bodyguard",
+          "points": 29
+        },
+        {
+          "name": "Vyper",
+          "role": "Bodyguard",
+          "points": 22
+        },
+        {
+          "name": "Mount in a Falcon",
+          "role": "Upgrade",
+          "points": 29
+        },
+        {
+          "name": "Mount in a Wave Serpent",
+          "role": "Upgrade",
+          "points": 28
+        },
+        {
+          "name": "Eldar Guardian Unit",
+          "role": "Upgrade",
+          "points": 8
+        },
+        {
+          "name": "Eldar Guardians with Warlock (Guardian w. Psyker)",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "Eldar Jetbike Unit",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Eldar Jetbike Warlock (Eldar Jetbike w. Psyker)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Eldar Scout Unit (Guardian w. Infiltrators)",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Aspect Warrior Unit",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Swooping Hawks/Warp Spiders (Aspect Warriors w. Jump Packs)",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Dark Reapers (Aspect Warriors with Heavy Weapons)",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Aspect Warriors with Warlock",
+          "role": "Upgrade",
+          "points": 20
+        },
+        {
+          "name": "Swooping Hawks/Warp Spiders with Warlock (Aspect Warriors w. Jump Packs, Psyker)",
+          "role": "Upgrade",
+          "points": 24
+        },
+        {
+          "name": "Dark Reapers with Warlock (Aspect Warriors w. Heavy Weapons, Psyker)",
+          "role": "Upgrade",
+          "points": 30
+        },
+        {
+          "name": "Aspect Warriors with Exarch",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "Swooping Hawks/Warp Spiders with Exarch (Aspect Warriors w. Jump Packs, Assault)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Dark Reapers with Exarch (Aspect Warriors w. Heavy Weapons, Assault)",
+          "role": "Upgrade",
+          "points": 21
+        },
+        {
+          "name": "Aspect Warriors with Warlock & Exarch",
+          "role": "Upgrade",
+          "points": 21
+        },
+        {
+          "name": "Swooping Hawks/Warp Spiders with Warlock & Exarch (Aspect Warriors w. Jump Packs, Psyker, Warlock)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Dark Reapers with Exarch & Warlock (Aspect Warriors w. Heavy Weapons, Assault, Psyker)",
+          "role": "Upgrade",
+          "points": 31
+        },
+        {
+          "name": "Wraithguard",
+          "role": "Upgrade",
+          "points": 19
+        },
+        {
+          "name": "Wraithguard with Warlock",
+          "role": "Upgrade",
+          "points": 29
+        },
+        {
+          "name": "Dreadnought/Wraithlord",
+          "role": "Upgrade",
+          "points": 28
+        },
+        {
+          "name": "War Walker",
+          "role": "Upgrade",
+          "points": 24
+        },
+        {
+          "name": "Eldar Support Platform",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "Farseer Commander (Guardian w. Hero, Psyker, Commander)",
+          "role": "Upgrade",
+          "points": 50
+        },
+        {
+          "name": "Farseer Commander on Vyper (Vyper w. Hero, Guardian, Commander)",
+          "role": "Upgrade",
+          "points": 65
+        }
+      ]
+    },
+    {
+      "id": "E40K_Ork_Warband",
+      "faction": "Orks",
+      "name": "Ork Warband",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Ork_Warband.json",
+      "entries": [
+        {
+          "name": "Warboss1",
+          "role": "Command",
+          "points": 40
+        },
+        {
+          "name": "Warboss in Stompa1",
+          "role": "Command",
+          "points": 64
+        },
+        {
+          "name": "Warboss on Boar1",
+          "role": "Command",
+          "points": 44
+        },
+        {
+          "name": "Weirdboy",
+          "role": "Command",
+          "points": 20
+        },
+        {
+          "name": "Weirdboy Battle Tower",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Ork Boyz Mob",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Nobz Mob",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Shooty Boyz Mob",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Boarboyz Mob",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Skarboyz Mob",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Stormboyz Korp",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Kommandos Mob",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Gretchin Mob",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Battlewagons Mob",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Speed Freeks Mob",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Bikeboyz Mob",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Big Gunz Mob",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Stompa",
+          "role": "Support",
+          "points": 32
+        },
+        {
+          "name": "Deff Dread",
+          "role": "Support",
+          "points": 13
+        },
+        {
+          "name": "Squiggoth",
+          "role": "Support",
+          "points": 18
+        },
+        {
+          "name": "Flakwagon",
+          "role": "Support",
+          "points": 20
+        },
+        {
+          "name": "Battlewagon Transport",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Ork Unit",
+          "role": "Upgrade",
+          "points": 9
+        },
+        {
+          "name": "Nobz Unit (Ork w. Hero)",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Shooty Boyz Unit (Ork w. Heavy Weapons)",
+          "role": "Upgrade",
+          "points": 17
+        },
+        {
+          "name": "Boarboyz Unit (Ork w. Cavalry, Assault)",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "Skarboyz Unit (Ork w. Assault)",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "Stormboyz Unit (Ork w. Assault, Jump Packs)",
+          "role": "Upgrade",
+          "points": 12
+        },
+        {
+          "name": "Kommandos Unit (Ork w. Infiltrators)",
+          "role": "Upgrade",
+          "points": 12
+        },
+        {
+          "name": "Gretchin Unit",
+          "role": "Upgrade",
+          "points": 5
+        },
+        {
+          "name": "Battlewagon",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Buggy",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "Bikeboyz",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "Big Gunz",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Pulsa Rokkit",
+          "role": "Upgrade",
+          "points": 14
+        }
+      ]
+    },
+    {
+      "id": "E40K_Ork_KoS",
+      "faction": "Orks",
+      "name": "Ork Kult of Speed",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Ork_KoS.json",
+      "entries": [
+        {
+          "name": "Warboss on Bike1",
+          "role": "Command",
+          "points": 40
+        },
+        {
+          "name": "Warboss on Buggy1",
+          "role": "Command",
+          "points": 40
+        },
+        {
+          "name": "Warboss in Battlewagon1",
+          "role": "Command",
+          "points": 45
+        },
+        {
+          "name": "Weirdboy",
+          "role": "Command",
+          "points": 20
+        },
+        {
+          "name": "Weirdboy Battle Tower",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Battlewagons Mob",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Speed Freeks Mob",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Bikeboyz Mob",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Mekboy Speedsta",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Ork Boyz Mob",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Nobz Mob",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Shooty Boyz Mob",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Gretchin Mob",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Flakwagon",
+          "role": "Support",
+          "points": 20
+        },
+        {
+          "name": "Battlewagon Transport",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Ork Unit",
+          "role": "Upgrade",
+          "points": 9
+        },
+        {
+          "name": "Nobz Unit (Ork w. Hero)",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Shooty Boyz Unit (Ork w. Heavy Weapons)",
+          "role": "Upgrade",
+          "points": 17
+        },
+        {
+          "name": "Gretchin Unit",
+          "role": "Upgrade",
+          "points": 5
+        },
+        {
+          "name": "Battlewagon",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Buggy",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "Bikeboyz",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "Mekboy Speedsta",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "Mekboy Speedsta with Death Ray",
+          "role": "Upgrade",
+          "points": 38
+        },
+        {
+          "name": "Mekboy Speedsta with Lifta-Droppa",
+          "role": "Upgrade",
+          "points": 38
+        }
+      ]
+    },
+    {
+      "id": "E40K_Ork_Gargants",
+      "faction": "Orks",
+      "name": "Ork Gargants",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Ork_Gargants.json",
+      "entries": [
+        {
+          "name": "Gargant",
+          "role": "War Engines",
+          "points": 300
+        },
+        {
+          "name": "Great Gargant",
+          "role": "War Engines",
+          "points": 430
+        },
+        {
+          "name": "Mega Gargant",
+          "role": "War Engines",
+          "points": 640
+        }
+      ]
+    },
+    {
+      "id": "E40K_Ork_Fortress",
+      "faction": "Orks",
+      "name": "Ork Battle Fortress Mob",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Ork_Fortress.json",
+      "entries": [
+        {
+          "name": "Battle Fortress",
+          "role": "War Engines",
+          "points": 85
+        }
+      ]
+    },
+    {
+      "id": "E40K_Ork_Flyers",
+      "faction": "Orks",
+      "name": "Ork Flyboyz Mob",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Ork_Flyers.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Fighta-Bommer",
+          "role": "Main force",
+          "points": 30
+        }
+      ]
+    },
+    {
+      "id": "E40K_Ork_Warlord",
+      "faction": "Orks",
+      "name": "Ork Warlord (not in a Gargant)",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Ork_Warlord.json",
+      "entries": [
+        {
+          "name": "Warlord",
+          "role": "Command",
+          "points": 50
+        },
+        {
+          "name": "Warlord in Stompa",
+          "role": "Command",
+          "points": 64
+        },
+        {
+          "name": "Warlord on Boar",
+          "role": "Command",
+          "points": 50
+        },
+        {
+          "name": "Weirdboy Warphead",
+          "role": "Bodyguard",
+          "points": 25
+        },
+        {
+          "name": "Weirdboy Warphead Battle Tower",
+          "role": "Bodyguard",
+          "points": 30
+        },
+        {
+          "name": "Ork Boyz Mob",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Nobz Mob",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Shooty Boyz Mob",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Boarboyz Mob",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Skarboyz Mob",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Stormboyz Korp",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Gretchin Mob",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Mercenary Ogryn Mob",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Battlewagons Mob",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Speed Freeks Mob",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Bikeboyz Mob",
+          "role": "Bodyguard",
+          "points": 0
+        },
+        {
+          "name": "Stompa",
+          "role": "Bodyguard",
+          "points": 32
+        },
+        {
+          "name": "Flakwagon",
+          "role": "Bodyguard",
+          "points": 20
+        },
+        {
+          "name": "Battlewagon Transport",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Ork Unit",
+          "role": "Upgrade",
+          "points": 9
+        },
+        {
+          "name": "Nobz Unit (Ork w. Hero)",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Shooty Boyz Unit (Ork w. Heavy Weapons)",
+          "role": "Upgrade",
+          "points": 17
+        },
+        {
+          "name": "Boarboyz Unit (Ork w. Cavalry, Assault)",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "Skarboyz Unit (Ork w. Assault)",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "Stormboyz Unit (Ork w. Assault, Jump Packs)",
+          "role": "Upgrade",
+          "points": 12
+        },
+        {
+          "name": "Gretchin Unit",
+          "role": "Upgrade",
+          "points": 5
+        },
+        {
+          "name": "Ogryn Unit",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Battlewagon",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Buggy",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "Bikeboyz",
+          "role": "Upgrade",
+          "points": 13
+        }
+      ]
+    },
+    {
+      "id": "E40K_Ork_Gargant_Warlord",
+      "faction": "Orks",
+      "name": "Ork Warlord Gargant",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Ork_Gargant_Warlord.json",
+      "entries": [
+        {
+          "name": "Warlord in a Gargant",
+          "role": "War Engines",
+          "points": 350
+        },
+        {
+          "name": "Warlord in a Great Gargant",
+          "role": "War Engines",
+          "points": 480
+        },
+        {
+          "name": "Warlord in a Mega Gargant",
+          "role": "War Engines",
+          "points": 690
+        }
+      ]
+    },
+    {
+      "id": "E40K_Squat_Lord",
+      "faction": "Squats",
+      "name": "Squat Stronghold Lord (Firepower #1)",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Squat_Lord.json",
+      "entries": [
+        {
+          "name": "Stronghold Lord",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Mounted Stronghold Lord",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Hearthguard Squad",
+          "role": "Bodyguards",
+          "points": 0
+        },
+        {
+          "name": "Squat Warrior Squad",
+          "role": "Bodyguards",
+          "points": 0
+        },
+        {
+          "name": "Guild Bike Squadron",
+          "role": "Bodyguards",
+          "points": 0
+        },
+        {
+          "name": "Mount in a Rhino",
+          "role": "Upgrade",
+          "points": 7
+        },
+        {
+          "name": "Termite",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "1 Squat Warriors Unit",
+          "role": "Upgrade",
+          "points": 9
+        },
+        {
+          "name": "2 Squat Warriors Units",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "1 Squat Veterans Unit",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "2 Squat Veterans Units",
+          "role": "Upgrade",
+          "points": 22
+        },
+        {
+          "name": "1 Thunderers Unit",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "2 Thunderers Units",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "1 Thunderer Veterans Unit",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "2 Thunderer Veterans Units",
+          "role": "Upgrade",
+          "points": 36
+        },
+        {
+          "name": "1 Berserkers Unit",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "2 Berserkers Units",
+          "role": "Upgrade",
+          "points": 22
+        },
+        {
+          "name": "1 Berserker Veterans Unit",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "2 Berserker Veterans Units",
+          "role": "Upgrade",
+          "points": 26
+        },
+        {
+          "name": "Squat Robots Unit",
+          "role": "Upgrade",
+          "points": 24
+        },
+        {
+          "name": "Guild Bike",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Guild Trike",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Squat Thudd Gun",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Stronghold Lord (Squat w. Hero, Supreme Commander)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Ancestor Lord (Squat w. Hero, Supreme Commander, Psyker)",
+          "role": "Upgrade",
+          "points": 25
+        },
+        {
+          "name": "Stronghold Lord on Bike (Squat Bike w. Hero, Supreme Commander)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Ancestor Lord on Bike (Squat Bike w. Hero, Supreme Commander, Psyker)",
+          "role": "Upgrade",
+          "points": 25
+        }
+      ]
+    },
+    {
+      "id": "E40K_Squat_Stronghold",
+      "faction": "Squats",
+      "name": "Squat Stronghold (Firepower #1)",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Squat_Stronghold.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Squat Warlord",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Living Ancestor",
+          "role": "Command",
+          "points": 15
+        },
+        {
+          "name": "Hearthguard Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Squat Warrior Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Guild Robot Squadron",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Guild Bike Squadron",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Guild Trike Squadron",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Squat Rhino",
+          "role": "Support",
+          "points": 7
+        },
+        {
+          "name": "Thudd Gun Battery",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Overlord Armoured Airship",
+          "role": "Support",
+          "points": 62
+        },
+        {
+          "name": "Thunderfire",
+          "role": "Support",
+          "points": 31
+        },
+        {
+          "name": "Free Colossus Gyrocopter",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Battlewagon Transport",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Hearthguard (Squat w. Save)",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "Hearthguard Veterans (Squat w. Save, Stubborn)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "1 Squat Warriors Unit",
+          "role": "Upgrade",
+          "points": 9
+        },
+        {
+          "name": "2 Squat Warriors Units",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "1 Squat Veterans Unit",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "2 Squat Veterans Units",
+          "role": "Upgrade",
+          "points": 22
+        },
+        {
+          "name": "1 Thunderers Unit",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "2 Thunderers Units",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "1 Thunderer Veterans Unit",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "2 Thunderer Veterans Units",
+          "role": "Upgrade",
+          "points": 36
+        },
+        {
+          "name": "1 Berserkers Unit",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "2 Berserkers Units",
+          "role": "Upgrade",
+          "points": 22
+        },
+        {
+          "name": "1 Berserker Veterans Unit",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "2 Berserker Veterans Units",
+          "role": "Upgrade",
+          "points": 26
+        },
+        {
+          "name": "Squat Robots Unit",
+          "role": "Upgrade",
+          "points": 24
+        },
+        {
+          "name": "Guild Bike",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Guild Trike",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Squat Thudd Gun",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Squat Warlord (Squat w. Hero)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Squat Warlord Veteran (Squat w. Hero, Stubborn)",
+          "role": "Upgrade",
+          "points": 17
+        }
+      ]
+    },
+    {
+      "id": "E40K_Squat_Artillery",
+      "faction": "Squats",
+      "name": "Squat Artillery (Firepower #1)",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Squat_Artillery.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Goliath Mega-Cannon",
+          "role": "Main force",
+          "points": 75
+        },
+        {
+          "name": "Thudd Gun Battery",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Thunderfire",
+          "role": "Main force",
+          "points": 31
+        },
+        {
+          "name": "Squat Warrior Squad",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Free Colossus Gyrocopter",
+          "role": "Support",
+          "points": 0
+        },
+        {
+          "name": "Battlewagon Transport",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Hearthguard (Squat w. Save)",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "Hearthguard Veterans (Squat w. Save, Stubborn)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "1 Squat Warriors Unit",
+          "role": "Upgrade",
+          "points": 9
+        },
+        {
+          "name": "2 Squat Warriors Units",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "1 Squat Veterans Unit",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "2 Squat Veterans Units",
+          "role": "Upgrade",
+          "points": 22
+        },
+        {
+          "name": "1 Thunderers Unit",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "2 Thunderers Units",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "1 Thunderer Veterans Unit",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "2 Thunderer Veterans Units",
+          "role": "Upgrade",
+          "points": 36
+        },
+        {
+          "name": "1 Berserkers Unit",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "2 Berserkers Units",
+          "role": "Upgrade",
+          "points": 22
+        },
+        {
+          "name": "1 Berserker Veterans Unit",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "2 Berserker Veterans Units",
+          "role": "Upgrade",
+          "points": 26
+        },
+        {
+          "name": "Squat Robots Unit",
+          "role": "Upgrade",
+          "points": 24
+        },
+        {
+          "name": "Guild Bike",
+          "role": "Upgrade",
+          "points": 10
+        },
+        {
+          "name": "Guild Trike",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Squat Thudd Gun",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Squat Warlord (Squat w. Hero)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Squat Warlord Veteran (Squat w. Hero, Stubborn)",
+          "role": "Upgrade",
+          "points": 17
+        }
+      ]
+    },
+    {
+      "id": "E40K_Squat_Tunnellers",
+      "faction": "Squats",
+      "name": "Squat Tunnellers (Firepower #1)",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Squat_Tunnellers.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Squat Warlord",
+          "role": "Command",
+          "points": 0
+        },
+        {
+          "name": "Living Ancestor",
+          "role": "Command",
+          "points": 15
+        },
+        {
+          "name": "Hearthguard Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Squat Warrior Squad",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Mole",
+          "role": "Support",
+          "points": 20
+        },
+        {
+          "name": "Termite",
+          "role": "Upgrade",
+          "points": 14
+        },
+        {
+          "name": "Hearthguard (Squat w. Save)",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "Hearthguard Veterans (Squat w. Save, Stubborn)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "1 Squat Warriors Unit",
+          "role": "Upgrade",
+          "points": 9
+        },
+        {
+          "name": "2 Squat Warriors Units",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "1 Squat Veterans Unit",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "2 Squat Veterans Units",
+          "role": "Upgrade",
+          "points": 22
+        },
+        {
+          "name": "1 Thunderers Unit",
+          "role": "Upgrade",
+          "points": 16
+        },
+        {
+          "name": "2 Thunderers Units",
+          "role": "Upgrade",
+          "points": 32
+        },
+        {
+          "name": "1 Thunderer Veterans Unit",
+          "role": "Upgrade",
+          "points": 18
+        },
+        {
+          "name": "2 Thunderer Veterans Units",
+          "role": "Upgrade",
+          "points": 36
+        },
+        {
+          "name": "1 Berserkers Unit",
+          "role": "Upgrade",
+          "points": 11
+        },
+        {
+          "name": "2 Berserkers Units",
+          "role": "Upgrade",
+          "points": 22
+        },
+        {
+          "name": "1 Berserker Veterans Unit",
+          "role": "Upgrade",
+          "points": 13
+        },
+        {
+          "name": "2 Berserker Veterans Units",
+          "role": "Upgrade",
+          "points": 26
+        },
+        {
+          "name": "Squat Warlord (Squat w. Hero)",
+          "role": "Upgrade",
+          "points": 15
+        },
+        {
+          "name": "Squat Warlord Veteran (Squat w. Hero, Stubborn)",
+          "role": "Upgrade",
+          "points": 17
+        }
+      ]
+    },
+    {
+      "id": "E40K_Squat_Super_Heavy",
+      "faction": "Squats",
+      "name": "Squat Super Heavy (Firepower #1)",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Squat_Super_Heavy.json",
+      "entries": [
+        {
+          "name": "Leviathan",
+          "role": "War Engines",
+          "points": 330
+        },
+        {
+          "name": "Colossus",
+          "role": "War Engines",
+          "points": 430
+        },
+        {
+          "name": "Cyclops",
+          "role": "War Engines",
+          "points": 595
+        },
+        {
+          "name": "Battlewagon Transport",
+          "role": "Upgrade",
+          "points": 14
+        }
+      ]
+    },
+    {
+      "id": "E40K_Squat_Land_Train",
+      "faction": "Squats",
+      "name": "Squat Land Train (Firepower #1)",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Squat_Land_Train.json",
+      "entries": [
+        {
+          "name": "Land Train Engine",
+          "role": "War Engines",
+          "points": 110
+        },
+        {
+          "name": "Mortar Battlecar",
+          "role": "Battlecars",
+          "points": 60
+        },
+        {
+          "name": "Dragon Battlecar",
+          "role": "Battlecars",
+          "points": 35
+        },
+        {
+          "name": "Berserker Battlecar",
+          "role": "Battlecars",
+          "points": 35
+        },
+        {
+          "name": "Bomb Battlecar",
+          "role": "Battlecars",
+          "points": 60
+        },
+        {
+          "name": "Battlewagon Transport",
+          "role": "Upgrade",
+          "points": 14
+        }
+      ]
+    },
+    {
+      "id": "E40K_Squat_Airwing",
+      "faction": "Squats",
+      "name": "Squat Quild Airwing (Firepower #1)",
+      "url": "https://ijw.on-rev.com/armyforge_temp/lists/E40K_Squat_Airwing.json",
+      "entries": [
+        {
+          "name": "Command",
+          "role": "Command",
+          "points": 25
+        },
+        {
+          "name": "Overlord Armoured Airship",
+          "role": "Main force",
+          "points": 62
+        },
+        {
+          "name": "Iron Eagle Gyrocopter",
+          "role": "Main force",
+          "points": 31
+        },
+        {
+          "name": "Free Colossus Gyrocopter",
+          "role": "Main force",
+          "points": 0
+        },
+        {
+          "name": "Battlewagon Transport",
+          "role": "Upgrade",
+          "points": 14
+        }
+      ]
+    }
+  ]
+}
