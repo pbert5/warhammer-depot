@@ -4,7 +4,9 @@ export type EpicProfile = (typeof profiles)[number];
 
 const clean = (value: string) =>
   value
-    .replace(/\([^)]*\)/g, ' ')
+    // Keep list annotations. They often contain the canonical profile group,
+    // for example `Dark Reapers (Aspect Warriors ...)`.
+    .replace(/[()]/g, ' ')
     .replace(/\b\d+\s*x?\b/gi, ' ')
     .replace(/\b(?:unit|squad|detachment|company|mob|brood|section)s?\b/gi, ' ')
     .replace(/[^a-z0-9]+/gi, ' ')
@@ -22,12 +24,11 @@ const aliases: Record<string, string[]> = {
   'hormagaunts': ['hormagaunt'],
   'genestealers': ['genestealer'],
   'gargoyles': ['gargoyle'],
-  'jet bikes': ['jet bike', 'eldar jetbike'],
-  'vyper jet bikes': ['vyper jet bike'],
+  'jet bikes': ['jet bike', 'jetbike', 'eldar jetbike'],
+  'vyper jet bikes': ['vyper jet bike', 'vyper jetbike'],
   'aspect warriors': ['aspect warrior'],
   'wraithguard': ['wraith guard'],
   'bikeboyz': ['bike boyz'],
-  'orks': ['ork'],
   'gretchin': ['gretchin unit'],
   'big gunz': ['big gun'],
   'chaos artillery': ['artillery'],
@@ -54,9 +55,19 @@ const containsTerm = (text: string, term: string) =>
 export function profilesForChoice(faction: string, choiceName: string): EpicProfile[] {
   const choice = clean(choiceName);
   if (!choice || /^mount in\b/.test(choice)) return [];
-  return profiles.filter((profile) => {
+  const matched = profiles.filter((profile) => {
     if (profile.faction !== faction) return false;
     return profileTerms(profile).some((term) => containsTerm(choice, term));
+  });
+  // A named unit is more precise than a generic unit which happens to occur
+  // as a qualifier. Attack Bike should not also open Bike, and a Land Raider
+  // choice should not open the Space Marines profile. Duplicate Support
+  // Weapon rows remain available because there is no more specific match.
+  const generic = new Set(['bike', 'imperial guard', 'orks', 'space marines', 'chaos space marines']);
+  return matched.filter((profile) => {
+    const name = clean(profile.name);
+    if (!generic.has(name)) return true;
+    return !matched.some((other) => other !== profile && !generic.has(clean(other.name)));
   });
 }
 
