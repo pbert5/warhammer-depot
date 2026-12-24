@@ -32,7 +32,8 @@ export function useEquipment(
   availability: string,
   maxPrice: string,
   edition = '',
-  market = ''
+  market = '',
+  gang = ''
 ) {
   const filtered = useMemo(
     () =>
@@ -40,6 +41,7 @@ export function useEquipment(
         if (source === 'fighter' && fighterType && !entry.fighterTypes.includes(fighterType))
           return false;
         if (source === 'trading' && !entry.tradingPost) return false;
+        if (gang && !entry.houses.includes(gang)) return false;
         if (edition && entry.edition !== edition) return false;
         if (market && entry.market !== market) return false;
         return (
@@ -48,7 +50,7 @@ export function useEquipment(
           (!query.trim() || text(entry).includes(query.trim().toLowerCase()))
         );
       }),
-    [availability, edition, fighterType, market, maxPrice, query, source]
+    [availability, edition, fighterType, gang, market, maxPrice, query, source]
   );
   const groups = useMemo(() => {
     const grouped = new Map<string, Map<string, CatalogueEquipment[]>>();

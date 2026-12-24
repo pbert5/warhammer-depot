@@ -44,7 +44,8 @@ export function TradingPost({ gang, initialItem, onSave, onCancel }: Props) {
           <span className="font-mono text-lg font-bold text-accent">{draft.credits} cr</span>
         </div>
         <p className="text-xs text-muted">
-          General Trading Post · 2023 sample. Save to apply purchases, sales and transfers.
+          Check the edition, market and gang restrictions before buying. Save to apply purchases,
+          sales and transfers.
         </p>
         <label className="grid min-w-0 gap-1 font-medium">
           Add purchases to

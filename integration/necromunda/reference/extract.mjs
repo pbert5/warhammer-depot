@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { buildStock } from './stock.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 
 const usage = 'node extract.mjs <mundamanager-seed.sql> <output.json>';
@@ -241,7 +242,7 @@ function extract(source) {
   );
   if (
     fighters.length !== 27 ||
-    equipment.length !== 14 ||
+    equipment.length === 0 ||
     vehicles.length === 0 ||
     campaigns.length === 0 ||
     variants.length === 0
@@ -252,7 +253,7 @@ function extract(source) {
   return {
     houses,
     fighters,
-    equipment,
+    equipment: buildStock(equipment),
     skills: skillRows.map((row) => required(row.name, 'skill missing name')),
     vehicles,
     campaigns,

@@ -41,12 +41,20 @@ export function EquipmentBrowser({
   const [selectedPrice, setSelectedPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [edition, setEdition] = useState(initialEntry?.edition ?? '2023');
-  const [market, setMarket] = useState(initialEntry?.market ?? (tradingPost ? '' : 'General'));
-  const [source, setSource] = useState<Source>(
-    initialItem ? 'all' : fighterType ? 'fighter' : tradingPost === true ? 'trading' : 'all'
+  const [market, setMarket] = useState(initialEntry?.market ?? (fighterType ? '' : 'General'));
+  const [source, setSource] = useState<Source>(fighterType && !initialItem ? 'fighter' : 'all');
+  const { filtered, groups } = useEquipment(
+    query,
+    source,
+    fighterType,
+    availability,
+    maxPrice,
+    edition,
+    market
   );
-  const { filtered, groups } = useEquipment(query, source, fighterType, availability, maxPrice, edition, market);
-  const cost = custom ? Number(customCost) : Number(selected?.variable ? selectedPrice : selected?.cost ?? 0);
+  const cost = custom
+    ? Number(customCost)
+    : Number(selected?.variable ? selectedPrice : (selected?.cost ?? 0));
   const variablePrice = Boolean(selected?.variable) && !selectedPrice;
   const canAdd =
     capacity > 0 &&
@@ -54,7 +62,11 @@ export function EquipmentBrowser({
     cost >= 0 &&
     cost <= 9999999 &&
     Number.isSafeInteger(quantity) &&
-    Boolean(custom ? customName.trim() && customCost : selected && filtered.includes(selected) && !variablePrice) &&
+    Boolean(
+      custom
+        ? customName.trim() && customCost
+        : selected && filtered.includes(selected) && !variablePrice
+    ) &&
     quantity > 0 &&
     quantity <= capacity &&
     (credits === undefined || cost * quantity <= credits);
@@ -99,6 +111,7 @@ export function EquipmentBrowser({
             onChange={(event) => {
               setSelected(null);
               setSource(event.target.value as typeof source);
+              setMarket('');
             }}
           >
             {fighterType && <option value="fighter">Fighter's list</option>}
@@ -106,8 +119,34 @@ export function EquipmentBrowser({
             <option value="all">Unrestricted</option>
           </select>
         )}
-        <select aria-label="Edition" className="input-base min-w-0 text-sm" value={edition} onChange={(event) => { setSelected(null); setEdition(event.target.value); }}><option value="2023">2023</option><option value="2026">2026 · N26</option></select>
-        <select aria-label="Market" className="input-base min-w-0 text-sm" value={market} onChange={(event) => { setSelected(null); setMarket(event.target.value); }}><option value="">All markets</option><option value="General">General</option><option value="Restricted">Restricted</option><option value="Nomad">Nomad</option><option value="House">House</option></select>
+        <select
+          aria-label="Edition"
+          className="input-base min-w-0 text-sm"
+          value={edition}
+          onChange={(event) => {
+            setSelected(null);
+            setEdition(event.target.value);
+          }}
+        >
+          <option value="2023">2023</option>
+          <option value="2026">2026 · N26</option>
+        </select>
+        <select
+          aria-label="Market"
+          className="input-base min-w-0 text-sm"
+          value={market}
+          onChange={(event) => {
+            setSelected(null);
+            setMarket(event.target.value);
+            if (event.target.value === 'House' && source === 'trading') setSource('all');
+          }}
+        >
+          <option value="">All markets</option>
+          <option value="General">General</option>
+          <option value="Restricted">Restricted</option>
+          <option value="Nomad">Nomad</option>
+          <option value="House">House</option>
+        </select>
         <select
           aria-label="Filter by availability"
           className="input-base min-w-0 text-sm"
@@ -135,11 +174,33 @@ export function EquipmentBrowser({
             setMaxPrice(event.target.value.replace(/\D/g, ''));
           }}
         />
-        <button type="button" className="text-xs font-semibold text-accent underline" onClick={() => { setQuery(''); setAvailability(''); setMaxPrice(''); setEdition('2023'); setMarket(tradingPost ? '' : 'General'); setSelected(null); }}>Reset filters</button>
+        <button
+          type="button"
+          className="text-xs font-semibold text-accent underline"
+          onClick={() => {
+            setQuery('');
+            setAvailability('');
+            setMaxPrice('');
+            setEdition('2023');
+            setMarket(fighterType ? '' : 'General');
+            setSelected(null);
+          }}
+        >
+          Reset filters
+        </button>
       </div>
       <div className="max-h-72 overflow-y-auto rounded-sm border border-border-subtle p-1">
-          {[...groups.entries()].map(([kind, categories]) => (
-          <details key={kind + query + availability + maxPrice + source + edition + market} open={Boolean(query.trim() || availability || maxPrice || edition !== '2023' || market !== 'General')}>
+        {[...groups.entries()].map(([kind, categories]) => (
+          <details
+            key={kind + query + availability + maxPrice + source + edition + market}
+            open={Boolean(
+              query.trim() ||
+              availability ||
+              maxPrice ||
+              edition !== '2023' ||
+              (market && market !== 'General')
+            )}
+          >
             <summary className="cursor-pointer px-2 py-1 text-xs font-bold uppercase tracking-wide text-accent">
               {kind}
             </summary>
@@ -147,7 +208,13 @@ export function EquipmentBrowser({
               <details
                 key={category}
                 className="ml-2"
-                open={Boolean(query.trim() || availability || maxPrice || edition !== '2023' || market !== 'General')}
+                open={Boolean(
+                  query.trim() ||
+                  availability ||
+                  maxPrice ||
+                  edition !== '2023' ||
+                  (market && market !== 'General')
+                )}
               >
                 <summary className="cursor-pointer px-2 py-2 text-sm font-semibold text-foreground">
                   {category}{' '}
@@ -167,7 +234,7 @@ export function EquipmentBrowser({
                       }}
                     >
                       <span className="min-w-0">
-                        <span className="block truncate">{entry.name}</span>
+                        <span className="block break-words">{entry.name}</span>
                         <span className="text-xs text-muted">
                           {availabilityLabel(entry)}
                           {entry.profiles?.length
@@ -177,9 +244,13 @@ export function EquipmentBrowser({
                                 .join(', ')}`
                             : ''}
                         </span>
-                          {entry.restriction && <span className="text-xs text-muted"> · {entry.restriction}</span>}
+                        {entry.restriction && (
+                          <span className="text-xs text-muted"> · {entry.restriction}</span>
+                        )}
                       </span>
-                        <span className="shrink-0 tabular-nums">{entry.priceText || (entry.variable ? 'Variable' : `${entry.cost} cr`)}</span>
+                      <span className="shrink-0 tabular-nums">
+                        {entry.priceText || (entry.variable ? 'Variable' : `${entry.cost} cr`)}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -213,10 +284,27 @@ export function EquipmentBrowser({
                 onChange={(event) => setCustomName(event.target.value)}
               />
             ) : (
-              <div className="min-w-0 self-center text-sm font-semibold">{selected?.name}<span className="ml-2 text-xs text-muted">{selected?.priceText}</span></div>
+              <div className="min-w-0 self-center text-sm font-semibold">
+                {selected?.name}
+                <span className="ml-2 text-xs text-muted">{selected?.priceText}</span>
+              </div>
             )}
           </div>
-          {selected?.variable && <label className="col-span-2 flex items-center gap-2 text-xs text-muted">Price required <input aria-label="Equipment price" className="input-base h-9 w-28" type="number" min={0} max={9999999} value={selectedPrice} onChange={(event) => setSelectedPrice(event.target.value.replace(/\D/g, ''))} /> cr</label>}
+          {selected?.variable && (
+            <label className="col-span-2 flex items-center gap-2 text-xs text-muted">
+              Price required{' '}
+              <input
+                aria-label="Equipment price"
+                className="input-base h-9 w-28"
+                type="number"
+                min={0}
+                max={9999999}
+                value={selectedPrice}
+                onChange={(event) => setSelectedPrice(event.target.value.replace(/\D/g, ''))}
+              />{' '}
+              cr
+            </label>
+          )}
           {custom && (
             <label className="col-span-2 flex items-center gap-1 text-xs text-muted">
               Cost{' '}
@@ -254,11 +342,31 @@ export function EquipmentBrowser({
         <div key={profile.name} className="text-xs text-muted">
           <strong>{profile.name}</strong> · Range {profile.short} / {profile.long} · Accuracy{' '}
           {profile.accuracyShort} / {profile.accuracyLong}
-          <p>{[profile.strength && `S ${profile.strength}`, profile.ap && `AP ${profile.ap}`, profile.damage && `D ${profile.damage}`, profile.ammo && `Ammo ${profile.ammo}`, profile.lethality && `Lethality ${profile.lethality}`].filter(Boolean).join(' · ')}</p>
-          {profile.traits}{profile.lethality ? ` · Lethality ${profile.lethality}` : ''}
+          <p>
+            {[
+              profile.strength && `S ${profile.strength}`,
+              profile.ap && `AP ${profile.ap}`,
+              profile.damage && `D ${profile.damage}`,
+              profile.ammo && `Ammo ${profile.ammo}`,
+              profile.lethality && `Lethality ${profile.lethality}`
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          {profile.traits}
+          {profile.lethality ? ` · Lethality ${profile.lethality}` : ''}
         </div>
       ))}
-      {selected?.source && <a className="text-xs text-accent underline" href={selected.source} target="_blank" rel="noreferrer">Source</a>}
+      {selected?.source && (
+        <a
+          className="text-xs text-accent underline"
+          href={selected.source}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Source
+        </a>
+      )}
       {credits !== undefined && cost * quantity > credits && (
         <p role="status" className="text-xs text-danger-fg">
           Short by {cost * quantity - credits} cr
