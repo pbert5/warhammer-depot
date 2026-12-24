@@ -47,7 +47,8 @@ async function request<T>(profileId: string, path = '', options: RequestInit = {
 
 type Panel =
   | { title: 'New gang' | 'Edit gang'; house?: string }
-  | { title: 'Delete gang' | 'Trading Post' }
+  | { title: 'Delete gang' }
+  | { title: 'Trading Post' }
   | { title: 'Add fighter' | 'Edit fighter'; fighter?: Fighter }
   | { title: 'Remove fighter'; fighter: Fighter }
   | { title: 'Import gang'; preview: ReturnType<typeof importGang> };

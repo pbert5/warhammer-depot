@@ -1,7 +1,8 @@
 import type { Gang, Item } from './model';
 const MAX = 200;
 const validInt = (value: number) => Number.isSafeInteger(value) && value >= 0 && value <= 9999999;
-const validItem = (item: Item) => typeof item.name === 'string' && item.name.trim() !== '' && validInt(item.cost);
+const validItem = (item: Item) =>
+  typeof item.name === 'string' && item.name.trim() !== '' && validInt(item.cost);
 
 /** Apply a Trading Post purchase to a draft gang. Returns the unchanged draft when funds are insufficient. */
 export function buyItem(
@@ -10,8 +11,10 @@ export function buyItem(
   quantity: number,
   destination: 'stash' | string = 'stash'
 ): Gang {
-  if (!validItem(item) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX) return gang;
-  const fighter = destination === 'stash' ? undefined : gang.fighters.find((entry) => entry.id === destination);
+  if (!validItem(item) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX)
+    return gang;
+  const fighter =
+    destination === 'stash' ? undefined : gang.fighters.find((entry) => entry.id === destination);
   if (destination !== 'stash' && !fighter) return gang;
   const count = quantity;
   const cost = item.cost * count;
@@ -65,5 +68,9 @@ export function sellStashItem(gang: Gang, index: number, salePrice: number): Gan
   const item = gang.stash[index];
   const price = salePrice;
   if (!item || !validInt(price) || gang.credits + price > 9999999) return gang;
-  return { ...gang, credits: gang.credits + price, stash: gang.stash.filter((_, position) => position !== index) };
+  return {
+    ...gang,
+    credits: gang.credits + price,
+    stash: gang.stash.filter((_, position) => position !== index)
+  };
 }

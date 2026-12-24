@@ -59,13 +59,19 @@ test('resolves the General Trading Post and fighter equipment lists from the see
   const seed = await readFile(seedPath, 'utf8');
   const { equipment } = extract(seed);
   assert.ok(equipment.every((item) => item.tradingPost));
-  const list = (type) => equipment.filter((item) => item.fighterTypes.includes(type)).map((item) => item.name);
+  const list = (type) =>
+    equipment.filter((item) => item.fighterTypes.includes(type)).map((item) => item.name);
   assert.deepEqual(list('Greenhorn'), ['Flak Armour', 'Stub Gun', 'Fighting Knife']);
   assert.ok(list('Road Boss').includes('Boltgun'));
   assert.ok(!list('Gunner').includes('Boltgun'));
   assert.ok(list('Gunner').includes('Lasgun'));
   assert.deepEqual(list('Arbelesta Raen Catallus'), []);
-  assert.deepEqual(equipment.find((item) => item.name.startsWith('Sheenbird')).houses, ['House Cawdor']);
+  assert.deepEqual(equipment.find((item) => item.name.startsWith('Sheenbird')).houses, [
+    'House Cawdor'
+  ]);
   assert.equal(equipment.find((item) => item.name === 'Needle pistol').rarity, 9);
-  assert.throws(() => extract(seed.replace('FROM public.equipment;', 'FROM public.equipment WHERE false;')), /Trading Post membership/);
+  assert.throws(
+    () => extract(seed.replace('FROM public.equipment;', 'FROM public.equipment WHERE false;')),
+    /Trading Post membership/
+  );
 });

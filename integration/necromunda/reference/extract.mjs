@@ -94,7 +94,8 @@ function required(value, message) {
 // small set of predicates so new restrictions cannot silently widen a list.
 function equipmentLists(source, fighters) {
   const sql = source.replaceAll(/--[^\n]*/g, '').replaceAll(/\s+/g, ' ');
-  const inserts = (table) => sql.split(';').filter((s) => s.includes('INSERT INTO public.' + table + ' '));
+  const inserts = (table) =>
+    sql.split(';').filter((s) => s.includes('INSERT INTO public.' + table + ' '));
   const posts = inserts('trading_post_equipment');
   const postId = posts[0]?.match(/SELECT '([^']+)', id FROM public\.equipment$/)?.[1];
   const post = rows(source, 'trading_post_types').find((row) => row.id === postId);
@@ -104,7 +105,11 @@ function equipmentLists(source, fighters) {
   const rules = inserts('fighter_type_equipment').map((statement) => {
     const [select, where] = statement.split(' WHERE ');
     const fixedId = select.match(/SELECT ft\.id, '([^']+)' FROM public\.fighter_types ft$/)?.[1];
-    if (!where || (!fixedId && !select.endsWith('SELECT ft.id, e.id FROM public.fighter_types ft, public.equipment e')))
+    if (
+      !where ||
+      (!fixedId &&
+        !select.endsWith('SELECT ft.id, e.id FROM public.fighter_types ft, public.equipment e'))
+    )
       throw new Error('seed contract: review equipment list query');
     const predicates = where.split(' AND ').map((condition) => {
       const values = [...condition.matchAll(/'([^']+)'/g)].map((match) => match[1]);

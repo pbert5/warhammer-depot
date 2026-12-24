@@ -233,7 +233,7 @@ export const FighterEditor = ({ house, initial, onSave, onCancel, busy }: Props)
         <Items
           label="Equipment"
           browser
-          fighterType={fighter.type}
+          fighterType={presets.find((p) => p.name === fighter.type)?.name}
           options={catalogue.equipment}
           items={fighter.equipment}
           onChange={(items) => update('equipment', items)}
