@@ -3,6 +3,7 @@ import { Button } from '@/components/ui';
 import { type Army, type Unit, newId, regimentName } from './army-model';
 import { factions, normalize, type Profile } from './catalogue';
 import { OptionField, readOptions } from './option-field';
+import { AosThumbnail, aosPhotoFor } from './aos-art';
 
 const inputClass = 'input-base min-w-0 w-full';
 const fieldClass = 'grid min-w-0 gap-1';
@@ -189,10 +190,12 @@ interface UnitEditorProps {
 
 function Picker({
   profiles,
-  choose
+  choose,
+  faction
 }: {
   profiles: Profile[];
   choose: (preset: Profile | null) => void;
+  faction: string;
 }) {
   const [search, setSearch] = useState('');
   const [legends, includeLegends] = useState(profiles.every((p) => p.legends));
@@ -243,6 +246,7 @@ function Picker({
             className="surface-card focus-ring-primary flex min-w-0 cursor-pointer items-center justify-between gap-2 p-3 text-left hover:border-border-accent"
             onClick={() => choose(p)}
           >
+            <AosThumbnail asset={aosPhotoFor('unit', faction, p.name)} name={p.name} />
             <span className="grid min-w-0 gap-1">
               <span className="font-bold text-foreground">{p.name}</span>
               <span className="text-xs text-muted">
@@ -272,7 +276,7 @@ export function UnitEditor({ army, initial, regiment = 1, busy, onSave }: UnitEd
         ? undefined
         : null
   );
-  if (picked === undefined) return <Picker profiles={profiles} choose={choose} />;
+  if (picked === undefined) return <Picker profiles={profiles} choose={choose} faction={army.faction} />;
   return (
     <UnitForm
       army={army}

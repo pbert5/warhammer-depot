@@ -248,7 +248,7 @@ function Armies({
                 >
                   <Pencil size={16} aria-hidden="true" /> Edit unit
                 </Button>
-                <UnitDetails unit={selectedUnit} />
+                <UnitDetails unit={selectedUnit} faction={army?.faction} />
               </>
             )}
             {(panel.title === 'New army' || panel.title === 'Edit army') && (

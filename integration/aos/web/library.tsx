@@ -4,6 +4,7 @@ import { Card, Search, SectionHeader } from '@/components/ui';
 import { Link } from '@/lib/navigation';
 import { armyCost, type Army } from './army-model';
 import { date, factions } from './catalogue';
+import { AosPortrait, AosThumbnail, aosPhotoFor } from './aos-art';
 
 const alliances = [
   { name: 'Order', icon: Crown, style: 'bg-sky-400/15 text-sky-700 dark:text-sky-300' },
@@ -45,7 +46,9 @@ function FactionPicker({ start }: { start: (faction: string) => void }) {
             className="focus-ring-primary flex cursor-pointer items-center gap-2 rounded-sm border border-border-subtle bg-surface-card p-1.5 text-xs font-bold text-foreground hover:border-border-accent aria-pressed:border-accent-500 aria-pressed:bg-surface-accent sm:text-sm"
             onClick={() => select(a.name)}
           >
-            <Banner alliance={a.name} />
+            {aosPhotoFor('faction', a.name) ? (
+              <AosThumbnail asset={aosPhotoFor('faction', a.name)} name={a.name} className="size-10" />
+            ) : <Banner alliance={a.name} />}
             {a.name}
           </button>
         ))}
@@ -61,7 +64,10 @@ function FactionPicker({ start }: { start: (faction: string) => void }) {
               aria-label={'Start army with ' + f.name}
               className="surface-card focus-ring-primary flex cursor-pointer items-center gap-2 p-3 text-left hover:border-border-accent"
             >
-              <span className="grid flex-1 gap-1">
+              {aosPhotoFor('faction', f.name) ? (
+                <AosThumbnail asset={aosPhotoFor('faction', f.name)} name={f.name} className="size-12" />
+              ) : null}
+              <span className="grid min-w-0 flex-1 gap-1">
                 <span className="text-sm font-bold text-foreground">{f.name}</span>
                 <span className="type-label">
                   {f.units.length} {f.units.every((u) => u.legends) ? 'Legends' : ''}{' '}
@@ -125,7 +131,9 @@ export function Library({ armies, start }: { armies: Army[]; start: (faction: st
               return (
                 <Link to={detail(a.id)} key={a.id} className="focus-ring-primary min-w-0">
                   <Card interactive className="flex h-full items-center gap-3">
-                    <Banner alliance={factions.find((f) => f.name === a.faction)?.alliance} />
+                    {aosPhotoFor('faction', a.faction) ? (
+                      <AosPortrait asset={aosPhotoFor('faction', a.faction)} name={a.faction} />
+                    ) : <Banner alliance={factions.find((f) => f.name === a.faction)?.alliance} />}
                     <div className="grid min-w-0 flex-1 gap-1">
                       <span className="type-label">{a.faction}</span>
                       <h2 className="font-bold text-foreground">{a.name}</h2>
