@@ -43,7 +43,7 @@ export function EquipmentBrowser({
   const [edition, setEdition] = useState(initialEntry?.edition ?? '2023');
   const [market, setMarket] = useState(initialEntry?.market ?? (tradingPost ? '' : 'General'));
   const [source, setSource] = useState<Source>(
-    fighterType ? 'fighter' : tradingPost === true ? 'trading' : 'all'
+    initialItem ? 'all' : fighterType ? 'fighter' : tradingPost === true ? 'trading' : 'all'
   );
   const { filtered, groups } = useEquipment(query, source, fighterType, availability, maxPrice, edition, market);
   const cost = custom ? Number(customCost) : Number(selected?.variable ? selectedPrice : selected?.cost ?? 0);
@@ -139,7 +139,7 @@ export function EquipmentBrowser({
       </div>
       <div className="max-h-72 overflow-y-auto rounded-sm border border-border-subtle p-1">
           {[...groups.entries()].map(([kind, categories]) => (
-          <details key={kind + query + availability + maxPrice + source} open>
+          <details key={kind + query + availability + maxPrice + source + edition + market} open={Boolean(query.trim() || availability || maxPrice || edition !== '2023' || market !== 'General')}>
             <summary className="cursor-pointer px-2 py-1 text-xs font-bold uppercase tracking-wide text-accent">
               {kind}
             </summary>
@@ -147,7 +147,7 @@ export function EquipmentBrowser({
               <details
                 key={category}
                 className="ml-2"
-                open={Boolean(query.trim() || availability || maxPrice)}
+                open={Boolean(query.trim() || availability || maxPrice || edition !== '2023' || market !== 'General')}
               >
                 <summary className="cursor-pointer px-2 py-2 text-sm font-semibold text-foreground">
                   {category}{' '}
@@ -177,6 +177,7 @@ export function EquipmentBrowser({
                                 .join(', ')}`
                             : ''}
                         </span>
+                          {entry.restriction && <span className="text-xs text-muted"> · {entry.restriction}</span>}
                       </span>
                         <span className="shrink-0 tabular-nums">{entry.priceText || (entry.variable ? 'Variable' : `${entry.cost} cr`)}</span>
                     </button>
@@ -253,9 +254,7 @@ export function EquipmentBrowser({
         <div key={profile.name} className="text-xs text-muted">
           <strong>{profile.name}</strong> · Range {profile.short} / {profile.long} · Accuracy{' '}
           {profile.accuracyShort} / {profile.accuracyLong}
-          <p>
-            S {profile.strength} · AP {profile.ap} · D {profile.damage} · Ammo {profile.ammo}
-          </p>
+          <p>{[profile.strength && `S ${profile.strength}`, profile.ap && `AP ${profile.ap}`, profile.damage && `D ${profile.damage}`, profile.ammo && `Ammo ${profile.ammo}`, profile.lethality && `Lethality ${profile.lethality}`].filter(Boolean).join(' · ')}</p>
           {profile.traits}{profile.lethality ? ` · Lethality ${profile.lethality}` : ''}
         </div>
       ))}

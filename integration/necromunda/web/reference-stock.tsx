@@ -86,13 +86,13 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
         : [...groups.entries()].map(([kind, categories]) => (
             <details
               key={`${kind}-${fighterType}-${normalizedQuery}-${source}-${availability}-${maxPrice}-${edition}-${market}`}
-              open
+              open={Boolean(normalizedQuery || availability || maxPrice || edition || market)}
             >
               <summary className="cursor-pointer py-2 text-xs font-bold uppercase tracking-wide text-accent">
                 {kind}
               </summary>
               {[...categories.entries()].map(([category, items]) => (
-                <details key={category} open className="ml-2">
+                <details key={category} open={Boolean(normalizedQuery || availability || maxPrice || edition || market)} className="ml-2">
                   <summary className="cursor-pointer py-2 text-sm font-semibold text-foreground">
                     {category}{' '}
                     <span className="text-xs font-normal text-muted">({items.length})</span>
@@ -110,7 +110,7 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
                             <div className="min-w-0 flex-1">
                               <h3 className="break-words font-bold text-foreground">{item.name}</h3>
                               <p className="text-xs text-muted">
-                                {item.priceText || (item.variable ? 'Variable price' : `${item.cost} cr`)} · {availabilityLabel(item)} · {item.edition} · {item.market}
+                                {availabilityLabel(item)} · {item.edition} · {item.market}{item.restriction ? ` · ${item.restriction}` : ''}
                               </p>
                             </div>
                             <span className="shrink-0 font-mono text-sm font-bold text-accent">

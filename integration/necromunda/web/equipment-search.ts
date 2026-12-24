@@ -6,7 +6,7 @@ const entries = catalogue.equipment;
 export const availabilityLabel = (entry: CatalogueEquipment) =>
   entry.availability === 'C'
     ? 'Common'
-    : entry.rarity
+    : entry.availability?.startsWith('R') && entry.rarity
       ? 'Rare ' + entry.rarity
       : entry.availability;
 const text = (entry: CatalogueEquipment) =>
@@ -18,6 +18,7 @@ const text = (entry: CatalogueEquipment) =>
     availabilityLabel(entry),
     ...entry.houses,
     ...entry.fighterTypes,
+    entry.restriction,
     ...(entry.profiles ?? []).flatMap((p) => [p.name, p.traits])
   ]
     .filter(Boolean)
@@ -43,11 +44,11 @@ export function useEquipment(
         if (market && entry.market !== market) return false;
         return (
           (!availability || availabilityLabel(entry) === availability) &&
-          (!maxPrice || entry.cost <= Number(maxPrice)) &&
+          (!maxPrice || (!entry.variable && entry.cost <= Number(maxPrice))) &&
           (!query.trim() || text(entry).includes(query.trim().toLowerCase()))
         );
       }),
-    [availability, fighterType, maxPrice, query, source]
+    [availability, edition, fighterType, market, maxPrice, query, source]
   );
   const groups = useMemo(() => {
     const grouped = new Map<string, Map<string, CatalogueEquipment[]>>();
