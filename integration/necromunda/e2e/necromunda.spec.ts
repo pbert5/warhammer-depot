@@ -11,6 +11,8 @@ const noOverflow = async (page: Page) => {
 };
 
 test('switch games, manage a gang, export and import a separate copy', async ({ page }) => {
+  // Rapid round-trip navigation should not interrupt a previous route transition.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   const button = (name: string) => page.getByRole('button', { name, exact: true });

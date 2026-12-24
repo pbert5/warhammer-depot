@@ -78,9 +78,15 @@ test.describe('Necromunda gang API', () => {
     expect(missing.status()).toBe(404);
   });
 
-  test('round-trips gangs through JSON and YAML v1 backups', async ({ request, e2eProfileId }) => {
+  test('round-trips gangs through JSON and YAML v1 backups', async ({ request }) => {
     const id = `backup-gang-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    const headers = profileHeaders(e2eProfileId);
+    // This test restores the entire backup with conflict=create, including 40K documents.
+    // Another scenario may already have saved documents in the shared worker profile.
+    const owner = await request.post('/api/profiles', {
+      data: { displayName: 'Backup ' + Date.now(), kind: 'e2e' }
+    });
+    expect(owner.ok()).toBeTruthy();
+    const headers = profileHeaders((await owner.json()).id);
     const sourceGang = gang(id, 'Backup Rust Saints');
     const create = await request.post('/api/gangs', { headers, data: sourceGang });
     expect(create.status()).toBe(200);
