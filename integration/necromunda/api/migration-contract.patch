@@ -1,6 +1,6 @@
 --- a/packages/api/src/migration-contract.test.ts
 +++ b/packages/api/src/migration-contract.test.ts
-@@ -56,11 +56,10 @@
+@@ -56,11 +56,11 @@
    const files = (await readdir(migrations))
      .filter((file) => /^\d+_.+\.sql$/.test(file))
      .sort();
@@ -13,10 +13,11 @@
 +  assert.ok(files.includes("004_profile_fixture_kinds.sql"));
 +  assert.ok(files.includes("005_document_sharing.sql"));
 +  assert.ok(files.includes("007_necromunda_gangs.sql"));
++  assert.ok(files.includes("008_necromunda_collection.sql"));
 
    const sql = await readFile(
      join(migrations, "004_profile_fixture_kinds.sql"),
-@@ -77,4 +76,8 @@
+@@ -77,4 +77,12 @@
    const sharingSql = await readFile(join(migrations, "005_document_sharing.sql"), "utf8");
    assert.match(sharingSql, /CREATE TABLE IF NOT EXISTS document_shares/i);
    assert.match(sharingSql, /CREATE TABLE IF NOT EXISTS document_share_members/i);
@@ -24,4 +25,8 @@
 +  const gangsSql = await readFile(join(migrations, "007_necromunda_gangs.sql"), "utf8");
 +  assert.match(gangsSql, /CREATE TABLE IF NOT EXISTS gangs/i);
 +  assert.match(gangsSql, /PRIMARY KEY \(user_id, id\)/i);
++
++  const collectionSql = await readFile(join(migrations, "008_necromunda_collection.sql"), "utf8");
++  assert.match(collectionSql, /CREATE TABLE IF NOT EXISTS necromunda_collections/i);
++  assert.match(collectionSql, /user_id uuid PRIMARY KEY REFERENCES users/i);
  });

@@ -10,6 +10,7 @@ import { useProfileContext } from '@/contexts/profile/context';
 import { Link, useNavigate } from '@/lib/navigation';
 import { downloadFile } from '@/utils/file';
 import { FighterEditor } from './fighter-editor';
+import Collection from './collection';
 import { GangEditor } from './gang-editor';
 import { importGang } from './import-gang';
 import { fighterCost, rosterCost, validateGang, type Fighter, type Gang } from './model';
@@ -482,5 +483,7 @@ export default function Necromunda() {
         )}
       </AppLayout>
     );
+  if (pathname.replace(/\/$/, '') === home + '/collection')
+    return <Collection key={profile.id} profileId={profile.id} />;
   return <Library key={profile.id + '/' + (gangId ?? '')} profileId={profile.id} gangId={gangId} />;
 }
