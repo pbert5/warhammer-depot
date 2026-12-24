@@ -1,3 +1,5 @@
+import { goliathFighters } from './goliath-fighters';
+import { goliathGear } from './goliath-art';
 import { useEffect, useMemo, useState } from 'react';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import AppLayout from '@/components/layout';
@@ -103,6 +105,10 @@ function EditForm({
       : value.kind === 'Vehicle'
         ? catalogue.vehicles.map((vehicle) => vehicle.name)
         : catalogue.equipment.map((item) => item.name);
+  if (value.house === 'House Goliath') {
+    if(value.kind === 'Fighter') suggestions.push(...goliathFighters.map(f=>f.name));
+    if(value.kind === 'Equipment') suggestions.push(...goliathGear);
+  }
   const set = <K extends keyof Draft>(key: K, next: Draft[K]) =>
     onChange({ ...value, [key]: next });
   return (
