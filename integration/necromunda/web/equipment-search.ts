@@ -16,14 +16,21 @@ const text = (entry: CatalogueEquipment) =>
     entry.itemClass,
     entry.availability,
     availabilityLabel(entry),
-    ...entry.houses, ...entry.fighterTypes,
+    ...entry.houses,
+    ...entry.fighterTypes,
     ...(entry.profiles ?? []).flatMap((p) => [p.name, p.traits])
   ]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();
 
-export function useEquipment(query:string, source:Source, fighterType:string|undefined, availability:string, maxPrice:string) {
+export function useEquipment(
+  query: string,
+  source: Source,
+  fighterType: string | undefined,
+  availability: string,
+  maxPrice: string
+) {
   const filtered = useMemo(
     () =>
       entries.filter((entry) => {

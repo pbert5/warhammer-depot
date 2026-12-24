@@ -3,7 +3,17 @@ import { ReferenceStock } from './reference-stock';
 import { TradingPost } from './trading-post';
 import { Link } from '@/lib/navigation';
 import { useState, useEffect, useRef } from 'react';
-import { Crosshair, Dumbbell, ExternalLink, Eye, Flame, FlaskConical, Hammer, LayoutGrid, Shield } from 'lucide-react';
+import {
+  Crosshair,
+  Dumbbell,
+  ExternalLink,
+  Eye,
+  Flame,
+  FlaskConical,
+  Hammer,
+  LayoutGrid,
+  Shield
+} from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Button, Card, SectionHeader, Sheet } from '@/components/ui';
 import catalogue from './catalogue.json';
@@ -55,9 +65,13 @@ const houseIcons: Record<string, typeof Shield> = {
   'Hired Guns': Crosshair
 };
 
-const factions = ['', ...catalogue.houses, ...new Set(
-  catalogue.fighters.map((f) => f.house).filter((name) => !catalogue.houses.includes(name))
-)];
+const factions = [
+  '',
+  ...catalogue.houses,
+  ...new Set(
+    catalogue.fighters.map((f) => f.house).filter((name) => !catalogue.houses.includes(name))
+  )
+];
 
 const sections = ['Fighters', 'Trading Post', 'Vehicles', 'Skills', 'Campaigns'] as const;
 type Section = (typeof sections)[number];
@@ -68,7 +82,11 @@ interface ReferenceProps {
 }
 
 export function Reference({ profileId, request }: ReferenceProps) {
-  const [section, setSection] = useState<Section>('Fighters');
+  const [section, setSection] = useState<Section>(() =>
+    new URLSearchParams(window.location.search).get('section') === 'trading-post'
+      ? 'Trading Post'
+      : 'Fighters'
+  );
   const [fighterType, setFighterType] = useState('');
   const [gangs, setGangs] = useState<Gang[]>();
   const [gangId, setGangId] = useState('');
@@ -89,7 +107,9 @@ export function Reference({ profileId, request }: ReferenceProps) {
       .catch(() => {
         if (active) setError('Could not load gangs. You can still browse every item.');
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [profileId, request, section, gangs]);
 
   const saveTrade = async (next: Gang) => {
@@ -101,7 +121,7 @@ export function Reference({ profileId, request }: ReferenceProps) {
         method: 'PUT',
         body: JSON.stringify(validateGang(next))
       });
-      setGangs((current) => current?.map((entry) => entry.id === saved.id ? saved : entry));
+      setGangs((current) => current?.map((entry) => (entry.id === saved.id ? saved : entry)));
       setReceipt(saved.name + ' saved · ' + saved.credits + ' cr on hand');
       setTrade(undefined);
     } catch (cause) {
@@ -125,13 +145,31 @@ export function Reference({ profileId, request }: ReferenceProps) {
   const matches = (...fields: string[]) =>
     fields.join(' ').toLowerCase().includes(query.trim().toLowerCase());
   const fighters = catalogue.fighters.filter(
-    (f) => (!house || f.house === house) && matches(f.name, f.house, f.role, ...f.skills, ...f.equipment)
+    (f) =>
+      (!house || f.house === house) && matches(f.name, f.house, f.role, ...f.skills, ...f.equipment)
   );
   const skills = catalogue.skills.filter((skill) => matches(skill));
   const campaigns = catalogue.campaigns.filter((name) => matches(name));
   const variants = catalogue.variants.filter((name) => matches(name));
   const vehicles = catalogue.vehicles.filter((v) => matches(v.name));
-  const none = <p className="py-4 text-sm text-muted">No matches. Try another search.</p>;
+  const none = (
+    <div className="py-4 text-sm text-muted">
+      <p>No matches. Try another search.</p>
+      {query.trim() && (
+        <button
+          type="button"
+          className="focus-ring-primary min-h-10 cursor-pointer font-semibold text-accent"
+          onClick={() => {
+            setFighterType('');
+            setSection('Trading Post');
+            stockTab.current?.focus();
+          }}
+        >
+          Search the Trading Post for “{query.trim()}”
+        </button>
+      )}
+    </div>
+  );
   return (
     <AppLayout
       title="Necromunda reference"
@@ -153,25 +191,61 @@ export function Reference({ profileId, request }: ReferenceProps) {
         <div className="grid gap-2">
           <SectionHeader title="Munda Manager presets" count="2023" />
           <p className="text-sm text-muted">
-            Browse five houses and 14 sample items. Open the Trading Post to compare equipment or trade with a gang. Check prices and restrictions against your edition.
+            Browse {catalogue.houses.length} houses and {catalogue.equipment.length} sample items.
+            Open the Trading Post to compare equipment or trade with a gang. Check prices and
+            restrictions against your edition.
           </p>
           <div className="flex items-center gap-2">
-            <input type="search" aria-label="Search reference" className="input-base min-w-0 flex-1" placeholder="Search by name, class, house or trait" value={query} onChange={(event) => setQuery(event.target.value)} />
-            {query && <Button size="sm" variant="ghost" aria-label="Clear search" onClick={() => setQuery('')}>Clear</Button>}
+            <input
+              type="search"
+              aria-label="Search reference"
+              className="input-base min-w-0 flex-1"
+              placeholder="Search by name, class, house or trait"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {query && (
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label="Clear search"
+                onClick={() => setQuery('')}
+              >
+                Clear
+              </Button>
+            )}
           </div>
-          <nav aria-label="Reference sections" className="flex flex-wrap gap-1 border-b border-border-subtle pb-2">
+          <nav
+            aria-label="Reference sections"
+            className="flex flex-wrap gap-1 border-b border-border-subtle pb-2"
+          >
             {sections.map((name) => (
-              <button key={name} ref={name === 'Trading Post' ? stockTab : undefined} type="button" aria-current={section === name ? 'page' : undefined}
-                className={'focus-ring-primary min-h-10 cursor-pointer rounded-sm px-3 text-sm font-semibold ' +
-                  (section === name ? 'bg-surface-muted text-accent' : 'text-body hover:text-accent')}
-                onClick={() => setSection(name)}>{name}</button>
+              <button
+                key={name}
+                ref={name === 'Trading Post' ? stockTab : undefined}
+                type="button"
+                aria-current={section === name ? 'page' : undefined}
+                className={
+                  'focus-ring-primary min-h-10 cursor-pointer rounded-sm px-3 text-sm font-semibold ' +
+                  (section === name
+                    ? 'bg-surface-muted text-accent'
+                    : 'text-body hover:text-accent')
+                }
+                onClick={() => setSection(name)}
+              >
+                {name}
+              </button>
             ))}
           </nav>
           {section === 'Fighters' && (
             <div className="grid gap-2">
-              <div role="group" aria-label="Filter by faction" className="flex flex-wrap gap-2 py-1">
+              <div
+                role="group"
+                aria-label="Filter by faction"
+                className="flex flex-wrap gap-2 py-1"
+              >
                 {factions.map((name) => {
-                  const Icon = name ? houseIcons[name] ?? Shield : LayoutGrid;
+                  const Icon = name ? (houseIcons[name] ?? Shield) : LayoutGrid;
                   const selected = house === name;
                   return (
                     <button
@@ -203,22 +277,41 @@ export function Reference({ profileId, request }: ReferenceProps) {
                         {f.house} · {f.role}
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-sm font-bold text-accent">{f.cost} cr</span>
+                    <span className="shrink-0 font-mono text-sm font-bold text-accent">
+                      {f.cost} cr
+                    </span>
                   </div>
                   <Profile stats={f.stats} />
-                  <button type="button" className="focus-ring-primary min-h-9 cursor-pointer text-left text-sm font-semibold text-accent"
+                  <button
+                    type="button"
+                    className="focus-ring-primary min-h-9 cursor-pointer text-left text-sm font-semibold text-accent"
                     aria-label={'Equipment for ' + f.name}
                     onClick={() => {
                       setFighterType(f.name);
                       setQuery('');
                       setSection('Trading Post');
                       stockTab.current?.focus();
-                    }}>View equipment list →</button>
+                    }}
+                  >
+                    View equipment list →
+                  </button>
                   {(f.equipment.length > 0 || f.skills.length > 0) && (
                     <div className="flex flex-wrap gap-2 text-xs text-body">
-                      {f.equipment.map((name) => <button key={name} className="focus-ring-primary text-accent underline" type="button" onClick={() => {
-                        setFighterType(''); setQuery(name); setSection('Trading Post'); stockTab.current?.focus();
-                      }}>{name}</button>)}
+                      {f.equipment.map((name) => (
+                        <button
+                          key={name}
+                          className="focus-ring-primary text-accent underline"
+                          type="button"
+                          onClick={() => {
+                            setFighterType('');
+                            setQuery(name);
+                            setSection('Trading Post');
+                            stockTab.current?.focus();
+                          }}
+                        >
+                          {name}
+                        </button>
+                      ))}
                       {f.skills.join(' · ')}
                     </div>
                   )}
@@ -232,33 +325,74 @@ export function Reference({ profileId, request }: ReferenceProps) {
                 <h3 className="font-bold text-foreground">Equipment &amp; stash</h3>
                 {gangs?.length ? (
                   <>
-                    <p className="text-xs text-muted">Choose a gang to buy, sell, move or add custom equipment.</p>
+                    <p className="text-xs text-muted">
+                      Choose a gang to buy, sell, move or add custom equipment.
+                    </p>
                     <div className="flex flex-wrap gap-2">
-                      <select className="input-base min-w-0 flex-1 basis-48 text-sm" aria-label="Trading gang"
-                        value={gangId} onChange={(event) => {setGangId(event.target.value); setReceipt('');}}>
+                      <select
+                        className="input-base min-w-0 flex-1 basis-48 text-sm"
+                        aria-label="Trading gang"
+                        value={gangId}
+                        onChange={(event) => {
+                          setGangId(event.target.value);
+                          setReceipt('');
+                        }}
+                      >
                         <option value="">Browse without a gang</option>
-                        {gangs.map((entry) => <option key={entry.id} value={entry.id}>{entry.name} · {entry.house} · {entry.credits} cr</option>)}
+                        {gangs.map((entry) => (
+                          <option key={entry.id} value={entry.id}>
+                            {entry.name} · {entry.house} · {entry.credits} cr
+                          </option>
+                        ))}
                       </select>
-                      {gang && <Button variant="secondary" onClick={() => openTrade('')}>Trade &amp; manage stash</Button>}
+                      {gang && (
+                        <Button variant="secondary" onClick={() => openTrade('')}>
+                          Trade &amp; manage stash
+                        </Button>
+                      )}
                     </div>
-                    {receipt && <p role="status" className="text-sm text-accent">{receipt}</p>}
+                    {receipt && (
+                      <p role="status" className="text-sm text-accent">
+                        {receipt}
+                      </p>
+                    )}
                   </>
                 ) : (
-                  <p className="text-sm text-muted">{error || (!profileId ? 'Connect to Depot to trade.' : gangs ? 'Create a gang to buy, sell or move equipment.' : 'Loading gangs…')}</p>
+                  <p className="text-sm text-muted">
+                    {error ||
+                      (!profileId
+                        ? 'Connect to Depot to trade.'
+                        : gangs
+                          ? 'Create a gang to buy, sell or move equipment.'
+                          : 'Loading gangs…')}
+                  </p>
                 )}
                 <div className="flex flex-wrap gap-4 text-sm font-semibold text-accent">
-                  <Link to={gang ? '/necromunda/gangs/' + encodeURIComponent(gang.id) : '/necromunda'}>{gang ? 'Open gang' : 'Manage gangs'}</Link>
+                  <Link
+                    to={gang ? '/necromunda/gangs/' + encodeURIComponent(gang.id) : '/necromunda'}
+                  >
+                    {gang ? 'Open gang' : 'Manage gangs'}
+                  </Link>
                   <Link to="/necromunda/collection">Collection</Link>
                 </div>
               </Card>
-              <ReferenceStock query={query} fighterType={fighterType} onFighterChange={setFighterType} onTrade={gang ? openTrade : undefined} />
+              <ReferenceStock
+                query={query}
+                fighterType={fighterType}
+                onFighterChange={setFighterType}
+                onTrade={gang ? openTrade : undefined}
+              />
             </div>
           )}
           {section === 'Vehicles' && (
             <div className="grid gap-2">
               {vehicles.length === 0 && none}
               {vehicles.map((v) => (
-                <Card key={v.name} padding="sm" className="flex items-center gap-3 text-sm font-bold">
+                <Card
+                  key={v.name}
+                  padding="sm"
+                  className="flex items-center gap-3 text-sm font-bold"
+                >
                   <Picture name={v.name} />
                   <span className="min-w-0 flex-1">{v.name}</span>
                   <span className="shrink-0 text-accent">{v.cost} cr</span>
@@ -269,28 +403,54 @@ export function Reference({ profileId, request }: ReferenceProps) {
           {section === 'Skills' && (
             <div className="grid gap-2 sm:grid-cols-2">
               {!skills.length && none}
-              {skills.map((skill) => <Card key={skill} padding="sm">
-                <h3 className="text-sm font-semibold">{skill}</h3>
-                {catalogue.fighters.filter((f) => f.skills.includes(skill)).map((f) =>
-                  <p key={f.name} className="text-xs text-muted">Starting skill · {f.name}</p>)}
-              </Card>)}
+              {skills.map((skill) => (
+                <Card key={skill} padding="sm">
+                  <h3 className="text-sm font-semibold">{skill}</h3>
+                  {catalogue.fighters
+                    .filter((f) => f.skills.includes(skill))
+                    .map((f) => (
+                      <p key={f.name} className="text-xs text-muted">
+                        Starting skill · {f.name}
+                      </p>
+                    ))}
+                </Card>
+              ))}
             </div>
           )}
           {section === 'Campaigns' && (
             <div className="grid gap-3">
               {!campaigns.length && !variants.length && none}
               {campaigns.length > 0 && <SectionHeader title="Campaigns" count={campaigns.length} />}
-              {campaigns.map((name) => <Card padding="sm" key={name}>{name}</Card>)}
-              {variants.length > 0 && <SectionHeader title="Gang variants" count={variants.length} />}
-              {variants.map((name) => <Card padding="sm" key={name}>{name}</Card>)}
+              {campaigns.map((name) => (
+                <Card padding="sm" key={name}>
+                  {name}
+                </Card>
+              ))}
+              {variants.length > 0 && (
+                <SectionHeader title="Gang variants" count={variants.length} />
+              )}
+              {variants.map((name) => (
+                <Card padding="sm" key={name}>
+                  {name}
+                </Card>
+              ))}
             </div>
           )}
           {gang && trade !== undefined && (
             <Sheet open title={'Trading Post · ' + gang.name} onClose={closeTrade}>
               <fieldset disabled={busy} className="min-w-0">
-                <TradingPost gang={gang} initialItem={trade} onSave={saveTrade} onCancel={closeTrade} />
+                <TradingPost
+                  gang={gang}
+                  initialItem={trade}
+                  onSave={saveTrade}
+                  onCancel={closeTrade}
+                />
               </fieldset>
-              {error && <p role="alert" className="text-sm text-danger-fg">{error}</p>}
+              {error && (
+                <p role="alert" className="text-sm text-danger-fg">
+                  {error}
+                </p>
+              )}
             </Sheet>
           )}
         </div>

@@ -105,7 +105,7 @@ test('search reference and review Munda Manager details before importing', async
   await search.fill('Road Boss');
   await expect(page.getByText('Road Boss', { exact: true })).toBeVisible();
   await expect(page.getByText('Forge Tyrant', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Equipment' }).click();
+  await page.getByRole('button', { name: 'Trading Post', exact: true }).click();
   await search.fill('Plentiful');
   await expect(page.getByText('Lasgun', { exact: true })).toBeVisible();
   await noOverflow(page);
@@ -164,7 +164,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   const photos = page.locator('main button[aria-label^="Enlarge photo for "] img');
   for (const [tab, count] of [
     ['Fighters', 27],
-    ['Equipment', 14],
+    ['Trading Post', 14],
     ['Vehicles', 3]
   ] as const) {
     await page.getByRole('button', { name: tab, exact: true }).click();
@@ -291,4 +291,70 @@ test('filters reference fighters by faction without clearing search', async ({ p
   await chip('All').press('Space');
   await expect(search).toHaveValue('Road Boss');
   await expect(page.getByRole('heading', { name: 'Road Boss', exact: true })).toBeVisible();
+});
+
+test('Reference links fighter lists to grouped stock and searches without a gang', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const heading = (name: string) => page.getByRole('heading', { name, exact: true });
+  await page.route('**/api/gangs', route => route.fulfill({ json: [] }));
+  await page.goto('/necromunda/reference');
+  await button('Equipment for Greenhorn').click();
+  await expect(button('Trading Post')).toBeFocused();
+  await expect(page.getByLabel('Fighter equipment list')).toHaveValue('Greenhorn');
+  await expect(heading('Stub Gun')).toBeVisible();
+  await expect(heading('Boltgun')).toHaveCount(0);
+  await page.getByLabel('Fighter equipment list').selectOption('Road Boss');
+  await expect(heading('Boltgun')).toBeVisible();
+  await page.getByLabel('Equipment source').selectOption('trading');
+  const basic = page.locator('summary').filter({ hasText: 'Basic Weapons' });
+  await basic.press('Enter');
+  await expect(heading('Boltgun')).toBeHidden();
+  await page.getByLabel('Search reference').fill('Rapid Fire');
+  await expect(heading('Boltgun')).toBeVisible();
+  await page.getByLabel('Maximum price').fill('15');
+  await expect(heading('Autogun')).toBeVisible();
+  await expect(heading('Boltgun')).toHaveCount(0);
+  await page.getByLabel('Filter by availability').selectOption('Rare 9');
+  await expect(page.getByText('No matching equipment.')).toBeVisible();
+  await button('Clear search').click();
+  await page.getByLabel('Maximum price').clear();
+  await expect(heading('Needle pistol')).toBeVisible();
+  await expect(button('Trade Needle pistol')).toHaveCount(0);
+  await noOverflow(page);
+  await button('Skills').click();
+  await expect(heading('Nerves of Steel')).toBeVisible();
+  await button('Campaigns').click();
+  await expect(page.getByText('Dominion Campaign')).toBeVisible();
+  await expect(page.getByText('Chaos Corrupted')).toBeVisible();
+});
+
+test('Reference opens the chosen item in the gang Trading Post and preserves the search', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const name = 'Reference trade ' + Date.now();
+  await page.goto('/necromunda');
+  await button('New gang').click();
+  await page.getByLabel('Gang name').fill(name);
+  await page.getByRole('combobox', { name: 'Gang type', exact: true }).selectOption('House Orlock');
+  await page.getByText('Campaign & notes', { exact: true }).click();
+  await page.getByLabel('Credits on hand').fill('35');
+  await button('Create gang').click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  const id = page.url().split('/').pop()!;
+  await page.goto('/necromunda/reference?section=trading-post');
+  await page.getByLabel('Trading gang').selectOption(id);
+  await page.getByLabel('Search reference').fill('plentiful');
+  await button('Trade Lasgun').click();
+  await expect(page.getByLabel('Search equipment')).toHaveValue('Lasgun');
+  await button('Buy · 15 cr').click();
+  await noOverflow(page);
+  await button('Save Trading Post').click();
+  await expect(page.getByText(name + ' saved · 20 cr on hand')).toBeVisible();
+  await expect(page.getByLabel('Search reference')).toHaveValue('plentiful');
+  await button('Trade & manage stash').click();
+  await page.getByLabel('Sale price for Lasgun').fill('10');
+  await button('Sell').click();
+  await button('Cancel').click();
+  await page.getByRole('link', { name: 'Open gang', exact: true }).click();
+  await expect(page.getByText('20 cr', { exact: true })).toBeVisible();
+  await expect(page.getByText('Lasgun', { exact: true })).toBeVisible();
 });

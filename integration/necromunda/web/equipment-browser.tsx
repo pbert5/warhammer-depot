@@ -27,7 +27,9 @@ export function EquipmentBrowser({
   capacity,
   initialItem
 }: Props) {
-  const initialEntry = initialItem ? entries.find((entry) => entry.name === initialItem) : undefined;
+  const initialEntry = initialItem
+    ? entries.find((entry) => entry.name === initialItem)
+    : undefined;
   const [query, setQuery] = useState(initialItem ?? '');
   const [availability, setAvailability] = useState('');
   const [selected, setSelected] = useState<CatalogueEquipment | null>(initialEntry ?? null);
@@ -40,7 +42,7 @@ export function EquipmentBrowser({
   const [source, setSource] = useState<Source>(
     fighterType ? 'fighter' : tradingPost === true ? 'trading' : 'all'
   );
-  const {filtered, groups} = useEquipment(query, source, fighterType, availability, maxPrice);
+  const { filtered, groups } = useEquipment(query, source, fighterType, availability, maxPrice);
   const cost = custom ? Number(customCost) : (selected?.cost ?? 0);
   const canAdd =
     capacity > 0 &&
