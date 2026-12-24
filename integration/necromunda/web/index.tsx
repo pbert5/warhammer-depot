@@ -479,7 +479,7 @@ export default function Necromunda() {
   const { gangId } = useParams();
   const { pathname } = useLocation();
   const { profile, loading, refresh } = useProfileContext();
-  if (pathname.replace(/\/$/, '') === home + '/reference') return <Reference />;
+  if (pathname.replace(/\/$/, '') === home + '/reference') return <Reference key={profile?.id} profileId={profile?.id} request={request} />;
   if (!profile)
     return (
       <AppLayout title="Necromunda">

@@ -46,6 +46,8 @@ Open **Collection** to track fighters, vehicles and equipment you own, including
 
 Choose **New gang**, select a house or a custom gang type, then use **Add fighter**. A preset fills in editable characteristics and costs. Track XP, status, skills and equipment on each fighter. **Manage gang, stash & vehicles** also holds campaign notes, credits and reputation. The roster total counts the stash, vehicles and all fighters except dead or retired ones. Your credit limit is a planning aid. Set your starting balance in **Credits on hand**. Adding or removing equipment in a roster editor changes the roster value without spending campaign credits.
 
+From **Reference**, choose **Trading Post** or open a fighter’s equipment list. Browse by class, category, availability and price without a gang. Select a gang to trade directly from an item card or manage the stash. Bookmark `/necromunda/reference?section=trading-post` for direct access. Reference also lists vehicles, skills, campaigns and gang variants.
+
 Open **Trading Post** on a gang to buy equipment for the stash or a fighter, transfer individual items between them, or sell from the stash at a price you enter. **Save Trading Post** saves the revised inventory and credits together. Cancel discards the draft. Record other campaign income and expenses in **Edit gang**.
 
 Browse weapons and wargear by category or search for an item or weapon trait. A preset fighter’s list uses the eligibility rules in the pinned 2023 sample. Its General Trading Post includes all 14 sample items, so the unrestricted catalogue currently has the same entries. Check availability and campaign restrictions before buying. Use custom equipment for missing items.
