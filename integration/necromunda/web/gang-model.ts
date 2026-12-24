@@ -25,6 +25,8 @@ export interface Fighter extends Item {
   equipment: Item[];
   skills: string[];
   notes: string;
+  /** A user-supplied compressed portrait, stored as a bounded data URL. */
+  photo?: string;
 }
 
 export interface Gang {
@@ -93,6 +95,11 @@ function fighter(value: unknown): Fighter {
     stat === null ? null : number(stat, 'stat', 99)
   );
   if (stats.length !== statLabels.length) throw new Error('Expected 12 fighter characteristics.');
+  const photo = entry.photo;
+  if (photo !== undefined &&
+    (typeof photo !== 'string' || photo.length > 400_000 ||
+      !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(photo)))
+    throw new Error('Invalid fighter photo. Use a JPEG, PNG or WebP image under 400 KB.');
   return {
     ...item(entry),
     id: id(entry.id),
@@ -103,7 +110,8 @@ function fighter(value: unknown): Fighter {
     stats,
     equipment: list(entry.equipment, 'equipment', item),
     skills: list(entry.skills, 'skills', (s) => text(s, 'skill')),
-    notes: text(entry.notes, 'fighter notes', true, 4000)
+    notes: text(entry.notes, 'fighter notes', true, 4000),
+    ...(photo === undefined ? {} : { photo })
   };
 }
 
