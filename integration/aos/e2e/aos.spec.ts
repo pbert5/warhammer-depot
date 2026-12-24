@@ -77,7 +77,7 @@ test.describe('Age of Sigmar', () => {
     await page.getByRole('button', { name: 'Add unit', exact: true }).click();
     await page.getByLabel('Search units').fill('Liberators');
     await page
-      .getByRole('button', { name: /Liberators/i })
+      .getByRole('button', { name: /^Liberators\b/i })
       .first()
       .click();
     await page.getByLabel('Reinforced').check();
@@ -105,7 +105,7 @@ test.describe('Age of Sigmar', () => {
   });
 });
 
-test('plans a regiment from a hero, charges for lore, and deletes a duplicate safely', async ({
+test('edits a general from unit details, charges for lore, and deletes a duplicate safely', async ({
   page
 }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -121,12 +121,33 @@ test('plans a regiment from a hero, charges for lore, and deletes a duplicate sa
   await button('Create army').click();
   await expect(page.getByText('General', { exact: true })).toBeVisible();
   await expect(page.getByText('10 pts over limit')).toBeVisible();
-  await button('Edit Knight-Arcanum').click();
-  await page.getByRole('combobox', { name: 'Regiment', exact: true }).selectOption('0');
-  await button('Save unit').click();
+  await button('Knight-Arcanum').click();
+  const details = page.getByRole('dialog', { name: 'Knight-Arcanum', exact: true });
+  const edit = details.getByRole('button', { name: 'Edit unit', exact: true });
+  const editor = page.getByRole('dialog', { name: 'Edit unit', exact: true });
+  const regiment = editor.getByRole('combobox', { name: 'Regiment', exact: true });
+  await expect(details.getByText('General', { exact: true })).toBeVisible();
+  await noOverflow(page);
+  await edit.click();
+  await regiment.selectOption('0');
+  await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(details.getByText('General', { exact: true })).toBeVisible();
+  await edit.click();
+  await expect(regiment).toHaveValue('1');
+  await page.keyboard.press('Escape');
+  await expect(details.getByText('General', { exact: true })).toBeVisible();
+  await edit.click();
+  await expect(regiment).toHaveValue('1');
+  await regiment.selectOption('0');
+  await editor.getByRole('button', { name: 'Save unit', exact: true }).click();
+  await expect(details.getByText(/^Auxiliaries ·/)).toBeVisible();
+  await details.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Auxiliaries' })).toBeVisible();
   await page.reload();
   await expect(page.getByText('10 pts over limit')).toBeVisible();
+  await button('Knight-Arcanum').click();
+  await expect(details.getByText(/^Auxiliaries ·/)).toBeVisible();
+  await details.getByRole('button', { name: 'Close', exact: true }).click();
   await button('Duplicate army').click();
   await button('Save copy').click();
   await expect(page.getByRole('heading', { name: name + ' (copy)' })).toBeVisible();

@@ -5,6 +5,7 @@ import { downloadFile } from '@/utils/file';
 import {
   armyOptions,
   armyCost,
+  regimentName,
   unitOptions,
   modelCount,
   unitCost,
@@ -14,17 +15,80 @@ import {
 import { groups, labels, role, rosterText, suggestions } from './roster';
 import { home } from './library';
 import { factions } from './catalogue';
+import { AosPortrait, aosPhotoFor } from './aos-art';
 
 interface Props {
   army: Army;
   add: (regiment?: number) => void;
+  view: (unit: Unit) => void;
   edit: (unit: Unit) => void;
   remove: (unit: Unit) => void;
   duplicate: () => void;
   destroy: () => void;
 }
 
-export function ArmyDetail({ army, add, edit, remove, duplicate, destroy }: Props) {
+export function UnitDetails({ unit, faction }: { unit: Unit; faction?: string }) {
+  const models = modelCount(unit);
+  return (
+    <div className="grid min-w-0 gap-2 text-sm">
+      <p className="text-muted">
+        {regimentName(unit.regiment)} · {models} {models === 1 ? 'model' : 'models'} ·{' '}
+        {unitCost(unit)} pts
+        {unit.reinforced ? ' · Reinforced' : ''}
+      </p>
+      {faction && (
+        <AosPortrait
+          asset={aosPhotoFor('unit', faction, unit.name)}
+          name={unit.name}
+          className="size-24"
+        />
+      )}
+      <UnitConfiguration unit={unit} faction={faction} />
+    </div>
+  );
+}
+
+function UnitConfiguration({ unit, faction }: { unit: Unit; faction?: string }) {
+  const unitRole = role(unit);
+  return (
+    <>
+      {(unitRole || unit.unique || unit.legends) && (
+        <div className="flex flex-wrap gap-1">
+          {unitRole && (
+            <Tag size="sm" variant="primary">
+              {unitRole}
+            </Tag>
+          )}
+          {unit.unique && <Tag size="sm">Unique</Tag>}
+          {unit.legends && (
+            <Tag size="sm" variant="warning">
+              Legends
+            </Tag>
+          )}
+        </div>
+      )}
+      {unitOptions.map(
+        (key) =>
+          unit[key] && (
+            <p key={key} className="flex items-center gap-2 text-xs text-body">
+              {faction && (
+                <AosPortrait
+                  asset={aosPhotoFor('option', faction, unit[key], key)}
+                  name={unit[key] ?? key}
+                  className="size-11"
+                />
+              )}
+              {labels[key]} · {unit[key]}
+              {unit.costs?.[key] ? ' · ' + unit.costs[key] + ' pts' : ''}
+            </p>
+          )
+      )}
+      {unit.notes && <p className="text-sm whitespace-pre-wrap text-body">{unit.notes}</p>}
+    </>
+  );
+}
+
+export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }: Props) {
   const total = armyCost(army);
   const remaining = army.limit - total;
   const models = army.units.reduce((count, u) => count + modelCount(u), 0);
@@ -67,9 +131,16 @@ export function ArmyDetail({ army, add, edit, remove, duplicate, destroy }: Prop
                 army[key] && (
                   <div key={key}>
                     <dt className="type-label">{labels[key]}</dt>
-                    <dd>
-                      {army[key]}
-                      {army.costs?.[key] ? ' · ' + army.costs[key] + ' pts' : ''}
+                    <dd className="flex items-center gap-2">
+                      <AosPortrait
+                        asset={aosPhotoFor('option', army.faction, army[key], key)}
+                        name={army[key]}
+                        className="size-11"
+                      />
+                      <span>
+                        {army[key]}
+                        {army.costs?.[key] ? ' · ' + army.costs[key] + ' pts' : ''}
+                      </span>
                     </dd>
                   </div>
                 )
@@ -124,14 +195,25 @@ export function ArmyDetail({ army, add, edit, remove, duplicate, destroy }: Prop
             {members.map((u) => (
               <div key={u.id} className="grid min-w-0 gap-2 p-3">
                 <div className="flex items-start gap-2">
+                  <AosPortrait asset={aosPhotoFor('unit', army.faction, u.name)} name={u.name} />
                   <div className="grid min-w-0 flex-1 gap-1">
-                    <h3 className="text-sm font-bold text-foreground">{u.name}</h3>
+                    <h3 className="text-sm font-bold text-foreground">
+                      <button
+                        type="button"
+                        className="focus-ring-primary text-left text-accent [overflow-wrap:anywhere] hover:underline"
+                        onClick={() => view(u)}
+                      >
+                        {u.name}
+                      </button>
+                    </h3>
                     <span className="text-xs text-muted">
                       {modelCount(u)} {modelCount(u) === 1 ? 'model' : 'models'}
                       {u.reinforced ? ' · Reinforced' : ''}
                     </span>
                   </div>
-                  <span className="font-mono text-sm font-bold text-accent">{unitCost(u)} pts</span>
+                  <span className="shrink-0 font-mono text-sm font-bold text-accent">
+                    {unitCost(u)} pts
+                  </span>
                   <Button
                     size="sm"
                     variant="secondary"
@@ -149,31 +231,7 @@ export function ArmyDetail({ army, add, edit, remove, duplicate, destroy }: Prop
                     <Trash2 size={14} />
                   </Button>
                 </div>
-                {(role(u) || u.unique || u.legends) && (
-                  <div className="flex flex-wrap gap-1">
-                    {role(u) && (
-                      <Tag size="sm" variant="primary">
-                        {role(u)}
-                      </Tag>
-                    )}
-                    {u.unique && <Tag size="sm">Unique</Tag>}
-                    {u.legends && (
-                      <Tag size="sm" variant="warning">
-                        Legends
-                      </Tag>
-                    )}
-                  </div>
-                )}
-                {unitOptions.map(
-                  (key) =>
-                    u[key] && (
-                      <p key={key} className="text-xs text-body">
-                        {labels[key]} · {u[key]}
-                        {u.costs?.[key] ? ' · ' + u.costs[key] + ' pts' : ''}
-                      </p>
-                    )
-                )}
-                {u.notes && <p className="text-sm whitespace-pre-wrap text-body">{u.notes}</p>}
+                <UnitConfiguration unit={u} faction={army.faction} />
               </div>
             ))}
           </div>

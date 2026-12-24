@@ -3,6 +3,7 @@ import { Button } from '@/components/ui';
 import { type Army, type Unit, newId, regimentName } from './army-model';
 import { factions, normalize, type Profile } from './catalogue';
 import { OptionField, readOptions } from './option-field';
+import { AosPortrait, aosPhotoFor } from './aos-art';
 
 const inputClass = 'input-base min-w-0 w-full';
 const fieldClass = 'grid min-w-0 gap-1';
@@ -64,33 +65,36 @@ export function ArmyEditor({ initial, faction = '', busy, onSave }: ArmyEditorPr
           placeholder="Dawnbringer crusade"
         />
       </label>
-      <label className={fieldClass} htmlFor="aos-faction">
-        <span className="font-medium">Faction</span>
-        <select
-          id="aos-faction"
-          className={inputClass}
-          value={selectedFaction}
-          onChange={(event) => setSelectedFaction(event.target.value)}
-          required
-        >
-          <option value="" disabled>
-            Choose a faction…
-          </option>
-          {['Order', 'Chaos', 'Death', 'Destruction'].map((alliance) => (
-            <optgroup key={alliance} label={alliance}>
-              {factions
-                .filter((f) => f.alliance === alliance)
-                .map((f) => (
-                  <option key={f.name} value={f.name}>
-                    {f.name}
-                    {f.units.every((u) => u.legends) ? ' (Legends)' : ''}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-          <option value="custom">Custom faction…</option>
-        </select>
-      </label>
+      <div className="flex min-w-0 items-end gap-2">
+        <AosPortrait asset={aosPhotoFor('faction', selectedFaction)} name={selectedFaction} />
+        <label className={`${fieldClass} min-w-0 flex-1`} htmlFor="aos-faction">
+          <span className="font-medium">Faction</span>
+          <select
+            id="aos-faction"
+            className={inputClass}
+            value={selectedFaction}
+            onChange={(event) => setSelectedFaction(event.target.value)}
+            required
+          >
+            <option value="" disabled>
+              Choose a faction…
+            </option>
+            {['Order', 'Chaos', 'Death', 'Destruction'].map((alliance) => (
+              <optgroup key={alliance} label={alliance}>
+                {factions
+                  .filter((f) => f.alliance === alliance)
+                  .map((f) => (
+                    <option key={f.name} value={f.name}>
+                      {f.name}
+                      {f.units.every((u) => u.legends) ? ' (Legends)' : ''}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+            <option value="custom">Custom faction…</option>
+          </select>
+        </label>
+      </div>
       {selectedFaction === 'custom' ? (
         <label className={fieldClass} htmlFor="aos-custom-faction">
           <span className="font-medium">Custom faction</span>
@@ -189,10 +193,12 @@ interface UnitEditorProps {
 
 function Picker({
   profiles,
-  choose
+  choose,
+  faction
 }: {
   profiles: Profile[];
   choose: (preset: Profile | null) => void;
+  faction: string;
 }) {
   const [search, setSearch] = useState('');
   const [legends, includeLegends] = useState(profiles.every((p) => p.legends));
@@ -237,26 +243,35 @@ function Picker({
       )}
       <div className="grid gap-2 sm:grid-cols-2">
         {results.map((p) => (
-          <button
+          <div
             key={p.name}
-            type="button"
-            className="surface-card focus-ring-primary flex min-w-0 cursor-pointer items-center justify-between gap-2 p-3 text-left hover:border-border-accent"
-            onClick={() => choose(p)}
+            className="surface-card flex min-w-0 items-center gap-2 p-3 hover:border-border-accent"
           >
-            <span className="grid min-w-0 gap-1">
-              <span className="font-bold text-foreground">{p.name}</span>
-              <span className="text-xs text-muted">
-                {[
-                  p.hero && 'Hero',
-                  p.size + (p.size === 1 ? ' model' : ' models'),
-                  p.legends && 'Legends'
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+            <AosPortrait
+              asset={aosPhotoFor('unit', faction, p.name)}
+              name={p.name}
+              className="size-16"
+            />
+            <button
+              type="button"
+              className="focus-ring-primary flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 text-left"
+              onClick={() => choose(p)}
+            >
+              <span className="grid min-w-0 gap-1">
+                <span className="font-bold text-foreground [overflow-wrap:anywhere]">{p.name}</span>
+                <span className="text-xs text-muted">
+                  {[
+                    p.hero && 'Hero',
+                    p.size + (p.size === 1 ? ' model' : ' models'),
+                    p.legends && 'Legends'
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
               </span>
-            </span>
-            <span className="shrink-0 font-mono font-bold text-accent">{p.points} pts</span>
-          </button>
+              <span className="shrink-0 font-mono font-bold text-accent">{p.points} pts</span>
+            </button>
+          </div>
         ))}
       </div>
     </div>
@@ -272,7 +287,8 @@ export function UnitEditor({ army, initial, regiment = 1, busy, onSave }: UnitEd
         ? undefined
         : null
   );
-  if (picked === undefined) return <Picker profiles={profiles} choose={choose} />;
+  if (picked === undefined)
+    return <Picker profiles={profiles} choose={choose} faction={army.faction} />;
   return (
     <UnitForm
       army={army}
@@ -301,6 +317,7 @@ function UnitForm({
   const [reinforced, reinforce] = useState(initial?.reinforced ?? false);
   const [points, setPoints] = useState(String(base?.points ?? 0));
   const [size, setSize] = useState(String(base?.size ?? 1));
+  const [unitName, setUnitName] = useState(base?.name ?? '');
   const [error, setError] = useState('');
   const canReinforce = Number(size) > 1 && (initial?.reinforced || (preset?.reinforceable ?? true));
   const occupied = (n: number) =>
@@ -347,13 +364,20 @@ function UnitForm({
           ← Choose another unit
         </Button>
       )}
+      <AosPortrait
+        key={unitName}
+        asset={aosPhotoFor('unit', army.faction, unitName)}
+        name={unitName || 'unit'}
+        className="size-20"
+      />
       <label className={fieldClass}>
         Unit name
         <input
           name="name"
           required
           maxLength={120}
-          defaultValue={base?.name}
+          value={unitName}
+          onChange={(event) => setUnitName(event.target.value)}
           className={inputClass}
         />
       </label>
