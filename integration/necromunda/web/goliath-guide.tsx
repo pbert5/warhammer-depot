@@ -3,7 +3,9 @@ import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Link } from '@/lib/navigation';
 import { Picture, pictureSeries } from './photos';
-import { statLabels, type Fighter } from './model';
+import { Profile, SkillButton } from './fighter-context';
+import { ProfileLine } from './equipment-card';
+import { equipmentFor, profilesFor } from './equipment-profile';
 import {
   fighterRules,
   goliathFighters,
@@ -71,35 +73,6 @@ export function GoliathLink() {
   );
 }
 
-export function GoliathStats({ stats, save }: Pick<Fighter, 'stats' | 'save'>) {
-  const labels = [...statLabels.slice(0, 8), 'Sv', ...statLabels.slice(8)];
-  const values = [...stats.slice(0, 8), save, ...stats.slice(8)];
-  return (
-    <dl className="grid grid-cols-9 gap-px overflow-hidden rounded-sm border border-border-subtle bg-border-subtle sm:grid-cols-13">
-      {labels.map((key, i) => {
-        const suffix = key === 'M' ? '″' : ['WS', 'BS', 'Sv'].includes(key) ? '+' : '';
-        return (
-          <div
-            key={key}
-            className={
-              'py-1 text-center ' +
-              (key === 'Sv'
-                ? 'bg-surface-elevated text-accent'
-                : 'bg-surface-muted text-foreground') +
-              (i === 12 ? ' col-span-3 sm:col-span-1' : i > 8 ? ' col-span-2 sm:col-span-1' : '')
-            }
-          >
-            <dt className="text-[10px] font-semibold text-muted">{key}</dt>
-            <dd className="text-[13px] font-bold tabular-nums">
-              {values[i] == null ? '–' : values[i] + suffix}
-            </dd>
-          </div>
-        );
-      })}
-    </dl>
-  );
-}
-
 const descriptions: Record<string, string> = {
   'House Goliath':
     'Furious Charge gives a fighter +1 Strength from the moment they Charge until their activation ends.',
@@ -135,17 +108,22 @@ function FighterCard({ fighter: f, variant }: { fighter: GoliathFighter; variant
           {f.variant && <p className="text-xs font-semibold text-muted">{f.variant}</p>}
         </div>
       </div>
-      <GoliathStats {...f} />
+      <Profile {...f} edition="2026" />
       <p className={bodyStyle}>{f.guidance}</p>
       <div className="grid gap-1 text-sm leading-relaxed text-body">
         {f.skills.length > 0 && (
           <p>
-            <strong>Starts with</strong> {f.skills.join(' and ')}
+            <strong>Starts with</strong>{' '}
+            {f.skills.map((name) => (
+              <SkillButton key={name} name={name} edition="2026" />
+            ))}
           </p>
         )}
-        <p>
+        <p className="flex flex-wrap items-center gap-1">
           <strong>{f.freeSkill ? 'Choose a skill from' : 'Primary sets'}</strong>{' '}
-          {f.primary.join(' · ')}
+          {f.primary.map((name) => (
+            <SkillButton key={name} name={name} edition="2026" />
+          ))}
         </p>
         {f.equipment.length > 0 && (
           <p>
@@ -316,40 +294,57 @@ function Entries({ group, query }: { group: Group; query: string }) {
           'grid min-w-0 gap-3 ' + (group.entries === gangs ? 'md:grid-cols-3' : 'md:grid-cols-2')
         }
       >
-        {rows.map(({ entry: e, number }) => (
-          <article
-            key={e.name}
-            className="surface-card grid min-w-0 content-start gap-2 p-3 sm:p-4"
-          >
-            {e.image && <Picture name={e.image} size="diagram" />}
-            <div className="flex items-center gap-2">
-              {group.roll && (
-                <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-surface-muted font-mono text-sm font-bold text-accent">
-                  {number}
-                </span>
+        {rows.map(({ entry: e, number }) => {
+          const weapon =
+            group.entries === tools ? equipmentFor(e.name, '2026', 'House Goliath') : undefined;
+          const profiles = weapon && profilesFor(weapon);
+          return (
+            <article
+              key={e.name}
+              className="surface-card grid min-w-0 content-start gap-2 p-3 sm:p-4"
+            >
+              {e.image && <Picture name={e.image} size="diagram" />}
+              <div className="flex items-center gap-2">
+                {group.roll && (
+                  <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-surface-muted font-mono text-sm font-bold text-accent">
+                    {number}
+                  </span>
+                )}
+                <h3 className="flex-1 font-bold leading-tight text-foreground">{e.name}</h3>
+                {e.cost != null && (
+                  <strong className="font-mono text-sm text-accent">
+                    {e.cost > 0 ? '+' : ''}
+                    {e.cost} cr
+                  </strong>
+                )}
+                {e.income != null && (
+                  <strong className="text-xs text-muted">{e.income} cr income</strong>
+                )}
+              </div>
+              {e.flavor && <p className="text-sm leading-relaxed text-muted italic">{e.flavor}</p>}
+              {weapon && profiles?.length
+                ? profiles.map((profile) => (
+                    <ProfileLine
+                      key={profile.name}
+                      name={e.name}
+                      profile={profile}
+                      entry={weapon}
+                      multiple={profiles.length > 1}
+                    />
+                  ))
+                : e.profile && (
+                    <p className="font-mono text-sm font-bold text-accent">{e.profile}</p>
+                  )}
+              {e.boon && (
+                <p className={bodyStyle}>
+                  <strong>Goliath control</strong> · {e.boon}
+                </p>
               )}
-              <h3 className="flex-1 font-bold leading-tight text-foreground">{e.name}</h3>
-              {e.cost != null && (
-                <strong className="font-mono text-sm text-accent">
-                  {e.cost > 0 ? '+' : ''}
-                  {e.cost} cr
-                </strong>
-              )}
-              {e.income != null && (
-                <strong className="text-xs text-muted">{e.income} cr income</strong>
-              )}
-            </div>
-            {e.flavor && <p className="text-sm leading-relaxed text-muted italic">{e.flavor}</p>}
-            {e.profile && <p className="font-mono text-sm font-bold text-accent">{e.profile}</p>}
-            {e.boon && (
-              <p className={bodyStyle}>
-                <strong>Goliath control</strong> · {e.boon}
-              </p>
-            )}
-            {e.timing && <p className={labelStyle}>{e.timing}</p>}
-            <p className={bodyStyle}>{e.text}</p>
-          </article>
-        ))}
+              {e.timing && <p className={labelStyle}>{e.timing}</p>}
+              {!profiles?.length && <p className={bodyStyle}>{e.text}</p>}
+            </article>
+          );
+        })}
       </div>
     </section>
   );

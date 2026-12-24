@@ -1,3 +1,19 @@
+// 2023 starter skills in the fighter catalogue.
+export const legacySkillNotes: Record<string, string> = {
+  'Nerves of Steel': 'When hit by a ranged attack, pass a Cool check to avoid being Pinned.',
+  'Iron Jaw': 'Add 2 to Toughness against close combat attacks with no armour penetration.',
+  Sprint:
+    'When making at least two Move actions in an activation, double Movement for the last one.',
+  Dodge:
+    'On suffering a wound, make an unmodified 6+ save. Against Blast or Template, a successful dodge lets the fighter move up to 2″ before checking who is hit.',
+  'Precision Shot':
+    'An unmodified hit roll of 6 with a ranged attack prevents armour saves. This does not apply to Blast attacks.',
+  'Trick Shot':
+    'Ignore the −1 hit penalty for partial cover or an Engaged target. Reduce the penalty for full cover to −1.',
+  Infiltrate:
+    'Set this fighter aside during deployment. Before round one, deploy them out of enemy sight and more than 6″ from every enemy fighter.'
+};
+
 // N26 skill reminders. The individual source links are in skills-2026.ts.
 // The Goliath journal supplies the Muscle skills separately.
 export const modernSkillNotes: Record<string, string> = {

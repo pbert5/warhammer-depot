@@ -45,9 +45,12 @@ export function traitInfo(label: string, edition: Edition, traits: string[] = []
     'No local rule is available for this trait. Check the reference for the selected edition.';
   return {
     title: label,
-    details: linked
-      ? text + ' In close combat, Light limits this weapon to one shot with no Rapid Fire dice.'
-      : text,
+    details: !linked
+      ? text
+      : text +
+        (key === 'light'
+          ? ' Skip the Firepower dice for that attack, even with Rapid Fire.'
+          : ' In close combat, Light limits this weapon to one shot with no Rapid Fire dice.'),
     source: modern ? modernTraitsSource : legacyTraitsSource
   };
 }

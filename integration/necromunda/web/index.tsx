@@ -1,9 +1,8 @@
 import { GoliathLink } from './goliath-guide';
 import { fighterRules, goliathFighters } from './goliath-fighters';
-import { muscle } from './goliath-rules';
-import { skillUrl } from './skills-2026';
+import { Profile, SkillButton } from './fighter-context';
 import { EquipmentCard } from './equipment-card';
-import { ContextProvider } from './context';
+import { ContextProvider, ContextButton, StatCell } from './context';
 import { Picture } from './photos';
 import catalogue from './catalogue.json';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -18,7 +17,6 @@ import {
   Plus,
   Trash2,
   Wrench,
-  ExternalLink,
   Boxes,
   Truck
 } from 'lucide-react';
@@ -35,7 +33,7 @@ import Collection from './collection';
 import { GangEditor } from './gang-editor';
 import { importGang } from './import-gang';
 import { fighterCost, itemCost, rosterCost, validateGang, type Fighter, type Gang } from './model';
-import { Reference, Profile } from './reference';
+import { Reference } from './reference';
 
 const home = '/necromunda';
 const detail = (id: string) => home + '/gangs/' + encodeURIComponent(id);
@@ -75,6 +73,67 @@ type Panel =
   | { title: 'Remove fighter'; fighter: Fighter }
   | { title: 'Import gang'; preview: ReturnType<typeof importGang> };
 
+const statusNotes: Record<Fighter['status'], string> = {
+  Active: 'Available for selection when assembling the crew for a battle.',
+  Recovery:
+    'Recovering from an injury. Check the campaign recovery rules before fielding this fighter again.',
+  Captured: 'Held by another gang. Track rescue, release or ransom in the campaign notes.',
+  Enslaved: 'Held in servitude. Use the campaign rules to resolve their fate.',
+  Starved:
+    'Suffering from hunger. Check the campaign’s starvation effects when using this fighter.',
+  Retired:
+    'No longer fighting. This fighter and their equipment are excluded from the roster cost.',
+  Dead: 'This fighter’s record is preserved. Neither the fighter nor their equipment counts towards the roster cost.'
+};
+
+function costInfo(f: Fighter) {
+  return {
+    title: 'Fighter cost',
+    subject: f.name,
+    value: fighterCost(f) + ' cr',
+    details: (
+      <div className="grid gap-1">
+        <p className="flex justify-between gap-2">
+          <span>{f.type || 'Fighter'} · Base cost</span>
+          <b className="shrink-0">{f.cost} cr</b>
+        </p>
+        {f.equipment.map((item, i) => (
+          <p key={i} className="flex justify-between gap-2">
+            <span>{item.name}</span>
+            <b className="shrink-0">{item.cost} cr</b>
+          </p>
+        ))}
+        {(f.status === 'Dead' || f.status === 'Retired') && <p>{statusNotes[f.status]}</p>}
+      </div>
+    )
+  };
+}
+
+function FighterType({ fighter, house }: { fighter: Fighter; house: string }) {
+  const preset =
+    fighter.edition === '2026' && house === 'House Goliath'
+      ? goliathFighters.find((f) => f.name === fighter.type)
+      : undefined;
+  return (
+    <ContextButton
+      className="text-left text-muted hover:underline"
+      info={{
+        title: fighter.type || 'Fighter',
+        subject: [house, fighter.role].filter(Boolean).join(' · '),
+        details: (
+          <>
+            {preset && <p>{preset.guidance}</p>}
+            <Profile {...fighter} />
+          </>
+        ),
+        source: preset?.url
+      }}
+    >
+      {[fighter.type, fighter.role].filter(Boolean).join(' · ') || 'Fighter'}
+    </ContextButton>
+  );
+}
+
 function FighterSummary({
   fighter,
   house,
@@ -102,9 +161,12 @@ function FighterSummary({
         </div>
         <div className="grid min-w-0 content-start gap-2 @min-[44rem]:row-span-2 @min-[44rem]:border-l @min-[44rem]:border-border-subtle @min-[44rem]:pl-4">
           <div className="flex flex-wrap items-center justify-between gap-x-2">
-            <span className="text-xs text-muted tabular-nums">
+            <ContextButton
+              info={costInfo(fighter)}
+              className="min-h-7 text-left text-xs text-muted tabular-nums hover:underline"
+            >
               {fighter.cost} cr base · {itemCost(fighter.equipment)} cr gear
-            </span>
+            </ContextButton>
             <Button
               size="sm"
               variant="ghost"
@@ -124,43 +186,9 @@ function FighterSummary({
           {(fighter.skills.length > 0 || !!preset?.rules.length) && (
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <span className="type-label">Skills &amp; rules</span>
-              {fighter.skills.map((name, index) => {
-                const rule = modern && muscle.find((skill) => skill.name === name);
-                const url = modern && skillUrl(name);
-                if (rule)
-                  return (
-                    <InfoChip
-                      key={index}
-                      title={name}
-                      subtitle={rule.timing}
-                      tagClassName="min-h-7"
-                      details={
-                        <>
-                          {rule.profile && <p className="font-bold">{rule.profile}</p>}
-                          <p>{rule.text}</p>
-                        </>
-                      }
-                    />
-                  );
-                return url ? (
-                  <a
-                    key={index}
-                    className="focus-ring-primary"
-                    href={url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Tag size="sm" className="min-h-7 gap-1">
-                      {name}
-                      <ExternalLink size={11} aria-hidden="true" />
-                    </Tag>
-                  </a>
-                ) : (
-                  <Tag key={index} size="sm" className="min-h-7">
-                    {name}
-                  </Tag>
-                );
-              })}
+              {fighter.skills.map((name, index) => (
+                <SkillButton key={index} name={name} edition={fighter.edition} />
+              ))}
               {preset?.rules.map((name) => (
                 <InfoChip
                   key={name}
@@ -177,10 +205,30 @@ function FighterSummary({
             <p className="whitespace-pre-wrap text-sm text-body">{fighter.notes}</p>
           )}
           <div className="mt-auto flex items-center gap-2 border-t border-border-subtle pt-1.5">
-            <Tag variant={fighter.status === 'Active' ? 'success' : 'default'} size="sm">
-              {fighter.status}
-            </Tag>
-            <span className="type-label">{fighter.xp} XP</span>
+            <ContextButton
+              className="min-h-8"
+              info={{
+                title: fighter.status,
+                subject: fighter.name,
+                details: statusNotes[fighter.status]
+              }}
+            >
+              <Tag variant={fighter.status === 'Active' ? 'success' : 'default'} size="sm">
+                {fighter.status}
+              </Tag>
+            </ContextButton>
+            <ContextButton
+              className="type-label min-h-8 hover:underline"
+              info={{
+                title: 'Experience',
+                subject: fighter.name,
+                value: fighter.xp + ' XP',
+                details:
+                  'Experience points track this fighter’s progress towards advancements. Record XP earned in battle and update the profile when an advancement is applied.'
+              }}
+            >
+              {fighter.xp} XP
+            </ContextButton>
             {actions}
           </div>
         </div>
@@ -407,34 +455,72 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             <Card className="grid gap-3" padding="sm">
               <dl className="grid grid-cols-3 gap-2">
                 {[
-                  ['Roster cost', total + ' cr'],
-                  ['On hand', gang.credits + ' cr'],
-                  ['Reputation', gang.reputation]
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="type-label">{label}</dt>
-                    <dd className="text-lg font-bold text-foreground">{value}</dd>
-                  </div>
+                  [
+                    'Roster cost',
+                    total + ' cr',
+                    'Fighters and gear · ' +
+                      (total - itemCost(gang.stash) - itemCost(gang.vehicles)) +
+                      ' cr\nStash · ' +
+                      itemCost(gang.stash) +
+                      ' cr\nVehicles · ' +
+                      itemCost(gang.vehicles) +
+                      ' cr\n\nDead and retired fighters and their gear are excluded.'
+                  ],
+                  [
+                    'On hand',
+                    gang.credits + ' cr',
+                    'Credits in the gang’s treasury. Trading Post purchases use this balance. Editing the roster does not automatically spend credits.'
+                  ],
+                  [
+                    'Reputation',
+                    String(gang.reputation),
+                    'The gang’s standing in the campaign. Record gains and losses from battle rewards and campaign events here.'
+                  ]
+                ].map(([label, value, details]) => (
+                  <StatCell
+                    key={label}
+                    label={label}
+                    info={{
+                      title: label,
+                      value,
+                      subject: gang.name,
+                      details: <p className="whitespace-pre-line">{details}</p>
+                    }}
+                    className="rounded-xs"
+                    termClass="type-label"
+                    valueClass="text-lg font-bold text-foreground"
+                  />
                 ))}
               </dl>
               {gang.budget > 0 && (
-                <div className="grid gap-1">
-                  <div className="h-1.5 overflow-hidden rounded-xs bg-surface-soft">
-                    <div
+                <ContextButton
+                  className="grid gap-1"
+                  info={{
+                    title: 'Roster limit',
+                    subject: gang.name,
+                    value: total + ' / ' + gang.budget + ' cr',
+                    details:
+                      'The bar compares the roster cost with the spending limit. Remaining credits are room in this budget. The treasury is tracked separately under On hand.'
+                  }}
+                >
+                  <span className="h-1.5 overflow-hidden rounded-xs bg-surface-soft">
+                    <span
                       className={
-                        total > gang.budget ? 'h-full bg-danger-fg' : 'h-full bg-accent-500'
+                        total > gang.budget
+                          ? 'block h-full bg-danger-fg'
+                          : 'block h-full bg-accent-500'
                       }
                       style={{ width: Math.min(100, (total * 100) / gang.budget) + '%' }}
                     />
-                  </div>
-                  <div className="flex justify-between gap-2 text-xs text-muted">
+                  </span>
+                  <span className="flex justify-between gap-2 text-xs text-muted">
                     <span>Limit {gang.budget} cr</span>
                     <span className={total > gang.budget ? 'font-bold text-danger-fg' : ''}>
                       {Math.abs(gang.budget - total)} cr{' '}
                       {total > gang.budget ? 'over limit' : 'remaining'}
                     </span>
-                  </div>
-                </div>
+                  </span>
+                </ContextButton>
               )}
               {(gang.campaign || gang.variant) && (
                 <p className="text-sm font-medium">
@@ -499,13 +585,16 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                           </button>
                         </h3>
                         <p className="text-xs text-muted">
-                          {[f.type, f.role].filter(Boolean).join(' · ')}
+                          <FighterType fighter={f} house={gang.house} />
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
-                        <span className="font-mono text-sm font-bold text-accent">
+                        <ContextButton
+                          info={costInfo(f)}
+                          className="min-h-9 font-mono text-sm font-bold text-accent hover:underline"
+                        >
                           {fighterCost(f)} cr
-                        </span>
+                        </ContextButton>
                         <Button
                           size="sm"
                           variant="secondary"
@@ -589,9 +678,10 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                     customPhoto={viewedFighter.photo}
                   />
                   <p className="min-w-32 flex-1 text-sm text-muted">
-                    {[viewedFighter.type, viewedFighter.role, fighterCost(viewedFighter) + ' cr']
-                      .filter(Boolean)
-                      .join(' · ')}
+                    <FighterType fighter={viewedFighter} house={gang.house} /> ·{' '}
+                    <ContextButton info={costInfo(viewedFighter)}>
+                      {fighterCost(viewedFighter)} cr
+                    </ContextButton>
                   </p>
                   <Button
                     variant="secondary"

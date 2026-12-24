@@ -1,5 +1,6 @@
 import { EquipmentBrowser } from './equipment-browser';
 import { EquipmentCard } from './equipment-card';
+import { SkillButton } from './fighter-context';
 import { useState } from 'react';
 import { ChevronDown, LayoutGrid, Plus, X } from 'lucide-react';
 import { Button, Search } from '@/components/ui';
@@ -179,6 +180,7 @@ export function Items({
               Add {label.toLowerCase()}
             </Button>
           </div>
+          {skills && choice && <SkillButton name={choice.name} edition={edition} />}
           {!skills && choice && (
             <EquipmentCard item={choice} house={house} edition={edition} vehicle={vehicle} />
           )}
@@ -212,7 +214,7 @@ export function Items({
               key={index}
               className="flex items-center justify-between gap-2 border-b border-border-subtle text-sm"
             >
-              {item.name}
+              <SkillButton name={item.name} edition={edition} />
               {remove}
             </div>
           );

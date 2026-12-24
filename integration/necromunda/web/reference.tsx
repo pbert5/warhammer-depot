@@ -1,5 +1,7 @@
 import { useLocation } from 'react-router-dom';
-import { GoliathGuide, GoliathLink, GoliathStats } from './goliath-guide';
+import { GoliathGuide, GoliathLink } from './goliath-guide';
+import { Profile, SkillButton } from './fighter-context';
+import { EquipmentCard } from './equipment-card';
 import { Picture } from './photos';
 import { ReferenceStock } from './reference-stock';
 import { TradingPost } from './trading-post';
@@ -19,28 +21,7 @@ import {
 import AppLayout from '@/components/layout';
 import { Button, Card, SectionHeader, Sheet } from '@/components/ui';
 import catalogue from './catalogue.json';
-import { statLabels, validateGang, type Fighter, type Gang } from './model';
-
-export function Profile({ stats, save, edition }: Pick<Fighter, 'stats' | 'save' | 'edition'>) {
-  if (edition === '2026') return <GoliathStats stats={stats} save={save} />;
-  return (
-    <dl className="grid grid-cols-6 gap-px overflow-hidden rounded-xs border border-border-subtle bg-border-subtle sm:grid-cols-12">
-      {statLabels.map((key, i) => {
-        const value = stats[i];
-        const suffix =
-          key === 'M' ? '″' : ['WS', 'BS', 'I', 'Ld', 'Cl', 'Wil', 'Int'].includes(key) ? '+' : '';
-        return (
-          <div className="bg-surface-muted py-1 text-center" key={key}>
-            <dt className="type-label">{key}</dt>
-            <dd className="text-sm font-bold text-foreground">
-              {value === null ? '–' : value + suffix}
-            </dd>
-          </div>
-        );
-      })}
-    </dl>
-  );
-}
+import { validateGang, type Gang } from './model';
 
 export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
   return (
@@ -294,7 +275,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                       {f.cost} cr
                     </span>
                   </div>
-                  <Profile stats={f.stats} />
+                  <Profile stats={f.stats} name={f.name} />
                   <button
                     type="button"
                     className="focus-ring-primary min-h-9 cursor-pointer text-left text-sm font-semibold text-accent"
@@ -325,7 +306,9 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                           {name}
                         </button>
                       ))}
-                      {f.skills.join(' · ')}
+                      {f.skills.map((name) => (
+                        <SkillButton key={name} name={name} />
+                      ))}
                     </div>
                   )}
                 </Card>
@@ -401,15 +384,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
             <div className="grid gap-2">
               {vehicles.length === 0 && none}
               {vehicles.map((v) => (
-                <Card
-                  key={v.name}
-                  padding="sm"
-                  className="flex items-center gap-3 text-sm font-bold"
-                >
-                  <Picture name={v.name} />
-                  <span className="min-w-0 flex-1">{v.name}</span>
-                  <span className="shrink-0 text-accent">{v.cost} cr</span>
-                </Card>
+                <EquipmentCard key={v.name} item={v} vehicle />
               ))}
             </div>
           )}
@@ -418,7 +393,9 @@ function StarterReference({ profileId, request }: ReferenceProps) {
               {!skills.length && none}
               {skills.map((skill) => (
                 <Card key={skill} padding="sm">
-                  <h3 className="text-sm font-semibold">{skill}</h3>
+                  <h3>
+                    <SkillButton name={skill} />
+                  </h3>
                   {catalogue.fighters
                     .filter((f) => f.skills.includes(skill))
                     .map((f) => (

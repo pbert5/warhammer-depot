@@ -2,6 +2,8 @@ import { Picture } from './photos';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Items } from './items';
+import { ContextButton } from './context';
+import { characteristic, SkillButton } from './fighter-context';
 import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { fighterCost, newId, statLabels, statuses, type Fighter } from './model';
@@ -9,6 +11,7 @@ import { recruitmentGear, updateGoliathGear } from './goliath-equipment';
 import { skillSets } from './skills-2026';
 import {
   goliathFighters,
+  fighterRules,
   goliathFor,
   goliathVariant,
   variantLists,
@@ -317,14 +320,33 @@ export const FighterEditor = ({
         <div className="rounded-sm border border-border-subtle bg-surface-raised px-3 py-2 text-xs text-muted">
           <p>{selectedGoliath.guidance}</p>
           {selectedGoliath.rules.length > 0 && (
-            <p className="mt-1">Rules · {selectedGoliath.rules.join(', ')}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-1">
+              Rules ·{' '}
+              {selectedGoliath.rules.map((name) => (
+                <ContextButton
+                  key={name}
+                  className="min-h-7 font-semibold text-accent underline decoration-dotted underline-offset-2"
+                  info={{ title: name, subject: selectedGoliath.name, details: fighterRules[name] }}
+                >
+                  {name}
+                </ContextButton>
+              ))}
+            </p>
           )}
           {selectedGoliath.skills.length > 0 && (
-            <p className="mt-1">Starting skills · {selectedGoliath.skills.join(', ')}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-1">
+              Starting skills ·{' '}
+              {selectedGoliath.skills.map((name) => (
+                <SkillButton key={name} name={name} edition="2026" />
+              ))}
+            </p>
           )}
           {selectedGoliath.freeSkill && (
             <p className="mt-1">
-              You may choose one additional skill from {selectedGoliath.primary.join(', ')}.
+              You may choose one additional skill from{' '}
+              {selectedGoliath.primary.map((name) => (
+                <SkillButton key={name} name={name} edition="2026" />
+              ))}
             </p>
           )}
           <a
@@ -342,10 +364,17 @@ export const FighterEditor = ({
         <h3 className={labelClass}>Profile</h3>
         <div className="grid min-w-0 grid-cols-6 gap-1.5">
           {statLabels.map((label, index) => (
-            <label key={label} className="flex flex-col gap-1" htmlFor={`fighter-stat-${index}`}>
-              <span className="text-[10px] font-bold text-muted">{label}</span>
+            <div key={label} className="flex flex-col gap-1">
+              <ContextButton
+                info={characteristic(label, fighter)}
+                label={'About ' + label}
+                className="min-h-6 text-[11px] font-bold text-muted underline decoration-dotted underline-offset-2"
+              >
+                {label}
+              </ContextButton>
               <input
                 id={`fighter-stat-${index}`}
+                aria-label={label}
                 className={`${inputClass} px-1 text-center`}
                 type="number"
                 min={0}
@@ -359,7 +388,7 @@ export const FighterEditor = ({
                   update('stats', stats);
                 }}
               />
-            </label>
+            </div>
           ))}
         </div>
       </section>
@@ -402,6 +431,7 @@ export const FighterEditor = ({
         <Items
           key={fighter.type}
           label="Skill"
+          edition={fighter.edition}
           skills
           options={(selectedGoliath
             ? selectedGoliath.primary.flatMap((set) => Object.keys(skillSets[set] ?? {}))
