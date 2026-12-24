@@ -1,5 +1,12 @@
 # Project guidance
 
+## Commits and recovery
+
+- Land all work on `main` unless the user explicitly specifies another destination. Use isolated branches for parallel work and integrate verified changes into `main` before declaring the task complete.
+- Commit small, coherent changes as you work. Always commit unfinished work as a clearly labeled checkpoint before pausing, handing off, switching tasks or stopping, even if tests fail. Record what remains and keep failing checkpoints on a work branch until fixed. Follow the secret exclusions above.
+- Push each checkpoint promptly to the appropriate remote and verify the remote commit ID. Preserve a separate backup ref before rewriting history or removing a worktree. Never discard uncommitted changes or overwrite concurrent work.
+- If a push is blocked, retain the worktree and commits, create and verify a local Git bundle outside the worktree, and report the backup location and pending push. Retry when access returns.
+
 - `vendor/depot` is the upstream Depot repository as a Git submodule. Keep it clean and do not casually advance its gitlink.
 - The parent repository owns Docker, Compose, networking, scripts, and integration glue; do not fork or casually modify upstream Depot.
 - `data/lists` is an independently versioned private submodule for Ash's durable/exportable rosters and collections. Do not invent army data.
