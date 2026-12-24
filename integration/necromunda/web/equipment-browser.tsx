@@ -1,9 +1,10 @@
-import { useEquipment, availabilityLabel, type Source } from './equipment-search';
+import { useEquipment, availabilityLabel, autoExpandLimit, type Source } from './equipment-search';
 import { useState } from 'react';
 import { Button, Search } from '@/components/ui';
 import type { Item } from './model';
 import catalogue from './catalogue.json';
-import { EquipmentCard, EquipmentIcon } from './equipment-card';
+import { EquipmentCard } from './equipment-card';
+import { StockCategory } from './reference-stock';
 
 type CatalogueEquipment = (typeof catalogue.equipment)[number];
 
@@ -56,6 +57,13 @@ export function EquipmentBrowser({
     ? Number(customCost)
     : Number(selected?.variable ? selectedPrice : (selected?.cost ?? 0));
   const variablePrice = Boolean(selected?.variable) && !selectedPrice;
+  const expand = Boolean(
+    query.trim() ||
+    availability ||
+    maxPrice ||
+    edition !== '2023' ||
+    (market && market !== 'General')
+  );
   const canAdd =
     capacity > 0 &&
     Number.isSafeInteger(cost) &&
@@ -189,73 +197,42 @@ export function EquipmentBrowser({
           Reset filters
         </button>
       </div>
-      <div className="max-h-72 overflow-y-auto rounded-sm border border-border-subtle p-1">
+      <div className="max-h-[min(48dvh,24rem)] min-w-0 overflow-y-auto rounded-sm border border-border-subtle p-1">
         {[...groups.entries()].map(([kind, categories]) => (
           <details
             key={kind + query + availability + maxPrice + source + edition + market}
-            open={Boolean(
-              query.trim() ||
-              availability ||
-              maxPrice ||
-              edition !== '2023' ||
-              (market && market !== 'General')
-            )}
+            open={expand}
           >
             <summary className="cursor-pointer px-2 py-1 text-xs font-bold uppercase tracking-wide text-accent">
               {kind}
             </summary>
             {[...categories.entries()].map(([category, categoryEntries]) => (
-              <details
+              <StockCategory
                 key={category}
-                className="ml-2"
-                open={Boolean(
-                  query.trim() ||
-                  availability ||
-                  maxPrice ||
-                  edition !== '2023' ||
-                  (market && market !== 'General')
-                )}
+                category={category}
+                count={categoryEntries.length}
+                expanded={expand && filtered.length <= autoExpandLimit}
               >
-                <summary className="cursor-pointer px-2 py-2 text-sm font-semibold text-foreground">
-                  {category}{' '}
-                  <span className="text-xs font-normal text-muted">({categoryEntries.length})</span>
-                </summary>
-                <div className="grid gap-1 pb-1 pl-2">
-                  {categoryEntries.map((entry) => (
-                    <button
-                      key={entry.name}
-                      aria-pressed={selected === entry}
-                      type="button"
-                      className={`flex min-w-0 items-center justify-between gap-2 rounded-sm border px-2 py-1.5 text-left text-sm ${selected?.name === entry.name ? 'border-border-accent bg-surface-muted' : 'border-transparent hover:border-border-subtle'}`}
-                      onClick={() => {
-                        setSelected(entry);
-                        setSelectedPrice(entry.variable ? '' : String(entry.cost));
-                        setCustom(false);
-                      }}
-                    >
-                      <EquipmentIcon name={entry.name} entry={entry} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block break-words">{entry.name}</span>
-                        <span className="text-xs text-muted">
-                          {availabilityLabel(entry)}
-                          {entry.profiles?.length
-                            ? ` · ${entry.profiles
-                                .map((p) => p.traits)
-                                .filter(Boolean)
-                                .join(', ')}`
-                            : ''}
-                        </span>
-                        {entry.restriction && (
-                          <span className="text-xs text-muted"> · {entry.restriction}</span>
-                        )}
-                      </span>
-                      <span className="shrink-0 tabular-nums">
-                        {entry.priceText || (entry.variable ? 'Variable' : `${entry.cost} cr`)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </details>
+                {() => (
+                  <div className="grid min-w-0 gap-2 pb-2">
+                    {categoryEntries.map((entry) => (
+                      <EquipmentCard
+                        key={entry.name}
+                        item={entry}
+                        entry={entry}
+                        choice={{
+                          selected: selected === entry,
+                          select: () => {
+                            setSelected(entry);
+                            setSelectedPrice(entry.variable ? '' : String(entry.cost));
+                            setCustom(false);
+                          }
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </StockCategory>
             ))}
           </details>
         ))}

@@ -89,13 +89,14 @@ export function rangeKey(p: WeaponProfile, bars: boolean) {
   const marks = bars && distance > 0 && distance <= 96 && distance % 6 === 0;
   return [
     icon.melee
-      ? 'Crossed blades mark close combat. Check the reach shown on the profile.'
+      ? 'Crossed blades mark a close combat weapon. Check its reach and traits when choosing which weapons to fight with.'
       : icon.template
         ? 'The triangle marks a template attack.'
         : 'The arrow marks a ranged attack.',
     marks && !icon.melee && 'Each full bar represents 12″ and a half bar represents 6″.',
     icon.blast && 'The circle marks a Blast attack.',
-    icon.rapidFire &&
+    !icon.melee &&
+      icon.rapidFire &&
       'The side arrows show the maximum number of Rapid Fire dice (' + icon.rapidFire + ').',
     rangeText(p.short, true),
     !absent(p.long) && rangeText(p.long, false)

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   Backpack,
   Bomb,
+  Check,
   ChevronRight,
   Crosshair,
   ExternalLink,
@@ -132,6 +133,38 @@ export function ProfileLine({
   const icon = rangeIcon(p);
   const ranges = rangeKey(p, settings.weaponRange !== 'inches');
   const source = entry.edition === '2026' ? equipmentRules : entry.source;
+  const mark = icon.melee ? (
+    <Swords size={20} aria-hidden="true" />
+  ) : (
+    <RangeArrow
+      range={icon.range}
+      blast={icon.blast}
+      torrent={icon.template}
+      rapidFire={icon.rapidFire}
+      iconOnly
+    />
+  );
+  const buttons = traits.length ? (
+    <ul aria-label="Weapon traits" className="flex min-w-0 flex-wrap gap-1">
+      {traits.map((trait, index) => (
+        <li className="inline-flex min-w-0" key={index}>
+          <ContextButton
+            className="group inline-flex text-left"
+            info={{ ...traitInfo(trait, entry.edition, traits), subject }}
+          >
+            <Tag
+              size="sm"
+              variant="primary"
+              className="min-h-7 gap-1 px-1.5 text-[11px] group-hover:bg-surface-accent"
+            >
+              {trait}
+              <ChevronRight size={11} aria-hidden="true" />
+            </Tag>
+          </ContextButton>
+        </li>
+      ))}
+    </ul>
+  ) : null;
   return (
     <div data-testid="weapon-profile" className="grid min-w-0 gap-1.5">
       {(multiple || label !== 'Standard') && (
@@ -165,43 +198,26 @@ export function ProfileLine({
         <ContextButton
           className="grid w-8 shrink-0 place-items-center rounded-xs border border-border-subtle bg-surface-base text-accent hover:border-accent"
           label={'Range key for ' + subject}
-          info={{ title: 'Range key', subject, details: ranges, source }}
+          info={{
+            title: 'Weapon key',
+            subject,
+            details: (
+              <>
+                <div className="flex items-start gap-3">
+                  <span className="mt-1 shrink-0 text-accent">{mark}</span>
+                  <p>{ranges}</p>
+                </div>
+                {buttons}
+              </>
+            ),
+            source
+          }}
         >
-          {icon.melee ? (
-            <Swords size={19} aria-hidden="true" />
-          ) : (
-            <RangeArrow
-              range={icon.range}
-              blast={icon.blast}
-              torrent={icon.template}
-              rapidFire={icon.rapidFire}
-              iconOnly
-            />
-          )}
+          {mark}
         </ContextButton>
         <StatLine stats={weaponStats(p)} subject={subject} source={source} />
       </div>
-      {traits.length > 0 && (
-        <ul aria-label="Weapon traits" className="flex min-w-0 flex-wrap gap-1">
-          {traits.map((trait, index) => (
-            <li className="inline-flex min-w-0" key={index}>
-              <ContextButton
-                className="group inline-flex text-left"
-                info={{ ...traitInfo(trait, entry.edition, traits), subject }}
-              >
-                <Tag
-                  size="sm"
-                  variant="primary"
-                  className="min-h-7 gap-1 px-1.5 text-[11px] group-hover:bg-surface-accent"
-                >
-                  {trait}
-                  <ChevronRight size={11} aria-hidden="true" />
-                </Tag>
-              </ContextButton>
-            </li>
-          ))}
-        </ul>
-      )}
+      {buttons}
     </div>
   );
 }
@@ -226,6 +242,7 @@ interface CardProps {
   actions?: ReactNode;
   showCost?: boolean;
   vehicle?: boolean;
+  choice?: { selected: boolean; select: () => void };
 }
 
 export function EquipmentCard({
@@ -235,7 +252,8 @@ export function EquipmentCard({
   house,
   actions,
   showCost = true,
-  vehicle
+  vehicle,
+  choice
 }: CardProps) {
   const entry = vehicle ? undefined : (offer ?? equipmentFor(item.name, edition, house));
   const chassis = vehicle && catalogue.vehicles.find((v) => v.name === item.name);
@@ -317,7 +335,10 @@ export function EquipmentCard({
   return (
     <div
       data-testid="equipment-card"
-      className="@container grid min-w-0 content-start gap-2 rounded-sm border border-border-subtle bg-surface-muted p-2 text-sm text-body [overflow-wrap:anywhere]"
+      className={
+        '@container grid min-w-0 content-start gap-2 rounded-sm border bg-surface-muted p-2 text-sm text-body [overflow-wrap:anywhere] ' +
+        (choice?.selected ? 'border-accent' : 'border-border-subtle')
+      }
     >
       <div className="flex min-w-0 items-center gap-2">
         <Picture
@@ -335,9 +356,26 @@ export function EquipmentCard({
         />
         <div className="min-w-0 flex-1">
           <h3 className="font-bold leading-snug text-foreground">
-            <ContextButton info={info} className="text-left hover:underline">
-              {item.name}
-            </ContextButton>
+            {choice ? (
+              <button
+                type="button"
+                aria-pressed={choice.selected}
+                aria-label={'Select ' + item.name}
+                className="focus-ring-primary flex min-h-8 w-full items-center gap-1 text-left font-semibold text-accent hover:underline"
+                onClick={choice.select}
+              >
+                <span>{item.name}</span>
+                {choice.selected ? (
+                  <Check size={15} aria-hidden="true" className="shrink-0" />
+                ) : (
+                  <ChevronRight size={15} aria-hidden="true" className="shrink-0" />
+                )}
+              </button>
+            ) : (
+              <ContextButton info={info} className="text-left hover:underline">
+                {item.name}
+              </ContextButton>
+            )}
           </h3>
           <ContextButton
             info={info}

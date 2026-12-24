@@ -3,6 +3,9 @@ import catalogue from './catalogue.json';
 type CatalogueEquipment = (typeof catalogue.equipment)[number];
 export type Source = 'fighter' | 'trading' | 'all';
 const entries = catalogue.equipment;
+
+// Avoid mounting thousands of interactive stat cells for a whole market at once.
+export const autoExpandLimit = 500;
 export const availabilityLabel = (entry: CatalogueEquipment) =>
   entry.availability === 'C'
     ? 'Common'

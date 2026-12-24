@@ -143,6 +143,34 @@ test('opens 2023 Autogun trait context from Reference cards', async ({ page }) =
   await expect(rapidFire).toBeFocused();
 });
 
+test('inspects a Trading Post result and related traits without selecting or buying it', async ({
+  page
+}) => {
+  await recruitBully(page);
+  await page.getByRole('button', { name: 'Trading Post', exact: true }).click();
+  const browser = page.getByTestId('equipment-browser');
+  const search = browser.getByLabel('Search equipment');
+  await search.fill('Autogun');
+  const select = browser.getByRole('button', { name: 'Select Autogun', exact: true });
+  await expect(select).toHaveAttribute('aria-pressed', 'false');
+  const key = browser.getByRole('button', { name: /^Range key for 2023 · Autogun/ }).first();
+  await key.click();
+  const panel = page.getByRole('dialog', { name: 'Weapon key', exact: true });
+  const trait = panel.getByRole('button', { name: 'Rapid Fire (1)', exact: true });
+  await trait.click();
+  await expect(page.getByRole('dialog', { name: 'Rapid Fire (1)', exact: true })).toContainText(
+    'Firepower'
+  );
+  await page.keyboard.press('Escape');
+  await expect(trait).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(key).toBeFocused();
+  await expect(search).toHaveValue('Autogun');
+  await expect(select).toHaveAttribute('aria-pressed', 'false');
+  await expect(browser.getByLabel('Equipment quantity')).toHaveCount(0);
+  await noOverflow(page);
+});
+
 test('explains roster totals and fighter characteristics without changing the draft', async ({
   page
 }) => {

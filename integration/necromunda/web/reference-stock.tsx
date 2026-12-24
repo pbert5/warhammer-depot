@@ -1,4 +1,4 @@
-import { useEquipment, availabilityLabel, type Source } from './equipment-search';
+import { useEquipment, availabilityLabel, autoExpandLimit, type Source } from './equipment-search';
 import { useState } from 'react';
 import { EquipmentCard } from './equipment-card';
 import catalogue from './catalogue.json';
@@ -49,9 +49,7 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
     market ||
     gang
   );
-  // A whole edition can contain thousands of listings and tens of thousands
-  // of focusable stats. Keep those categories expandable while narrowing the list.
-  const groupResults = autoExpand && stockFiltered.length > 500;
+  const groupResults = autoExpand && stockFiltered.length > autoExpandLimit;
   const none = <p className="py-4 text-sm text-muted">No matching equipment.</p>;
   return (
     <div className="grid min-w-0 gap-3">
@@ -237,7 +235,7 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
   );
 }
 
-function StockCategory({
+export function StockCategory({
   expanded,
   category,
   count,
