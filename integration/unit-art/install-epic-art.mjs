@@ -76,7 +76,8 @@ export function installEpicArt() {
       const detail = new URL(`large/${id}.webp`, art);
       const [width, height] = webpSize(detail);
       const [thumbWidth, thumbHeight] = webpSize(thumbnail);
-      if (width !== photo.width || height !== photo.height || Math.max(width, height) > 1600 ||
+      const fullEdge = Math.max(width, height);
+      if (width !== photo.width || height !== photo.height || fullEdge <= 256 || fullEdge > 1600 ||
           thumbWidth < 1 || thumbHeight < 1 ||
           thumbWidth > Math.min(256, width) || thumbHeight > Math.min(256, height))
         throw Error(`Invalid Epic photo dimensions: ${slug}/${id}`);

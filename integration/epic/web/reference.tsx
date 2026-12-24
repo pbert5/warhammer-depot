@@ -91,7 +91,7 @@ export function Reference() {
                 >
                   <div className="flex min-w-0 items-start gap-3">
                     <EpicPortrait
-                      asset={epicPhotoFor(u.faction, 'profile', `${u.group}/${u.name}`)}
+                      asset={epicPhotoFor(u.faction, 'profiles', `${u.group}/${u.name}`)}
                       name={u.name}
                       className="size-16 shrink-0 sm:size-20"
                     />
@@ -131,71 +131,68 @@ export function Reference() {
               support and upgrade restrictions in Armyforge.
             </p>
             {detachments.length === 0 && none}
-            {detachments.map((d) => (
-              <details
-                key={d.id + needle}
-                open={needle ? true : undefined}
-                className="surface-card p-3"
-              >
-                <summary className="focus-ring-primary cursor-pointer text-sm font-bold text-foreground">
-                  {d.name}{' '}
-                  <span className="ml-1 text-xs font-normal text-muted">
-                    {d.faction} · {d.entries.length} choices
-                  </span>
-                </summary>
-                <div className="mt-3 flex items-center gap-3">
-                  <EpicPortrait
-                    asset={epicPhotoFor(d.faction, 'detachment', d.id)}
-                    name={d.name}
-                    className="size-14 shrink-0"
-                  />
-                  <span className="text-xs text-muted">Detachment overview</span>
-                </div>
-                <div className="my-3 flex flex-wrap justify-between gap-3 text-sm font-bold text-accent">
-                  <Link
-                    className="focus-ring-primary inline-flex items-center gap-1"
-                    to={'/epic-40k?detachment=' + encodeURIComponent(d.id)}
-                  >
-                    <Plus size={14} /> Start an army
-                  </Link>
-                  <a
-                    className="focus-ring-primary inline-flex items-center gap-1"
-                    href={
-                      new URL(
-                        'chooser_e40k.html?list=' + encodeURIComponent(d.id),
-                        catalogue.source
-                      ).href
-                    }
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Armyforge <ExternalLink size={14} />
-                  </a>
-                </div>
-                {d.entries.map((e) => (
-                  <div
-                    key={[e.role, e.name, e.points].join('/')}
-                    className="flex items-center justify-between gap-3 border-t border-border-subtle py-2"
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <EpicPortrait
-                        asset={epicPhotoFor(d.faction, 'choice', `${d.id}/${e.role}/${e.name}`)}
-                        name={e.name}
-                        className="size-10"
-                        compact
-                      />
-                      <div className="grid min-w-0">
-                        <span className="type-label">{e.role}</span>
-                        <span className="text-sm text-body">{e.name}</span>
-                      </div>
+            {detachments.map((d) => {
+              const cover = epicPhotoFor(d.faction, 'detachments', d.id);
+              return (
+                <div key={d.id + needle} className="surface-card relative min-w-0 p-3">
+                  {cover && (
+                    <div className="absolute left-3 top-3">
+                      <EpicPortrait asset={cover} name={d.name} className="size-11" />
                     </div>
-                    <span className="shrink-0 font-mono text-xs font-bold text-accent">
-                      {e.points} pts
-                    </span>
-                  </div>
-                ))}
-              </details>
-            ))}
+                  )}
+                  <details open={needle ? true : undefined}>
+                    <summary className={`focus-ring-primary cursor-pointer text-sm font-bold text-foreground ${cover ? 'ml-14 min-h-11 py-1' : ''}`}>
+                      {d.name}{' '}
+                      <span className="ml-1 text-xs font-normal text-muted">
+                        {d.faction} · {d.entries.length} choices
+                      </span>
+                    </summary>
+                    <div className="my-3 flex flex-wrap justify-between gap-3 text-sm font-bold text-accent">
+                      <Link
+                        className="focus-ring-primary inline-flex items-center gap-1"
+                        to={'/epic-40k?detachment=' + encodeURIComponent(d.id)}
+                      >
+                        <Plus size={14} /> Start an army
+                      </Link>
+                      <a
+                        className="focus-ring-primary inline-flex items-center gap-1"
+                        href={
+                          new URL(
+                            'chooser_e40k.html?list=' + encodeURIComponent(d.id),
+                            catalogue.source
+                          ).href
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Armyforge <ExternalLink size={14} />
+                      </a>
+                    </div>
+                    {d.entries.map((e) => (
+                      <div
+                        key={[e.role, e.name, e.points].join('/')}
+                        className="flex items-center justify-between gap-3 border-t border-border-subtle py-2"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <EpicPortrait
+                            asset={epicPhotoFor(d.faction, 'choices', `${d.id}/${e.role}/${e.name}`)}
+                            name={e.name}
+                            className="size-11"
+                          />
+                          <div className="grid min-w-0">
+                            <span className="type-label">{e.role}</span>
+                            <span className="text-sm text-body">{e.name}</span>
+                          </div>
+                        </div>
+                        <span className="shrink-0 font-mono text-xs font-bold text-accent">
+                          {e.points} pts
+                        </span>
+                      </div>
+                    ))}
+                  </details>
+                </div>
+              );
+            })}
           </div>
         </Tabs>
       </div>

@@ -13,7 +13,7 @@ import { ArmyForm, FactionChooser } from './army-form';
 import ArmyEditor from './editor';
 import { Reference } from './reference';
 import catalogue from './catalogue.json';
-import { EpicPortrait, epicFactionForTemplate, epicPhotoFor } from './epic-art';
+import { EpicPortrait, epicFactionForTemplate, epicFactionPhoto, epicPhotoFor } from './epic-art';
 
 const home = '/epic-40k';
 const detail = (id: string) => home + '/armies/' + encodeURIComponent(id);
@@ -167,14 +167,18 @@ function Library({ profileId, armyId }: { profileId: string; armyId?: string }) 
             )}
             {armies && armies.length > 0 && (
               <section className="grid gap-2 sm:grid-cols-2" aria-label="Your armies">
-                {armies.map((a) => (
+                {armies.map((a) => {
+                  const cover = a.detachments
+                    .map(({ template }) => epicPhotoFor(
+                      epicFactionForTemplate(template) ?? a.faction,
+                      'detachments',
+                      template
+                    ))
+                    .find(Boolean) ?? epicFactionPhoto(a.faction);
+                  return (
                     <div key={a.id} className="flex min-w-0 items-center gap-2">
                       <EpicPortrait
-                        asset={a.detachments[0] && epicPhotoFor(
-                          epicFactionForTemplate(a.detachments[0].template) ?? a.faction,
-                          'detachment',
-                          a.detachments[0].template
-                        )}
+                        asset={cover}
                         name={a.name}
                         className="size-16 shrink-0"
                       />
@@ -193,7 +197,8 @@ function Library({ profileId, armyId }: { profileId: string; armyId?: string }) 
                         </Card>
                       </Link>
                     </div>
-                ))}
+                  );
+                })}
               </section>
             )}
             <div className="flex flex-wrap items-center justify-between gap-3">

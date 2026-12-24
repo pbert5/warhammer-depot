@@ -4,7 +4,7 @@ import { Button } from '@/components/ui';
 import { createId } from '@/utils/id';
 import catalogue from './catalogue.json';
 import type { EpicArmy } from './epic-model';
-import { EpicPortrait, epicPhotoFor } from './epic-art';
+import { EpicPortrait, epicFactionPhoto } from './epic-art';
 
 export const factions = [...new Set(catalogue.detachments.map((d) => d.faction))].sort();
 const icons: Record<string, typeof Shield> = {
@@ -48,12 +48,13 @@ export function FactionChooser({ choose }: { choose: (faction: string) => void }
         {factions.map((faction) => {
           const Icon = icons[faction] ?? Shield;
           const count = catalogue.detachments.filter((d) => d.faction === faction).length;
+          const photo = epicFactionPhoto(faction);
           return (
             <div key={faction} className="flex min-w-0 items-center gap-2 rounded-sm border border-slate-700 bg-slate-900 p-2 hover:border-orange-300">
               <EpicPortrait
-                asset={epicPhotoFor(faction, 'detachment', catalogue.detachments.find((d) => d.faction === faction)?.id ?? '')}
+                asset={photo}
                 name={faction}
-                className="size-14 shrink-0"
+                className="size-11 sm:size-14"
               />
               <button
                 type="button"
@@ -61,8 +62,8 @@ export function FactionChooser({ choose }: { choose: (faction: string) => void }
                 aria-label={'Start an army with ' + faction}
                 className="focus-ring-primary flex min-w-0 flex-1 cursor-pointer flex-col gap-2 p-1 text-left sm:flex-row sm:items-center sm:gap-3"
               >
-                <Icon size={24} aria-hidden="true" className="shrink-0 text-orange-300" />
-                <span className="grid gap-0.5">
+                {!photo && <Icon size={24} aria-hidden="true" className="shrink-0 text-orange-300" />}
+                <span className="grid min-w-0 gap-0.5">
                   <span className="text-sm font-bold">{faction}</span>
                   <span className="text-xs text-slate-300">{count} detachments</span>
                 </span>

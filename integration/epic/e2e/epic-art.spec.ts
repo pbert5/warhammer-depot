@@ -11,18 +11,27 @@ const photoDialog = (page: Page) => page.getByTestId('epic-photo-dialog');
 const thumbnailImages = (page: Page) => page.locator('main img[src^="/epic-art/"]');
 
 test('publishes two decodable image sizes for every Epic reference entry', async ({ page }) => {
-  await page.goto('/epic-40k/reference');
-  await expect(thumbnailImages(page)).toHaveCount(profiles.length);
-  const thumbnails = await thumbnailImages(page).evaluateAll((images) =>
-    images.map((image) => (image as HTMLImageElement).src)
-  );
+  test.setTimeout(90_000);
+  const thumbnails: string[] = [];
+  async function collect(path: string, count: number) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await expect(thumbnailImages(page)).toHaveCount(count);
+    thumbnails.push(...await thumbnailImages(page).evaluateAll((images) =>
+      images.map((image) => (image as HTMLImageElement).src)
+    ));
+  }
 
-  await page.getByRole('button', { name: 'Detachments', exact: true }).click();
-  const choices = catalogue.detachments.reduce((total, d) => total + d.entries.length, 0);
-  await expect(thumbnailImages(page)).toHaveCount(catalogue.detachments.length + choices);
-  thumbnails.push(...await thumbnailImages(page).evaluateAll((images) =>
-    images.map((image) => (image as HTMLImageElement).src)
-  ));
+  const factions = new Set(profiles.map((profile) => profile.faction));
+  await collect('/epic-40k/reference', factions.size);
+  for (const faction of factions) {
+    const path = '/epic-40k/reference/' + faction.toLowerCase();
+    const lists = catalogue.detachments.filter((d) => d.faction === faction);
+    await collect(path, profiles.filter((profile) => profile.faction === faction).length);
+    await collect(path + '/detachments', lists.length);
+    for (const detachment of lists) {
+      await collect(path + '/detachments/' + detachment.id, 1 + detachment.entries.length);
+    }
+  }
 
   const unique = [...new Set(thumbnails)];
   const results = await page.evaluate(async (urls) => {
@@ -37,7 +46,8 @@ test('publishes two decodable image sizes for every Epic reference entry', async
       await Promise.all(urls.slice(index, index + 16).map(async (src) => {
         try {
           const [thumb, full] = await Promise.all([size(src), size(src.replace('/thumbs/', '/large/'))]);
-          if (thumb.w > Math.min(256, full.w) || thumb.h > Math.min(256, full.h))
+          if (Math.max(full.w, full.h) <= 256 ||
+              thumb.w > Math.min(256, full.w) || thumb.h > Math.min(256, full.h))
             failures.push(src);
         } catch {
           failures.push(src);
@@ -53,9 +63,8 @@ test('loads the detail on demand and restores focus at 360 px', async ({ page })
   await page.setViewportSize({ width: 360, height: 844 });
   const requests: string[] = [];
   page.on('request', (request) => requests.push(new URL(request.url()).pathname));
-  await page.goto('/epic-40k/reference');
+  await page.goto('/epic-40k/reference/imperium');
   await page.getByLabel('Search Epic reference').fill('Land Raider');
-  await page.getByLabel('Filter by faction').selectOption('Imperium');
   const trigger = photoButton(page, 'Land Raider');
   const thumb = trigger.locator('img');
   await expect.poll(() => thumb.evaluate((image: HTMLImageElement) => image.naturalWidth))
@@ -78,11 +87,14 @@ test('loads the detail on demand and restores focus at 360 px', async ({ page })
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
+  await page.getByRole('link', { name: 'Land Raider', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Land Raider', exact: true })).toBeVisible();
+  await expect(photoButton(page, 'Land Raider').locator('img')).toHaveAttribute('src', thumbnail);
 });
 
 test('uses the thumbnail when a full-size photo fails to load', async ({ page }) => {
   await page.route('**/epic-art/*/large/*.webp', (route) => route.fulfill({ status: 404 }));
-  await page.goto('/epic-40k/reference');
+  await page.goto('/epic-40k/reference/orks');
   await page.getByLabel('Search Epic reference').fill('Stompa');
   const trigger = photoButton(page, 'Stompa');
   const thumbnail = (await trigger.locator('img').getAttribute('src'))!;
