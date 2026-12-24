@@ -1,6 +1,6 @@
 import { Picture } from './photos';
 import { useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { Crosshair, Dumbbell, ExternalLink, Eye, Flame, FlaskConical, Hammer, LayoutGrid, Shield } from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Card, Search, SectionHeader, Tabs } from '@/components/ui';
 import catalogue from './catalogue.json';
@@ -42,6 +42,19 @@ export function Resource({ url, title, detail }: { url: string; title: string; d
     </a>
   );
 }
+
+const houseIcons: Record<string, typeof Shield> = {
+  'House Cawdor': Flame,
+  'House Delaque': Eye,
+  'House Escher': FlaskConical,
+  'House Goliath': Dumbbell,
+  'House Orlock': Hammer,
+  'Hired Guns': Crosshair
+};
+
+const factions = ['', ...catalogue.houses, ...new Set(
+  catalogue.fighters.map((f) => f.house).filter((name) => !catalogue.houses.includes(name))
+)];
 
 export function Reference() {
   const [query, setQuery] = useState('');
@@ -88,18 +101,29 @@ export function Reference() {
           />
           <Tabs tabs={['Fighters', 'Equipment', 'Vehicles']}>
             <div className="grid gap-2">
-              <select
-                aria-label="Filter by house"
-                name="house-filter"
-                className="input-base text-sm"
-                value={house}
-                onChange={(e) => setHouse(e.target.value)}
-              >
-                <option value="">All houses and hired guns</option>
-                {[...new Set(catalogue.fighters.map((f) => f.house))].map((h) => (
-                  <option key={h}>{h}</option>
-                ))}
-              </select>
+              <div role="group" aria-label="Filter by faction" className="flex flex-wrap gap-2 py-1">
+                {factions.map((name) => {
+                  const Icon = name ? houseIcons[name] ?? Shield : LayoutGrid;
+                  const selected = house === name;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      aria-label={name || 'All'}
+                      aria-pressed={selected}
+                      onClick={() => setHouse(name)}
+                      className={`focus-ring-primary inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors ${
+                        selected
+                          ? 'border-accent bg-accent-600 text-white'
+                          : 'border-border-strong bg-surface-card text-body hover:border-border-accent hover:text-accent'
+                      }`}
+                    >
+                      <Icon size={16} aria-hidden="true" />
+                      {name.replace(/^House /, '') || 'All'}
+                    </button>
+                  );
+                })}
+              </div>
               {fighters.length === 0 && none}
               {fighters.map((f) => (
                 <Card key={f.house + f.name} padding="sm" className="grid gap-2">
