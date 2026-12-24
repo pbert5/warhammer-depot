@@ -58,10 +58,12 @@ test('fails closed when the pinned house set changes', async () => {
 test('resolves the General Trading Post and fighter equipment lists from the seed', async () => {
   const seed = await readFile(seedPath, 'utf8');
   const { equipment } = extract(seed);
-  assert.ok(equipment.every((item) => item.tradingPost));
+  assert.ok(equipment.some((item) => item.tradingPost));
   const list = (type) =>
-    equipment.filter((item) => item.fighterTypes.includes(type)).map((item) => item.name);
-  assert.deepEqual(list('Greenhorn'), ['Flak Armour', 'Stub Gun', 'Fighting Knife']);
+    equipment
+      .filter((item) => item.market === 'General' && item.fighterTypes.includes(type))
+      .map((item) => item.name);
+  assert.deepEqual(list('Greenhorn').sort(), ['Fighting Knife', 'Flak Armour', 'Stub Gun']);
   assert.ok(list('Road Boss').includes('Boltgun'));
   assert.ok(!list('Gunner').includes('Boltgun'));
   assert.ok(list('Gunner').includes('Lasgun'));
@@ -74,4 +76,39 @@ test('resolves the General Trading Post and fighter equipment lists from the see
     () => extract(seed.replace('FROM public.equipment;', 'FROM public.equipment WHERE false;')),
     /Trading Post membership/
   );
+});
+
+test('ships independent priced markets and searchable gang lists across editions', async () => {
+  const { equipment } = extract(await readFile(seedPath, 'utf8'));
+  const lookup = (name) => equipment.find((item) => item.name === name);
+  assert.equal(new Set(equipment.map((item) => item.name)).size, equipment.length);
+  for (const [edition, market, min] of [
+    ['2023', 'General', 300],
+    ['2023', 'Restricted', 180],
+    ['2023', 'Nomad', 78],
+    ['2023', 'House', 1000],
+    ['2026', 'General', 110],
+    ['2026', 'House', 690]
+  ]) {
+    const offers = equipment.filter((item) => item.edition === edition && item.market === market);
+    assert.ok(offers.length >= min, edition + ' ' + market + ' has ' + offers.length);
+    if (market === 'House') assert.ok(new Set(offers.flatMap((item) => item.houses)).size >= 17);
+  }
+  for (const item of equipment) {
+    assert.ok(item.name.length <= 100 && item.category && item.availability, item.name);
+    assert.ok(item.cost > 0 || item.variable || item.market === 'House', item.name);
+    if (item.source) assert.ok(item.source.startsWith('https://www.necroraw.com.ru/docs/'));
+  }
+  assert.equal(lookup('Heavy bolter').cost, 160);
+  assert.equal(lookup('Mung vase').variable, true);
+  assert.equal(lookup('Needle long rifle').variable, true);
+  assert.equal(lookup('Autogun').cost, 15);
+  assert.equal(lookup('Autogun [N26]').cost, 20);
+  assert.equal(lookup('Autogun [N26]').profiles[0].lethality, '1');
+  assert.equal(lookup('Autogun — warp round [N26]').priceText, '+10 cr');
+  assert.equal(lookup('Blast carbine [Nomad]').cost, 25);
+  assert.equal(lookup('Lasgun [Escher]').cost, 5);
+  assert.equal(lookup('Lasgun [Van Saar]').cost, 10);
+  assert.equal(lookup('Mesh armour [Orlock · N26]').cost, 40);
+  assert.equal(lookup('Autogun — Autogun'), undefined);
 });

@@ -21,7 +21,7 @@ import { Button, Card, SectionHeader, Sheet } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { statLabels, validateGang, type Fighter, type Gang } from './model';
 
-export function Profile({ stats, save, edition }: Pick<Fighter,'stats'|'save'|'edition'>) {
+export function Profile({ stats, save, edition }: Pick<Fighter, 'stats' | 'save' | 'edition'>) {
   if (edition === '2026') return <GoliathStats stats={stats} save={save} />;
   return (
     <dl className="grid grid-cols-6 gap-px overflow-hidden rounded-xs border border-border-subtle bg-border-subtle sm:grid-cols-12">
@@ -85,8 +85,12 @@ interface ReferenceProps {
 }
 
 export function Reference(props: ReferenceProps) {
-  const {search} = useLocation();
-  return new URLSearchParams(search).get('guide') === 'goliath' ? <GoliathGuide /> : <StarterReference {...props}/>;
+  const { search } = useLocation();
+  return new URLSearchParams(search).get('guide') === 'goliath' ? (
+    <GoliathGuide />
+  ) : (
+    <StarterReference {...props} />
+  );
 }
 
 function StarterReference({ profileId, request }: ReferenceProps) {
@@ -200,9 +204,9 @@ function StarterReference({ profileId, request }: ReferenceProps) {
         <div className="grid gap-2">
           <SectionHeader title="Munda Manager presets" count="2023" />
           <p className="text-sm text-muted">
-            Browse {catalogue.houses.length} houses and {catalogue.equipment.length} sample items.
-            Open the Trading Post to compare equipment or trade with a gang. Check prices and
-            restrictions against your edition.
+            Browse {catalogue.houses.length} preset houses and {catalogue.equipment.length}{' '}
+            equipment listings across editions. Open the Trading Post to compare equipment or trade
+            with a gang. Check prices and restrictions against your edition.
           </p>
           <div className="flex items-center gap-2">
             <input

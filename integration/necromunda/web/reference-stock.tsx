@@ -4,6 +4,17 @@ import { Card } from '@/components/ui';
 import { Picture } from './photos';
 import catalogue from './catalogue.json';
 
+const gangs = [...new Set(catalogue.equipment.flatMap((item) => item.houses))].sort();
+const lists = [
+  ...new Set(
+    catalogue.equipment
+      .filter((item) => item.market === 'House')
+      .flatMap((item) => item.fighterTypes)
+  )
+]
+  .sort()
+  .filter((name) => !catalogue.fighters.some((f) => f.name === name));
+
 interface Props {
   query: string;
   fighterType: string;
@@ -12,11 +23,33 @@ interface Props {
 }
 
 export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }: Props) {
-  const [source, setSource] = useState<Source>(fighterType ? 'fighter' : 'trading');
+  const [source, setSource] = useState<Source>(fighterType ? 'fighter' : 'all');
   const [availability, setAvailability] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
+  const [edition, setEdition] = useState('');
+  const [market, setMarket] = useState('');
+  const [gang, setGang] = useState('');
   const normalizedQuery = query.trim().toLowerCase();
-  const { filtered, groups } = useEquipment(query, source, fighterType, availability, maxPrice);
+  const { filtered: stockFiltered, groups } = useEquipment(
+    query,
+    source,
+    fighterType,
+    availability,
+    maxPrice,
+    edition,
+    market,
+    gang
+  );
+  const autoExpand = Boolean(
+    normalizedQuery ||
+    fighterType ||
+    source === 'trading' ||
+    availability ||
+    maxPrice ||
+    edition ||
+    market ||
+    gang
+  );
   const none = <p className="py-4 text-sm text-muted">No matching equipment.</p>;
   return (
     <div className="grid min-w-0 gap-3">
@@ -27,13 +60,33 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
           value={fighterType}
           onChange={(event) => {
             onFighterChange(event.target.value);
-            setSource(event.target.value ? 'fighter' : 'trading');
+            setSource(event.target.value ? 'fighter' : 'all');
           }}
         >
           <option value="">All fighters</option>
           {catalogue.fighters.map((fighter) => (
             <option key={`${fighter.house}-${fighter.name}`} value={fighter.name}>
               {fighter.name} · {fighter.house}
+            </option>
+          ))}
+          <optgroup label="Gang list entries (2017–23)">
+            {lists.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </optgroup>
+        </select>
+        <select
+          aria-label="Gang equipment list"
+          className="input-base min-w-0 text-sm col-span-2 sm:col-span-1"
+          value={gang}
+          onChange={(event) => setGang(event.target.value)}
+        >
+          <option value="">All gangs</option>
+          {gangs.map((house) => (
+            <option key={house} value={house}>
+              {house}
             </option>
           ))}
         </select>
@@ -72,26 +125,64 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
           value={maxPrice}
           onChange={(event) => setMaxPrice(event.target.value.replace(/\D/g, ''))}
         />
+        <select
+          aria-label="Edition"
+          className="input-base min-w-0 text-sm"
+          value={edition}
+          onChange={(event) => setEdition(event.target.value)}
+        >
+          <option value="">All editions</option>
+          <option value="2023">2023</option>
+          <option value="2026">2026 · N26</option>
+        </select>
+        <select
+          aria-label="Market"
+          className="input-base min-w-0 text-sm"
+          value={market}
+          onChange={(event) => setMarket(event.target.value)}
+        >
+          <option value="">All markets · unrestricted</option>
+          <option value="General">General</option>
+          <option value="Restricted">Restricted</option>
+          <option value="Nomad">Nomad</option>
+          <option value="House">House</option>
+        </select>
+        <button
+          type="button"
+          className="text-xs font-semibold text-accent underline"
+          onClick={() => {
+            setGang('');
+            setEdition('');
+            setMarket('');
+            setAvailability('');
+            setMaxPrice('');
+            onFighterChange('');
+            setSource('all');
+          }}
+        >
+          Reset filters
+        </button>
       </div>
       <p role="status" className="text-xs text-muted">
-        {filtered.length} of {catalogue.equipment.length} items
+        {stockFiltered.length} listings of {catalogue.equipment.length}
       </p>
-      {filtered.length === 0
+      {stockFiltered.length === 0
         ? none
         : [...groups.entries()].map(([kind, categories]) => (
             <details
-              key={`${kind}-${fighterType}-${normalizedQuery}-${source}-${availability}-${maxPrice}`}
-              open
+              key={`${kind}-${fighterType}-${normalizedQuery}-${source}-${availability}-${maxPrice}-${edition}-${market}-${gang}`}
+              open={autoExpand}
             >
               <summary className="cursor-pointer py-2 text-xs font-bold uppercase tracking-wide text-accent">
                 {kind}
               </summary>
               {[...categories.entries()].map(([category, items]) => (
-                <details key={category} open className="ml-2">
-                  <summary className="cursor-pointer py-2 text-sm font-semibold text-foreground">
-                    {category}{' '}
-                    <span className="text-xs font-normal text-muted">({items.length})</span>
-                  </summary>
+                <StockCategory
+                  key={category}
+                  expanded={autoExpand}
+                  category={category}
+                  count={items.length}
+                >
                   <div className="grid gap-2 pb-2 lg:grid-cols-2">
                     {items.map((item) => {
                       const eligible = item.fighterTypes;
@@ -105,24 +196,36 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
                             <div className="min-w-0 flex-1">
                               <h3 className="break-words font-bold text-foreground">{item.name}</h3>
                               <p className="text-xs text-muted">
-                                {availabilityLabel(item)}
-                                {item.category ? ` · ${item.category}` : ''}
+                                {availabilityLabel(item)} · {item.edition} · {item.market}
+                                {item.restriction ? ` · ${item.restriction}` : ''}
                               </p>
                             </div>
                             <span className="shrink-0 font-mono text-sm font-bold text-accent">
-                              {item.cost} cr
+                              {item.priceText || (item.variable ? 'Variable' : `${item.cost} cr`)}
                             </span>
                           </div>
-                          {item.profiles.map((profile) => (
-                            <div key={profile.name} className="space-y-0.5 text-xs text-body">
+                          {item.profiles.map((profile, profileIndex) => (
+                            <div
+                              key={`${item.name}-${profile.name}-${profileIndex}`}
+                              className="space-y-0.5 text-xs text-body"
+                            >
                               <p className="font-semibold">{profile.name}</p>
                               <p>
                                 Range {profile.short} / {profile.long} · Accuracy{' '}
                                 {profile.accuracyShort} / {profile.accuracyLong}
                               </p>
                               <p>
-                                S {profile.strength} · AP {profile.ap} · D {profile.damage} · Ammo{' '}
-                                {profile.ammo}
+                                {[
+                                  profile.priceText && `Price ${profile.priceText}`,
+                                  profile.availability && `Availability ${profile.availability}`,
+                                  profile.strength && `S ${profile.strength}`,
+                                  profile.ap && `AP ${profile.ap}`,
+                                  profile.damage && `D ${profile.damage}`,
+                                  profile.ammo && `Ammo ${profile.ammo}`,
+                                  profile.lethality && `Lethality ${profile.lethality}`
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
                               </p>
                               {profile.traits !== '-' && (
                                 <p className="font-bold">{profile.traits}</p>
@@ -151,14 +254,46 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
                               Trade {item.name}
                             </button>
                           )}
+                          {item.source && (
+                            <a
+                              className="text-xs text-accent underline"
+                              href={item.source}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Source
+                            </a>
+                          )}
                         </Card>
                       );
                     })}
                   </div>
-                </details>
+                </StockCategory>
               ))}
             </details>
           ))}
     </div>
+  );
+}
+
+function StockCategory({
+  expanded,
+  category,
+  count,
+  children
+}: {
+  expanded: boolean;
+  category: string;
+  count: number;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(expanded);
+  return (
+    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)} className="ml-2">
+      <summary className="cursor-pointer py-2 text-sm font-semibold text-foreground">
+        {category} <span className="text-xs font-normal text-muted">({count})</span>
+      </summary>
+      {open && children}
+    </details>
   );
 }
