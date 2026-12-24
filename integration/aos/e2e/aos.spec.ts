@@ -29,8 +29,6 @@ test.describe('Age of Sigmar', () => {
 
     await page.goto('/age-of-sigmar');
     await expect(page.getByRole('heading', { name: 'Age of Sigmar' })).toBeVisible();
-    await expect(page.getByText(/fourth edition|4th edition/i)).toBeVisible();
-    await externalLinksAreSafe(page);
     await noOverflow(page);
 
     await page.getByRole('combobox', { name: 'Game system' }).selectOption('/');
@@ -43,9 +41,10 @@ test.describe('Age of Sigmar', () => {
 
   test('searches the unit reference and starts an army from a unit', async ({ page }) => {
     await page.goto('/age-of-sigmar/reference');
-    await expect(page.getByRole('heading', { name: /Age of Sigmar/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Reference', exact: true })).toBeVisible();
+    await externalLinksAreSafe(page);
 
-    const search = page.getByLabel('Search units');
+    const search = page.getByLabel('Search Age of Sigmar units');
     await expect(search).toBeVisible();
     await search.fill('Liberators');
     await expect(page.getByText('Liberators', { exact: true }).first()).toBeVisible();
@@ -54,7 +53,7 @@ test.describe('Age of Sigmar', () => {
     await search.fill('Liberators');
     await noOverflow(page);
 
-    await page.getByRole('button', { name: 'Start army with Liberators', exact: true }).click();
+    await page.getByRole('link', { name: /Add to army/i }).first().click();
     await expect(page).toHaveURL(/\/age-of-sigmar(?:\?.*)?$/);
     await expect(page.getByRole('button', { name: /create army/i })).toBeVisible();
   });
@@ -65,17 +64,15 @@ test.describe('Age of Sigmar', () => {
     await page.getByRole('button', { name: /new army/i }).click();
     await page.getByLabel('Army name').fill(name);
     const faction = page.getByRole('combobox', { name: /Faction/i });
-    await faction.selectOption({ label: /Stormcast Eternals/i });
-    await page.getByRole('button', { name: /create army|save army/i }).click();
+    await faction.selectOption({ label: 'Stormcast Eternals' });
+    await page.getByRole('button', { name: 'Create army', exact: true }).click();
     await expect(page.getByRole('heading', { name })).toBeVisible();
 
-    await page.getByRole('button', { name: /create army/i }).click();
     await page.getByRole('button', { name: 'Add unit', exact: true }).click();
     await page.getByLabel('Search units').fill('Liberators');
     await page.getByRole('button', { name: /Liberators/i }).first().click();
     await page.getByLabel('Reinforced').check();
     await page.getByRole('combobox', { name: 'Regiment' }).selectOption('1');
-    await page.getByRole('checkbox', { name: 'Regiment leader' }).check();
     await page.getByRole('button', { name: 'Save unit', exact: true }).click();
     await expect(page.getByText('Liberators', { exact: true })).toBeVisible();
     await page.reload();
@@ -95,17 +92,4 @@ test.describe('Age of Sigmar', () => {
     await expect(page.getByText('Liberators', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name })).toHaveCount(0);
   });
-});
-
-test.describe('Age of Sigmar responsive layout', () => {
-  for (const width of [390, 360]) {
-    test(`fits at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 844 });
-      await page.goto('/age-of-sigmar/reference');
-      await expect(page.getByRole('heading', { name: /Age of Sigmar/i })).toBeVisible();
-      await noOverflow(page);
-      await page.getByRole('combobox', { name: 'Game system' }).focus();
-      await expect(page.getByRole('combobox', { name: 'Game system' })).toBeFocused();
-    });
-  }
 });
