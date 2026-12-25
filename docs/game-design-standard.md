@@ -9,6 +9,9 @@ units, turn sequence and rules of the selected game and edition. This standard
 applies to all games, variants and supplements. It describes the target,
 including behavior that some screens still lack.
 
+The [faction coverage review](game-faction-coverage.md) lists the available
+profiles and known gaps by system, faction and house.
+
 ## What the player can see
 
 | Level | Player's question | What belongs here |
