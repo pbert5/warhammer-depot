@@ -36,6 +36,20 @@ describe('Epic reference relations', () => {
     expect(names('Imperium', '2 Space Marine Units')).toEqual(['Space Marines']);
   });
 
+  it('keeps scout titans separate and resolves faction-specific infantry aliases', () => {
+    expect(names('Eldar', 'Revenant Scout Titan')).toEqual([]);
+    expect(names('Eldar', 'Eldar Scout Unit')).toEqual(['Scouts']);
+    expect(names('Squats', '1 Squat Veterans Unit')).toEqual(['Warriors']);
+  });
+
+  it('keeps the four Genestealer Cult ranges in centimetres', () => {
+    expect(
+      profiles
+        .filter((profile) => profile.group === 'Genestealer Cult')
+        .map((profile) => profile.range)
+    ).toEqual(['30cm', '15cm', '30cm', '-', '30cm']);
+  });
+
   it('covers the sourced catalogue without crossing faction boundaries', () => {
     const choices = catalogue.detachments.flatMap((detachment) =>
       detachment.entries.map((entry) => [detachment.faction, entry.name] as const)
