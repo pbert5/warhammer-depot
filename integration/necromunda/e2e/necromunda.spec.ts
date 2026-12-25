@@ -178,7 +178,7 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
 });
 
 test('search reference and review Munda Manager details before importing', async ({ page }) => {
-  await page.goto('/necromunda/reference');
+  await page.goto('/necromunda/reference?edition=2023');
   const search = page.getByLabel('Search reference');
   await search.fill('Road Boss');
   await expect(page.getByText('Road Boss', { exact: true })).toBeVisible();
@@ -323,17 +323,19 @@ test('manages Necromunda collection entries independently of gangs', async ({ pa
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await button('Add model').click();
   await page.getByLabel('House or faction', { exact: true }).selectOption('House Orlock');
-  await page.getByLabel('Model name').fill('Road Boss');
+  // Other recruitment tests can share this worker's collection.
+  const model = 'Road Boss conversion';
+  await page.getByLabel('Model name').fill(model);
   await page.getByLabel('Quantity', { exact: true }).fill('2');
   await page.getByLabel('Build state').selectOption('Built');
   await noOverflow(page);
   await button('Add to collection').click();
-  const entry = page.getByRole('heading', { name: 'Road Boss', exact: true });
+  const entry = page.getByTestId('collection-item').filter({ hasText: model });
   await expect(entry).toBeVisible();
   await page.reload();
-  await expect(page.getByText('House Orlock · Fighter · ×2')).toBeVisible();
+  await expect(entry).toContainText('House Orlock · Fighter · ×2');
   await noOverflow(page);
-  await button('Edit').click();
+  await entry.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByLabel('Model name').fill('Rivet');
   await button('Save changes').click();
   await expect(entry).toHaveCount(0);
@@ -341,8 +343,9 @@ test('manages Necromunda collection entries independently of gangs', async ({ pa
   await expect(button('Remove')).toHaveCount(0);
   await page.getByLabel('Search collection').clear();
   page.once('dialog', (dialog) => dialog.accept());
-  await button('Remove').click();
-  await expect(button('Remove')).toHaveCount(0);
+  const edited = page.getByTestId('collection-item').filter({ hasText: 'Rivet' });
+  await edited.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(edited).toHaveCount(0);
 });
 
 test('stage purchases and settle a sale against campaign credits', async ({ page }) => {

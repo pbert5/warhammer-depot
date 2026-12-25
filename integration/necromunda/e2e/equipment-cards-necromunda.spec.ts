@@ -68,16 +68,16 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
   await expect(page.getByLabel('Filter recruitment gear')).toBeFocused();
   await expect(page.getByTestId('equipment-kind-weapons')).toBeVisible();
   await expect(page.getByTestId('equipment-kind-wargear')).toBeVisible();
-  const weapons = page.getByTestId('equipment-kind-weapons');
-  const wargear = page.getByTestId('equipment-kind-wargear');
-  const weaponBox = await weapons.boundingBox();
-  const wargearBox = await wargear.boundingBox();
+  // Read both positions in the same frame while the sheet slides into view.
+  const [weaponBox, wargearBox] = await page
+    .locator('[data-testid^="equipment-kind-"]')
+    .evaluateAll((sections) => sections.map((section) => section.getBoundingClientRect().toJSON()));
   if (page.viewportSize()!.width >= 768) {
-    expect(weaponBox!.x + weaponBox!.width).toBeLessThanOrEqual(wargearBox!.x);
-    expect(weaponBox!.y).toBe(wargearBox!.y);
+    expect(weaponBox.right).toBeLessThanOrEqual(wargearBox.left);
+    expect(weaponBox.top).toBe(wargearBox.top);
   } else {
-    expect(weaponBox!.x).toBe(wargearBox!.x);
-    expect(weaponBox!.y + weaponBox!.height).toBeLessThanOrEqual(wargearBox!.y);
+    expect(weaponBox.left).toBe(wargearBox.left);
+    expect(weaponBox.bottom).toBeLessThanOrEqual(wargearBox.top);
   }
   await page.getByLabel('Filter recruitment gear').fill('salvo');
   const shotgun = page.getByTestId('equipment-card').filter({ hasText: 'Combat shotgun' });
