@@ -62,10 +62,12 @@ export function MobPhoto({
   model,
   name,
   className,
+  onInspect,
   interactive = true,
   series
 }: Shot & {
   className: string;
+  onInspect?: () => void;
   interactive?: boolean;
   series?: Shot[];
 }) {
@@ -88,19 +90,41 @@ export function MobPhoto({
   const shots = series?.length ? series : [{ name, model }];
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={'Enlarge photo for ' + name}
-        className={frame + ' group/photo focus-ring-primary cursor-zoom-in'}
-      >
-        {image}
-        <Maximize2
-          size={22}
-          aria-hidden="true"
-          className="absolute right-1 bottom-1 rounded-sm bg-black/65 p-1 text-white"
-        />
-      </button>
+      {onInspect ? (
+        <span className="relative block">
+          <button
+            type="button"
+            aria-label={'View ' + name + ' details'}
+            aria-haspopup="dialog"
+            className={frame + ' group/photo focus-ring-primary cursor-pointer'}
+            onClick={onInspect}
+          >
+            {image}
+          </button>
+          <button
+            type="button"
+            className="focus-ring-primary absolute right-1 bottom-1 grid size-9 cursor-zoom-in place-items-center rounded-sm bg-black/75 text-white"
+            aria-label={'Enlarge photo for ' + name}
+            onClick={() => setOpen(true)}
+          >
+            <Maximize2 size={16} aria-hidden="true" />
+          </button>
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={'Enlarge photo for ' + name}
+          className={frame + ' group/photo focus-ring-primary cursor-zoom-in'}
+        >
+          {image}
+          <Maximize2
+            size={22}
+            aria-hidden="true"
+            className="absolute right-1 bottom-1 rounded-sm bg-black/65 p-1 text-white"
+          />
+        </button>
+      )}
       {open && (
         <PhotoDialog
           testId="necromunda-photo-dialog"

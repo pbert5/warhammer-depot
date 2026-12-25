@@ -226,7 +226,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   await page.goto('/necromunda');
   const houses = page.getByRole('button', { name: /^Start a gang with House/ });
   await expect(houses).toHaveCount(6);
-  await expect(houses.locator('img')).toHaveCount(6);
+  await expect(page.getByRole('region', { name: 'N26 gang guides' }).getByRole('link', { name: /^House / }).locator('img')).toHaveCount(6);
   await noOverflow(page);
   await page.getByRole('button', { name: 'Start a gang with House Goliath' }).click();
   await expect(page.getByRole('combobox', { name: 'Gang type', exact: true })).toHaveValue(

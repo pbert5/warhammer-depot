@@ -1,3 +1,5 @@
+import { GuideSwitcher } from './guide-picker';
+import { useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import AppLayout from '@/components/layout';
@@ -14,6 +16,7 @@ import {
   goliathFighters,
   goliathFor,
   goliathSource,
+  goliathVariant,
   shortName,
   variantLists,
   variantPages,
@@ -376,7 +379,8 @@ function Entries({ group, query }: { group: Group; query: string }) {
 export function GoliathGuide() {
   const [section, setSection] = useState<Section>('Fighters');
   const [search, setSearch] = useState('');
-  const [list, setList] = useState('');
+  const [params] = useSearchParams();
+  const [list, setList] = useState<string>(() => goliathVariant(params.get('list') ?? '') ?? '');
   const query = normalize(search.trim());
   const variant = !query && (list === 'Furnace Brutes' || list === 'Unborn') ? list : undefined;
   const fighters = (list && !query ? goliathFor(list) : goliathFighters).filter((f) =>
@@ -415,6 +419,7 @@ export function GoliathGuide() {
           <ArrowLeft size={15} aria-hidden />
           Necromunda reference
         </Link>
+        <GuideSwitcher current="goliath" />
         <div className="relative isolate overflow-hidden rounded-md bg-stone-950 text-white">
           <Picture name={book} size="banner" />
           <div className={gradient} />
