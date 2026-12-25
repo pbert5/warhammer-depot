@@ -20,6 +20,16 @@ test('inspect 2026 house rules, change profiles and preserve deliberate edits', 
   await button('Add fighter').click();
   await page.getByLabel('Preset edition').selectOption('2026');
   const captain = page.locator('article').filter({ has: button('Choose Orlock Road Captain') });
+  const reference = captain.getByRole('link', { name: 'Orlock Road Captain', exact: true });
+  await expect(reference).toHaveAttribute('target', '_blank');
+  const path = await reference.getAttribute('href');
+  const tab = await page.context().newPage();
+  await tab.goto(path!);
+  await expect(tab.getByRole('combobox', { name: 'Fighter edition' })).toHaveValue('2026');
+  await expect(tab.getByRole('heading', { name: 'Orlock Road Captain' })).toBeVisible();
+  await expect(tab.getByRole('button', { name: /^Choose Orlock/ })).toHaveCount(0);
+  await noOverflow(tab);
+  await tab.close();
   await captain.getByRole('button', { name: 'Bravado', exact: true }).click();
   await expect(page.getByTestId('necromunda-context')).toContainText('Skill set');
   await page.keyboard.press('Escape');
