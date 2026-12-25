@@ -13,7 +13,9 @@ services:
     image: depot:symbol-store
     restart: unless-stopped
     volumes:
-      - ../../data/symbols:/data
+      - ../../data/symbols:/data:ro
+      - ../../data/configuration:/configuration
+      - depot-configuration-state:/state
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 5s
@@ -31,3 +33,6 @@ services:
       dockerfile: Dockerfile
       target: standalone
     image: depot:unit-art
+
+volumes:
+  depot-configuration-state:

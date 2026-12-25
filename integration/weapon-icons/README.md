@@ -26,8 +26,9 @@ Shared weapon assignments in Symbol settings take precedence over these defaults
 
 ## Color symbols
 
-The optional switch in Settings uses Depot's local preferences. It leaves
-shared assignments and exports unchanged. The palette draws on the
+The optional switch in Settings saves a profile override. The Appearance sheet
+also supports shared defaults and per-pack settings. Legacy assignment exports
+contain only symbol and grouping choices. The palette draws on the
 [Ork clan colours in Brutal Kunnin’](https://www.warhammer-community.com/en-gb/articles/Deg5HlBE/we-looted-the-entire-first-chapter-from-brutal-kunnin-and-you-can-read-it-here/)
 and the [Aeldari painting guide](https://www.warhammer-community.com/en-gb/articles/s9vyktok/starting-an-aeldari-army-in-warhammer-40000-everything-you-need-to-know-from-painting-to-lore/).
 Weapon family colours are visual cues chosen for this app. Each hue has

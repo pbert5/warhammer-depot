@@ -4,6 +4,8 @@ Private self-hosted deployment of Ash's [Depot fork](https://github.com/pbert5/d
 
 This repository is the deployment layer. See `AGENTS.md` for project boundaries and the deployment documentation for the Docker workflow.
 
+See [Depot configuration](docs/configuration.md) for display packs, personal settings, symbol usage, unit portraits and CSV round trips.
+
 ## Collecting individual models
 
 Turn on **Include Legends** in **Add models** or **Bulk add by unit** to find legacy entries such as Lootas. This uses Depot’s existing **Settings → Factions → Legends Units** preference. Switching it off hides those catalogue entries and leaves models you already own visible.

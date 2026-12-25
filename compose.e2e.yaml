@@ -1,7 +1,9 @@
 services:
   symbols:
     volumes: !override
-      - depot-e2e-symbols:/data
+      - depot-e2e-symbols:/data:ro
+      - depot-e2e-configuration:/configuration
+      - depot-e2e-configuration-state:/state
 
   depot-db:
     volumes:
@@ -63,4 +65,6 @@ services:
 
 volumes:
   depot-e2e-symbols:
+  depot-e2e-configuration:
+  depot-e2e-configuration-state:
   depot-e2e-db-data:

@@ -6,14 +6,16 @@ export type PortraitCrop = [left: number, top: number, width: number, height: nu
 
 export type CroppedPortrait = {
   src: string;
+  thumbnail?: string;
   imageWidth: number;
   crop: PortraitCrop;
   clipPath?: string;
   name: string;
 };
 
-function CroppedImage({ portrait, alt = '', onError }: {
+function CroppedImage({ portrait, full = false, alt = '', onError }: {
   portrait: CroppedPortrait;
+  full?: boolean;
   alt?: string;
   onError?: () => void;
 }) {
@@ -25,6 +27,13 @@ function CroppedImage({ portrait, alt = '', onError }: {
   if (failedSrc === src) {
     return <span className="grid size-full place-items-center text-xs text-muted">Photo unavailable</span>;
   }
+
+  if (portrait.thumbnail) return (
+    <span className="unit-photo-frame block size-full overflow-hidden rounded-md">
+      <img className="size-full object-contain" loading="lazy" alt={alt}
+        src={full ? src : portrait.thumbnail} onError={() => {setFailedSrc(src); onError?.();}} />
+    </span>
+  );
 
   return (
     <span className="unit-photo-frame grid size-full place-items-center overflow-hidden rounded-md">
@@ -90,7 +99,7 @@ export function PortraitPhoto({ portrait, series = [portrait], alt, interactive 
             name: photo.name,
             image: (
               <div key={index} className="aspect-square w-full">
-                <CroppedImage portrait={photo} alt={photo.name} />
+                <CroppedImage full portrait={photo} alt={photo.name} />
               </div>
             )
           }))}

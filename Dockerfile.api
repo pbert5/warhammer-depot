@@ -12,6 +12,11 @@ COPY --from=node:24-bookworm /usr/bin/patch /usr/bin/patch
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/
 COPY integration/profile-sharing/api/server.patch /tmp/profile-sharing-api.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-api.patch
+COPY integration/configuration/schema.ts packages/api/src/configuration-schema.ts
+COPY integration/configuration-api/configuration.ts packages/api/src/configuration.ts
+COPY integration/configuration-api/*.sql packages/api/migrations/
+COPY integration/configuration-api/server.patch /tmp/configuration-server.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/configuration-server.patch
 COPY integration/necromunda/api/*.sql packages/api/migrations/
 COPY integration/necromunda/web/gang-model.ts packages/api/src/gang-model.ts
 COPY integration/necromunda/api/server.patch /tmp/necromunda-api.patch
