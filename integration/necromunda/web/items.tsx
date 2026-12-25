@@ -1,6 +1,7 @@
 import { currency, isMob } from './gork';
 import { GearDetail } from './gork-library';
 import { FighterDetail } from './fighter-detail';
+import { Glyph } from './glyph';
 import type { Edition } from './presets';
 import { Picture } from './photos';
 import { useState } from 'react';
@@ -16,7 +17,7 @@ interface Props {
   options: Item[];
   items: Item[];
   onChange: (items: Item[]) => void;
-  skills?: boolean;
+  kind?: 'equipment' | 'skill' | 'vehicle';
 }
 
 export function Items({
@@ -27,16 +28,17 @@ export function Items({
   options,
   items,
   onChange,
-  skills
+  kind = 'equipment'
 }: Props) {
+  const skills = kind === 'skill';
   const [selected, select] = useState('');
   const [custom, setCustom] = useState('');
   const name = selected === 'custom' ? custom.trim() : selected;
   const detail = (value: string) =>
-    isMob(house) && !skills ? (
+    isMob(house) && kind === 'equipment' ? (
       <GearDetail house={house} name={value} />
     ) : (
-      <FighterDetail name={value} edition={edition} url={url} />
+      <FighterDetail kind={kind} name={value} edition={edition} url={url} />
     );
   const add = () => {
     const cost = options.find((entry) => entry.name === selected)?.cost ?? 0;
@@ -73,18 +75,25 @@ export function Items({
           Add {label.toLowerCase()}
         </Button>
       </div>
-      {!skills && !isMob(house) && selected && <Picture name={selected} size="preview" />}
-      {selected && selected !== 'custom' && detail(selected)}
+      {selected && selected !== 'custom' && (
+        <>
+          {detail(selected)}
+          {!skills && !isMob(house) && <Picture name={selected} size="preview" />}
+        </>
+      )}
       {selected === 'custom' && (
-        <input
-          aria-label={`Custom ${label.toLowerCase()}`}
-          name={`custom-${label}`}
-          className="input-base"
-          maxLength={100}
-          value={custom}
-          onChange={(e) => setCustom(e.target.value)}
-          placeholder={`Custom ${label.toLowerCase()} name`}
-        />
+        <div className="flex min-w-0 items-center gap-2">
+          <Glyph kind={kind} name={name} />
+          <input
+            aria-label={`Custom ${label.toLowerCase()}`}
+            name={`custom-${label}`}
+            className="input-base min-w-0 flex-1"
+            maxLength={100}
+            value={custom}
+            onChange={(e) => setCustom(e.target.value)}
+            placeholder={`Custom ${label.toLowerCase()} name`}
+          />
+        </div>
       )}
       {items.map((item, index) => (
         <div key={index} className="flex items-center gap-2 border-b border-border-subtle text-sm">
@@ -98,7 +107,7 @@ export function Items({
                 type="number"
                 min={0}
                 max={9999999}
-                className="input-base h-9 max-w-24 text-right text-sm"
+                className="input-base h-9 w-16 shrink-0 text-right text-sm sm:w-24"
                 value={item.cost}
                 onChange={(e) =>
                   onChange(
@@ -112,7 +121,7 @@ export function Items({
           <button
             type="button"
             aria-label={`Remove ${item.name}`}
-            className="focus-ring-primary grid size-10 cursor-pointer place-items-center text-muted hover:text-danger-fg"
+            className="focus-ring-primary grid size-10 shrink-0 cursor-pointer place-items-center text-muted hover:text-danger-fg"
             onClick={() => onChange(items.filter((_, i) => i !== index))}
           >
             <X size={16} />

@@ -32,6 +32,7 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
   await expect(page.getByRole('combobox', { name: 'Preset edition', exact: true })).toHaveValue('2023');
   await expect(page.getByRole('button', { name: 'Choose Road Boss', exact: true })).toBeVisible();
   const picker = page.getByTestId('fighter-preset-picker');
+  await expect(picker.locator('[data-munda-glyph="fighter"][data-glyph="boss"]').first()).toBeVisible();
   await picker.locator('dt button').first().click();
   await expect(page.getByText('Movement', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -87,6 +88,7 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
   await page.getByLabel('Equipment', { exact: true }).selectOption('Autogun');
   await button('Add equipment').click();
   await expect(page.getByLabel('Autogun cost')).toHaveValue('15');
+  await expect(button('Autogun').locator('[data-weapon-glyph]')).toBeVisible();
   await noOverflow(page);
   await button('Save fighter').click();
   await expect(page.getByText('865 cr remaining')).toBeVisible();
@@ -99,6 +101,8 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
   await page.reload();
   await expect(portrait).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
   await expect(page.getByText('Recovery', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-munda-glyph="status"][data-glyph="urty"]')).toBeVisible();
+  await expect(button('Autogun').locator('[data-weapon-glyph]')).toBeVisible();
   await expect(page.getByText('Autogun', { exact: true })).toBeVisible();
   await noOverflow(page);
   await button('Edit gang').click();
@@ -234,7 +238,7 @@ test('gang scope follows the Trading Post and interactive glyphs', async ({ page
   await expect(category).toHaveValue('');
   await expect(button('Sheenbird (Exotic Beast)')).toHaveCount(0);
   await expect(button('Needle pistol')).toHaveCount(0);
-  await expect(button('Lasgun').locator('svg')).toHaveCount(1);
+  await expect(button('Lasgun').locator('[data-weapon-glyph="zzap"]')).toHaveCount(1);
   await button('Lasgun').focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');

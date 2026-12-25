@@ -2,40 +2,67 @@ import { useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Button, Sheet } from '@/components/ui';
 import { mobs, orks, supplement } from './gork';
-import { gorkGear } from './gork-gear';
+import { gorkGear, type GorkGear } from './gork-gear';
 import { GorkGuide } from './gork-guide';
 import { GorkVehicles } from './gork-vehicles';
-import { Armoury } from './gork-armoury';
+import { Armoury, GorkProfile } from './gork-armoury';
 import { MobPhoto, portraitFor } from './gork-photos';
 import { startingChoices } from './gork-recruit';
 import { presetsFor, type Preset } from './presets';
 import { Profile, Resource } from './reference';
+import { Glyph, type GlyphKind } from './glyph';
 
-const included: Record<string, { detail: string; page: number; restriction?: string }> = {
-  Bite: { detail: 'S3 AP– L1 · Melee', page: 13 },
-  'Ferocious Jaws': { detail: 'S AP−1 L1 · Melee, Rending (6+)', page: 13 },
-  Banner: { detail: 'S3 AP– L2 · Concussive (6+), Melee', page: 27 },
-  'Primitive Melee Weapons': { detail: 'S2 AP– L1 · Melee', page: 27 },
-  'Primitive Ranged Weapons': { detail: 'SR4 LR8 S2 AP– L1', page: 26 }
+const viewIcons: Record<string, GlyphKind> = {
+  Fighters: 'fighter', Equipment: 'equipment', Vehicles: 'vehicle', 'Mob rules': 'gang', Keywords: 'trait'
 };
 
-export function GearDetail({ house, name }: { house: string; name: string }) {
-  const weapon = name.replace(/ \(included\)$/, '');
+const included: Record<string, Omit<GorkGear, 'name' | 'cost'>> = {
+  Bite: { detail: 'S3 AP– L1 · Melee', category: 'melee', page: 13 },
+  'Ferocious Jaws': { detail: 'S AP−1 L1 · Melee, Rending (6+)', category: 'melee', page: 13 },
+  Banner: { detail: 'S3 AP– L2 · Concussive (6+), Melee', category: 'melee', page: 27 },
+  'Primitive Melee Weapons': { detail: 'S2 AP– L1 · Melee', category: 'melee', page: 27 },
+  'Primitive Ranged Weapons': { detail: 'SR4 LR8 S2 AP– L1', category: 'basic', page: 26 }
+};
+
+export function GearDetail({ house, name, url }: { house: string; name: string; url?: string }) {
+  const gearName = name.replace(/ \(included\)$/, '');
   const item =
-    gorkGear(house).find((i) => i.name === weapon) ??
-    (['Powerklaw', 'Killsaw', 'Big Shoota', 'Burna', 'Rokkit Launcha'].includes(weapon)
-      ? gorkGear(orks).find((i) => i.name === weapon)
+    gorkGear(house).find((i) => i.name === gearName) ??
+    (gearName.endsWith(' (Killa Kan replacement)')
+      ? gorkGear(house, 'Killa Kan').find((i) => i.name === gearName)
       : undefined) ??
-    (Object.hasOwn(included, weapon) ? included[weapon] : undefined);
-  if (!item) return <span className="text-sm">{name}</span>;
+    (['Powerklaw', 'Killsaw', 'Big Shoota', 'Burna', 'Rokkit Launcha'].includes(gearName)
+      ? gorkGear(orks).find((i) => i.name === gearName)
+      : undefined) ??
+    (Object.hasOwn(included, gearName) ? included[gearName] : undefined);
+  const category = item?.category ?? (gearName === 'Powerklaw or Killsaw' ? 'melee' : undefined);
+  const label = (
+    <>
+      <Glyph kind="equipment" name={gearName} category={category} /> {name}
+    </>
+  );
+  if (!item) {
+    return url ? (
+      <a
+        className="focus-ring-primary text-sm text-accent underline [overflow-wrap:anywhere]"
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {label}
+      </a>
+    ) : (
+      <span className="text-sm [overflow-wrap:anywhere]">{label}</span>
+    );
+  }
   return (
-    <details className="min-w-0 text-sm">
+    <details className="min-w-0 text-sm [overflow-wrap:anywhere]">
       <summary className="focus-ring-primary cursor-pointer py-1 font-bold text-accent">
-        {name}
+        {label}
       </summary>
-      <p className="pb-1 text-body">
-        {item.detail} {item.restriction}
-      </p>
+      <div className="pb-1 text-body">
+        <GorkProfile item={item} /> {item.restriction}
+      </div>
       <a
         className="text-xs text-accent underline"
         target="_blank"
@@ -50,13 +77,13 @@ export function GearDetail({ house, name }: { house: string; name: string }) {
 
 export function MobLaunch({ start }: { start: (house: string) => void }) {
   return (
-    <section className="grid gap-3 rounded-sm border border-slate-700 bg-slate-950 p-4 text-white">
+    <section className="grid gap-3 rounded-sm border border-slate-700 bg-slate-950 [color-scheme:dark] p-4 text-white">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-mono text-xs font-bold uppercase tracking-widest text-amber-400">
             Mektown / N26
           </p>
-          <h2 className="text-xl font-bold">Gorkamunda</h2>
+          <h2 className="text-xl font-bold"><Glyph kind="gang" name="Gorkamunda" /> Gorkamunda</h2>
         </div>
         <a
           href="/necromunda/reference?section=gorkamunda"
@@ -75,7 +102,7 @@ export function MobLaunch({ start }: { start: (house: string) => void }) {
           >
             <MobPhoto name={h} model={portraitFor(h)!} interactive={false} className="size-20" />
             <span>
-              <strong className="block">{h}</strong>
+              <strong className="block"><Glyph kind="gang" name={h} /> {h}</strong>
               <span className="text-sm text-slate-300">
                 {h === orks
                   ? 'Choose Gork or Mork, pick your warpaint and recruit a Bossnob.'
@@ -113,23 +140,30 @@ function FighterCard({ f, close }: { f: Preset; close: () => void }) {
         <MobPhoto model={portraitFor(f.name)!} name={f.name} className="h-52 w-full" />
         <div>
           <p className="type-label">
-            {f.role} · {f.cost} Teef · {f.xp} Skars
+            <Glyph kind="fighter" name={f.name} role={f.role} /> {f.role} ·{' '}
+            <Glyph kind="cost" name="Teef" /> {f.cost} Teef · {f.xp} Skars
           </p>
           <Profile stats={f.stats} save={f.save} edition="2026" />
         </div>
         <p>{f.guidance}</p>
         {(
           [
-            ['Special rules', f.rules],
-            ['Skills', f.skills],
-            ['Primary', f.primary],
-            ['Secondary', f.secondary]
+            ['Special rules', f.rules, 'rule'],
+            ['Skills', f.skills, 'skill'],
+            ['Primary', f.primary, 'skill'],
+            ['Secondary', f.secondary, 'skill']
           ] as const
-        ).map(([title, values]) =>
+        ).map(([title, values, kind]) =>
           values?.length ? (
             <div key={title}>
               <h4 className="type-label">{title}</h4>
-              {values.join(' · ')}
+              <ul className="flex flex-wrap gap-x-3 gap-y-1">
+                {values.map((value) => (
+                  <li key={value}>
+                    <Glyph kind={kind} name={value} /> {value}
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null
         )}
@@ -148,7 +182,7 @@ function FighterCard({ f, close }: { f: Preset; close: () => void }) {
             </summary>
             {choices.map((c) => (
               <p key={c.label} className="py-1">
-                {c.label}
+                <Glyph kind="skill" name={c.value} /> {c.label}
               </p>
             ))}
           </details>
@@ -164,7 +198,9 @@ function FighterCard({ f, close }: { f: Preset; close: () => void }) {
                 key={i.name}
               >
                 <GearDetail house={f.house} name={i.name} />
-                <span className="shrink-0 tabular-nums">{i.cost} Teef</span>
+                <span className="shrink-0 tabular-nums">
+                  <Glyph kind="cost" name="Teef" /> {i.cost} Teef
+                </span>
               </div>
             ))}
           </details>
@@ -274,9 +310,11 @@ function Fighters({ house }: { house: string }) {
               className="focus-ring-primary flex flex-1 cursor-pointer flex-col items-start gap-1 p-3 text-left hover:bg-accent/5"
             >
               <span className="text-xs text-muted">{f.role}</span>
-              <strong>{f.name}</strong>
+              <strong>
+                <Glyph kind="fighter" name={f.name} role={f.role} /> {f.name}
+              </strong>
               <span className="mt-auto text-xs tabular-nums">
-                {f.cost} Teef · {f.xp} Skars
+                <Glyph kind="cost" name="Teef" /> {f.cost} Teef · {f.xp} Skars
               </span>
               <span className="pt-1 text-xs font-bold text-accent">View profile →</span>
             </button>
@@ -301,7 +339,9 @@ export function MobLibrary({ initial = orks }: { initial?: string }) {
           className="size-14"
         />
         <span className="grid min-w-0 flex-1 gap-1">
-          Mob
+          <span>
+            <Glyph kind="gang" name={house} /> Mob
+          </span>
           <select
             className="input-base min-w-0"
             value={house}
@@ -333,6 +373,7 @@ export function MobLibrary({ initial = orks }: { initial?: string }) {
               aria-pressed={view === name}
               onClick={() => setView(name)}
             >
+              <Glyph kind={viewIcons[name] ?? 'rule'} name={name === 'Mob rules' ? house : name} />
               {name}
             </Button>
           )
