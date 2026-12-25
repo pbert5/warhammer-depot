@@ -86,6 +86,10 @@ RUN for part in shell backup playwright; do \
 COPY integration/necromunda/web/ packages/web/src/necromunda/
 RUN mv /tmp/catalogue.json packages/web/src/necromunda/catalogue.json
 
+COPY integration/mobile-back/use-swipe-back.ts packages/web/src/components/layout/
+COPY integration/mobile-back/layout.patch /tmp/mobile-back.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/mobile-back.patch
+
 FROM depot-source AS test
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/
 COPY integration/profile-sharing/api/*.patch /tmp/profile-sharing-api/
@@ -106,6 +110,7 @@ COPY integration/depot-context-popup/context-popup.spec.ts packages/web/e2e/
 COPY integration/profile-sharing/e2e/*.spec.ts packages/web/e2e/
 COPY integration/collection-edit/*.spec.ts packages/web/e2e/
 COPY integration/necromunda/e2e/ packages/web/e2e/
+COPY integration/mobile-back/mobile-back.spec.ts packages/web/e2e/
 CMD ["pnpm", "test"]
 
 FROM depot-source AS source
