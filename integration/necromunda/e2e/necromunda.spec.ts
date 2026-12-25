@@ -15,7 +15,7 @@ test('inspect 2026 house rules, change profiles and preserve deliberate edits', 
   await page.goto('/necromunda');
   await button('New gang').click();
   await page.getByLabel('Gang name').fill('Profile test ' + Date.now());
-  await page.getByLabel('Gang type', { exact: true }).selectOption('House Orlock');
+  await page.getByRole('combobox', { name: 'Gang type', exact: true }).selectOption('House Orlock');
   await button('Create gang').click();
   await button('Add fighter').click();
   await page.getByLabel('Preset edition').selectOption('2026');
@@ -24,10 +24,10 @@ test('inspect 2026 house rules, change profiles and preserve deliberate edits', 
   await expect(page.getByTestId('necromunda-context')).toContainText('Skill set');
   await page.keyboard.press('Escape');
   await button('Choose Orlock Road Captain').click();
-  await expect(page.getByLabel('Fighter type', { exact: true })).toHaveValue('Orlock Road Captain');
+  await expect(page.getByRole('combobox', { name: 'Fighter type', exact: true })).toHaveValue('Orlock Road Captain');
   await expect(page.getByLabel('Base cost')).toHaveValue('115');
   await expect(page.getByLabel('Experience')).toHaveValue('61');
-  await expect(page.getByLabel('Armour save', { exact: true })).toHaveValue('5');
+  await expect(page.getByRole('spinbutton', { name: 'Armour save', exact: true })).toHaveValue('5');
   const stock = page.getByTestId('equipment-browser');
   await expect(stock.getByLabel('Edition', { exact: true })).toHaveValue('2026');
   await expect(stock).toContainText('House Orlock offers');
@@ -39,7 +39,7 @@ test('inspect 2026 house rules, change profiles and preserve deliberate edits', 
   await button('Choose Road Captain').click();
   await expect(page.getByLabel('Fighter name')).toHaveValue('Draft');
   await expect(page.getByLabel('Base cost')).toHaveValue('95');
-  await expect(page.getByLabel('Armour save', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('spinbutton', { name: 'Armour save', exact: true })).toHaveCount(0);
   await expect(stock.getByLabel('Edition', { exact: true })).toHaveValue('2023');
   await noOverflow(page);
 });
@@ -229,7 +229,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   await page.getByRole('link', { name: 'Browse reference' }).click();
   const photos = page.locator('main button[aria-label^="Enlarge photo for "] img');
   for (const [tab, count] of [
-    ['Fighters', 27],
+    ['Fighters', 26],
     ['Trading Post', 14],
     ['Vehicles', 3]
   ] as const) {
@@ -237,6 +237,12 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
     if (tab === 'Trading Post') {
       await page.getByLabel('Edition', { exact: true }).selectOption('2023');
       await page.getByLabel('Market', { exact: true }).selectOption('General');
+    }
+    if (tab === 'Fighters') {
+      // The catalogue supplies a needle rifle image for Arbelesta, not a portrait.
+      const hiredGun = page.getByRole('heading', { name: 'Arbelesta Raen Catallus' }).locator('../..');
+      await expect(hiredGun.locator('svg').first()).toBeVisible();
+      await expect(hiredGun.locator('img')).toHaveCount(0);
     }
     if (tab === 'Trading Post')
       await expect.poll(() => photos.count()).toBeGreaterThanOrEqual(count);
@@ -282,7 +288,7 @@ test('uses spare collection models as editable recruitment suggestions', async (
   await page.goto('/necromunda');
   await button('New gang').click();
   await page.getByLabel('Gang name').fill('Collection matches ' + Date.now());
-  await page.getByLabel('Gang type', { exact: true }).selectOption('House Orlock');
+  await page.getByRole('combobox', { name: 'Gang type', exact: true }).selectOption('House Orlock');
   await button('Create gang').click();
   await button('Add fighter').click();
   await button('Road Boss · 2 available').click();

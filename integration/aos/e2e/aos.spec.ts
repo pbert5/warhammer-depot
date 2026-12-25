@@ -127,7 +127,9 @@ test.describe('Age of Sigmar', () => {
     );
     await page.keyboard.press('Escape');
     await expect(models).toBeFocused();
-    await details.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(details).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(details).toBeHidden();
     await expect(page.getByRole('heading', { name })).toBeVisible();
   });
 
