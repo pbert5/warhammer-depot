@@ -3,7 +3,7 @@ import { applyProfile, presetsFor } from './presets';
 import { presets2026 } from './presets-2026';
 import { skillUrl } from './skills-2026';
 import { importGang } from './import-gang';
-import { validateGang } from './model';
+import { fighterCost, validateGang } from './model';
 import { guides, guidePresets } from './gang-guide-data';
 
 describe('fighter recruitment', () => {
@@ -78,6 +78,32 @@ describe('fighter recruitment', () => {
       name: custom.name,
       stats: second.stats
     });
+  });
+  it('replaces untouched suggestions but keeps included gear, skills and manual changes', () => {
+    const wrecker = presetsFor('House Orlock', '2026').find((p) => p.name === 'Orlock Wrecker')!;
+    const { gang } = importGang({
+      name: 'Example',
+      gang_type: 'House Orlock',
+      fighters: [{ fighter_name: 'Rivet', fighter_type: 'Gunner' }]
+    });
+    const bare = applyProfile({ ...gang.fighters[0], equipment: [], skills: [] }, wrecker, '2026');
+    expect(bare.equipment).toEqual([{ name: 'Jump booster', cost: 0 }]);
+    expect(bare.skills).toEqual(['Nerves of Steel']);
+    expect(fighterCost(bare)).toBe(65);
+
+    const ranged = { ...wrecker, loadout: { style: 'Ranged', items: [{ name: 'Autogun', cost: 20 }] } };
+    const equipped = applyProfile(bare, ranged, '2026', wrecker);
+    expect(equipped.equipment).toEqual([...bare.equipment, ...ranged.loadout.items]);
+    expect(fighterCost(equipped)).toBe(85);
+    expect(applyProfile(equipped, wrecker, '2026', ranged)).toEqual(bare);
+    const classic = presetsFor('House Orlock', '2023')[0];
+    expect(applyProfile(equipped, classic, '2023', ranged).equipment).toEqual(
+      classic.equipment.map((name) => ({ name, cost: 0 }))
+    );
+    equipped.equipment[1].cost = 18;
+    expect(ranged.loadout.items[0].cost).toBe(20);
+    expect(applyProfile(equipped, classic, '2023', ranged).equipment).toEqual(equipped.equipment);
+    expect(applyProfile({ ...equipped, equipment: [] }, ranged, '2026', ranged).equipment).toEqual([]);
   });
   it('round-trips optional fields and rejects external, oversized or executable portraits', () => {
     const { gang } = importGang({

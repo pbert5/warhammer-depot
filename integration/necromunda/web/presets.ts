@@ -1,7 +1,8 @@
 import catalogue from './catalogue.json';
 import { guideFor, guidePresets } from './gang-guide-data';
 import { goliathFor } from './goliath-fighters';
-import type { Fighter } from './model';
+import type { Fighter, Item } from './model';
+import type { Loadout } from './preset-loadouts';
 
 export type Edition = NonNullable<Fighter['edition']>;
 export type Preset = Pick<Fighter, 'role' | 'stats' | 'name' | 'cost' | 'skills' | 'save'> & {
@@ -35,22 +36,32 @@ export function presetsFor(house: string, edition: Edition, variant = ''): Prese
   return classic.filter((f) => f.house === house || f.hired);
 }
 
-const startingEquipment = (preset: Preset) => preset.equipment.map((name) => ({ name, cost: 0 }));
+// Only the draft needs to remember the chosen suggestion. Saved fighters own
+// normal, editable items, including their recruitment prices.
+type ProfileChoice = Preset & { loadout?: Loadout };
+
+function startingEquipment(preset: ProfileChoice): Item[] {
+  return [
+    ...preset.equipment.map((name) => ({ name, cost: 0 })),
+    ...(preset.loadout?.items ?? []).map(({ name, cost }) => ({ name, cost }))
+  ];
+}
+
+export function hasCustomEquipment(items: Item[], previous?: ProfileChoice) {
+  const defaults = previous ? startingEquipment(previous) : [];
+  return items.length !== defaults.length || items.some(
+    ({ name, cost }, index) => name !== defaults[index].name || cost !== defaults[index].cost
+  );
+}
 
 // Carry deliberate changes across profiles. Only replace untouched starting kit.
 export function applyProfile(
   current: Fighter,
-  preset: Preset,
+  preset: ProfileChoice,
   edition: Edition,
-  previous?: Preset
+  previous?: ProfileChoice
 ): Fighter {
-  const oldEquipment = previous ? startingEquipment(previous) : [];
   const oldSkills = previous?.skills ?? [];
-  const defaultGear =
-    current.equipment.length === oldEquipment.length &&
-    current.equipment.every(
-      ({ name, cost }, index) => name === oldEquipment[index].name && cost === 0
-    );
   const defaultSkills =
     current.skills.length === oldSkills.length &&
     current.skills.every((name, index) => name === oldSkills[index]);
@@ -63,7 +74,9 @@ export function applyProfile(
     edition,
     save: preset.save,
     xp: preset.xp ?? (current.edition === '2026' ? 0 : current.xp),
-    equipment: defaultGear ? startingEquipment(preset) : current.equipment,
+    equipment: hasCustomEquipment(current.equipment, previous)
+      ? current.equipment
+      : startingEquipment(preset),
     skills: defaultSkills ? [...preset.skills] : current.skills
   };
 }
