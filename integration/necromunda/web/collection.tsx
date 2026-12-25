@@ -1,3 +1,5 @@
+import { requestCollection } from './collection-stock';
+import { presetsFor } from './presets';
 import { goliathFighters } from './goliath-fighters';
 import { goliathGear } from './goliath-art';
 import { useEffect, useMemo, useState } from 'react';
@@ -28,26 +30,6 @@ const blank: Draft = {
 
 const message = (error: unknown) =>
   error instanceof Error ? error.message : 'Unable to reach Depot. Check your connection.';
-
-async function request<T>(profileId: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch('/api/necromunda/collection', {
-    ...options,
-    cache: 'no-store',
-    headers: {
-      'content-type': 'application/json',
-      'x-depot-profile-id': profileId,
-      ...options.headers
-    }
-  });
-  if (response.status === 412)
-    throw new Error('This collection changed in another window. Reload before editing.');
-  if (!response.ok)
-    throw new Error(
-      (await response.json().catch(() => null))?.error ||
-        'Depot could not complete the request. Please try again.'
-    );
-  return response.json();
-}
 
 function totalModels(items: CollectionItem[]) {
   return items.reduce((sum, item) => sum + Math.max(0, item.quantity), 0);
@@ -105,10 +87,11 @@ function EditForm({
       : value.kind === 'Vehicle'
         ? catalogue.vehicles.map((vehicle) => vehicle.name)
         : catalogue.equipment.map((item) => item.name);
-  if (value.house === 'House Goliath') {
-    if(value.kind === 'Fighter') suggestions.push(...goliathFighters.map(f=>f.name));
-    if(value.kind === 'Equipment') suggestions.push(...goliathGear);
+  if (value.kind === 'Fighter') {
+    const modern = value.house === 'House Goliath' ? goliathFighters : presetsFor(value.house, '2026');
+    suggestions.push(...modern.map((fighter) => fighter.name));
   }
+  if (value.house === 'House Goliath' && value.kind === 'Equipment') suggestions.push(...goliathGear);
   const set = <K extends keyof Draft>(key: K, next: Draft[K]) =>
     onChange({ ...value, [key]: next });
   return (
@@ -248,7 +231,7 @@ export default function Collection({ profileId }: { profileId: string }) {
   useEffect(() => {
     let active = true;
     setCollection(undefined);
-    request<NecromundaCollection>(profileId)
+    requestCollection<NecromundaCollection>(profileId)
       .then((next) => active && setCollection(next))
       .catch((cause) => active && setError(message(cause)));
     return () => {
@@ -292,7 +275,7 @@ export default function Collection({ profileId }: { profileId: string }) {
         ? [...collection.items, nextItem]
         : collection.items.map((item) => (item.id === panel.id ? nextItem : item));
     try {
-      const next = await request<NecromundaCollection>(profileId, {
+      const next = await requestCollection<NecromundaCollection>(profileId, {
         method: 'PUT',
         body: JSON.stringify({ ...collection, items: nextItems })
       });
@@ -310,7 +293,7 @@ export default function Collection({ profileId }: { profileId: string }) {
     setBusy(true);
     setError('');
     try {
-      const next = await request<NecromundaCollection>(profileId, {
+      const next = await requestCollection<NecromundaCollection>(profileId, {
         method: 'PUT',
         body: JSON.stringify({
           ...collection,
