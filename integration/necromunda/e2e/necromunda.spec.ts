@@ -227,7 +227,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   await expect(page.locator('dialog[open] img')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Browse reference' }).click();
-  const photos = page.locator('main button[aria-label^="Enlarge photo for "] img');
+  const photos = page.locator('main button[aria-label^="Enlarge photo for "] img, main button[aria-label^="View "][aria-label$=" details"] img');
   for (const [tab, count] of [
     ['Fighters', 26],
     ['Trading Post', 14],
@@ -259,7 +259,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
     });
     expect(decoded).toBe(true);
     await noOverflow(page);
-    const button = photos.first().locator('..');
+    const button = page.locator('main button[aria-label^="Enlarge photo for "]').first();
     await button.focus();
     await page.keyboard.press('Enter');
     const viewer = page.getByTestId('necromunda-photo-dialog');
@@ -375,7 +375,7 @@ test('filters reference fighters by faction without clearing search', async ({ p
   const group = page.getByRole('group', { name: 'Filter by faction' });
   const chip = (name: string) => group.getByRole('button', { name, exact: true });
   await expect(chip('All')).toHaveAttribute('aria-pressed', 'true');
-  await expect(group.locator('button svg')).toHaveCount(7);
+  await expect(group.locator('button [data-munda-glyph]')).toHaveCount(7);
   for (const name of ['Cawdor', 'Delaque', 'Escher', 'Goliath', 'Orlock']) {
     const button = chip('House ' + name);
     await button.click();
