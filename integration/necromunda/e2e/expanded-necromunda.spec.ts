@@ -76,3 +76,22 @@ test('Trading Post and vehicle portraits retain offer and chassis details', asyn
   await expect(info).toContainText('4 / 3 / 3');
   expect(await info.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
+
+test('a mob portrait opens comparisons and a campaign list opens its own roster', async ({
+  page
+}) => {
+  await page.goto(path + '?section=gorkamunda');
+  const opener = page.getByRole('button', { name: 'View Dakkaboss details', exact: true });
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: 'Dakkaboss', exact: true });
+  await expect(dialog).toContainText('Compare this fighter');
+  await dialog.getByRole('button', { name: /Ardboss/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Ardboss', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  await page.goto(path + '?section=campaigns');
+  await expect(page.getByText(/Meat · Scavenging Rolls/)).toBeVisible();
+  await page.getByRole('link', { name: /Furnace Brutes/ }).click();
+  await expect(page.getByLabel('Gang list', { exact: true })).toHaveValue('Furnace Brutes');
+  await expect(page.getByRole('button', { name: 'Forge Despot', exact: true })).toBeVisible();
+});

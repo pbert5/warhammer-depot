@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import AppLayout from '@/components/layout';
@@ -14,6 +15,7 @@ import {
   goliathFighters,
   goliathFor,
   goliathSource,
+  goliathVariant,
   shortName,
   variantLists,
   variantPages,
@@ -376,7 +378,8 @@ function Entries({ group, query }: { group: Group; query: string }) {
 export function GoliathGuide() {
   const [section, setSection] = useState<Section>('Fighters');
   const [search, setSearch] = useState('');
-  const [list, setList] = useState('');
+  const [params] = useSearchParams();
+  const [list, setList] = useState<string>(() => goliathVariant(params.get('list') ?? '') ?? '');
   const query = normalize(search.trim());
   const variant = !query && (list === 'Furnace Brutes' || list === 'Unborn') ? list : undefined;
   const fighters = (list && !query ? goliathFor(list) : goliathFighters).filter((f) =>

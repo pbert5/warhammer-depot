@@ -1,3 +1,4 @@
+import { variantLists } from './goliath-fighters';
 import { findGuide, guides } from './gang-guide-data';
 import { GangGuidePage, GuideDirectory } from './gang-guide';
 import { profiles, searchProfiles } from './fighter-index';
@@ -144,9 +145,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
   );
   const [house, setHouse] = useState(() =>
     params.get('edition') === '2026'
-      ? ((params.get('edition') === '2026' ? modernHouses : factions).find(
-          (item) => item === params.get('house')
-        ) ?? '')
+      ? (modernHouses.find((item) => item === params.get('house')) ?? '')
       : ''
   );
   const [edition, setEdition] = useState(() =>
@@ -178,9 +177,13 @@ function StarterReference({ profileId, request }: ReferenceProps) {
   const campaigns = catalogue.campaignDetails.filter((c) =>
     matches(c.name, c.description, ...c.resources)
   );
-  const lists = guides
-    .flatMap((g) => g.lists.slice(1).map((list) => ({ guide: g, list })))
-    .filter(({ guide, list }) => matches(guide.house, list.name, list.description));
+  const lists = [
+    ...Object.entries(variantLists).map(([name, limits]) => ({
+      guide: { slug: 'goliath', house: 'House Goliath' },
+      list: { name, limits, description: '' }
+    })),
+    ...guides.flatMap((guide) => guide.lists.slice(1).map((list) => ({ guide, list })))
+  ].filter(({ guide, list }) => matches(guide.house, list.name, list.description));
   const variants = catalogue.variants.filter((name) => matches(name));
   const vehicles = catalogue.vehicles.filter((v) => matches(v.name));
   const none = (
@@ -530,7 +533,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                       <span className="text-xs text-muted">
                         {guide.house} · {Object.keys(list.limits).length} profiles
                       </span>
-                      <span className="text-sm">{list.description}</span>
+                      {list.description && <span className="text-sm">{list.description}</span>}
                     </Link>
                   ))}
                 </div>
