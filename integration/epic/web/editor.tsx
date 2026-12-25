@@ -39,6 +39,7 @@ function ProfileReference({
   className?: string;
 }) {
   const matches = choiceProfiles(template, entry, faction);
+  const referenceDetachment = catalogue.detachments.find((item) => item.id === template);
   if (matches.length === 1)
     return (
       <div className={'grid min-w-0 gap-1 ' + className}>
@@ -65,9 +66,19 @@ function ProfileReference({
         {matches.length > 1
           ? 'Multiple profiles match this choice; inspect each candidate before play.'
           : compact
-            ? 'No linked reference profile for this choice.'
-            : 'No linked reference profile for this custom choice.'}
+            ? 'No linked profile for this catalogue choice.'
+            : 'No linked profile for this custom choice.'}
       </p>
+      {!matches.length && referenceDetachment && (
+        <Link
+          to={detachmentPath(referenceDetachment)}
+          target="_blank"
+          rel="noreferrer"
+          className="focus-ring-primary text-xs font-bold text-accent hover:underline"
+        >
+          Review {referenceDetachment.name} composition and source
+        </Link>
+      )}
       {matches.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {matches.map((profile) => (
