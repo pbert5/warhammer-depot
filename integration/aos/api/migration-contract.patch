@@ -9,4 +9,10 @@
 +  assert.match(aosSql, /CREATE TABLE IF NOT EXISTS aos_armies/i);
 +  assert.match(aosSql, /PRIMARY KEY \(user_id, id\)/i);
 +  assert.match(aosSql, /user_id uuid NOT NULL REFERENCES users/i);
++
++  assert.ok(files.includes("010_aos_collections.sql"));
++  const collectionSql = await readFile(join(migrations, "010_aos_collections.sql"), "utf8");
++  assert.match(collectionSql, /CREATE TABLE IF NOT EXISTS aos_collections/i);
++  assert.match(collectionSql, /PRIMARY KEY \(user_id, id\)/i);
++  assert.match(collectionSql, /user_id uuid NOT NULL REFERENCES users/i);
  });
