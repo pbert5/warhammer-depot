@@ -13,10 +13,10 @@ import {
   type AosCollection,
   type Army
 } from './army-model';
-import { factions, normalize } from './catalogue';
+import { normalize } from './catalogue';
 import { collectionTotal, copyCollection } from './collection-model';
 import { CollectionStock } from './collection-stock';
-import { ArmyEditor } from './editors';
+import { ArmyEditor, FactionOptions } from './editors';
 import { detail, home } from './library';
 import { requestArmy, requestCollection } from './request';
 
@@ -73,22 +73,7 @@ function CollectionEditor({
               value={faction}
               onChange={(e) => setFaction(e.target.value)}
             >
-              <option disabled value="">
-                Choose a faction…
-              </option>
-              {['Order', 'Chaos', 'Death', 'Destruction'].map((alliance) => (
-                <optgroup label={alliance} key={alliance}>
-                  {factions
-                    .filter((f) => f.alliance === alliance)
-                    .map((f) => (
-                      <option key={f.name} value={f.name}>
-                        {f.name}
-                        {f.units.every((u) => u.legends) ? ' (Legends)' : ''}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-              <option value="custom">Custom faction…</option>
+              <FactionOptions />
             </select>
           </label>
           {faction === 'custom' && (
@@ -117,9 +102,10 @@ function CollectionEditor({
 
 function CollectionList({ collections }: { collections: AosCollection[] }) {
   const [query, setQuery] = useState('');
+  const search = normalize(query);
   const results = collections.filter((entry) =>
     [entry.name, entry.faction, ...entry.items.map((item) => item.name)].some((name) =>
-      normalize(name).includes(normalize(query))
+      normalize(name).includes(search)
     )
   );
   if (!collections.length)
@@ -340,7 +326,13 @@ export function Collections({
             {collection.notes && (
               <p className="text-sm whitespace-pre-wrap text-body">{collection.notes}</p>
             )}
-            <CollectionStock collection={collection} busy={busy} error={error} onSave={save} />
+            <CollectionStock
+              collection={collection}
+              busy={busy}
+              error={error}
+              clearError={() => setError('')}
+              onSave={save}
+            />
             <div className="flex flex-wrap gap-2 border-t border-border-subtle pt-4">
               <Button
                 variant="secondary"

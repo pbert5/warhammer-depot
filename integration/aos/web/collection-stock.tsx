@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { Button, Card, Sheet } from '@/components/ui';
 import { factions, normalize, type Profile } from './catalogue';
@@ -11,6 +11,7 @@ type Props = {
   busy: boolean;
   onSave: (next: AosCollection) => Promise<boolean>;
   error: string;
+  clearError: () => void;
 };
 
 type Draft = {
@@ -29,7 +30,7 @@ const emptyDraft = (): Draft => ({
   notes: ''
 });
 
-export function CollectionStock({ collection, busy, onSave, error }: Props) {
+export function CollectionStock({ collection, busy, onSave, error, clearError }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CollectionItem['state'] | ''>('');
   const [panel, setPanel] = useState<'add' | 'edit' | 'remove' | undefined>();
@@ -39,6 +40,11 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [profileSearch, setProfileSearch] = useState('');
   const [localError, setLocalError] = useState('');
+
+  const nextField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (panel) nextField.current?.focus();
+  }, [panel, pickerOpen, custom]);
 
   const total = collectionTotal(collection);
   const totals = useMemo(
@@ -73,6 +79,7 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
     setPanel('add');
   };
   const openEdit = (item: CollectionItem) => {
+    setProfileSearch('');
     setSelected(item);
     setDraft({
       name: item.name,
@@ -87,9 +94,13 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
     setPanel('edit');
   };
   const close = () => {
-    if (!busy) setPanel(undefined);
+    if (!busy) {
+      clearError();
+      setPanel(undefined);
+    }
   };
   const chooseProfile = (profile: Profile | null) => {
+    setLocalError('');
     setCustom(!profile);
     setPickerOpen(false);
     setDraft((current) => ({
@@ -99,6 +110,7 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
     }));
   };
   const saveItem = async () => {
+    clearError();
     const n = Number(draft.quantity);
     if (!draft.name.trim() || !Number.isSafeInteger(n) || n < 1 || n > 99999) {
       setLocalError('Enter a model name and a whole quantity from 1 to 99,999.');
@@ -110,7 +122,7 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
     }
     if (selected && n > selected.quantity) {
       setLocalError(
-        `This group contains ${selected.quantity}; use Add models for a larger quantity.`
+        `This group contains ${selected.quantity} models. Use Add models for a larger quantity.`
       );
       return;
     }
@@ -133,16 +145,11 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
       );
     } else items = collection.items.map((item) => (item.id === selected.id ? nextItem : item));
     setLocalError('');
-    try {
-      const saved = await onSave({ ...collection, items: mergeItems(items) });
-      if (saved) setPanel(undefined);
-      else setLocalError('Could not save these models. Check the message above and try again.');
-    } catch {
-      setLocalError('Could not save these models. Try again.');
-    }
+    if (await onSave({ ...collection, items: mergeItems(items) })) setPanel(undefined);
   };
   const removeItem = async () => {
     if (!selected) return;
+    clearError();
     const n = Number(draft.quantity);
     if (!Number.isSafeInteger(n) || n < 1 || n > selected.quantity) {
       setLocalError(`Enter a quantity from 1 to ${selected.quantity}.`);
@@ -155,13 +162,8 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
           ? []
           : [{ ...item, quantity: item.quantity - n }]
     );
-    try {
-      const saved = await onSave({ ...collection, items });
-      if (saved) setPanel(undefined);
-      else setLocalError('Could not save these models. Check the message above and try again.');
-    } catch {
-      setLocalError('Could not save these models. Try again.');
-    }
+    setLocalError('');
+    if (await onSave({ ...collection, items })) setPanel(undefined);
   };
   const formError = error || localError;
   return (
@@ -170,8 +172,7 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
         <div>
           <h2 className="text-lg font-bold">Physical collection</h2>
           <p className="text-sm text-muted">
-            {total} {total === 1 ? 'model' : 'models'} tracked ·{' '}
-            {collection.faction || 'Choose a faction'}
+            {total} {total === 1 ? 'model' : 'models'} tracked · {collection.faction}
           </p>
         </div>
         <Button onClick={openAdd}>
@@ -184,7 +185,7 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
             <button
               key={state}
               type="button"
-              className="focus-ring-primary rounded-sm bg-surface-muted p-2 text-left"
+              className="focus-ring-primary rounded-sm border border-transparent bg-surface-muted p-2 text-left aria-pressed:border-border-accent aria-pressed:bg-surface-accent"
               onClick={() => setFilter(filter === state ? '' : state)}
               aria-pressed={filter === state}
             >
@@ -300,7 +301,7 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
           }
           onClose={close}
         >
-          <div className="grid min-w-0 gap-4">
+          <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
             {panel === 'remove' ? (
               <>
                 <p className="text-sm">
@@ -310,6 +311,7 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
                 <label className="grid gap-1 text-sm font-medium">
                   Quantity
                   <input
+                    ref={nextField}
                     aria-label="Quantity to remove"
                     className="input-base"
                     type="number"
@@ -358,6 +360,7 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
                     <label className="relative">
                       <span className="sr-only">Search faction models</span>
                       <input
+                        ref={nextField}
                         aria-label="Search faction models"
                         type="search"
                         className="input-base w-full"
@@ -366,6 +369,11 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
                         onChange={(event) => setProfileSearch(event.target.value)}
                       />
                     </label>
+                    {draft.name && (
+                      <Button variant="ghost" onClick={() => setPickerOpen(false)}>
+                        Keep current profile
+                      </Button>
+                    )}
                     <Button variant="secondary" onClick={() => chooseProfile(null)}>
                       Custom model or conversion
                     </Button>
@@ -397,6 +405,7 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
                                 <span className="text-xs text-muted">
                                   {profile.size} {profile.size === 1 ? 'model' : 'models'}
                                   {profile.hero ? ' · Hero' : ''}
+                                  {profile.legends ? ' · Legends' : ''}
                                 </span>
                               </button>
                             </div>
@@ -406,87 +415,96 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
                     )}
                   </div>
                 )}
-                {custom && (
-                  <label className="grid gap-1 text-sm font-medium">
-                    Model name
-                    <input
-                      aria-label="Custom model name"
-                      className="input-base"
-                      maxLength={120}
-                      value={draft.name}
-                      onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                      placeholder="e.g. Converted Lord-Celestant"
-                    />
-                  </label>
+                {!pickerOpen && (
+                  <>
+                    {custom && (
+                      <label className="grid gap-1 text-sm font-medium">
+                        Model name
+                        <input
+                          ref={nextField}
+                          aria-label="Custom model name"
+                          className="input-base"
+                          maxLength={120}
+                          value={draft.name}
+                          onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                          placeholder="e.g. Converted Lord-Celestant"
+                        />
+                      </label>
+                    )}
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="grid min-w-0 gap-1 text-sm font-medium">
+                        Quantity
+                        <input
+                          ref={custom ? undefined : nextField}
+                          aria-label="Quantity"
+                          className="input-base min-w-0 w-full"
+                          type="number"
+                          inputMode="numeric"
+                          min="1"
+                          max={selected?.quantity ?? 99999}
+                          value={draft.quantity}
+                          onChange={(event) => setDraft({ ...draft, quantity: event.target.value })}
+                        />
+                      </label>
+                      <label className="grid min-w-0 gap-1 text-sm font-medium">
+                        Build state
+                        <select
+                          aria-label="Build state"
+                          className="input-base w-full min-w-0"
+                          value={draft.state}
+                          onChange={(event) =>
+                            setDraft({
+                              ...draft,
+                              state: event.target.value as CollectionItem['state']
+                            })
+                          }
+                        >
+                          {buildStates.map((state) => (
+                            <option key={state} value={state}>
+                              {stateLabel[state]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    {selected && (
+                      <p className="text-xs text-muted">
+                        Editing part of this group splits the quantity and leaves the remainder
+                        unchanged.
+                      </p>
+                    )}
+                    <label className="grid gap-1 text-sm font-medium">
+                      Loadout / identifying details
+                      <textarea
+                        aria-label="Loadout"
+                        className="input-base min-h-20"
+                        maxLength={500}
+                        value={draft.loadout}
+                        onChange={(event) => setDraft({ ...draft, loadout: event.target.value })}
+                        placeholder="Weapons, unit variant, or custom details"
+                      />
+                    </label>
+                    <label className="grid gap-1 text-sm font-medium">
+                      Notes
+                      <textarea
+                        aria-label="Notes"
+                        className="input-base min-h-24"
+                        maxLength={4000}
+                        value={draft.notes}
+                        onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
+                        placeholder="Paint, basing, storage, or reminders"
+                      />
+                    </label>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Button variant="secondary" disabled={busy} onClick={close}>
+                        Cancel
+                      </Button>
+                      <Button disabled={busy} onClick={() => void saveItem()}>
+                        {panel === 'add' ? 'Add models' : 'Save changes'}
+                      </Button>
+                    </div>
+                  </>
                 )}
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="grid gap-1 text-sm font-medium">
-                    Quantity
-                    <input
-                      aria-label="Quantity"
-                      className="input-base"
-                      type="number"
-                      inputMode="numeric"
-                      min="1"
-                      max={selected?.quantity ?? 99999}
-                      value={draft.quantity}
-                      onChange={(event) => setDraft({ ...draft, quantity: event.target.value })}
-                    />
-                  </label>
-                  <label className="grid gap-1 text-sm font-medium">
-                    Build state
-                    <select
-                      aria-label="Build state"
-                      className="input-base"
-                      value={draft.state}
-                      onChange={(event) =>
-                        setDraft({ ...draft, state: event.target.value as CollectionItem['state'] })
-                      }
-                    >
-                      {buildStates.map((state) => (
-                        <option key={state} value={state}>
-                          {stateLabel[state]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                {selected && (
-                  <p className="text-xs text-muted">
-                    Editing part of this group splits the quantity and leaves the remainder
-                    unchanged.
-                  </p>
-                )}
-                <label className="grid gap-1 text-sm font-medium">
-                  Loadout / identifying details
-                  <textarea
-                    aria-label="Loadout"
-                    className="input-base min-h-20"
-                    maxLength={500}
-                    value={draft.loadout}
-                    onChange={(event) => setDraft({ ...draft, loadout: event.target.value })}
-                    placeholder="Weapons, unit variant, or custom details"
-                  />
-                </label>
-                <label className="grid gap-1 text-sm font-medium">
-                  Notes
-                  <textarea
-                    aria-label="Notes"
-                    className="input-base min-h-24"
-                    maxLength={4000}
-                    value={draft.notes}
-                    onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
-                    placeholder="Paint, basing, storage, or reminders"
-                  />
-                </label>
-                <div className="flex flex-wrap justify-end gap-2">
-                  <Button variant="secondary" disabled={busy} onClick={close}>
-                    Cancel
-                  </Button>
-                  <Button disabled={busy} onClick={() => void saveItem()}>
-                    {panel === 'add' ? 'Add models' : 'Save changes'}
-                  </Button>
-                </div>
               </>
             )}
             {formError && (
@@ -500,5 +518,3 @@ export function CollectionStock({ collection, busy, onSave, error }: Props) {
     </div>
   );
 }
-
-export default CollectionStock;
