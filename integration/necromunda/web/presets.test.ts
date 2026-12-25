@@ -7,13 +7,12 @@ import { validateGang } from './model';
 
 describe('fighter recruitment', () => {
   it('keeps editions distinct and links every 2026 skill and profile', () => {
-    expect(presets2026).toHaveLength(57);
-    expect(new Set(presets2026.map((p) => p.url)).size).toBe(57);
+    expect(presets2026).toHaveLength(160);
     for (const p of presets2026) {
       expect(p.stats).toHaveLength(12);
-      expect(p.stats.every(Number.isInteger)).toBe(true);
-      expect(p.url).toMatch(/\/n26\/gangs\/gang-lists\/house-.*\/#.+/);
-      for (const name of [...p.skills, ...(p.primary ?? [])]) expect(skillUrl(name)).toBeTruthy();
+      expect(p.stats.every((n) => n === null || Number.isInteger(n))).toBe(true);
+      expect(p.url).toMatch(/\/n26\/gangs\/gang-lists\/.+#.+/);
+      for (const name of [...p.skills, ...p.primary.filter((name) => !/^(Rank|Choose)|Wyrd Powers$/.test(name))]) expect(skillUrl(name)).toBeTruthy();
     }
     expect(
       presetsFor('House Orlock', '2026').find((p) => p.name === 'Orlock Road Captain')

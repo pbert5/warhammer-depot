@@ -120,10 +120,11 @@ source accessible. Some choices describe groups or upgrades.
 ## Necromunda
 
 Recruitment offers **26 house profiles and one hired gun** from the classic
-seed, plus **57 standard 2026 profiles**. The [Goliath lists](../integration/necromunda/web/goliath-fighters.ts)
-also select variant-specific fighters for Furnace Brutes and Unborn. The table
-counts the standard list once. Equipment columns count house offers in each
-edition, including separate prices and variants.
+seed. The [2026 directory](../integration/necromunda/web/gang-guide-data.ts)
+adds 148 standard profiles and 12 profiles exclusive to Escher and Orlock
+journal lists. The [Goliath lists](../integration/necromunda/web/goliath-fighters.ts)
+provide 12 more standard profiles plus Furnace Brutes and Unborn. The table
+below covers the five classic houses and their market offers.
 
 | House | 2023 fighters | 2026 fighters | 2023 offers | 2026 offers |
 | --- | ---: | ---: | ---: | ---: |
@@ -133,9 +134,24 @@ edition, including separate prices and variants.
 | House Goliath | 5 | 12 | 94 | 55 |
 | House Orlock | 5 | 12 | 86 | 55 |
 
-The classic seed names eligible fighters on offers. For the other 2026 houses,
+The directory also covers House Van Saar (8 profiles), Ash Waste Nomads (10),
+Chaos Helot Cult (7), Corpse Grinder Cult (5), Free Ogryns (4), Genestealer
+Cults (8), Ironhead Squat Prospectors (10), Outcasts (6), Palanite Enforcers
+(10), Spyrer Hunting Party (6), the Malstrain (5) and Venators (24).
+
+The [guide checks](../integration/necromunda/e2e/gang-guides.spec.ts) open
+all 16 additional guides. Their six sections cover fighters, gang rules,
+armouries, skills and tactics, campaigns and lore. Use the list selector
+to compare Cawdor paths, Escher Wyld Hunts and Chymist Cults, or Orlock
+Wrecking Crews and Outrider Gangs. Venators use individual Gang Legacies.
+The [recruitment prices](../integration/necromunda/web/guide-stock.json)
+include separate entries for different lists. The profile links point to
+the [N26 gang lists](https://www.necroraw.com.ru/docs/n26/gangs/gang-lists/).
+Each guide links its reference material and names the applicable book.
+
+The classic seed names eligible fighters on offers. For N26,
 a house price alone cannot establish fighter eligibility. Check the fighter's
-list. Goliath has a dedicated recruitment list. Use a representative house
+list. Use a representative house
 image with a label when the exact variant lacks a portrait. Arbelesta's
 weapon image is unsuitable as a fighter portrait.
 

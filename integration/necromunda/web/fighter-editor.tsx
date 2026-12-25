@@ -1,3 +1,5 @@
+import { guideFor } from './gang-guide-data';
+import { guideGear } from './guide-armoury';
 import { Picture } from './photos';
 import { Glyph } from './glyph';
 import { FighterPhotoEditor } from './fighter-photo-editor';
@@ -94,7 +96,7 @@ export const FighterEditor = ({
   const [error, setError] = useState('');
   const [choosing, setChoosing] = useState(!initial);
   const [confirmSwitch, setConfirmSwitch] = useState(false);
-  const [edition, setEdition] = useState<Edition>(initial?.edition ?? '2023');
+  const [edition, setEdition] = useState<Edition>(initial?.edition ?? (guideFor(house) && (!catalogue.houses.includes(house) || variant) ? '2026' : '2023'));
   const list = goliathVariant(variant);
   const modern = useMemo(() => {
     const available = presetsFor(house, '2026', variant);
@@ -110,6 +112,8 @@ export const FighterEditor = ({
     (preset) => preset.name === fighter.type
   );
   const selectedGoliath = isGoliath(house) && fighter.edition === '2026' && selectedPreset;
+  const guide = fighter.edition === '2026' && selectedPreset ? guideFor(house) : undefined;
+  const [showMarket, setShowMarket] = useState(!variant && catalogue.houses.includes(house));
   const total = fighterCost(fighter);
 
   const choosePreset = (preset?: Preset, nextEdition = edition) => {
@@ -410,6 +414,14 @@ export const FighterEditor = ({
 
       <section ref={equipment} className="grid min-w-0 scroll-mt-2 gap-2">
         <h3 className={labelClass}>Equipment</h3>
+        {guide && (
+          <>
+            <p className="text-xs text-muted">{selectedPreset?.guidance} Check specialist restrictions and record campaign upgrades manually.</p>
+            <button type="button" className="focus-ring-primary min-h-11 text-left text-sm font-bold text-accent underline" onClick={() => setShowMarket(!showMarket)}>
+              {showMarket ? "Use N26 recruitment prices" : "Browse all equipment and Trading Post"}
+            </button>
+          </>
+        )}
         {selectedGoliath && (
           <p className="text-xs text-muted">
             N26 · {list ?? house} recruitment prices.{' '}
@@ -419,15 +431,16 @@ export const FighterEditor = ({
           </p>
         )}
         <Items
-          key={fighter.type}
+          key={fighter.type + String(showMarket)}
           label="Equipment"
           edition={fighter.edition}
           house={house}
-          browser={!selectedGoliath}
+          browser={!selectedGoliath && (!guide || showMarket)}
           fighterType={selectedPreset?.name}
           options={
             selectedGoliath
               ? recruitmentGear(fighter.type, list, fighter.equipment)
+              : guide ? guideGear(guide, variant, fighter.type)
               : catalogue.equipment
           }
           items={fighter.equipment}

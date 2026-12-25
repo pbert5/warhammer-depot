@@ -28,6 +28,7 @@ export function ProfileNotes({ preset, edition }: { preset: Preset; edition: Edi
                 subject: preset.name,
                 details:
                   (goliath && fighterRules[name]) ||
+                  (preset.guidance?.includes(name) && preset.guidance) ||
                   'This rule is listed on the fighter profile. Its full effect is not yet available in the local catalogue.',
                 source: preset.url
               }}

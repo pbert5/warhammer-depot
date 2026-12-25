@@ -1,3 +1,4 @@
+import { guidePhotos } from './guide-photos';
 import { useState, type ReactNode } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
@@ -38,7 +39,7 @@ function pictureFor(name: string, house?: string): PictureEntry | undefined {
 }
 
 export function pictureSeries(name: string, house?: string) {
-  const plates = goliathPhotos(name, house);
+  const plates = goliathPhotos(name, house) ?? guidePhotos(name, house);
   if (plates) return plates;
   const photo = pictureFor(name, house);
   return photo ? [photo] : [];

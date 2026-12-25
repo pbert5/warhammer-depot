@@ -1,3 +1,5 @@
+import { findGuide } from './gang-guide-data';
+import { GangGuidePage, GuideDirectory } from './gang-guide';
 import { useLocation } from 'react-router-dom';
 import { GoliathGuide, GoliathLink } from './goliath-guide';
 import { useReferenceSection } from './reference-sections';
@@ -53,9 +55,10 @@ interface ReferenceProps {
 
 export function Reference(props: ReferenceProps) {
   const { search } = useLocation();
+  const selected = findGuide(new URLSearchParams(search).get("guide"));
   return (
     <FighterReference>
-      {new URLSearchParams(search).get('guide') === 'goliath' ? (
+      {selected ? <GangGuidePage key={selected.slug} guide={selected} /> : new URLSearchParams(search).get('guide') === 'goliath' ? (
         <GoliathGuide />
       ) : (
         <StarterReference {...props} />
@@ -158,7 +161,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
       <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
         {navigation(stockTab)}
         {section === 'Gorkamunda' ? <MobSection /> : <>
-        {section === 'Fighters' && <GoliathLink />}
+        {section === 'Fighters' && <><GoliathLink /><GuideDirectory /></>}
         <div className="grid gap-2 sm:grid-cols-2">
           <Resource
             url="https://www.warhammer-community.com/en-gb/downloads/necromunda/"

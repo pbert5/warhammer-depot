@@ -1,3 +1,5 @@
+import { GuideLink } from './gang-guide';
+import { guides, guideFor } from './gang-guide-data';
 import { GoliathLink } from './goliath-guide';
 import { MobPhoto, portraitFor } from '../gorkamunda/gork-photos';
 import { Library as MobRoster } from '../gorkamunda';
@@ -120,7 +122,7 @@ function FighterType({ fighter, house }: { fighter: Fighter; house: string }) {
   const preset =
     fighter.edition === '2026' && house === 'House Goliath'
       ? goliathFighters.find((f) => f.name === fighter.type)
-      : undefined;
+      : fighter.edition === "2026" ? guideFor(house)?.fighters.find((f) => f.name === fighter.type) : undefined;
   return (
     <ContextButton
       className="text-left text-muted hover:underline"
@@ -159,7 +161,7 @@ function FighterSummary({
   const preset =
     modern && house === 'House Goliath'
       ? goliathFighters.find((f) => f.name === fighter.type)
-      : undefined;
+      : fighter.edition === "2026" ? guideFor(house)?.fighters.find((f) => f.name === fighter.type) : undefined;
   return (
     <div className="@container min-w-0">
       <div className="grid min-w-0 gap-2 @min-[44rem]:grid-cols-2 @min-[44rem]:grid-rows-[auto_1fr] @min-[44rem]:gap-x-4">
@@ -204,7 +206,7 @@ function FighterSummary({
                   subtitle={preset.name}
                   variant="secondary"
                   tagClassName="min-h-7"
-                  details={fighterRules[name]}
+                  details={fighterRules[name] ?? preset.guidance}
                 />
               ))}
             </div>
@@ -408,7 +410,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                   </p>
                 </div>
                 <div className="relative mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                  {catalogue.houses.map((h) => (
+                  {[...new Set([...catalogue.houses, ...guides.map(g => g.house)])].map((h) => (
                     <button
                       type="button"
                       key={h}
@@ -560,6 +562,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
               {gang.notes && <p className="whitespace-pre-wrap text-sm text-body">{gang.notes}</p>}
             </Card>
             {gang.house === 'House Goliath' && <GoliathLink />}
+            {guideFor(gang.house) && <GuideLink guide={guideFor(gang.house)!} />}
             <div className="flex items-center justify-between gap-2">
               <SectionHeader title="Fighters" count={gang.fighters.length} />
               <Button onClick={() => show({ title: 'Add fighter' })}>
@@ -569,7 +572,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             </div>
             {gang.fighters.length === 0 && (
               <p className="text-sm text-muted">
-                Start with an editable {gang.house === 'House Goliath' ? 'N26 or 2023' : '2023'}{' '}
+                Start with an editable {gang.house === "House Goliath" || guideFor(gang.house) ? 'N26 or 2023' : '2023'}{' '}
                 preset or enter a custom fighter. Check rules and prices against your edition.
               </p>
             )}
