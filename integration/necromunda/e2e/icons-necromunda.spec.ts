@@ -58,7 +58,7 @@ test('Necromunda reference icons follow the color setting and keep their labels'
   await expect(colorSwitch(page)).toBeChecked();
   await page.route('**/api/gangs', (route) => route.fulfill({ json: [] }));
   await page.goto('/necromunda');
-  const house = button(page, 'Start a gang with House Orlock');
+  const house = page.getByRole('link', { name: 'House Orlock', exact: true });
   await expect(house).toContainText('House Orlock');
   await expectPalette(paintedGlyph(house, kind('gang')), 'dark');
   await expectFits(page);
