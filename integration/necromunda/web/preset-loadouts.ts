@@ -21,10 +21,22 @@ const specialistBuilds: Record<string, Build[]> = {
     ['Hammer & pistol', 'Stub gun', 'Forge hammer'],
     ['Heavy support', 'Heavy flamer']
   ],
-  'Goliath Forge Gunner': [['Riveter', '“Krumper” rivet cannon'], ['Flamer', 'Flamer']],
-  'Goliath Forge Breaker': [['Hooks', 'Crucible hooks'], ['Axe', 'Forge axe']],
-  'Goliath Forge Patcher': [['Medic', 'Stub gun', 'Medicae kit'], ['Chem slugger', 'Chem slugger']],
-  'Goliath Forge-Born': [['Welder', 'Storm welder'], ['Saw', 'Heavy rock saw']],
+  'Goliath Forge Gunner': [
+    ['Riveter', '“Krumper” rivet cannon'],
+    ['Flamer', 'Flamer']
+  ],
+  'Goliath Forge Breaker': [
+    ['Hooks', 'Crucible hooks'],
+    ['Axe', 'Forge axe']
+  ],
+  'Goliath Forge Patcher': [
+    ['Medic', 'Stub gun', 'Medicae kit'],
+    ['Chem slugger', 'Chem slugger']
+  ],
+  'Goliath Forge-Born': [
+    ['Welder', 'Storm welder'],
+    ['Saw', 'Heavy rock saw']
+  ],
   'Goliath Stimmer': [['Paired weapons', 'Paired spud-jackers']],
   'Orlock Road Shooter': [['Shotgun', 'Servo shotgun (Road Shooter only)']],
   'Orlock Road Engineer': [['Welder', 'Scrap welder (Road Engineer only)']],
@@ -33,7 +45,10 @@ const specialistBuilds: Record<string, Build[]> = {
     ['Duelist', 'Monomolecular sword', 'Mirror shield'],
     ['Fire support', 'Yeld missile gauntlet', 'Yeld laser gauntlet']
   ],
-  'Jakara Spyre Hunter': [['Sword', 'Monomolecular sword'], ['Blade', 'Naga blade']],
+  'Jakara Spyre Hunter': [
+    ['Sword', 'Monomolecular sword'],
+    ['Blade', 'Naga blade']
+  ],
   'Malcadon Spyre Hunter': [
     ['Claws', 'Paired Malcadon slashing claws'],
     ['Whips', 'Paired Malcadon toxin whips']
@@ -51,23 +66,36 @@ const specialistBuilds: Record<string, Build[]> = {
 // First complete recipe wins within each style. This also gives melee-only
 // lists alternatives without suggesting a sidearm they cannot buy.
 const builds: Build[] = [
-  ['Ranged', 'Blast rifle'], ['Ranged', 'Stub cannon'], ['Ranged', 'Ironhead autogun'],
-  ['Ranged', 'Ironhead combat shotgun'], ['Ranged', 'Concussive carbine'],
-  ['Ranged', 'Autogun'], ['Ranged', 'Lasgun'],
-  ['Close combat', 'Stub gun', 'Chainsword'], ['Close combat', 'Stub gun', 'Spud-jacker'],
-  ['Close combat', 'Stub gun', 'Stiletto knife'], ['Close combat', 'Laspistol', 'Power knife'],
-  ['Close combat', 'Stub gun', 'Shock baton'], ['Close combat', 'Fighting knife'],
-  ['Close combat', 'Hydraulic drill'], ['Close combat', 'Cleaver'], ['Close combat', 'Power hammer'],
-  ['Assault', "Butcher's chain cleaver"], ['Assault', 'Augmetic fist'],
+  ['Ranged', 'Blast rifle'],
+  ['Ranged', 'Stub cannon'],
+  ['Ranged', 'Ironhead autogun'],
+  ['Ranged', 'Ironhead combat shotgun'],
+  ['Ranged', 'Concussive carbine'],
+  ['Ranged', 'Autogun'],
+  ['Ranged', 'Lasgun'],
+  ['Close combat', 'Stub gun', 'Chainsword'],
+  ['Close combat', 'Stub gun', 'Spud-jacker'],
+  ['Close combat', 'Stub gun', 'Stiletto knife'],
+  ['Close combat', 'Laspistol', 'Power knife'],
+  ['Close combat', 'Stub gun', 'Shock baton'],
+  ['Close combat', 'Fighting knife'],
+  ['Close combat', 'Hydraulic drill'],
+  ['Close combat', 'Cleaver'],
+  ['Close combat', 'Power hammer'],
+  ['Assault', "Butcher's chain cleaver"],
+  ['Assault', 'Augmetic fist'],
   ['Assault', 'Combat shotgun with salvo & shredder ammo'],
   ['Assault', 'Combat shotgun with salvo and shredder ammo'],
-  ['Skirmisher', 'Stub gun', 'Fighting knife'], ['Skirmisher', 'Autopistol', 'Fighting knife'],
-  ['Skirmisher', 'Laspistol', 'Fighting knife'], ['Skirmisher', 'Blast pistol', 'Stalking knife'],
-  ['Skirmisher', 'Ironhead stub gun', 'Fighting knife'], ['Skirmisher', 'Stub gun']
+  ['Skirmisher', 'Stub gun', 'Fighting knife'],
+  ['Skirmisher', 'Autopistol', 'Fighting knife'],
+  ['Skirmisher', 'Laspistol', 'Fighting knife'],
+  ['Skirmisher', 'Blast pistol', 'Stalking knife'],
+  ['Skirmisher', 'Ironhead stub gun', 'Fighting knife'],
+  ['Skirmisher', 'Stub gun']
 ];
 
-const classic = catalogue.equipment.filter((entry) =>
-  entry.edition === '2023' && !entry.variable && entry.fighterTypes.length > 0
+const classic = catalogue.equipment.filter(
+  (entry) => entry.edition === '2023' && !entry.variable && entry.fighterTypes.length > 0
 );
 
 function offersFor(preset: Preset, edition: Edition, variant?: string) {
@@ -82,9 +110,12 @@ function offersFor(preset: Preset, edition: Edition, variant?: string) {
     }
   } else {
     const guide = guideFor(preset.house);
-    const stock = preset.house === 'House Goliath'
-      ? recruitmentGear(preset.name, goliathVariant(variant), [])
-      : guide ? guideGear(guide, variant, preset.name) : [];
+    const stock =
+      preset.house === 'House Goliath'
+        ? recruitmentGear(preset.name, goliathVariant(variant), [])
+        : guide
+          ? guideGear(guide, variant, preset.name)
+          : [];
     for (const { name, cost } of stock) offers.set(name.toLowerCase(), { name, cost });
   }
   for (const included of preset.equipment) offers.delete(included.toLowerCase());

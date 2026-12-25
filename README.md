@@ -56,7 +56,11 @@ Armies save to the active profile through the Depot API. **Export army** downloa
 
 Open **Collection** to track fighters, vehicles and equipment you own, including models outside your gangs. Record quantities, hobby progress and notes for each entry. Each profile has its own inventory. Gang edits and campaign casualties leave it unchanged. Profile backups include the optional `necromundaCollection` field. Restoring a backup without it preserves your inventory.
 
-Choose **New gang**, select a house or a custom gang type, then use **Add fighter**. The picker starts with **2026 presets** for new fighters. Choose **2023 presets** for legacy profiles. A preset fills in editable characteristics and costs. Track XP, status, skills and equipment on each fighter. **Manage gang, stash & vehicles** also holds campaign notes, credits and reputation. The roster total counts the stash, vehicles and all fighters except dead or retired ones. Your credit limit is a planning aid. Set your starting balance in **Credits on hand**. Adding or removing equipment in a roster editor changes the roster value without spending campaign credits.
+Choose **New gang**, select a house or a custom gang type, then use **Add fighter**. The picker starts with **2026 presets** for new fighters. Choose **2023 presets** for legacy profiles.
+
+**Include loadouts** starts on where suggestions are available. Choose a style on a fighter card to preview the equipment and total cost, or turn it off to keep only the profile’s included gear and starting skills. **Choose** opens an editable draft. The same selection applies to matching collection shortcuts. Check any specialist restrictions before saving. The fighter keeps the selected equipment and prices, and you can change them later under **Manage loadout**.
+
+Track XP, status, skills and equipment on each fighter. **Manage gang, stash & vehicles** also holds campaign notes, credits and reputation. The roster total counts the stash, vehicles and all fighters except dead or retired ones. Your credit limit is a planning aid. Set your starting balance in **Credits on hand**. Adding or removing equipment in a roster editor changes the roster value without spending campaign credits.
 
 Open **Reference → The House of Chains** or bookmark `/necromunda/reference?guide=goliath`. Search all 17 House Goliath fighter profiles, compare the three gang lists, or browse the armoury, gene-smithing, skills, tactics, campaign tables and heraldry. Tap a portrait to see the model and use the arrows to compare alternate builds.
 

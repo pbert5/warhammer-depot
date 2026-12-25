@@ -5,7 +5,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Items } from './items';
 import { PresetPicker } from './preset-picker';
-import { applyProfile, presetsFor, type Edition, type Preset } from './presets';
+import { applyProfile, hasCustomEquipment, presetsFor, type Edition, type Preset } from './presets';
+import type { Loadout } from './preset-loadouts';
 import { ContextButton } from './context';
 import { characteristic, SkillButton } from './fighter-context';
 import { Button } from '@/components/ui';
@@ -97,6 +98,8 @@ export const FighterEditor = ({
   const [error, setError] = useState('');
   const [choosing, setChoosing] = useState(!initial);
   const [confirmSwitch, setConfirmSwitch] = useState(false);
+  const [includeLoadouts, setIncludeLoadouts] = useState(true);
+  const [loadout, setLoadout] = useState<Loadout>();
   const legacyHouse = catalogue.houses.includes(house);
   const [edition, setEdition] = useState<Edition>(
     initial?.edition ??
@@ -126,17 +129,21 @@ export const FighterEditor = ({
   const [showMarket, setShowMarket] = useState(!variant && legacyHouse);
   const total = fighterCost(fighter);
 
-  const choosePreset = (preset?: Preset, nextEdition = edition) => {
+  const previous = selectedPreset && { ...selectedPreset, loadout };
+  const preserveEquipment = hasCustomEquipment(fighter.equipment, previous);
+  const choosePreset = (preset?: Preset, nextEdition = edition, suggestion?: Loadout) => {
     setFighter((current) =>
       preset
-        ? applyProfile(current, preset, nextEdition, selectedPreset)
+        ? applyProfile(current, { ...preset, loadout: suggestion }, nextEdition, previous)
         : {
             ...current,
             type: '',
+            equipment: preserveEquipment ? current.equipment : [],
             edition: nextEdition,
             save: nextEdition === '2026' ? current.save : undefined
           }
     );
+    setLoadout(suggestion);
     setEdition(nextEdition);
     setError('');
     setChoosing(false);
@@ -151,7 +158,10 @@ export const FighterEditor = ({
         variant={variant}
         edition={edition}
         onEdition={setEdition}
-        onPick={choosePreset}
+        includeLoadouts={includeLoadouts}
+        onIncludeLoadouts={setIncludeLoadouts}
+        preserveEquipment={preserveEquipment}
+        onPick={(preset, suggestion) => choosePreset(preset, edition, suggestion)}
       />
     );
 
@@ -184,8 +194,11 @@ export const FighterEditor = ({
         (confirmSwitch ? (
           <div className="grid gap-2 rounded-sm border border-warning-border bg-warning-surface p-3 text-sm">
             <p>
-              Changing the preset replaces profile defaults. Your custom equipment, skills, notes
-              and identity stay intact.
+              Changing the preset replaces the profile and its unedited starting skills.
+              {preserveEquipment
+                ? ' Your edited equipment stays as it is.'
+                : ' The new preset replaces the starting equipment and suggested loadout.'}
+              {' '}Your name, notes and custom skills stay intact.
             </p>
             <div className="flex gap-2">
               <Button
@@ -263,6 +276,7 @@ export const FighterEditor = ({
           <FieldTitle>Fighter name</FieldTitle>
           <input
             id="fighter-name"
+            autoFocus={!initial}
             className={inputClass}
             maxLength={100}
             value={fighter.name}
