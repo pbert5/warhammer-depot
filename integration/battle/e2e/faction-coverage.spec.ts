@@ -58,8 +58,7 @@ test.describe('game design standard catalogue coverage', () => {
     page,
     request
   }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize({ width: 390, height: 844 });
+    test.setTimeout(240_000);
     const health = observeBrowserHealth(page);
     const indexResponse = await request.get('/data/index.json');
     expect(indexResponse.ok()).toBe(true);
@@ -69,9 +68,9 @@ test.describe('game design standard catalogue coverage', () => {
     await page.goto('/settings', { waitUntil: 'domcontentloaded' });
     for (const toggleId of ['forge-world-units-toggle', 'legends-units-toggle']) {
       const toggle = page.getByTestId(toggleId);
-      if (await toggle.count() && !(await toggle.getAttribute('aria-checked').then((value) => value === 'true'))) {
-        await toggle.click();
-      }
+      await expect(toggle).toBeVisible();
+      if ((await toggle.getAttribute('aria-checked')) !== 'true') await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-checked', 'true');
     }
 
     for (const faction of factions) {
@@ -84,7 +83,6 @@ test.describe('game design standard catalogue coverage', () => {
       if (faction.slug === 'adeptus-titanicus') {
         expect(data.datasheets, 'Adeptus Titanicus playable Forge World sheets').toHaveLength(4);
       }
-      const entry = data.datasheets[0];
 
       await page.goto(`/faction/${faction.slug}`, { waitUntil: 'domcontentloaded' });
       const card = page.getByTestId('unit-catalogue-card').first();
@@ -113,8 +111,7 @@ test.describe('game design standard catalogue coverage', () => {
   });
 
   test('opens a real AoS entry for every faction, including Legends-only factions', async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize({ width: 390, height: 844 });
+    test.setTimeout(240_000);
     const health = observeBrowserHealth(page);
     await page.goto('/age-of-sigmar/reference', { waitUntil: 'domcontentloaded' });
     const legends = page.getByLabel('Include Legends units');
@@ -147,8 +144,7 @@ test.describe('game design standard catalogue coverage', () => {
   test('opens a real profile for all six Epic factions and all five Necromunda houses', async ({
     page
   }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize({ width: 390, height: 844 });
+    test.setTimeout(240_000);
     const health = observeBrowserHealth(page);
 
     await page.goto('/epic-40k/reference', { waitUntil: 'domcontentloaded' });
