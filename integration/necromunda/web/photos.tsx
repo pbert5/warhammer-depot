@@ -52,8 +52,8 @@ export function pictureAsset(plate: Plate) {
 
 const sizes = {
   reference: 'h-20 w-24 sm:h-28 sm:w-36',
-  portrait: 'size-16 sm:size-20',
-  item: 'size-10',
+  portrait: 'size-18 sm:size-20',
+  item: 'size-14',
   cover: 'aspect-[4/3] w-full',
   gang: 'h-20 w-24 sm:w-32',
   preview: 'h-32 w-full',
@@ -176,7 +176,7 @@ export function Picture({
           type="button"
           className={
             'focus-ring-primary absolute right-0 bottom-0 grid cursor-zoom-in place-items-center rounded-xs bg-black/75 text-white ' +
-            (size === 'item' ? 'size-5' : 'size-8')
+            (size === 'item' ? 'size-6' : 'size-8')
           }
           aria-label={'Enlarge photo for ' + name}
           onClick={() => setOpen(true)}
