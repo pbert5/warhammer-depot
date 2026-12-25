@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
+import { UnitArtFallback } from '@/unit-art/art-fallback';
 import catalogue from './catalogue.json';
 import pictures from './pictures.json';
 import { goliathPhotos, type Plate } from './goliath-art';
@@ -17,11 +18,23 @@ const equipmentPhotos = new Map(
     .map(([name, photo]) => [name.toLowerCase(), photo])
 );
 
-function pictureFor(name: string, house?: string) {
+type PictureEntry = { caption: string; file: string; representative?: boolean };
+
+function pictureFor(name: string, house?: string): PictureEntry | undefined {
   if (!house) return entries.get(name) ?? equipmentPhotos.get(name.toLowerCase());
-  const preset = catalogue.fighters.find((f) => f.name === name && (f.house === house || f.hired));
-  if (!preset) return;
-  return entries.get(preset.house + '/' + name) ?? entries.get(preset.house);
+  // This image is a weapon reference, never a portrait of the hired gun.
+  if (name === 'Arbelesta Raen Catallus') return undefined;
+  const exact = entries.get(house + '/' + name);
+  if (exact) return exact;
+  const preset =
+    catalogue.fighters.find((f: { name: string; house: string }) => f.name === name && f.house === house);
+  // The N26 catalogue is merged at runtime in the parent app. Keep unknown
+  // house fighter names representative rather than borrowing another fighter's
+  // exact image; equipment still resolves through its own unqualified path.
+  if (!preset && equipmentPhotos.has(name.toLowerCase())) return;
+  if (!preset && house === 'Hired Guns') return;
+  const representative = entries.get(house);
+  return representative && { ...representative, representative: true };
 }
 
 export function pictureSeries(name: string, house?: string) {
@@ -65,13 +78,20 @@ export function Picture({
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState('');
-  const photos = customPhoto
-    ? [{ caption: name, src: customPhoto }]
+  const photos: { caption: string; src: string; representative: boolean }[] = customPhoto
+    ? [{ caption: name, src: customPhoto, representative: false }]
     : pictureSeries(name, house)
-        .map((p) => ({ caption: p.caption, src: asset(p) }))
+        .map((p) => ({
+          caption: p.caption,
+          src: asset(p),
+          representative: 'representative' in p && Boolean(p.representative)
+        }))
         .filter((p) => p.src);
   const photo = photos[0];
-  if (!photo || failed === photo.src) return <>{fallback}</>;
+  const fallbackArt = fallback === undefined ? (
+    <UnitArtFallback faction="necromunda" name={name} className={`grid ${sizes[size]} shrink-0 place-items-center rounded-sm border border-border-subtle bg-surface-muted`} />
+  ) : fallback;
+  if (!photo || failed === photo.src) return <>{fallbackArt}</>;
   const art = size === 'scene' || size === 'banner';
   const frame =
     (art ? 'bg-stone-950 ' : 'unit-photo-frame ') +
@@ -112,9 +132,12 @@ export function Picture({
           photos={photos.map(({ caption, src }) => ({
             name: caption,
             image: (
-              <div className={art ? 'bg-stone-950' : 'unit-photo-frame'}>
+              <figure className={art ? 'bg-stone-950' : 'unit-photo-frame'}>
                 <img src={src} alt={caption} className="max-h-[70dvh] w-full object-contain" />
-              </div>
+                {photos.find((photo) => photo.src === src)?.representative && (
+                  <figcaption className="p-2 text-xs font-semibold text-muted">Representative photo · {caption}</figcaption>
+                )}
+              </figure>
             )
           }))}
         />
