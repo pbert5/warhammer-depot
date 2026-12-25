@@ -6,7 +6,7 @@ import type { useLoadout } from '@/components/shared/unit-edit/use-loadout';
 import InfoChip from '@/components/shared/info-chip';
 import { QuantityStepper } from '@/components/ui';
 import { ModelGlyph } from '@/unit-art/model-glyph';
-import { collectionFit, kitKey, unitModels } from './collection-fit';
+import { collectionFit, groupKits, kitKey, unitModels } from './collection-fit';
 import { compatibleLotsForSheet } from './compatible-models';
 import { Kit } from './kit';
 import { modelName } from './model-identity';
@@ -30,12 +30,12 @@ export function useUnitStock(stock: UnitStock | undefined, draft: depot.RosterUn
   }
   // Put this unit last so a repair can be applied even if another unit still
   // needs work. Never claim a model already needed elsewhere in the list.
-  const fit = collectionFit(stock.collection, [...stock.others, draft]);
+  const fit = collectionFit(stock.collection, [...stock.others, draft], { editingId: draft.id });
   const message = fit.issues.filter((issue) => issue.unitId === draft.id)
     .map((issue) => issue.message).join(' ');
   return {
     name: stock.collection.name,
-    lots: available.remaining,
+    lots: fit.remaining,
     message,
     blocked: stock.required && !!message
   };
@@ -89,14 +89,7 @@ export function CollectionLoadouts({ unit, editor, stock }: {
   const sheet = unit.datasheet;
   const options = useMemo(() => inventoryOptions(sheet), [sheet]);
   const chosen = unitModels(unit);
-  const groups = new Map<string, Lot>();
-  for (const lot of compatibleLotsForSheet(stock.lots ?? [], sheet, options)) {
-    if (!lot.role || !lot.loadout || !lot.equipment.length) continue;
-    const key = kitKey(lot.role, lot.equipment);
-    const current = groups.get(key);
-    if (current) current.quantity += lot.quantity;
-    else groups.set(key, { ...lot });
-  }
+  const { groups, unsorted } = groupKits(compatibleLotsForSheet(stock.lots ?? [], sheet, options));
   const counts = new Map<string, number>();
   for (const lot of chosen ?? []) {
     const key = kitKey(lot.role, lot.equipment);
@@ -131,6 +124,11 @@ export function CollectionLoadouts({ unit, editor, stock }: {
   return (
     <section data-testid="collection-loadouts" className="surface-card min-w-0 p-3">
       <h3 className="break-words text-sm font-bold">Collection loadouts{stock.name && ' · ' + stock.name}</h3>
+      {unsorted > 0 && (
+        <p className="mt-1 text-xs text-muted">
+          {unsorted} unsorted or manual. Assign a model type and equipment in Collections to count them.
+        </p>
+      )}
       {chosen && stock.lots && (
         <>
           <p className="mt-1 text-xs text-muted">Other units are already counted. Specialists replace standard models of the same type.</p>

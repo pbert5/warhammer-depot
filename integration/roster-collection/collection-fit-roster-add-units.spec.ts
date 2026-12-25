@@ -141,6 +141,15 @@ test('defines a roster from collection stock and validates loadout availability'
   await includeRokkit.click();
   await expect(loadouts).toContainText('9 available · 8 chosen');
   await expect(includeRokkit).toBeDisabled();
+  const count = loadouts.getByRole('button', { name: '9 available · 8 chosen' });
+  await count.focus();
+  await page.keyboard.press('Enter');
+  const equipment = page.getByRole('dialog', { name: 'Boy · Standard' });
+  await expect(equipment).toContainText('Choppa');
+  await expect(equipment).toContainText('Shoota');
+  await page.keyboard.press('Escape');
+  await expect(count).toBeFocused();
+  await expect(includeRokkit).toBeDisabled();
   const saved = page.waitForResponse(
     (res) => res.url().includes('/api/rosters/') && res.request().method() === 'PUT' && res.ok()
   );

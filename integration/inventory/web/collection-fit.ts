@@ -11,6 +11,24 @@ type Issue = { unitId: string; message: string };
 export const kitKey = (role: string, equipment: depot.WargearRef[]) =>
   JSON.stringify([role, equipment.map((item) => item.id).sort()]);
 
+// The controls select complete kits. Identical miniatures in different hobby
+// states share a counter, while the allocator still spends their lots separately.
+export function groupKits(lots: Lot[]) {
+  const groups = new Map<string, Lot>();
+  let unsorted = 0;
+  for (const lot of lots) {
+    if (!lot.role || !lot.loadout || !lot.equipment.length) {
+      unsorted += lot.quantity;
+      continue;
+    }
+    const id = kitKey(lot.role, lot.equipment);
+    const group = groups.get(id);
+    if (group) group.quantity += lot.quantity;
+    else groups.set(id, { ...lot, id });
+  }
+  return { groups, unsorted };
+}
+
 const selectedKit = (unit: Unit) => [
   ...unit.selectedWargear,
   ...(unit.selectedWargearAbilities ?? []).map(({ id, name, bearers }) => ({
@@ -59,7 +77,7 @@ const wholeUnitKey = (unit: Unit) => JSON.stringify([
 ]);
 
 type Supply = { lot: Lot; itemId?: string; assigned: Demand[] };
-type Demand = { candidates: Supply[] };
+type Demand = { candidates: Supply[]; unitId: string };
 
 // Find an augmenting path. A shared model already allocated to another unit
 // can be exchanged for an alternative without sacrificing that unit. Only
@@ -87,8 +105,14 @@ function assign(demand: Demand, seen: Set<Supply>): boolean {
 export function collectionFit(
   collection: depot.Collection,
   units: Unit[],
-  reservedItems?: ReadonlyMap<string, string>
+  reservedItemsOrOptions: {
+    reservedItems?: ReadonlyMap<string, string>;
+    editingId?: string;
+  } | ReadonlyMap<string, string> = {}
 ) {
+  const { reservedItems, editingId } = reservedItemsOrOptions instanceof Map
+    ? { reservedItems: reservedItemsOrOptions, editingId: undefined }
+    : reservedItemsOrOptions;
   const sources: Supply[] = (collection.inventory ?? []).map((lot) => ({ lot, assigned: [] }));
   const whole = new Map<string, string[]>();
   const used = new Set<string>();
@@ -142,7 +166,7 @@ export function collectionFit(
     const index = indexFor(sheet);
     for (const model of models) {
       const candidates = index.get(kitKey(model.role, model.equipment)) ?? [];
-      const demand = { candidates };
+      const demand = { candidates, unitId: unit.id };
       let missing = 0;
       for (let i = 0; i < model.quantity; i++) {
         if (!assign(demand, new Set())) {
@@ -159,7 +183,12 @@ export function collectionFit(
   }
   const remaining = sources.map(({ lot, itemId, assigned }) => {
     if (itemId && assigned.length) used.add(itemId);
-    return { ...lot, quantity: lot.quantity - assigned.length };
+    // The edited unit can reuse its own models. Derive this from the final
+    // matching so shared kits moved to another unit are counted correctly.
+    const usedElsewhere = editingId
+      ? assigned.filter((demand) => demand.unitId !== editingId).length
+      : assigned.length;
+    return { ...lot, quantity: lot.quantity - usedElsewhere };
   });
   return {
     valid: issues.length === 0,

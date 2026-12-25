@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { depot } from '@depot/core';
 import { getDefaultWargearSelection } from '@depot/core/utils/wargear';
 import { createMockDatasheet } from '@/test/mock-data';
-import { collectionFit, unitModels } from './collection-fit';
+import { collectionFit, groupKits, unitModels } from './collection-fit';
 
 const boyz = (size = 1, id = 'boyz') => createMockDatasheet({
   id, slug: id, name: 'Boyz', factionId: 'orks', factionSlug: 'orks',
@@ -78,6 +78,14 @@ describe('collection fit', () => {
       valid: true, remaining: [{ quantity: 1, state: 'parade-ready' }], availableItems: []
     });
     expect(collectionFit(source, [unit('one')], new Map([['item', 'copy']])).valid).toBe(false);
+  });
+
+  it('pools hobby states and returns only the edited unit’s own reservation', () => {
+    const source = collection([lot(3), { ...lot(4), id: 'painted', state: 'battle-ready' }]);
+    const fit = collectionFit(source, [unit('one', boyz(2)), unit('two', boyz(4))], {
+      editingId: 'two'
+    });
+    expect([...groupKits(fit.remaining).groups.values()]).toMatchObject([{ quantity: 5 }]);
   });
 
   it('can reassign a compatible lot to the unit that has no other option', () => {
