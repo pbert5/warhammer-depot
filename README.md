@@ -224,8 +224,8 @@ refuses non-`warhammer-e2e*` project names.
 Munda Manager is pinned as `vendor/mundamanager` and remains on its own
 Supabase/Postgres schema. `./scripts/up.sh` downloads the pinned Supabase CLI
 release (with a checksum), starts the checked-in local project and seed files,
-generates an ignored runtime credential file, builds Munda with the current
-public anon key, and starts the application. The browser uses the restricted
+sets N26 as the current edition, generates an ignored runtime credential file,
+builds Munda with the current public anon key, and starts the application. The browser uses the restricted
 `http://localhost:54321` gateway; container-side server calls use Docker's
 `host.docker.internal` route. Set `MUNDA_ACCEPTANCE_EMAIL` and
 `MUNDA_ACCEPTANCE_PASSWORD` in `.env.local` only when an ephemeral local test
