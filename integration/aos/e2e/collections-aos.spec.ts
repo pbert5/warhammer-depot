@@ -85,7 +85,9 @@ test.describe('Age of Sigmar collections', () => {
     await expect(
       page.getByRole('dialog', { name: 'Create army from collection', exact: true })
     ).toBeVisible();
-    await expect(page.getByLabel('Faction')).toHaveValue('Stormcast Eternals');
+    await expect(page.getByRole('combobox', { name: 'Faction', exact: true })).toHaveValue(
+      'Stormcast Eternals'
+    );
     await expect(page.getByLabel('Model collection')).toHaveValue(/.+/);
     await page.getByLabel('Army name').fill(`AoS army from ${name}`);
     await page.getByRole('button', { name: 'Create army', exact: true }).click();
@@ -162,4 +164,32 @@ test.describe('Age of Sigmar collections', () => {
     await expect(page).toHaveURL(/\/age-of-sigmar\/collections\/?$/);
     await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(1);
   });
+});
+
+test('merges identical models and only removes the confirmed quantity', async ({ page }) => {
+  await createCollection(page);
+  await addLiberators(page, 5);
+  await addLiberators(page, 2);
+  await expect(page.getByRole('heading', { name: 'Liberators' })).toHaveCount(1);
+  const stock = page.locator('main');
+  await expect(stock).toContainText('7 · Built');
+  const search = page.getByLabel('Search models', { exact: true });
+  await search.fill('unmatched');
+  await expect(stock).toContainText('No models match');
+  await search.clear();
+  await page.getByLabel('Filter by build state').selectOption('parade-ready');
+  await expect(stock).toContainText('No models match');
+  await page.getByLabel('Filter by build state').selectOption('built');
+  const remove = page.getByRole('button', { name: 'Remove Liberators' });
+  await remove.click();
+  const sheet = page.getByRole('dialog', { name: 'Remove models' });
+  await sheet.getByLabel('Quantity to remove').fill('1');
+  await sheet.getByRole('button', { name: 'Cancel' }).click();
+  await expect(stock).toContainText('7 models tracked');
+  await remove.click();
+  await sheet.getByLabel('Quantity to remove').fill('2');
+  await sheet.getByRole('button', { name: 'Remove models' }).click();
+  await expect(stock).toContainText('5 · Built');
+  await page.reload();
+  await expect(stock).toContainText('5 models tracked');
 });
