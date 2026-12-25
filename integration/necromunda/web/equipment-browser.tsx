@@ -14,6 +14,7 @@ interface Props {
   action?: string;
   tradingPost?: boolean;
   fighterType?: string;
+  house?: string;
   capacity: number;
   initialItem?: string;
 }
@@ -25,6 +26,7 @@ export function EquipmentBrowser({
   action = 'Add',
   tradingPost,
   fighterType,
+  house,
   capacity,
   initialItem
 }: Props) {
@@ -51,7 +53,8 @@ export function EquipmentBrowser({
     availability,
     maxPrice,
     edition,
-    market
+    market,
+    fighterType ? house : ''
   );
   const cost = custom
     ? Number(customCost)
