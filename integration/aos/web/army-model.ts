@@ -15,6 +15,7 @@ export interface Army {
   costs?: Partial<Record<ArmyOption, number>>;
   notes: string;
   units: Unit[];
+  collectionId?: string;
 }
 
 export interface Unit {
@@ -101,7 +102,7 @@ export const copyArmy = (army: Army): Army => ({
 type Row = Record<string, unknown>;
 function record(value: unknown): Row {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('Expected an Age of Sigmar army, unit or option costs.');
+    throw new Error('Expected an Age of Sigmar document, entry or option costs.');
   return value as Row;
 }
 
@@ -120,7 +121,7 @@ function text(value: unknown, label: string, required = false, max = 120): strin
 
 function id(value: unknown) {
   if (typeof value !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(value))
-    throw new Error('Invalid army or unit ID.');
+    throw new Error('Invalid document or entry ID.');
   return value;
 }
 
@@ -174,7 +175,7 @@ function validateUnit(input: unknown): Unit {
 
 export function validateArmy(input: unknown): Army {
   const row = record(input);
-  if (row.gameSystem !== 'age-of-sigmar' || row.version !== 1)
+  if (row.gameSystem !== 'age-of-sigmar' || row.version !== 1 || row.kind !== undefined)
     throw new Error('Choose a Depot Age of Sigmar army in version 1 format.');
   if (!Array.isArray(row.units) || row.units.length > 200)
     throw new Error('An army must contain a list of up to 200 units.');
@@ -195,6 +196,64 @@ export function validateArmy(input: unknown): Army {
     limit: integer(row.limit, 'points limit', 1),
     ...options(row, armyOptions),
     notes: text(row.notes, 'army notes', false, 4000),
+    ...(row.collectionId === undefined ? {} : { collectionId: id(row.collectionId) }),
     units
+  };
+}
+
+export const buildStates = ['sprue', 'built', 'battle-ready', 'parade-ready'] as const;
+
+export interface CollectionItem {
+  id: string;
+  name: string;
+  quantity: number;
+  state: (typeof buildStates)[number];
+  loadout: string;
+  notes: string;
+}
+
+export interface AosCollection {
+  gameSystem: 'age-of-sigmar';
+  kind: 'collection';
+  version: 1;
+  id: string;
+  revision: number;
+  name: string;
+  faction: string;
+  notes: string;
+  items: CollectionItem[];
+}
+
+export function validateCollection(input: unknown): AosCollection {
+  const row = record(input);
+  if (row.gameSystem !== 'age-of-sigmar' || row.kind !== 'collection' || row.version !== 1)
+    throw new Error('Choose a Depot Age of Sigmar collection in version 1 format.');
+  if (!Array.isArray(row.items) || row.items.length > 5000)
+    throw new Error('A collection must contain a list of up to 5000 model groups.');
+  const items = row.items.map((item): CollectionItem => {
+    const entry = record(item);
+    const state = buildStates.find((value) => value === entry.state);
+    if (!state) throw new Error('Invalid model build state.');
+    return {
+      id: id(entry.id),
+      name: text(entry.name, 'model name', true),
+      quantity: integer(entry.quantity, 'model quantity', 1),
+      state,
+      loadout: text(entry.loadout, 'loadout', false, 500),
+      notes: text(entry.notes, 'model notes', false, 4000)
+    };
+  });
+  if (new Set(items.map((item) => item.id)).size !== items.length)
+    throw new Error('Duplicate model group ID.');
+  return {
+    gameSystem: 'age-of-sigmar',
+    kind: 'collection',
+    version: 1,
+    id: id(row.id),
+    revision: integer(row.revision, 'revision', 0, Number.MAX_SAFE_INTEGER),
+    name: text(row.name, 'collection name', true),
+    faction: text(row.faction, 'faction', true),
+    notes: text(row.notes, 'collection notes', false, 4000),
+    items
   };
 }

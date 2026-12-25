@@ -1,18 +1,19 @@
 --- a/packages/api/src/server.ts
 +++ b/packages/api/src/server.ts
 @@ -1,2 +1,3 @@
-+import { validateArmy, type Army } from './aos-army-model.js';
++import { validateArmy, validateCollection, type Army, type AosCollection } from './aos-army-model.js';
  import { validateEpicArmy, type EpicArmy } from './epic-model.js';
  import { validateGang, validateNecromundaCollection, type Gang, type NecromundaCollection } from './gang-model.js';
-@@ -229,5 +230,6 @@
+@@ -229,5 +230,7 @@
    const epicArmies = await epicArmyRows(userId);
    const profile = inventory.revision ? { ...data, necromundaCollection: inventory } : data;
 -  return epicArmies.length ? { ...profile, epicArmies } : profile;
 +  const aosArmies = await aosArmyRows(userId);
-+  return { ...profile, ...(epicArmies.length ? { epicArmies } : {}), ...(aosArmies.length ? { aosArmies } : {}) };
++  const aosCollections = await aosCollectionRows(userId);
++  return { ...profile, ...(epicArmies.length ? { epicArmies } : {}), ...(aosArmies.length ? { aosArmies } : {}), ...(aosCollections.length ? { aosCollections } : {}) };
  }
 
-@@ -257,4 +259,35 @@
+@@ -257,4 +260,66 @@
  }
 
 +async function aosArmyRows(userId: string): Promise<Army[]> {
@@ -46,9 +47,40 @@
 +  return document;
 +}
 +
++async function aosCollectionRows(userId: string): Promise<AosCollection[]> {
++  const result = await pool.query('SELECT document, revision FROM aos_collections WHERE user_id = $1 ORDER BY updated_at DESC', [userId]);
++  return result.rows.map((row) => ({ ...(row.document as AosCollection), revision: Number(row.revision) }));
++}
++
++async function oneAosCollection(id: string, userId: string): Promise<AosCollection | null> {
++  const result = await pool.query('SELECT document, revision FROM aos_collections WHERE user_id = $1 AND id = $2', [userId, id]);
++  const row = result.rows[0];
++  return row ? { ...(row.document as AosCollection), revision: Number(row.revision) } : null;
++}
++
++async function saveAosCollection(client: PoolClient, input: AosCollection, userId: string, expected: number | null, conflict: 'replace' | 'create'): Promise<AosCollection> {
++  let existing = await client.query('SELECT revision FROM aos_collections WHERE user_id = $1 AND id = $2 FOR UPDATE', [userId, input.id]);
++  if (existing.rowCount && conflict === 'create') throw httpError(409, 'id already exists');
++  if (!existing.rowCount && expected !== null) throw httpError(404, 'collection not found');
++  if (existing.rowCount && expected !== null && Number(existing.rows[0].revision) !== expected) throw httpError(412, 'collection changed since it was loaded');
++  if (!existing.rowCount) {
++    const inserted = await client.query(
++      `INSERT INTO aos_collections(id, user_id, name, revision, schema_version, document) VALUES ($1, $2, $3, 0, $4, $5) ON CONFLICT (user_id, id) DO NOTHING`,
++      [input.id, userId, input.name, schemaVersion, { ...input, revision: 0 }]
++    );
++    if (inserted.rowCount) return { ...input, revision: 0 };
++    existing = await client.query('SELECT revision FROM aos_collections WHERE user_id = $1 AND id = $2 FOR UPDATE', [userId, input.id]);
++    if (!existing.rowCount || conflict === 'create') throw httpError(409, 'id already exists');
++  }
++  const revision = Number(existing.rows[0].revision) + 1;
++  const document = { ...input, revision };
++  await client.query('UPDATE aos_collections SET name = $3, revision = $4, schema_version = $5, document = $6, updated_at = now() WHERE user_id = $1 AND id = $2', [userId, input.id, input.name, revision, schemaVersion, document]);
++  return document;
++}
++
  async function oneGang(id: string, userId: string): Promise<Gang | null> {
    const result = await pool.query('SELECT document, revision FROM gangs WHERE user_id = $1 AND id = $2', [userId, id]);
-@@ -661,4 +694,27 @@
+@@ -661,4 +726,50 @@
      }
    }
 +  const aosMatch = url.pathname.match(/^\/api\/aos-armies(?:\/([^/]+))?$/);
@@ -74,32 +106,60 @@
 +      return json(res, 200, saved, noStore);
 +    }
 +  }
++  const aosCollectionsMatch = url.pathname.match(/^\/api\/aos-collections(?:\/([^/]+))?$/);
++  if (aosCollectionsMatch) {
++    const id = aosCollectionsMatch[1] === undefined ? undefined : decodeURIComponent(aosCollectionsMatch[1]);
++    if (req.method === 'GET') {
++      if (!id) return json(res, 200, await aosCollectionRows(userId), noStore);
++      const collection = await oneAosCollection(id, userId);
++      if (!collection) return json(res, 404, { error: 'not found' }, noStore);
++      return json(res, 200, collection, noStore);
++    }
++    if (req.method === 'DELETE' && id) {
++      const value = req.headers['if-match']?.replace(/^"(.*)"$/, '$1');
++      if (value === undefined || !/^\d+$/.test(value)) throw httpError(400, 'If-Match revision is required');
++      const result = await pool.query('DELETE FROM aos_collections WHERE user_id = $1 AND id = $2 AND revision = $3', [userId, id, value]);
++      if (!result.rowCount) throw httpError(412, 'collection changed since it was loaded');
++      return json(res, 204, null);
++    }
++    if ((req.method === 'POST' && !id) || (req.method === 'PUT' && !!id)) {
++      const collection = validateCollection(await readBody(req));
++      if (id && id !== collection.id) throw new Error('path and collection ids differ');
++      const saved = await transaction((client) => saveAosCollection(client, collection, userId, id ? collection.revision : null, id ? 'replace' : 'create'));
++      return json(res, 200, saved, noStore);
++    }
++  }
    const sharingMatch = url.pathname.match(/^\/api\/(rosters|collections)\/([^/]+)\/sharing$/);
    if (sharingMatch && (req.method === 'GET' || req.method === 'PUT')) {
-@@ -755,5 +811,5 @@
+@@ -755,5 +866,5 @@
      )
        throw new Error('unsupported depot export format or version');
 -    const input = source as { rosters?: unknown; collections?: unknown; gangs?: unknown; necromundaCollection?: unknown; epicArmies?: unknown };
-+    const input = source as { rosters?: unknown; collections?: unknown; gangs?: unknown; necromundaCollection?: unknown; epicArmies?: unknown; aosArmies?: unknown };
++    const input = source as { rosters?: unknown; collections?: unknown; gangs?: unknown; necromundaCollection?: unknown; epicArmies?: unknown; aosArmies?: unknown; aosCollections?: unknown };
      if (!Array.isArray(input.rosters) || !Array.isArray(input.collections))
        throw new Error('export must contain rosters and collections arrays');
-@@ -766,4 +822,7 @@
+@@ -766,4 +877,10 @@
      if (new Set(gangs.map((gang) => gang.id)).size !== gangs.length)
        throw new Error('duplicate gang ID in backup');
 +    if (input.aosArmies !== undefined && !Array.isArray(input.aosArmies)) throw new Error('export aosArmies must be an array');
 +    const aosArmies = (input.aosArmies ?? []).map(validateArmy);
 +    if (new Set(aosArmies.map((army) => army.id)).size !== aosArmies.length) throw new Error('duplicate Age of Sigmar army ID in backup');
++    if (input.aosCollections !== undefined && !Array.isArray(input.aosCollections)) throw new Error('export aosCollections must be an array');
++    const aosCollections = (input.aosCollections ?? []).map(validateCollection);
++    if (new Set(aosCollections.map((collection) => collection.id)).size !== aosCollections.length) throw new Error('duplicate Age of Sigmar collection ID in backup');
      if (input.epicArmies !== undefined && !Array.isArray(input.epicArmies)) throw new Error('export epicArmies must be an array');
      const epicArmies = (input.epicArmies ?? []).map(validateEpicArmy);
-@@ -781,4 +840,5 @@
+@@ -781,4 +898,6 @@
        for (const gang of gangs) await saveGang(client, gang, userId, null, policy);
        if (inventory) await saveInventory(client, userId, inventory, policy);
 +      for (const army of aosArmies) await saveAosArmy(client, army, userId, null, policy);
++      for (const collection of aosCollections) await saveAosCollection(client, collection, userId, null, policy);
        for (const army of epicArmies) await saveEpicArmy(client, army, userId, null, policy);
      });
-@@ -787,4 +847,5 @@
+@@ -787,4 +906,6 @@
        ...(gangs.length ? { gangs: gangs.length } : {}),
        ...(inventory ? { necromundaCollection: inventory.items.length } : {}),
 +      ...(aosArmies.length ? { aosArmies: aosArmies.length } : {}),
++      ...(aosCollections.length ? { aosCollections: aosCollections.length } : {}),
        ...(epicArmies.length ? { epicArmies: epicArmies.length } : {})
      });

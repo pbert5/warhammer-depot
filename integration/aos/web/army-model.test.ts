@@ -59,6 +59,11 @@ describe('Age of Sigmar army planning', () => {
     expect(rosterText(edited)).toContain('340/2000 pts');
     expect(suggestions(edited)).toHaveLength(0);
   });
+  it('retains optional collection links without changing legacy armies', () => {
+    expect(validateArmy(army)).not.toHaveProperty('collectionId');
+    expect(validateArmy({ ...army, collectionId: 'stock' }).collectionId).toBe('stock');
+    expect(() => validateArmy({ ...army, collectionId: '../stock' })).toThrow();
+  });
   it('gives a single-army import its own identity and revisions', () => {
     const copy = copyArmy(validateArmy(army));
     expect(copy.revision).toBe(0);

@@ -23,7 +23,7 @@
    to: string;
    icon: typeof Home;
    label: string;
-@@ -44,13 +45,29 @@
+@@ -44,13 +45,30 @@
    },
    { to: '/settings', icon: Settings, label: 'Settings' }
  ];
@@ -40,6 +40,7 @@
 +];
 +const AOS_NAV_ITEMS: typeof DEPOT_NAV_ITEMS = [
 +  { to: '/age-of-sigmar', icon: Swords, label: 'Armies', end: true, match: (path) => path === '/age-of-sigmar' || path.startsWith('/age-of-sigmar/armies/') },
++  { to: '/age-of-sigmar/collections', icon: Boxes, label: 'Collections' },
 +  { to: '/age-of-sigmar/reference', icon: BookOpen, label: 'Reference' },
 +  { to: '/age-of-sigmar/settings', icon: Settings, label: 'Settings' }
 +];
@@ -123,7 +124,7 @@
  import { Routes, Route } from 'react-router-dom';
 
  // routes
-@@ -22,11 +23,28 @@
+@@ -22,11 +23,29 @@
  import AddCollectionUnits from './routes/collections/[collectionId]/add-units';
  import EditCollectionUnit from './routes/collections/[collectionId]/units/[unitId]/edit';
  import CollectionRosterSelect from './routes/collections/[collectionId]/new-roster';
@@ -147,6 +148,7 @@
 +    <Route path="/necromunda/settings" element={<Settings />} />
 +    <Route path="/age-of-sigmar" element={<GameRoute><AgeOfSigmar /></GameRoute>} />
 +    <Route path="/age-of-sigmar/armies/:armyId" element={<GameRoute><AgeOfSigmar /></GameRoute>} />
++    <Route path="/age-of-sigmar/collections/:collectionId?" element={<GameRoute><AgeOfSigmar /></GameRoute>} />
 +    <Route path="/age-of-sigmar/reference" element={<GameRoute><AgeOfSigmar /></GameRoute>} />
 +    <Route path="/age-of-sigmar/settings" element={<Settings />} />
      <Route path="/about" element={<About />} />
