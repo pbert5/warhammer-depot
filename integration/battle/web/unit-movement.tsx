@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { depot } from '@depot/core';
 import { formatAbilityName, normalizeSelectedWargearAbilities } from '@depot/core/utils/abilities';
 import { Sheet } from '@/components/ui';
+import InfoChip from '@/components/shared/info-chip';
+import { MODEL_STATS } from '@/components/shared/wargear-table/model-stat-reference';
 import { getPopupAnchor, type PopupAnchor } from '@/components/ui/drawer/popup-anchor';
 
 const movementKeywords = /^(scouts|infiltrators|deep strike)$/i;
@@ -31,19 +33,28 @@ export function UnitMove({ models = [] }: { models?: depot.Model[] }) {
   const profiles = models.filter(({ m }) => m.trim() && m.trim() !== '-');
   const moves = [...new Set(profiles.map(({ m }) => m.trim()))];
   if (!moves.length) return null;
+  const [, , title, details] = MODEL_STATS[0];
+  const move = (value: string, name?: string) => (
+    <InfoChip
+      title={title}
+      subtitle={[name, value.replace(/"/g, '″')].filter(Boolean).join(' · ')}
+      details={details}
+      tagClassName="bg-transparent px-0 py-0 text-accent"
+    >
+      <strong className="font-mono text-lg leading-none">{value.replace(/"/g, '″')}</strong>
+    </InfoChip>
+  );
 
   return (
     <div className="flex flex-col items-end gap-1" data-testid="unit-move">
       <span className="text-xs leading-none text-muted">Move</span>
       {moves.length === 1 ? (
-        <strong className="font-mono text-xl leading-none text-foreground">{moves[0].replace(/"/g, '″')}</strong>
+        move(moves[0])
       ) : (
         profiles.map((model) => (
           <div key={model.line} className="flex flex-wrap items-baseline justify-end gap-x-1.5">
             <span className="text-xs text-muted">{model.name}</span>
-            <strong className="font-mono text-lg leading-none text-foreground">
-              {model.m.trim().replace(/"/g, '″')}
-            </strong>
+            {move(model.m.trim(), model.name)}
           </div>
         ))
       )}
