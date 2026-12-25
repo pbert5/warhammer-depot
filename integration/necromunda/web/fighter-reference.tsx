@@ -110,7 +110,7 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
   const optional =
     !modern &&
     catalogue.equipment.filter(
-      (item) => item.fighterTypes.includes(f.name) && item.houses.includes(f.house)
+      (item) => item.edition === '2023' && item.fighterTypes.includes(f.name) && item.houses.includes(f.house)
     );
   return (
     <div ref={body} className="grid min-w-0 gap-4 text-sm text-body [overflow-wrap:anywhere]">
