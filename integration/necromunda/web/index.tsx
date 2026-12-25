@@ -34,7 +34,6 @@ import { useProfileContext } from '@/contexts/profile/context';
 import { Link, useNavigate } from '@/lib/navigation';
 import { downloadFile } from '@/utils/file';
 import { FighterEditor } from './fighter-editor';
-import { CollectionFighterHints } from './collection-hints';
 import { TradingPost } from './trading-post';
 import Collection from './collection';
 import { GangEditor } from './gang-editor';
@@ -765,14 +764,6 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             gang ? <GangEditor initial={gang} onSave={save} busy={busy} /> : <NewGangEditor defaultHouse={panel.house} onSave={save} busy={busy} />
           )}
           {gang && (panel.title === 'Add fighter' || panel.title === 'Edit fighter') && (
-            <>
-              {panel.title === 'Add fighter' && (
-                <CollectionFighterHints
-                  profileId={profileId}
-                  house={gang.house}
-                  roster={gang.fighters}
-                />
-              )}
               <FighterEditor
                 profileId={profileId}
                 roster={gang.fighters}
@@ -795,7 +786,6 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                   )
                 }
               />
-            </>
           )}
           {gang && (panel.title === 'Delete gang' || panel.title === 'Remove fighter') && (
             <div className="grid gap-3">

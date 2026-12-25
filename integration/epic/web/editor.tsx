@@ -13,33 +13,26 @@ import {
 } from './epic-model';
 import { choiceModels } from './choice-models';
 import { EpicPortrait, epicFactionForTemplate, epicPhotoFor } from './epic-art';
-import { profilesForChoice, type EpicProfile } from './relations';
+import { profilesForChoice } from './relations';
 import { detachmentPath, unitPath } from './reference-model';
 import { ProfileStats } from './unit-profile';
-
-function choiceProfiles(template: string, entry: EpicEntry, faction: string): EpicProfile[] {
-  const detachment = catalogue.detachments.find((item) => item.id === template);
-  const choice = detachment?.entries.find(
-    (item) => item.name === entry.name && item.role === entry.role
-  );
-  return choice ? profilesForChoice(faction, choice.name, template) : [];
-}
 
 function ProfileReference({
   template,
   entry,
-  faction,
-  compact = false,
   className = ''
 }: {
   template: string;
   entry: EpicEntry;
-  faction: string;
-  compact?: boolean;
   className?: string;
 }) {
-  const matches = choiceProfiles(template, entry, faction);
   const referenceDetachment = catalogue.detachments.find((item) => item.id === template);
+  const choice = referenceDetachment?.entries.find(
+    (item) => item.name === entry.name && item.role === entry.role
+  );
+  const matches = referenceDetachment && choice
+    ? profilesForChoice(referenceDetachment.faction, choice.name, template)
+    : [];
   if (matches.length === 1)
     return (
       <div className={'grid min-w-0 gap-1 ' + className}>
@@ -55,7 +48,7 @@ function ProfileReference({
         <ProfileStats unit={matches[0]} />
         {entry.name !== matches[0].name && (
           <p className="text-xs text-muted">
-            Base profile shown; this catalogue choice may change its rules. Inspect the full entry before play.
+            Base profile shown. Check the full entry for changes to this choice.
           </p>
         )}
       </div>
@@ -64,12 +57,12 @@ function ProfileReference({
     <div className={'grid gap-1 ' + className} role="status">
       <p className="text-xs text-muted">
         {matches.length > 1
-          ? 'Multiple profiles match this choice; inspect each candidate before play.'
-          : compact
+          ? 'Multiple profiles match this choice. Inspect each candidate before play.'
+          : choice
             ? 'No linked profile for this catalogue choice.'
             : 'No linked profile for this custom choice.'}
       </p>
-      {!matches.length && referenceDetachment && (
+      {!matches.length && choice && referenceDetachment && (
         <Link
           to={detachmentPath(referenceDetachment)}
           target="_blank"
@@ -394,8 +387,6 @@ function UnitPicker({
             <ProfileReference
               template={detachment.template}
               entry={{ ...e, id: '', quantity: 1, notes: '' }}
-              faction={catalogue.detachments.find((item) => item.id === detachment.template)?.faction ?? faction}
-              compact
               className="col-span-full"
             />
           </div>
@@ -537,8 +528,6 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
               <ProfileReference
                 template={d.template}
                 entry={e}
-                faction={catalogue.detachments.find((item) => item.id === d.template)?.faction ?? army.faction}
-                compact
                 className="col-span-full"
               />
               <span className="font-mono text-xs">
@@ -625,7 +614,6 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
               <ProfileReference
                 template={detailDetachment.template}
                 entry={detailEntry}
-                faction={epicFactionForTemplate(detailDetachment.template) ?? army.faction}
               />
               <p>
                 {detailEntry.quantity} × {detailEntry.points.toLocaleString()} pts ·{' '}

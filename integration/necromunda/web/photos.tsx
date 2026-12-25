@@ -102,6 +102,7 @@ export function Picture({
     'block shrink-0 overflow-hidden rounded-sm ' +
     sizes[size];
   const thumb = (
+    <>
     <img
       src={photo.src}
       alt={interactive ? photo.caption : ''}
@@ -109,6 +110,12 @@ export function Picture({
       loading={size === 'banner' ? 'eager' : 'lazy'}
       onError={() => setFailed(photo.src)}
     />
+    {photo.representative && size !== 'item' && (
+      <span className="absolute left-0 top-0 rounded-br-sm bg-black/75 px-1 text-[10px] font-semibold text-white">
+        House photo
+      </span>
+    )}
+    </>
   );
   if (!interactive) return <span className={frame}>{thumb}</span>;
   const viewer = open && (

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Fighter, NecromundaCollection } from './model';
+import { ownedFighterAvailability } from './collection-hints';
 import { availableFighters, requestCollection } from './collection-stock';
 import { ExternalLink, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui';
@@ -36,6 +37,8 @@ export function PresetPicker({ profileId, roster, house, variant, edition, onEdi
   }, [profileId]);
   const presets = presetsFor(house, edition, variant);
   const available = availableFighters(collection?.items ?? [], roster, house, presets);
+  const otherModels = ownedFighterAvailability(collection?.items ?? [], roster, house)
+    .filter((item) => !presets.some((preset) => preset.name === item.name));
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-preset-picker">
       <div className="flex flex-col gap-3 border-b border-border-subtle pb-3 sm:flex-row sm:items-end sm:justify-between">
@@ -68,20 +71,34 @@ export function PresetPicker({ profileId, roster, house, variant, edition, onEdi
       {collection === null && (
         <p className="text-xs text-muted">Collection unavailable. You can still choose any profile.</p>
       )}
-      {available.length > 0 && (
-        <section aria-label="From your collection" className="grid min-w-0 gap-2 rounded-sm border border-border-accent p-3">
+      {(available.length > 0 || otherModels.length > 0) && (
+        <section data-testid="collection-fighter-hints" aria-label="From your collection" className="grid min-w-0 gap-2 rounded-sm border border-border-accent p-3">
           <h3 className="type-label text-accent">From your collection</h3>
           <p className="text-xs text-muted">
             Matching models left after counting this gang’s fighters, excluding dead and retired fighters.
             Picking a profile leaves your collection unchanged.
           </p>
           <div className="flex flex-wrap gap-2">
-            {available.map(({ preset, available }) => (
-              <Button key={preset.name} type="button" size="sm" variant="ghost" onClick={() => onPick(preset)}>
-                {preset.name} · {available} available
-              </Button>
+            {available.map(({ preset, available, owned, used }) => (
+              <div key={preset.name}>
+                <Button type="button" size="sm" variant="ghost" onClick={() => onPick(preset)}>
+                  <Glyph kind="fighter" name={preset.name} role={preset.role} />
+                  {preset.name} · {available} available
+                </Button>
+                <p className="text-center text-xs text-muted">{owned} owned · {used} in this gang</p>
+              </div>
             ))}
           </div>
+          {otherModels.length > 0 && (
+            <details>
+              <summary className="cursor-pointer text-sm text-accent">Other owned fighters · no matching preset in this list</summary>
+              <ul className="text-sm text-muted">
+                {otherModels.map(({ name, available }) => (
+                  <li key={name}>{name} · {available} available</li>
+                ))}
+              </ul>
+            </details>
+          )}
         </section>
       )}
       <button
@@ -129,7 +146,7 @@ export function PresetPicker({ profileId, roster, house, variant, edition, onEdi
   );
 }
 
-function PresetCard({
+export function PresetCard({
   preset,
   house,
   edition,
@@ -138,7 +155,7 @@ function PresetCard({
   preset: Preset;
   house: string;
   edition: Edition;
-  onPick: (preset: Preset) => void;
+  onPick?: (preset: Preset) => void;
 }) {
   return (
     <article className="flex min-w-0 flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface-card shadow-sm transition-shadow hover:shadow-md">
@@ -150,8 +167,21 @@ function PresetCard({
             {preset.hired ? ' · Hired gun' : ''}
           </p>
           <h3 className="mt-1 break-words text-base font-bold text-foreground">
-            <Glyph kind="fighter" name={preset.name} role={preset.role} /> {preset.name}
+            <Glyph kind="fighter" name={preset.name} role={preset.role} />
+            {onPick ? (
+              <a
+                className="focus-ring-primary text-accent hover:underline"
+                href={'/necromunda/reference?' + new URLSearchParams({
+                  edition, house: preset.house, fighter: preset.name
+                })}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {preset.name}
+              </a>
+            ) : preset.name}
           </h3>
+          {preset.variant && <p className="text-xs text-muted">{preset.variant}</p>}
           {preset.xp != null && <p className="mt-1 text-sm text-muted">{preset.xp} starting XP</p>}
         </div>
         <ContextButton
@@ -203,7 +233,7 @@ function PresetCard({
             Source <ExternalLink size={13} aria-hidden="true" />
           </a>
         ) : null}
-        <Button
+        {onPick && <Button
           type="button"
           size="sm"
           className="ml-auto"
@@ -211,7 +241,7 @@ function PresetCard({
           aria-label={`Choose ${preset.name}`}
         >
           Choose {preset.name}
-        </Button>
+        </Button>}
       </div>
     </article>
   );
