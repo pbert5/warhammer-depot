@@ -28,6 +28,10 @@ export function ownedFighterAvailability(
   const owned = new Map<string, OwnedFighterAvailability>();
   for (const item of items) {
     if (
+      !item ||
+      typeof item.kind !== 'string' ||
+      typeof item.house !== 'string' ||
+      typeof item.name !== 'string' ||
       item.kind !== 'Fighter' ||
       item.house !== house ||
       !item.name.trim() ||
