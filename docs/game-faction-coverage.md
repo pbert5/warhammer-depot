@@ -144,3 +144,16 @@ exercise switching templates, explaining skill sets and suggesting owned models.
 Suggestions match the house and exact fighter type. Fighters in recovery still
 count against the collection. Dead and retired fighters do not. Choosing a
 suggestion creates an editable draft and leaves inventory unchanged.
+
+## Gorkamunda
+
+The [mob catalogue](../integration/gorkamunda/web/gork-fighters.ts) has **13
+Ork Mobs profiles and 14 Gretchin Revolutionary Committee profiles**. Reach
+both from Necromunda’s Gorkamunda section. Keep their Teef, Skars, equipment,
+vehicle and campaign rules separate from house recruitment. Show the Orks’
+allegiance and warpaint or the Committee’s philosophy with the relevant rule.
+
+The [mob tests](../integration/necromunda/e2e/gorkamunda-necromunda.spec.ts)
+check both factions, including how to inspect a card without choosing it,
+confirm replacement of an edited draft, preserve Squig ownership and open
+the illustrated field guide and source PDF.
