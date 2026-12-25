@@ -58,6 +58,9 @@ test('preset inspection controls stay usable and changing a draft requires confi
   await button('Back to presets').click();
   await button('Choose Ardboss').click();
   await expect(page.getByRole('alertdialog')).toContainText('Replace this fighter preset?');
+  const preview = page.getByRole('alertdialog');
+  await expect(preview.locator('[data-munda-glyph="fighter"]')).toBeVisible();
+  await expect(preview.locator('[data-munda-glyph="equipment"]')).toBeVisible();
   await expect(page.getByLabel('Fighter name')).toHaveValue('Draft boss');
   await button('Keep editing').click();
   await expect(page.getByLabel('Fighter name')).toHaveValue('Draft boss');
