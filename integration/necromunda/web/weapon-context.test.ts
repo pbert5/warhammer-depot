@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import catalogue from './catalogue.json';
 import {
+  compactRange,
+  compactStats,
   editionName,
   rangeIcon,
   rangeKey,
@@ -102,6 +104,74 @@ it('keeps range icons, range explanations, and printed stat values data driven',
   expect(template).toBeDefined();
   expect(rangeIcon(template!)).toMatchObject({ template: true, melee: false });
   expect(rangeKey(template!, true)).toContain('template attack');
+});
+
+it('adds the bearer hit target only when a fighter is available', () => {
+  const bolt = profilesFor(equipmentFor('Bolt pistol', '2026', 'House Goliath')!)[0];
+  const melee = asProfile(toolProfiles.find((tool) => tool.name === 'Forge axe')!);
+  const fighter = { stats: [5, 3, 4, 4, 4, 1, 3, 1, null, null, null, null] };
+  expect(weaponStats(bolt).some(([label]) => label === 'BS')).toBe(false);
+  expect(weaponStats(bolt, fighter).find(([label]) => label === 'BS')).toEqual([
+    'BS',
+    '4+',
+    'Ballistic Skill',
+    expect.stringContaining('ranged weapon')
+  ]);
+  expect(weaponStats(melee, fighter).find(([label]) => label === 'WS')).toEqual([
+    'WS',
+    '3+',
+    'Weapon Skill',
+    expect.stringContaining('close combat')
+  ]);
+});
+
+it('uses bars alone only for exact half-range pairs and keeps all printed fields in the key', () => {
+  const bolt = profilesFor(equipmentFor('Bolt pistol', '2026', 'House Goliath')!)[0];
+  const auto = profilesFor(equipmentFor('Autogun', '2023')!)[0];
+  expect(compactRange(bolt)).toBe('');
+  expect(compactRange(auto)).toBe('8" / 24"');
+  expect(compactRange({ ...bolt, short: '4"', long: '8"' })).toBe('4" / 8"');
+  expect(compactRange({ ...bolt, short: 'Sx2', long: 'Sx4' })).toBe('Sx2 / Sx4');
+  expect(compactRange({ ...bolt, short: '-', long: '6"' })).toBe('– / 6"');
+  expect(compactRange({ ...bolt, short: 'E', long: '2"' })).toBe('2"');
+  const full = weaponStats(auto);
+  expect(compactStats(full, true).map(([label]) => label)).toEqual(['Acc S', 'S', 'Ammo']);
+  expect(compactStats(full, false).slice(0, 2)).toEqual(full.slice(0, 2));
+  expect(full.map(([label]) => label)).toEqual([
+    'Short',
+    'Long',
+    'Acc S',
+    'Acc L',
+    'S',
+    'AP',
+    'D',
+    'Ammo'
+  ]);
+});
+
+it('keeps template attacks free of a ballistic target and explains strength formulas', () => {
+  const fighter = { stats: [5, 3, 4, 4, 4, 1, 3, 1, null, null, null, null] };
+  const melee = {
+    ...asProfile(toolProfiles.find((tool) => tool.name === 'Forge axe')!),
+    strength: 'S−1'
+  };
+  const fixed = { ...melee, strength: '5' };
+  const multiplied = { ...melee, strength: 'Sx2' };
+  const template = { ...melee, short: 'T', long: 'T', traits: 'Template' };
+  expect(weaponStats(template, fighter).some(([label]) => label === 'BS')).toBe(false);
+  expect(compactRange(template)).toBe('');
+  for (const strength of ['S+1', '+1']) {
+    const weapon = { ...melee, strength };
+    expect(weaponStats(weapon, fighter).find(([label]) => label === 'S')?.[1]).toBe('5');
+    expect(weaponStats(weapon, { stats: [] }).find(([label]) => label === 'S')?.[1]).toBe(strength);
+  }
+  expect(weaponStats(melee, fighter).find(([label]) => label === 'S')?.[3]).toContain('4 −1 = 3');
+  expect(weaponStats(fixed, fighter).find(([label]) => label === 'S')?.[3]).toContain(
+    'Printed Strength is 5'
+  );
+  expect(weaponStats(multiplied, fighter).find(([label]) => label === 'S')?.[3]).toContain(
+    '4 x2 = 8'
+  );
 });
 
 it('keeps edition names explicit for both catalogue editions', () => {

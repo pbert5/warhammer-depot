@@ -103,11 +103,7 @@ export const FighterEditor = ({
   const legacyHouse = catalogue.houses.includes(house);
   const [edition, setEdition] = useState<Edition>(
     initial?.edition ??
-      (initial
-        ? guideFor(house) && (!legacyHouse || variant)
-          ? '2026'
-          : '2023'
-        : defaultEdition)
+      (initial ? (guideFor(house) && (!legacyHouse || variant) ? '2026' : '2023') : defaultEdition)
   );
   const list = goliathVariant(variant);
   const modern = useMemo(() => {
@@ -178,6 +174,41 @@ export const FighterEditor = ({
       );
   };
 
+  const statFields = (labels: string[]) => (
+    <div className="grid min-w-0 grid-cols-4 gap-1.5">
+      {labels.map((label) => {
+        const index = statLabels.indexOf(label);
+        return (
+          <div key={label} className="flex flex-col gap-1">
+            <ContextButton
+              info={characteristic(label, fighter)}
+              label={'About ' + label}
+              className="min-h-6 text-[11px] font-bold text-muted underline decoration-dotted underline-offset-2"
+            >
+              {label}
+            </ContextButton>
+            <input
+              id={`fighter-stat-${index}`}
+              aria-label={label}
+              className={`${inputClass} px-1 text-center`}
+              type="number"
+              min={0}
+              max={99}
+              placeholder="—"
+              value={fighter.stats[index] ?? ''}
+              onChange={(event) => {
+                const stats = [...fighter.stats];
+                stats[index] =
+                  event.target.value === '' ? null : clampNumber(event.target.value, 99);
+                update('stats', stats);
+              }}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+
   const save = () => {
     const name = fighter.name.trim();
     if (!name) return setError('Give this fighter a name.');
@@ -197,8 +228,8 @@ export const FighterEditor = ({
               Changing the preset replaces the profile and its unedited starting skills.
               {preserveEquipment
                 ? ' Your edited equipment stays as it is.'
-                : ' The new preset replaces the starting equipment and suggested loadout.'}
-              {' '}Your name, notes and custom skills stay intact.
+                : ' The new preset replaces the starting equipment and suggested loadout.'}{' '}
+              Your name, notes and custom skills stay intact.
             </p>
             <div className="flex gap-2">
               <Button
@@ -405,35 +436,22 @@ export const FighterEditor = ({
 
       <section className="flex flex-col gap-2">
         <h3 className={labelClass}>Profile</h3>
-        <div className="grid min-w-0 grid-cols-6 gap-1.5">
-          {statLabels.map((label, index) => (
-            <div key={label} className="flex flex-col gap-1">
-              <ContextButton
-                info={characteristic(label, fighter)}
-                label={'About ' + label}
-                className="min-h-6 text-[11px] font-bold text-muted underline decoration-dotted underline-offset-2"
-              >
-                {label}
-              </ContextButton>
-              <input
-                id={`fighter-stat-${index}`}
-                aria-label={label}
-                className={`${inputClass} px-1 text-center`}
-                type="number"
-                min={0}
-                max={99}
-                placeholder="—"
-                value={fighter.stats[index] ?? ''}
-                onChange={(event) => {
-                  const stats = [...fighter.stats];
-                  stats[index] =
-                    event.target.value === '' ? null : clampNumber(event.target.value, 99);
-                  update('stats', stats);
-                }}
-              />
-            </div>
-          ))}
+        <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+          <div>
+            <p className="text-xs text-muted">Movement &amp; defence</p>
+            {statFields(['M', 'I', 'T', 'W'])}
+          </div>
+          <div>
+            <p className="text-xs text-muted">Attacks</p>
+            {statFields(['A', 'WS', 'BS', 'S'])}
+          </div>
         </div>
+        <details>
+          <summary className="focus-ring-primary cursor-pointer py-2 text-xs font-semibold text-accent">
+            Mental stats
+          </summary>
+          {statFields(['Ld', 'Cl', 'Wil', 'Int'])}
+        </details>
       </section>
 
       <section ref={equipment} className="grid min-w-0 scroll-mt-2 gap-2">
@@ -441,8 +459,8 @@ export const FighterEditor = ({
         {guided && (
           <>
             <p className="text-xs text-muted">
-              {selectedPreset?.guidance} Check specialist restrictions and record campaign upgrades manually.
-              Add pets as separate fighters.
+              {selectedPreset?.guidance} Check specialist restrictions and record campaign upgrades
+              manually. Add pets as separate fighters.
             </p>
             <button
               type="button"

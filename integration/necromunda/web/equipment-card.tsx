@@ -4,8 +4,11 @@ import { Tag } from '@/components/ui';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { RangeArrow } from '@/battle/range-arrow';
 import { ProfileMark } from '@/battle/profile-mark';
+import '@/battle/battle.css';
 import { ContextButton, StatCell, useExplain } from './context';
 import {
+  compactRange,
+  compactStats,
   editionName,
   equipmentRules,
   rangeIcon,
@@ -49,11 +52,9 @@ export function EquipmentIcon({ name, entry, vehicle }: IconProps) {
 
 function StatLine({ stats, subject, source }: { stats: Stat[]; subject: string; source?: string }) {
   const layout =
-    stats.length === 8
-      ? 'grid-cols-4 @min-[26rem]:grid-cols-8'
-      : stats.length === 5
-        ? 'grid-cols-[1.1fr_1fr_.75fr_.75fr_1.4fr]'
-        : 'auto-cols-fr grid-flow-col';
+    stats.length === 7
+      ? 'auto-cols-fr grid-flow-col'
+      : 'grid-cols-[repeat(auto-fit,minmax(3.8rem,1fr))]';
   return (
     <dl
       className={
@@ -78,12 +79,14 @@ export function ProfileLine({
   profile: p,
   name,
   entry,
-  multiple
+  multiple,
+  fighter
 }: {
   profile: WeaponProfile;
   name: string;
   entry: EquipmentEntry;
   multiple: boolean;
+  fighter?: Pick<Fighter, 'stats'>;
 }) {
   const { settings } = useSettingsContext();
   const traits = traitList(p);
@@ -93,7 +96,9 @@ export function ProfileLine({
     .filter(Boolean)
     .join(' · ');
   const icon = rangeIcon(p);
-  const ranges = rangeKey(p, settings.weaponRange !== 'inches');
+  const bars = settings.weaponRange !== 'inches';
+  const ranges = rangeKey(p, bars);
+  const stats = compactStats(weaponStats(p, fighter), bars);
   const source = entry.edition === '2026' ? equipmentRules : entry.source;
   const mark = icon.melee ? (
     <ProfileMark kind="melee" size={20} />
@@ -156,9 +161,9 @@ export function ProfileLine({
           <span className="text-muted">{[price, p.availability].filter(Boolean).join(' · ')}</span>
         </ContextButton>
       )}
-      <div className="flex min-w-0 items-stretch gap-1">
+      <div className="flex min-w-0 flex-wrap items-center gap-1 tabular-nums">
         <ContextButton
-          className="grid w-8 shrink-0 place-items-center rounded-xs border border-border-subtle bg-surface-base text-accent hover:border-accent"
+          className="inline-flex min-h-9 min-w-8 items-center justify-center gap-1 text-xs font-semibold text-accent hover:underline"
           label={'Range key for ' + subject}
           info={{
             title: 'Weapon key',
@@ -169,6 +174,13 @@ export function ProfileLine({
                   <span className="mt-1 shrink-0 text-accent">{mark}</span>
                   <p>{ranges}</p>
                 </div>
+                <StatLine stats={weaponStats(p)} subject={subject} source={source} />
+                <p className="text-xs text-muted">
+                  {bars &&
+                    'Bars alone mean short range is half the maximum. Pairs show short / long. '}
+                  The compact row omits unchanged saves and Damage 1. Acc S and Acc L modify short
+                  and long range hit rolls. L is Lethality.
+                </p>
                 {buttons}
               </>
             ),
@@ -176,8 +188,26 @@ export function ProfileLine({
           }}
         >
           {mark}
+          {bars && compactRange(p)}
         </ContextButton>
-        <StatLine stats={weaponStats(p)} subject={subject} source={source} />
+        {stats.map(([label, value, title, details]) => {
+          const hit = label === 'WS' || label === 'BS';
+          return (
+            <ContextButton
+              key={label}
+              label={title + ', ' + (value || '–')}
+              info={{ title, subject, value: value || '–', details, source }}
+              className={
+                hit || label === 'S'
+                  ? 'min-h-8 px-1 font-mono text-sm font-bold ' +
+                    (hit ? 'text-accent' : 'text-foreground')
+                  : 'weapon-stat min-h-7'
+              }
+            >
+              {label === 'Lethality' ? 'L' : label} {value || '–'}
+            </ContextButton>
+          );
+        })}
       </div>
       {buttons}
     </div>
@@ -205,6 +235,7 @@ interface CardProps {
   showCost?: boolean;
   vehicle?: boolean;
   choice?: { selected: boolean; select: () => void };
+  fighter?: Pick<Fighter, 'stats'>;
 }
 
 export function EquipmentCard({
@@ -215,7 +246,8 @@ export function EquipmentCard({
   actions,
   showCost = true,
   vehicle,
-  choice
+  choice,
+  fighter
 }: CardProps) {
   const explain = useExplain();
   const entry = vehicle ? undefined : (offer ?? equipmentFor(item.name, edition, house));
@@ -394,6 +426,7 @@ export function EquipmentCard({
             name={item.name}
             entry={entry}
             multiple={profiles.length > 1}
+            fighter={fighter}
           />
         ))}
       {rule && (

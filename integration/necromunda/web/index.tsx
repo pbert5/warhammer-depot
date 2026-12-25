@@ -9,6 +9,7 @@ import { GangEditor as NewGangEditor } from '../gorkamunda/gang-editor';
 import { currency, isMob } from '../gorkamunda/gork';
 import { fighterRules, goliathFighters } from './goliath-fighters';
 import { Profile, SkillButton } from './fighter-context';
+import { FighterLoadout, PlayProfile } from './fighter-play';
 import { EquipmentCard } from './equipment-card';
 import { ContextProvider, ContextButton, StatCell } from './context';
 import { Picture } from './photos';
@@ -165,58 +166,11 @@ function FighterSummary({
       ? goliathFighters.find((f) => f.name === fighter.type)
       : undefined;
   return (
-    <div className="@container min-w-0">
-      <div className="grid min-w-0 gap-2 @min-[44rem]:grid-cols-2 @min-[44rem]:grid-rows-[auto_1fr] @min-[44rem]:gap-x-4">
-        <div className="grid min-w-0 content-start gap-2">
+    <div className="@container grid min-w-0 gap-2" data-testid="fighter-summary">
+      <div className="grid min-w-0 items-start gap-2 @min-[36rem]:grid-cols-2 @min-[36rem]:gap-x-4">
+        <div className="grid min-w-0 gap-1">
           {children}
-          <Profile {...fighter} />
-        </div>
-        <div className="grid min-w-0 content-start gap-2 @min-[44rem]:row-span-2 @min-[44rem]:border-l @min-[44rem]:border-border-subtle @min-[44rem]:pl-4">
-          <div className="flex flex-wrap items-center justify-between gap-x-2">
-            <ContextButton
-              info={costInfo(fighter)}
-              className="min-h-7 text-left text-xs text-muted tabular-nums hover:underline"
-            >
-              {fighter.cost} cr base · {itemCost(fighter.equipment)} cr gear
-            </ContextButton>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={'Manage loadout for ' + fighter.name}
-              className="px-1 text-accent"
-              onClick={equip}
-            >
-              <Wrench size={14} aria-hidden="true" />
-              {fighter.equipment.length ? 'Edit loadout' : 'Equip fighter'}
-            </Button>
-          </div>
-          {fighter.equipment.map((item, index) => (
-            <EquipmentCard key={index} item={item} house={house} edition={fighter.edition} />
-          ))}
-        </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          {(fighter.skills.length > 0 || !!preset?.rules.length) && (
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <span className="type-label">Skills &amp; rules</span>
-              {fighter.skills.map((name, index) => (
-                <SkillButton key={index} name={name} edition={fighter.edition} />
-              ))}
-              {preset?.rules.map((name) => (
-                <InfoChip
-                  key={name}
-                  title={name}
-                  subtitle={preset.name}
-                  variant="secondary"
-                  tagClassName="min-h-7"
-                  details={fighterRules[name]}
-                />
-              ))}
-            </div>
-          )}
-          {fighter.notes && (
-            <p className="whitespace-pre-wrap text-sm text-body">{fighter.notes}</p>
-          )}
-          <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border-subtle pt-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <ContextButton
               className="min-h-8"
               info={{
@@ -253,7 +207,48 @@ function FighterSummary({
             {actions}
           </div>
         </div>
+        <PlayProfile fighter={fighter} house={house} />
       </div>
+      {(fighter.skills.length > 0 || !!preset?.rules.length) && (
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="type-label">Skills &amp; rules</span>
+          {fighter.skills.map((name, index) => (
+            <SkillButton key={index} name={name} edition={fighter.edition} />
+          ))}
+          {preset?.rules.map((name) => (
+            <InfoChip
+              key={name}
+              title={name}
+              subtitle={preset.name}
+              variant="secondary"
+              tagClassName="min-h-7"
+              details={fighterRules[name]}
+            />
+          ))}
+        </div>
+      )}
+      {fighter.notes && (
+        <p className="whitespace-pre-wrap text-sm text-body">{fighter.notes}</p>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-border-subtle">
+        <ContextButton
+          info={costInfo(fighter)}
+          className="min-h-7 text-left text-xs text-muted tabular-nums hover:underline"
+        >
+          {fighter.cost} cr base · {itemCost(fighter.equipment)} cr gear
+        </ContextButton>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={'Manage loadout for ' + fighter.name}
+          className="px-1 text-accent"
+          onClick={equip}
+        >
+          <Wrench size={14} aria-hidden="true" />
+          {fighter.equipment.length ? 'Edit loadout' : 'Equip fighter'}
+        </Button>
+      </div>
+      <FighterLoadout fighter={fighter} house={house} />
     </div>
   );
 }
@@ -548,7 +543,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                 preset or enter a custom fighter. Check rules and prices against your edition.
               </p>
             )}
-            <div className="grid min-w-0 gap-3 empty:hidden lg:grid-cols-2">
+            <div className="grid min-w-0 gap-3 empty:hidden">
               {gang.fighters.map((f) => (
                 <Card key={f.id} className="min-w-0 only:col-span-full" padding="sm">
                   <FighterSummary

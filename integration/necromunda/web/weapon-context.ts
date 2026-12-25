@@ -1,6 +1,7 @@
 import type { EquipmentEntry, WeaponProfile } from './equipment-profile';
 import { legacyTraits, legacyTraitsSource } from './traits-2023';
 import { modernTraits, modernTraitsSource } from './traits-2026';
+import { statLabels, type Fighter } from './model';
 
 type Edition = EquipmentEntry['edition'];
 export const editionName = (edition: Edition) => (edition === '2026' ? 'N26' : '2023');
@@ -107,11 +108,56 @@ export function rangeKey(p: WeaponProfile, bars: boolean) {
 
 export type Stat = [label: string, value: string, title: string, details: string];
 
-export function weaponStats(p: WeaponProfile): Stat[] {
+// An unlabelled bar represents a normal half/full split only when both printed
+// distances confirm it. Otherwise keep the actual pair beside the arrow.
+export function compactRange(p: WeaponProfile) {
+  const { melee, template } = rangeIcon(p);
+  if (melee || template)
+    return [p.short, p.long].filter((v) => !absent(v) && v !== 'E' && v !== 'T').join(' / ');
+  const inches = (v: string) => Number(/^(\d+(?:\.\d+)?)["″]$/.exec(v)?.[1]);
+  const max = inches(p.long);
+  if (max > 0 && max <= 96 && max % 6 === 0 && inches(p.short) * 2 === max) return '';
+  if (absent(p.short) && absent(p.long)) return '–';
+  return [p.short, p.long].map((v) => (absent(v) ? '–' : v)).join(' / ');
+}
+
+export function compactStats(stats: Stat[], bars: boolean) {
+  return stats.filter(([label, value]) => {
+    if (label === 'Short' || label === 'Long') return !bars;
+    if (label === 'AP') return !absent(value) && value !== '0';
+    if (label === 'D') return value !== '1';
+    if (label === 'Ammo' || label.startsWith('Acc ')) return !absent(value);
+    return true;
+  });
+}
+
+export function weaponStats(p: WeaponProfile, fighter?: Pick<Fighter, 'stats'>): Stat[] {
   const stats: Stat[] = [
     ['Short', p.short, 'Short range', rangeText(p.short, true)],
     ['Long', p.long, 'Long range', rangeText(p.long, false)]
   ];
+  // The attacker's target number belongs beside the profile when a weapon is
+  // shown on a fighter sheet. Keep the catalogue/reference cards independent
+  // of a bearer by only adding it when a fighter was supplied.
+  const { melee, template } = rangeIcon(p);
+  if (fighter && !template) {
+    const label = melee ? 'WS' : 'BS';
+    const value = fighter.stats[statLabels.indexOf(label)];
+    stats.push([
+      label,
+      value == null ? '' : value + '+',
+      melee ? 'Weapon Skill' : 'Ballistic Skill',
+      melee
+        ? value == null
+          ? 'No Weapon Skill is recorded for this fighter.'
+          : 'Use Weapon Skill ' + value + '+ when rolling to hit in close combat with this weapon.'
+        : value == null
+          ? 'No Ballistic Skill is recorded for this fighter.'
+          : 'Use Ballistic Skill ' +
+            value +
+            '+ when rolling to hit with this ranged weapon. Check the range band and hit modifiers.'
+    ]);
+  }
   if (p.accuracyShort || p.accuracyLong) {
     for (const [band, modifier] of [
       ['Short', p.accuracyShort],
@@ -127,28 +173,16 @@ export function weaponStats(p: WeaponProfile): Stat[] {
       ]);
     }
   }
-  const strength =
-    absent(p.strength) || p.strength === '*'
-      ? 'Use the weapon’s special rules to resolve the hit.'
-      : (p.strength === 'S'
-          ? 'Use the wielder’s Strength.'
-          : /^(S)?\+/.test(p.strength)
-            ? 'Add ' + p.strength.split('+')[1] + ' to the wielder’s Strength.'
-            : 'Use Strength ' + p.strength + '.') +
-        ' Compare it with the target’s Toughness to find the wound roll.';
-  stats.push(
-    ['S', p.strength, 'Strength', strength],
-    [
-      'AP',
-      p.ap,
-      'Armour penetration',
-      absent(p.ap)
-        ? 'This attack leaves the armour save unchanged.'
-        : 'Apply ' +
-          p.ap +
-          ' to the target’s armour save roll. A negative modifier makes the save harder.'
-    ]
-  );
+  stats.push(strengthStat(p.strength, fighter), [
+    'AP',
+    p.ap,
+    'Armour penetration',
+    absent(p.ap)
+      ? 'This attack leaves the armour save unchanged.'
+      : 'Apply ' +
+        p.ap +
+        ' to the target’s armour save roll. A negative modifier makes the save harder.'
+  ]);
   if (p.damage)
     stats.push([
       'D',
@@ -181,4 +215,36 @@ export function weaponStats(p: WeaponProfile): Stat[] {
           (p.lethality === '1' ? ' Injury die.' : ' Injury dice.')
     ]);
   return stats;
+}
+
+function strengthStat(value: string, fighter?: Pick<Fighter, 'stats'>): Stat {
+  if (absent(value) || value === '*')
+    return ['S', value, 'Strength', 'Use the weapon’s special rules to resolve the hit.'];
+  const formula = /^(?:S)?([+−-]|[x×])?(\d+)?$/i.exec(value.replaceAll(' ', ''));
+  const base = fighter?.stats[statLabels.indexOf('S')];
+  let shown = value;
+  let details = 'Printed Strength is ' + value + '.';
+  if (value === 'S' || (formula?.[1] && formula[2])) {
+    const operator = formula?.[1];
+    const n = Number(formula?.[2]);
+    details += ' Use the wielder’s Strength';
+    if (base == null) details += operator ? ' with the listed modifier.' : '.';
+    else {
+      const result = !operator
+        ? base
+        : /[x×]/i.test(operator)
+          ? base * n
+          : operator === '+'
+            ? base + n
+            : base - n;
+      shown = String(result);
+      details += ' ' + base + (operator ? ' ' + operator + n + ' = ' + shown : '') + '.';
+    }
+  }
+  return [
+    'S',
+    shown,
+    'Strength',
+    details + ' Compare it with the target’s Toughness to find the wound roll.'
+  ];
 }
