@@ -312,7 +312,9 @@ test.describe('Rules unit art', () => {
       .filter({ has: page.locator('a[href="/faction/orks/datasheet/boyz"]') });
     await expect(boyz).toHaveCount(1);
     const group = boyz.locator('[data-unit-symbol="group"]');
-    await expect(group).toHaveCSS('width', '22px');
+    // SymbolTriangle uses one and a half single-symbol widths for a squad.
+    await expect(group).toHaveCSS('width', '33px');
+    await expect(group).toHaveCSS('height', '33px');
     await expect(group.locator('[data-unit-symbol-leader="Nob"] [data-glyph="ork-nob"]')).toBeVisible();
     await expect(group.locator('[data-glyph="ork-boy"]')).toHaveCount(2);
 
