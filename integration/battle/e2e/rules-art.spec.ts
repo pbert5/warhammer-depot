@@ -6,8 +6,8 @@ test.describe('Rules unit art', () => {
     await page.goto('/settings/configuration?sheet=symbols');
     await expect(page.getByTestId('configuration-editor')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Symbol assignments' })).toBeVisible();
-    await page.getByLabel('Search configuration').fill('Megatrakk');
-    await expect(page.getByRole('button').filter({ hasText: 'Megatrakk' }).first()).toBeVisible();
+    await page.getByLabel('Search configuration').fill('Dakkajet');
+    await expect(page.getByRole('button').filter({ hasText: 'Dakkajet' }).first()).toBeVisible();
     await page.getByLabel('Search symbols').fill('Rokkit');
     await expect(page.getByRole('button', { name: /Rokkit/ }).first()).toBeVisible();
   });
@@ -17,21 +17,26 @@ test.describe('Rules unit art', () => {
     const personal = await initial.json();
     const response = await request.put('/api/profile-configuration', {
       headers: { 'x-depot-profile-id': e2eProfileId, 'if-match': initial.headers()['etag'], 'content-type': 'application/json' },
-      data: { ...personal, values: { ...personal.values, 'model:megatrakk-scrapjet': 'default|glyph:rokkit:0' } }
+      data: { ...personal, values: { ...personal.values, 'model:dakkajet': 'default|glyph:rokkit:0' } }
     });
     expect(response.ok()).toBeTruthy();
-    await page.goto('/faction/orks/datasheet/megatrakk-scrapjet');
-    await expect(page.locator('[data-symbol-pair]')).toBeVisible();
+    await page.goto('/faction/orks/datasheet/dakkajet');
+    await expect(page.getByTestId('rules-model').locator('[data-symbol-pair]').first()).toBeVisible();
     const shared = await request.get('/api/configuration');
-    expect((await shared.json()).base['model:megatrakk-scrapjet']).toBeUndefined();
+    expect((await shared.json()).base['model:dakkajet']).toBeUndefined();
   });
 
   test('unit group layout and role aliases remain configurable', async ({ page }) => {
     await page.goto('/settings/configuration?sheet=units');
     await page.getByLabel('Search units').fill('Breaka Boyz');
     await expect(page.getByTestId('unit-row-breaka-boyz')).toContainText('Breaka Boy');
-    await expect(page.getByLabel('Breaka Boyz layout')).toBeVisible();
-    await expect(page.getByLabel('Breaka Boyz roles')).toHaveValue(/Nob\|Breaka Boy/);
+    await expect(page.getByRole('combobox', { name: 'Breaka Boyz layout', exact: true })).toBeVisible();
+    for (const role of ['Nob', 'Breaka Boy']) {
+      await expect(page.getByLabel(`Include Breaka Boyz ${role}`, { exact: true })).toBeChecked();
+      const alias = page.getByLabel(`Breaka Boyz ${role} label`, { exact: true });
+      await alias.fill(`Custom ${role}`);
+      await expect(alias).toHaveValue(`Custom ${role}`);
+    }
   });
 
   for (const { width, view, hideLore } of [

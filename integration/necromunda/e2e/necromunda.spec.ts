@@ -226,7 +226,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   await page.goto('/necromunda');
   const houses = page.getByRole('button', { name: /^Start a gang with House/ });
   await expect(houses).toHaveCount(6);
-  await expect(houses.locator('img')).toHaveCount(6);
+  await expect(page.getByRole('region', { name: 'N26 gang guides' }).getByRole('link', { name: /^House / }).locator('img')).toHaveCount(6);
   await noOverflow(page);
   await page.getByRole('button', { name: 'Start a gang with House Goliath' }).click();
   await expect(page.getByRole('combobox', { name: 'Gang type', exact: true })).toHaveValue(
@@ -385,7 +385,9 @@ test('filters reference fighters by faction without clearing search', async ({ p
   const group = page.getByRole('group', { name: 'Filter by faction' });
   const chip = (name: string) => group.getByRole('button', { name, exact: true });
   await expect(chip('All')).toHaveAttribute('aria-pressed', 'true');
+  await expect(group.getByRole('button')).toHaveCount(7);
   await expect(group.locator('button [data-munda-glyph]')).toHaveCount(7);
+  await expect(chip('Hired Guns').locator('[data-glyph="villun"]')).toBeVisible();
   for (const name of ['Cawdor', 'Delaque', 'Escher', 'Goliath', 'Orlock']) {
     const button = chip('House ' + name);
     await button.click();

@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
+import { GuideSwitcher } from './guide-picker';
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import AppLayout from '@/components/layout';
@@ -418,6 +419,7 @@ export function GoliathGuide() {
           <ArrowLeft size={15} aria-hidden />
           Necromunda reference
         </Link>
+        <GuideSwitcher current="goliath" />
         <div className="relative isolate overflow-hidden rounded-md bg-stone-950 text-white">
           <Picture name={book} size="banner" />
           <div className={gradient} />
