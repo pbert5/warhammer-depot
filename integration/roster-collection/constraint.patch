@@ -509,8 +509,8 @@
    const unitId = unit.id;
 +  const { source, loading } = useRosterCollection(roster);
 +  const others = React.useMemo(() => roster.units.filter((other) => other.id !== unitId), [roster.units, unitId]);
-   const fromUnitSheet = new URLSearchParams(search).get('from') === 'unit-sheet';
-   const backTo = fromUnitSheet
+   const from = new URLSearchParams(search).get('from');
+   const fromUnitSheet = from === 'unit-sheet';
 @@ -131,4 +134,7 @@
      <UnitEditShell
        unit={unit}
