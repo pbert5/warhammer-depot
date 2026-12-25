@@ -22,10 +22,8 @@ test('shows Aeldari roles and weapon classes alongside their markings', async ({
   await expect(focused.locator('[data-weapon-glyph="lance"]')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-  await page.goto('/settings/symbols');
-  await page.getByRole('button', { name: /^weapons$/i }).click();
-  await page.getByRole('searchbox', { name: 'Find weapons' }).fill('Prism cannon');
-  const targets = page.getByRole('region', { name: 'Assignment targets' });
-  await expect(targets.getByRole('button', { name: /Prism cannon.*dispersed pulse/i })
-    .locator('[data-weapon-glyph="aeldari:prism-cannon"]')).toBeVisible();
+  await page.goto('/settings/configuration?sheet=symbols');
+  await expect(page.getByTestId('configuration-editor')).toBeVisible();
+  await page.getByLabel('Search configuration').fill('Prism cannon');
+  await expect(page.getByRole('button').filter({ hasText: /Prism cannon/i }).first()).toBeVisible();
 });

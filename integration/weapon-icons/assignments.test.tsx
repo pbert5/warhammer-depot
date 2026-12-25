@@ -174,3 +174,11 @@ it('uses the saved form across models and weapons and keeps unrelated defaults',
   expect(slugga?.style.maskPosition).toBe(orkGlyphMask(getOrkGlyph('dakka')!, 2).maskPosition);
   expect(icons.querySelectorAll('.weapon-glyph-pair .weapon-glyph')).toHaveLength(2);
 });
+
+it('normalizes a spreadsheet pair and allows automatic only as the first of two symbols', () => {
+  const withValue = (boy:string) => ({...sample, models:{boy}});
+  expect(parseAssignments(withValue('default|model:nob')).models.boy).toEqual(['default','model:nob']);
+  for (const invalid of ['default','default|default','model:nob|default','|model:nob','model:nob|']) {
+    expect(() => parseAssignments(withValue(invalid))).toThrow();
+  }
+});

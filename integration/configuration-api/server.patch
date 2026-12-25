@@ -1,0 +1,10 @@
+--- a/packages/api/src/server.ts
++++ b/packages/api/src/server.ts
+@@ -11,0 +12 @@
++import { handleProfileConfiguration } from './configuration.js';
+@@ -394,4 +395,5 @@
+     });
+   }
++  if (await handleProfileConfiguration(req, res, pool, requestProfile)) return;
+   if (
+     url.pathname === '/health' ||

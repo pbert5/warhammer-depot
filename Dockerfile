@@ -13,6 +13,7 @@ COPY data/depot-source/ /src/vendor/depot/packages/cli/dist/source_data/
 WORKDIR /src/vendor/depot
 
 RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @depot/web add --save-exact --ignore-scripts fflate@0.8.2
 RUN node /tmp/depot-data-cache.mjs --validate /src/vendor/depot/packages/cli/dist/source_data
 COPY --from=node:24-bookworm /usr/bin/patch /usr/bin/patch
 COPY integration/depot-detachments.patch /tmp/depot-detachments.patch
@@ -38,7 +39,15 @@ COPY integration/inventory/ /tmp/inventory/
 RUN sh /tmp/inventory/apply.sh
 COPY integration/depot-roster-export.patch /tmp/depot-roster-export.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-roster-export.patch
-COPY integration/unit-art/*.ts integration/unit-art/*.tsx integration/unit-art/*.css packages/web/src/unit-art/
+COPY integration/configuration/catalogue.mjs packages/web/src/configuration/catalogue.mjs
+RUN pnpm regen-data && node packages/web/src/configuration/catalogue.mjs
+COPY integration/unit-art/models/ packages/web/src/unit-art/models/
+COPY integration/unit-art/asset-index.mjs packages/web/src/unit-art/asset-index.mjs
+# Read the optional published manifests without copying image bytes into the test image.
+RUN --mount=type=bind,source=data/unit-art,target=/art \
+    --mount=type=bind,source=integration/unit-art,target=/local-art \
+    node packages/web/src/unit-art/asset-index.mjs /local-art/model-photo-public /art/model-photo-public
+COPY integration/unit-art/asset-index.test.mjs integration/unit-art/*.ts integration/unit-art/*.tsx integration/unit-art/*.css packages/web/src/unit-art/
 COPY integration/weapon-icons/ packages/web/src/weapon-icons/
 COPY integration/ork-symbol-guide/faction.patch /tmp/ork-symbol-guide.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/ork-symbol-guide.patch
@@ -61,6 +70,7 @@ COPY integration/ork-symbol-guide/settings.patch /tmp/symbol-settings.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/symbol-settings.patch
 COPY data/symbols/assignments.json packages/web/src/weapon-icons/assignments.json
 RUN node packages/web/src/weapon-icons/catalogue.mjs
+COPY integration/configuration/ packages/web/src/configuration/
 
 COPY integration/profile-sharing/client/*.patch /tmp/profile-sharing-client/
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-client/client.patch \
@@ -99,10 +109,16 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/aos/backup-util.patch \
 COPY integration/aos/web/ packages/web/src/aos/
 
 FROM depot-source AS test
+RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/
 COPY integration/profile-sharing/api/*.patch /tmp/profile-sharing-api/
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-api/server.patch \
     && patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-api/migration-contract.patch
+COPY integration/configuration/schema.ts packages/api/src/configuration-schema.ts
+COPY integration/configuration-api/configuration.ts packages/api/src/configuration.ts
+COPY integration/configuration-api/*.sql packages/api/migrations/
+COPY integration/configuration-api/server.patch /tmp/configuration-server.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/configuration-server.patch
 COPY integration/necromunda/api/*.sql packages/api/migrations/
 COPY integration/necromunda/web/gang-model.ts packages/api/src/gang-model.ts
 COPY integration/necromunda/api/server.patch /tmp/necromunda-api.patch
@@ -122,7 +138,6 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/aos-api/server.patch \
 COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
 COPY integration/ork-symbol-guide/faction.test.tsx packages/web/src/routes/factions/[factionSlug]/index.test.tsx
 RUN pnpm --filter @depot/core build && pnpm --filter @depot/api build
-RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/roster-collection/*.spec.ts packages/web/e2e/
 COPY integration/depot-context-popup/context-popup.spec.ts packages/web/e2e/
 COPY integration/profile-sharing/e2e/*.spec.ts packages/web/e2e/

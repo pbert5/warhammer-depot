@@ -1,0 +1,422 @@
+/* Only configuration uses a full-width work area inside Depot's scrolling shell. */
+#app-content > div:has(> .configuration-editor) {
+  max-width: 106rem;
+  padding: 0 clamp(0.75rem, 1.6vw, 1.6rem);
+}
+#app-content:has(.configuration-editor) {
+  scrollbar-gutter: stable;
+}
+#app-content:has(.configuration-draft) {
+  scroll-padding-bottom: 5rem;
+}
+.configuration-editor {
+  --config-border: var(--line-subtle);
+  container: config / inline-size;
+  color: var(--fg);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.configuration-editor :where(input:not([type='checkbox'], [type='radio']), select, button) {
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.3;
+  font-size: 0.8125rem;
+  font-family: inherit;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.44rem;
+  background: var(--surface-card);
+  color: var(--fg);
+  padding: 0.45rem 0.6rem;
+}
+.configuration-editor :where(button) {
+  cursor: pointer;
+  font-weight: 550;
+}
+.configuration-editor :where(button:enabled:hover) {
+  border-color: var(--line-accent);
+}
+.configuration-editor :where(button:disabled) {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.configuration-editor :where(input, select, button, summary):focus-visible {
+  outline: 2px solid var(--line-accent);
+  outline-offset: 2px;
+}
+.configuration-editor :where(input[type='checkbox']) {
+  accent-color: var(--line-accent);
+}
+.configuration-editor :where(h1, h2, h3, strong) {
+  font-weight: 700;
+}
+.configuration-editor :where(h2) {
+  font-size: 1.1rem;
+  letter-spacing: -0.015em;
+}
+.configuration-editor .configuration-primary {
+  background: var(--color-accent-700);
+  border-color: transparent;
+  color: white;
+}
+.configuration-toolbar,
+.configuration-toolbar-actions,
+.configuration-toolbar label,
+.configuration-toolbar h1,
+.configuration-preview,
+.configuration-directory button,
+.configuration-draft,
+.configuration-draft button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.configuration-toolbar {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--config-border);
+  gap: 0.85rem;
+}
+.configuration-toolbar h1 {
+  margin-right: auto;
+  font-size: 1.16rem;
+  letter-spacing: -0.025em;
+}
+.configuration-toolbar h1 svg {
+  color: var(--fg-accent);
+}
+.configuration-toolbar-actions {
+  gap: 1rem;
+}
+.configuration-toolbar label {
+  font-size: 0.76rem;
+  color: var(--fg-muted);
+  min-width: 0;
+}
+.configuration-toolbar select {
+  max-width: 13rem;
+  font-weight: 550;
+  min-height: 2.2rem;
+}
+.configuration-sheet-select {
+  display: none;
+}
+.configuration-preview {
+  color: var(--fg-body);
+  justify-content: center;
+  min-height: 2.2rem;
+}
+.configuration-preview[aria-pressed='true'] {
+  color: var(--fg-accent);
+  border-color: var(--line-accent);
+}
+.configuration-layout {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 1.25rem;
+}
+.configuration-directory {
+  padding: 1rem 0.875rem 1rem 0;
+  border-right: 1px solid var(--line-subtle);
+}
+.configuration-directory nav {
+  position: sticky;
+  top: 1rem;
+  display: grid;
+  gap: 0.18rem;
+}
+.configuration-directory button {
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0.55rem;
+  gap: 0.58rem;
+  font-size: 0.84rem;
+  color: var(--fg-body);
+  font-weight: 500;
+}
+.configuration-directory svg {
+  flex: none;
+  color: var(--fg-muted);
+}
+.configuration-directory button:is(:nth-child(3), :nth-child(6), :nth-child(8)) {
+  margin-top: 0.55rem;
+}
+.configuration-directory button:hover {
+  background: var(--surface-soft);
+}
+.configuration-directory button[aria-current='page'] {
+  color: var(--fg-accent);
+  background: var(--surface-accent);
+  font-weight: 700;
+}
+.configuration-directory button[aria-current='page'] svg {
+  color: inherit;
+}
+.configuration-main {
+  container: sheet / inline-size;
+  min-width: 0;
+  padding: 1rem 0;
+}
+.configuration-main fieldset {
+  min-inline-size: 0;
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.configuration-draft {
+  position: sticky;
+  z-index: 6;
+  bottom: 0.55rem;
+  margin: 0 auto 0.55rem;
+  justify-content: center;
+  padding: 0.45rem;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-elevated);
+  border-radius: 0.7rem;
+  box-shadow: var(--elevation-3);
+}
+.configuration-draft button {
+  justify-content: center;
+  min-height: 2.3rem;
+}
+.configuration-draft button:not(.configuration-primary) {
+  background: transparent;
+  border-color: transparent;
+}
+.configuration-draft button:enabled:hover:not(.configuration-primary) {
+  background: var(--surface-muted);
+}
+.configuration-editor > [role='status'],
+.configuration-notice,
+.configuration-review {
+  margin: 0.5rem 0 0;
+  font-size: 0.82rem;
+  background: var(--surface-muted);
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.4rem;
+  color: var(--fg-body);
+}
+.configuration-review[role='alert'] {
+  background: var(--danger-surface);
+  color: var(--danger-fg);
+}
+.configuration-review strong {
+  display: block;
+}
+.configuration-sheet-intro p,
+.configuration-group p,
+.configuration-dialog p,
+[aria-labelledby='configuration-transfer-heading'] > p {
+  margin: 0.25rem 0 0.6rem;
+  color: var(--fg-muted);
+  font-size: 0.84rem;
+}
+.configuration-group {
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--config-border);
+}
+.configuration-group h3 {
+  margin-bottom: 0.55rem;
+  font-size: 0.88rem;
+}
+.configuration-pack-controls,
+.configuration-review-actions,
+.configuration-dialog-actions,
+.configuration-transfer-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.65rem;
+}
+.configuration-transfer-controls {
+  align-items: end;
+}
+.configuration-transfer-controls label {
+  display: grid;
+  gap: 0.28rem;
+  min-width: 0;
+  font-size: 0.8rem;
+  max-width: 100%;
+}
+.configuration-transfer-controls input[type='file'] {
+  width: 100%;
+}
+.configuration-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0.9rem 0 1.1rem;
+}
+.configuration-stat {
+  text-align: left;
+  padding: 0.85rem;
+  color: var(--fg-muted);
+  border-color: var(--line-subtle);
+}
+.configuration-stat strong {
+  display: block;
+  color: var(--fg);
+  font-size: 1.4rem;
+}
+.configuration-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.82rem;
+}
+.configuration-table :is(th, td) {
+  border-bottom: 1px solid var(--config-border);
+  padding: 0.55rem 0.4rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.configuration-table th {
+  color: var(--fg-muted);
+  font-size: 0.74rem;
+}
+.configuration-table input {
+  width: 100%;
+}
+.configuration-table button {
+  margin: 0.12rem;
+}
+.configuration-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 0.8rem;
+  background: var(--surface-overlay);
+}
+.configuration-dialog {
+  width: min(36rem, 100%);
+  min-width: 0;
+  max-height: 85dvh;
+  overflow: auto;
+  padding: 1rem;
+  border-radius: 0.65rem;
+  background: var(--surface-elevated);
+  box-shadow: var(--elevation-3);
+}
+.configuration-dialog-actions {
+  justify-content: flex-end;
+}
+@container config (max-width: 60rem) {
+  .configuration-layout {
+    display: block;
+  }
+  .configuration-directory {
+    display: none;
+  }
+  .configuration-sheet-select {
+    display: block;
+  }
+  .configuration-toolbar {
+    gap: 0.55rem;
+  }
+  .configuration-toolbar h1 {
+    font-size: 1rem;
+  }
+  .configuration-toolbar-actions {
+    gap: 0.55rem;
+  }
+  .configuration-preview span {
+    display: none;
+  }
+}
+@container config (max-width: 51rem) {
+  .configuration-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.45rem;
+    padding: 0.55rem 0;
+  }
+  .configuration-toolbar-actions {
+    grid-column: 1/-1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .configuration-toolbar-actions select {
+    flex: 1;
+    max-width: none;
+  }
+  .configuration-main {
+    padding: 0.75rem 0;
+  }
+}
+@container config (max-width: 33rem) {
+  .configuration-toolbar h1 svg,
+  .configuration-draft button span,
+  .configuration-draft .configuration-primary svg {
+    display: none;
+  }
+  .configuration-toolbar h1 {
+    font-size: 0.95rem;
+  }
+  .configuration-toolbar-actions label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.12rem;
+    font-size: 0.7rem;
+  }
+  .configuration-toolbar select {
+    width: 100%;
+    padding-inline: 0.35rem;
+  }
+  .configuration-draft {
+    gap: 0.1rem;
+    padding: 0.22rem;
+  }
+  .configuration-draft button {
+    padding-inline: 0.4rem;
+    font-size: 0.77rem;
+  }
+}
+@container config (max-width: 20rem) {
+  .configuration-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .configuration-toolbar h1 {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+@container sheet (max-width: 40rem) {
+  .configuration-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-testid='packs-sheet'] .configuration-table thead {
+    display: none;
+  }
+  [data-testid='packs-sheet'] .configuration-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--line-subtle);
+  }
+  [data-testid='packs-sheet'] .configuration-table td {
+    padding: 0.25rem;
+    border: 0;
+    min-width: 0;
+  }
+  .configuration-transfer-controls label {
+    width: 100%;
+  }
+}
+@media (max-height: 550px) {
+  .configuration-directory nav {
+    position: static;
+  }
+}
