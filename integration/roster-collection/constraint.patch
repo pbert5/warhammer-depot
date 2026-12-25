@@ -9,27 +9,27 @@
    createdAt?: string;
 --- a/packages/web/src/components/shared/add-units-view.tsx
 +++ b/packages/web/src/components/shared/add-units-view.tsx
-@@ -32,4 +32,5 @@
-   headerStats?: ReactNode;
-   roster?: depot.Roster;
-+  checkSelection?: (projected: depot.Roster) => string | undefined;
+@@ -34,4 +34,5 @@
    reviewModels?: (groups: SelectionGroup[], selection: ReturnType<typeof useRosterUnitSelection>) => ReactNode;
    renderModels?: (sheets: depot.Datasheet[]) => ReactNode;
-@@ -48,4 +49,5 @@
-   headerStats,
-   roster,
-+  checkSelection,
++  checkSelection?: (units: SelectedUnit[]) => string | undefined;
+   effectiveKeywordAbilities?: EffectiveKeywordAbility[];
+   /** Noun used in the info alert copy, e.g. "roster" or "collection". */
+@@ -50,4 +51,5 @@
    reviewModels,
    renderModels,
-@@ -103,4 +105,8 @@
-     [roster, selectedUnits]
++  checkSelection,
+   onConfirm,
+   effectiveKeywordAbilities
+@@ -91,4 +93,8 @@
    );
+ 
 +  const shortage = useMemo(
-+    () => projectedRoster && hasSelections ? checkSelection?.(projectedRoster) : undefined,
-+    [projectedRoster, hasSelections, checkSelection]
++    () => isSummaryOpen ? checkSelection?.(selectedUnits) : undefined,
++    [isSummaryOpen, selectedUnits, checkSelection]
 +  );
-   const projectedPoints = projectedRoster?.points.current ?? 0;
-   const max = projectedRoster?.points.max;
+   const showLegends = settings.showLegends ?? false;
+   const showForgeWorld = settings.showForgeWorld ?? false;
 @@ -222,5 +228,6 @@
              totalPoints={totalSelectedPoints}
              onClear={clearSelection}
@@ -294,32 +294,37 @@
                />
 --- a/packages/web/src/routes/rosters/[rosterId]/add-units/index.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/add-units/index.tsx
-@@ -11,4 +11,6 @@
- import AppLayout from '@/components/layout';
- import { Loader } from '@/components/ui';
+@@ -7,4 +7,7 @@
+ import { useRoster } from '@/contexts/roster/context';
+ import { useToast } from '@/contexts/toast/context';
 +import { unavailable, useRosterCollection } from '@/inventory/roster-stock';
 +import { collectionFit } from '@/inventory/collection-fit';
- import AddUnitsView from '@/components/shared/add-units-view';
- import { CollectionRosterPicker } from '@/routes/collections/[collectionId]/new-roster';
-@@ -19,4 +21,12 @@
++import { rosterReducer } from '@/contexts/roster/reducer';
+ import type { SelectedUnit } from '@/hooks/use-roster-unit-selection';
+ 
+@@ -19,4 +22,16 @@
    const { showToast } = useToast();
    const navigate = useNavigate();
 +  const { source, loading } = useRosterCollection(roster);
-+  const checkSelection = (projected: depot.Roster) => {
++  const checkSelection = (units: SelectedUnit[]) => {
 +    if (loading) return 'Checking collection…';
 +    if (!source) return unavailable;
++    const projected = units.reduce(
++      (draft, unit) => rosterReducer(draft, { type: 'ADD_UNIT', payload: unit }),
++      roster
++    );
 +    const issue = collectionFit(source, projected.units).issues[0];
 +    if (issue) return 'Collection shortage · ' + issue.message +
 +      ' Remove the selection or use Add from collection to choose different loadouts.';
 +  };
    const rosterFactionSlug = roster.faction?.slug ?? roster.factionSlug ?? undefined;
  
-@@ -67,4 +77,5 @@
-       subtitle={`${roster.name} · ${getRosterSubtitle(roster)}`}
-       roster={roster}
+@@ -63,4 +78,5 @@
+       backTo={`/rosters/${roster.id}/edit`}
+       backLabel={roster.name}
 +      checkSelection={roster.defineFromCollection ? checkSelection : undefined}
-       effectiveKeywordAbilities={getRosterDetachments(roster).flatMap((detachment) => detachment.abilities)}
-       onConfirm={handleAddSelectedUnits}
+       documentTitle={pageTitle}
+       title="Add units"
 --- a/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
 @@ -20,4 +20,5 @@
@@ -504,21 +509,22 @@
 +import { useRosterCollection } from '@/inventory/roster-stock';
  import UnitEditShell from '@/components/shared/unit-edit/unit-edit-shell';
  import type { UnitAttachmentTarget, UnitEditSelection } from '@/components/shared/unit-edit/unit-edit-shell';
-@@ -37,4 +38,6 @@
-   const { search, state } = useLocation();
-   const unitId = unit.id;
+@@ -47,4 +48,7 @@
+   const [isWarlord, setIsWarlord] = useState(() => roster.warlordUnitId === unitId);
+ 
 +  const { source, loading } = useRosterCollection(roster);
 +  const others = React.useMemo(() => roster.units.filter((other) => other.id !== unitId), [roster.units, unitId]);
-   const from = new URLSearchParams(search).get('from');
-   const fromUnitSheet = from === 'unit-sheet';
-@@ -131,4 +134,7 @@
-     <UnitEditShell
-       unit={unit}
++
+   const factionName = getRosterFactionName(roster);
+   const character = isCharacter(unit.datasheet);
+@@ -137,4 +141,7 @@
+       title={unit.datasheet.name}
+       subtitle={subtitle}
 +      stock={roster.collectionId || roster.defineFromCollection ? {
 +        collection: source, loading, others, required: !!roster.defineFromCollection
 +      } : undefined}
-       testId="edit-unit-form"
-       backTo={backTo}
+       modelCosts={modelCostsForOrdinal(
+         unit.datasheet.modelCosts,
 --- a/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
 +++ b/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
 @@ -14,4 +14,5 @@
