@@ -52,22 +52,19 @@
  import { unitPoints } from './model-costs.js';
  
  /** Selected detachments, falling back to the legacy single `detachment` field. */
-@@ -57,6 +58,14 @@
+@@ -57,6 +58,11 @@
          ? (unitIds.get(unit.attachedToUnitId) ?? null)
          : unit.attachedToUnitId ?? null
      })),
-+    transports: normalizeTransportAssignments(
-+      roster.transports?.map((assignment) => ({
-+        ...assignment,
-+        transportId: unitIds.get(assignment.transportId) ?? '',
-+        unitId: unitIds.get(assignment.unitId) ?? ''
-+      })),
-+      roster.units.map((unit) => ({ ...unit, id: unitIds.get(unit.id)! }))
-+    ),
++    transports: normalizeTransportAssignments(roster.transports, roster.units)?.map((ride) => ({
++      ...ride,
++      transportId: unitIds.get(ride.transportId)!,
++      unitId: unitIds.get(ride.unitId)!
++    })),
      // Drop enhancements whose unit is missing — imports are untrusted files.
      enhancements: roster.enhancements.flatMap((entry) => {
        const unitId = unitIds.get(entry.unitId);
-@@ -94,6 +103,16 @@
+@@ -94,6 +100,16 @@
    return factionName && detachmentNames ? `${factionName} • ${detachmentNames}` : factionName;
  };
  
@@ -79,33 +76,44 @@
 +  return sameName.length > 1 ? `${unit.datasheet.name} #${ordinal}` : unit.datasheet.name;
 +};
 +
-+export { normalizeTransportAssignments } from './transports.js';
++export { carrierChain, normalizeTransportAssignments } from './transports.js';
 +
  export interface GenerateRosterShareTextOptions {
    includeWargear?: boolean;
  }
-@@ -129,6 +148,11 @@
-     const unitName = `${warlordPrefix}${unit.datasheet.name}`.trim();
+@@ -123,12 +139,20 @@
+   const sortedUnits = [...roster.units].sort((a, b) =>
+     a.datasheet.name.localeCompare(b.datasheet.name)
+   );
++  const rides = normalizeTransportAssignments(roster.transports, roster.units);
+   sortedUnits.forEach((unit) => {
+     const unitCost = unitPoints(unit);
+     const warlordPrefix = roster.warlordUnitId === unit.id ? '[Warlord] ' : '';
+-    const unitName = `${warlordPrefix}${unit.datasheet.name}`.trim();
++    const label = rides ? rosterUnitLabel(roster.units, unit.id) : unit.datasheet.name;
++    const unitName = `${warlordPrefix}${label}`.trim();
      lines.push(`- ${unitName} - ${unit.modelCost.description} (${unitCost} pts)`);
  
-+    roster.transports?.filter((assignment) => assignment.unitId === unit.id).forEach((assignment) => {
-+      const ride = rosterUnitLabel(roster.units, assignment.transportId);
-+      if (ride) lines.push(`  - [Transport] ${ride}`);
-+    });
++    for (const ride of rides ?? []) {
++      if (ride.unitId !== unit.id) continue;
++      const models = ride.models ? ` (${ride.models.join(', ')})` : '';
++      lines.push(`  - [Transport] ${rosterUnitLabel(roster.units, ride.transportId)}${models}`);
++    }
 +
      if (includeWargear && unit.selectedWargear.length > 0) {
        unit.selectedWargear.forEach((wargear) => {
          const quantity = getWargearQuantity(wargear);
 --- a/packages/web/src/contexts/roster/reducer.ts
 +++ b/packages/web/src/contexts/roster/reducer.ts
-@@ -10,6 +10,6 @@
+@@ -7,7 +7,7 @@
+ import { normalizeSelectedWargearAbilities } from '@depot/core/utils/abilities';
+ import type { RosterState, RosterAction } from './types';
+ import { initialState } from './constants';
 -import { calculateTotalPoints, getRosterDetachments, getUnitAttachmentEligibility } from '@depot/core/utils/roster';
 +import { calculateTotalPoints, getRosterDetachments, getUnitAttachmentEligibility, normalizeTransportAssignments } from '@depot/core/utils/roster';
  import { enforceCostBrackets, getEnhancementEligibility } from '@depot/core/utils/roster-legality';
  import { createId } from '@/utils/id';
  
- type UnitLike = Pick<
-   depot.RosterUnit,
 @@ -58,7 +58,8 @@
            : payload.faction,
          detachments: getRosterDetachments(action.payload),
@@ -116,11 +124,14 @@
        });
      }
  
-@@ -160,6 +161,7 @@
+@@ -160,6 +161,10 @@
          enhancements: state.enhancements.filter(
            (enhancement) => enhancement.unitId !== action.payload.rosterUnitId
          ),
-+        transports: normalizeTransportAssignments(state.transports?.filter(({ transportId, unitId }) => transportId !== action.payload.rosterUnitId && unitId !== action.payload.rosterUnitId), state.units.filter((unit) => unit.id !== action.payload.rosterUnitId)),
++        transports: state.transports?.filter(
++          ({ transportId, unitId }) =>
++            transportId !== action.payload.rosterUnitId && unitId !== action.payload.rosterUnitId
++        ),
          warlordUnitId:
            state.warlordUnitId === action.payload.rosterUnitId ? null : state.warlordUnitId
        });
