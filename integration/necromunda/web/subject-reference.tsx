@@ -10,16 +10,21 @@ type Vehicle = (typeof catalogue.vehicles)[number];
 
 const normalise = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
 
+function vehicleFor(name: string) {
+  return catalogue.vehicles.find((vehicle) => vehicle.name === name);
+}
+
 export function offersFor(name: string, selected?: EquipmentEntry) {
   const key = normalise(selected ? unqualifiedName(selected) : name);
   const offers = catalogue.equipment.filter((entry) => normalise(unqualifiedName(entry)) === key);
   return offers.length ? offers : selected ? [selected] : [];
 }
-function EquipmentBody({ name, offers }: { name: string; offers: EquipmentEntry[] }) {
+function EquipmentBody({ name, offers, house }: { name: string; offers: EquipmentEntry[]; house?: string }) {
   const users = [...new Map(
     offers
       .flatMap((offer) => offer.fighterTypes)
       .flatMap((fighterType) => catalogue.fighters.filter((fighter) => fighter.name === fighterType))
+      .filter((fighter) => !house || fighter.house === house || fighter.hired)
       .map((fighter) => [fighter.house + fighter.name, fighter])
   ).values()];
   return (
@@ -95,17 +100,22 @@ export function SubjectReference({
   name,
   entry,
   vehicle,
+  kind,
+  house,
   children
 }: {
   name: string;
   entry?: EquipmentEntry;
   vehicle?: Vehicle;
-  children: ReactNode;
+  kind?: 'equipment' | 'vehicle';
+  house?: string;
+  children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const isVehicle = Boolean(vehicle);
+  const resolvedVehicle = vehicle ?? (kind === 'vehicle' ? vehicleFor(name) : undefined);
+  const isVehicle = Boolean(resolvedVehicle);
   const offers = isVehicle ? [] : offersFor(name, entry);
-  const title = vehicle?.name ?? entry?.name ?? name;
+  const title = resolvedVehicle?.name ?? entry?.name ?? name;
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2">
       <Picture
@@ -130,7 +140,7 @@ export function SubjectReference({
         subtitle={isVehicle ? 'Vehicle reference' : 'Equipment reference'}
         data-testid={`necromunda-subject-${isVehicle ? 'vehicle' : 'equipment'}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
       >
-        {isVehicle ? <VehicleBody vehicle={vehicle} /> : <EquipmentBody name={name} offers={offers} />}
+        {isVehicle ? <VehicleBody vehicle={resolvedVehicle} /> : <EquipmentBody name={name} offers={offers} house={house} />}
       </Sheet>
     </span>
   );
