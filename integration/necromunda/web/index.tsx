@@ -33,6 +33,7 @@ import { useProfileContext } from '@/contexts/profile/context';
 import { Link, useNavigate } from '@/lib/navigation';
 import { downloadFile } from '@/utils/file';
 import { FighterEditor } from './fighter-editor';
+import { CollectionFighterHints } from './collection-hints';
 import { TradingPost } from './trading-post';
 import Collection from './collection';
 import { GangEditor } from './gang-editor';
@@ -746,26 +747,35 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             gang ? <GangEditor initial={gang} onSave={save} busy={busy} /> : <NewGangEditor defaultHouse={panel.house} onSave={save} busy={busy} />
           )}
           {gang && (panel.title === 'Add fighter' || panel.title === 'Edit fighter') && (
-            <FighterEditor
-              house={gang.house}
-              variant={gang.variant}
-              initial={panel.title === 'Edit fighter' ? panel.fighter : undefined}
-              equip={panel.title === 'Edit fighter' && panel.equip}
-              busy={busy}
-              onCancel={() => show(returnPanel)}
-              onSave={(fighter) =>
-                save(
-                  {
-                    ...gang,
-                    fighters:
-                      panel.title === 'Edit fighter'
-                        ? gang.fighters.map((f) => (f.id === fighter.id ? fighter : f))
-                        : [...gang.fighters, fighter]
-                  },
-                  returnPanel
-                )
-              }
-            />
+            <>
+              {panel.title === 'Add fighter' && (
+                <CollectionFighterHints
+                  profileId={profileId}
+                  house={gang.house}
+                  roster={gang.fighters}
+                />
+              )}
+              <FighterEditor
+                house={gang.house}
+                variant={gang.variant}
+                initial={panel.title === 'Edit fighter' ? panel.fighter : undefined}
+                equip={panel.title === 'Edit fighter' && panel.equip}
+                busy={busy}
+                onCancel={() => show(returnPanel)}
+                onSave={(fighter) =>
+                  save(
+                    {
+                      ...gang,
+                      fighters:
+                        panel.title === 'Edit fighter'
+                          ? gang.fighters.map((f) => (f.id === fighter.id ? fighter : f))
+                          : [...gang.fighters, fighter]
+                    },
+                    returnPanel
+                  )
+                }
+              />
+            </>
           )}
           {gang && (panel.title === 'Delete gang' || panel.title === 'Remove fighter') && (
             <div className="grid gap-3">
