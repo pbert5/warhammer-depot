@@ -28,11 +28,11 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
     .selectOption('House Goliath');
   await button('Create gang').click();
   await button('Add fighter').click();
+  await page.getByLabel('Preset edition').selectOption('2026');
+  await button('Choose Goliath Bully').click();
 
   await page.getByLabel('Fighter name').fill('Bully');
-  await page
-    .getByRole('combobox', { name: 'Fighter type', exact: true })
-    .selectOption('Goliath Bully');
+  await expect(page.getByLabel('Fighter type')).toHaveValue('Goliath Bully');
   await expect(page.getByText(/N26 .* recruitment prices/)).toBeVisible();
 
   const equipment = page.getByRole('combobox', { name: 'Equipment', exact: true });
@@ -131,10 +131,10 @@ test('opens local equipment art inside fighter details and keeps a traded profil
   await page.getByLabel('Credits on hand').fill('25');
   await button('Create gang').click();
   await button('Add fighter').click();
+  await page.getByLabel('Preset edition').selectOption('2026');
+  await button('Choose Goliath Bully').click();
   await page.getByLabel('Fighter name').fill('Torch');
-  await page
-    .getByRole('combobox', { name: 'Fighter type', exact: true })
-    .selectOption('Goliath Bully');
+  await expect(page.getByLabel('Fighter type')).toHaveValue('Goliath Bully');
   await page.getByRole('combobox', { name: 'Equipment', exact: true }).selectOption('Flamer');
   await button('Add equipment').click();
   await button('Save fighter').click();
