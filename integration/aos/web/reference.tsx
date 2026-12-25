@@ -6,7 +6,7 @@ import { Link } from '@/lib/navigation';
 import { useLocation } from 'react-router-dom';
 import { date, edition, factions, source, normalize } from './catalogue';
 import { AosPortrait, aosPhotoFor } from './aos-art';
-import { AosFactChip, AosTypeGlyph, aosFact } from './aos-info';
+import { AosCoverageChip, AosFactChip, AosTypeGlyph, aosFact } from './aos-info';
 
 export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
   return (
@@ -313,6 +313,7 @@ export default function Reference() {
                         <span className="max-w-full [overflow-wrap:anywhere]">{unit.keywords}</span>
                       </AosFactChip>
                     )}
+                    <AosCoverageChip subject={unit.name} sourceUrl={source} />
                   </div>
                   <Link
                     aria-label={`Start army with ${unit.name}`}

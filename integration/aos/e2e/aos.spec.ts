@@ -75,6 +75,16 @@ test.describe('Age of Sigmar', () => {
     expect(page.url()).toContain('/age-of-sigmar/reference');
     await page.keyboard.press('Escape');
     await expect(points).toBeFocused();
+    const coverage = page.getByRole('button', { name: 'Coverage', exact: true });
+    await coverage.click();
+    const coverageSheet = page.getByRole('dialog', { name: 'Coverage', exact: true });
+    await expect(coverageSheet).toContainText('Warscroll weapons, abilities');
+    await expect(coverageSheet.getByRole('link', { name: /Official battle profiles/ })).toHaveAttribute(
+      'target',
+      '_blank'
+    );
+    await page.keyboard.press('Escape');
+    await expect(coverage).toBeFocused();
 
     await page.goto(
       '/age-of-sigmar/reference?faction=Cities+of+Sigmar&unit=Brethren+of+the+Bolt'
@@ -104,6 +114,11 @@ test.describe('Age of Sigmar', () => {
     await page.getByRole('button', { name: 'Liberators', exact: true }).click();
     const details = page.getByRole('dialog', { name: 'Liberators', exact: true });
     await expect(details.getByText(/Reference · Age of Sigmar 4th edition/)).toBeVisible();
+    await details.getByRole('button', { name: 'Coverage', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Coverage', exact: true })).toContainText(
+      'role flags'
+    );
+    await page.keyboard.press('Escape');
     const models = details.getByRole('button', { name: '5 models', exact: true });
     await models.focus();
     await page.keyboard.press('Enter');
