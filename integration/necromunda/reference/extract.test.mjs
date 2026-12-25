@@ -59,6 +59,10 @@ test('extracts the pinned Munda Manager reference contract', async () => {
   assert.deepEqual(data.equipment.find((item) => item.name === 'Needle pistol').houses, [
     'Hired Guns'
   ]);
+  assert.ok(
+    data.equipment.find((item) => item.name === 'Stub Gun').fighterTypes.includes('Forge Boss')
+  );
+  assert.deepEqual(data.equipment.find((item) => item.name === 'Needle pistol').fighterTypes, []);
   assert.deepEqual(data.vehicles[0].armour, [4, 3, 3]);
   assert.deepEqual(
     data.vehicles.map(({ name, cost }) => ({ name, cost })),

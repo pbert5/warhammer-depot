@@ -94,58 +94,45 @@ export function Picture({
     />
   );
   if (!interactive) return <span className={frame}>{thumb}</span>;
-  if (onInspect)
-    return (
-      <span className="relative block min-w-0">
-        <button
-          type="button"
-          className={frame + ' focus-ring-primary cursor-pointer'}
-          aria-label={'View ' + name + ' details'}
-          onClick={onInspect}
-        >
-          {thumb}
-        </button>
-        <button
-          type="button"
-          className="focus-ring-primary absolute right-1 bottom-1 grid size-9 cursor-zoom-in place-items-center rounded-xs bg-black/75 text-white"
-          aria-label={'Enlarge photo for ' + name}
-          onClick={() => setOpen(true)}
-        >
-          <Maximize2 aria-hidden="true" size={15} />
-        </button>
-        {open && (
-          <PhotoDialog
-            testId="necromunda-photo-dialog"
-            closeLabel="Close photo"
-            dismiss={() => setOpen(false)}
-            photos={photos.map(({ caption, src }) => ({
-              name: caption,
-              image: (
-                <div className={art ? 'bg-stone-950' : 'unit-photo-frame'}>
-                  <img src={src} alt={caption} className="max-h-[70dvh] w-full object-contain" />
-                </div>
-              )
-            }))}
-          />
-        )}
-      </span>
-    );
+  const zoom = 'Enlarge photo for ' + name;
   return (
     <>
-      <button
-        type="button"
-        className={frame + ' focus-ring-primary cursor-zoom-in'}
-        aria-label={'Enlarge photo for ' + name}
-        onClick={() => setOpen(true)}
-      >
-        {thumb}
-        {size !== 'item' && (
-          <span className="absolute right-1 bottom-1 flex items-center gap-1 rounded-xs bg-black/75 px-1 py-1 text-xs font-bold text-white">
-            {photos.length > 1 && photos.length}
-            <Maximize2 aria-hidden="true" size={13} />
-          </span>
-        )}
-      </button>
+      {onInspect ? (
+        <span className="relative block shrink-0">
+          <button
+            type="button"
+            className={frame + ' focus-ring-primary cursor-pointer'}
+            aria-label={'View ' + name + ' details'}
+            aria-haspopup="dialog"
+            onClick={onInspect}
+          >
+            {thumb}
+          </button>
+          <button
+            type="button"
+            className="focus-ring-primary absolute right-1 bottom-1 grid size-9 cursor-zoom-in place-items-center rounded-xs bg-black/75 text-white"
+            aria-label={zoom}
+            onClick={() => setOpen(true)}
+          >
+            <Maximize2 aria-hidden="true" size={15} />
+          </button>
+        </span>
+      ) : (
+        <button
+          type="button"
+          className={frame + ' focus-ring-primary cursor-zoom-in'}
+          aria-label={zoom}
+          onClick={() => setOpen(true)}
+        >
+          {thumb}
+          {size !== 'item' && (
+            <span className="absolute right-1 bottom-1 flex items-center gap-1 rounded-xs bg-black/75 px-1 py-1 text-xs font-bold text-white">
+              {photos.length > 1 && photos.length}
+              <Maximize2 aria-hidden="true" size={13} />
+            </span>
+          )}
+        </button>
+      )}
       {open && (
         <PhotoDialog
           testId="necromunda-photo-dialog"

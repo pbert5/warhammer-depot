@@ -226,6 +226,12 @@ function extract(source) {
   const fighterById = new Map(fighterRows.map((row) => [row.id, row]));
   const equipmentLinks = fighterEquipmentRows(source, fighterRows, equipmentRows);
   const equipmentHouses = new Map();
+  const typesByItem = new Map();
+  for (const link of equipmentLinks) {
+    const types = typesByItem.get(link.equipment_id) ?? new Set();
+    types.add(required(fighterById.get(link.fighter_type_id), 'unknown fighter type').fighter_type);
+    typesByItem.set(link.equipment_id, types);
+  }
   for (const link of [...equipmentLinks, ...rows(source, 'fighter_defaults')]) {
     if (!link.equipment_id) continue;
     const fighter = required(fighterById.get(link.fighter_type_id), 'unknown fighter type');
@@ -240,6 +246,7 @@ function extract(source) {
     cost: Number(row.cost),
     availability: row.availability ?? '',
     profiles: profiles.get(row.id) ?? [],
+    fighterTypes: [...(typesByItem.get(row.id) ?? [])],
     houses: [...(equipmentHouses.get(row.id) ?? [])].sort()
   }));
   const vehicles = rows(source, 'vehicle_types').map((row) => ({

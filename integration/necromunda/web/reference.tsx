@@ -10,36 +10,9 @@ import { ExternalLink } from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Card, Search, SectionHeader } from '@/components/ui';
 import catalogue from './catalogue.json';
-import { statLabels, type Fighter } from './model';
-
-export function Profile({ stats, edition, save }: Pick<Fighter, 'stats' | 'edition' | 'save'>) {
-  return (
-    <dl className="grid grid-cols-6 gap-px overflow-hidden rounded-xs border border-border-subtle bg-border-subtle">
-      {(edition === '2026' ? [...statLabels, 'Sv'] : statLabels).map((key, i) => {
-        const value = key === 'Sv' ? (save ?? null) : stats[i];
-        const suffix =
-          key === 'M'
-            ? '″'
-            : (edition === '2026'
-                  ? ['WS', 'BS', 'Sv']
-                  : ['WS', 'BS', 'I', 'Ld', 'Cl', 'Wil', 'Int']
-                ).includes(key)
-              ? '+'
-              : '';
-        return (
-          <div className="bg-surface-muted py-1 text-center" key={key}>
-            <dt>
-              <Detail kind="stat" name={key} />
-            </dt>
-            <dd className="text-sm font-bold text-foreground">
-              {value === null ? '–' : value + suffix}
-            </dd>
-          </div>
-        );
-      })}
-    </dl>
-  );
-}
+import { Profile } from './fighter-facts';
+import { FighterReference, useInspectFighter } from './fighter-reference';
+export { Profile } from './fighter-facts';
 
 export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
   return (
@@ -60,14 +33,19 @@ export function Resource({ url, title, detail }: { url: string; title: string; d
 
 export function Reference() {
   const { search } = useLocation();
-  return new URLSearchParams(search).get('guide') === 'goliath' ? (
-    <GoliathGuide />
-  ) : (
-    <UnderhiveReference />
+  return (
+    <FighterReference>
+      {new URLSearchParams(search).get('guide') === 'goliath' ? (
+        <GoliathGuide />
+      ) : (
+        <UnderhiveReference />
+      )}
+    </FighterReference>
   );
 }
 
 function UnderhiveReference() {
+  const inspect = useInspectFighter();
   const { section, navigation } = useReferenceSection([
     'Fighters',
     'Trading Post',
@@ -167,10 +145,19 @@ function UnderhiveReference() {
                   {fighters.map((f) => (
                     <Card key={f.house + f.name} padding="sm" className="grid gap-2">
                       <div className="flex items-center gap-3">
-                        <Picture name={f.name} house={f.house} />
+                        <Picture name={f.name} house={f.house} onInspect={() => inspect(f)} />
                         <div className="min-w-0 flex-1">
                           <h3 className="font-bold text-foreground">
-                            <Detail kind="fighter" name={f.name} house={f.house} />
+                            <button
+                              type="button"
+                              aria-label={f.name}
+                              aria-haspopup="dialog"
+                              className="focus-ring-primary inline-flex min-h-10 max-w-full cursor-pointer flex-wrap items-center gap-1 text-left text-accent"
+                              onClick={() => inspect(f)}
+                            >
+                              <Glyph name={f.name} kind="fighter" className="size-5" />
+                              <span>{f.name}</span> <span aria-hidden="true">→</span>
+                            </button>
                           </h3>
                           <p className="text-xs text-muted">
                             {f.house} · {f.role}

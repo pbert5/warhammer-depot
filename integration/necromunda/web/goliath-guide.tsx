@@ -1,3 +1,4 @@
+import { useInspectFighter } from './fighter-reference';
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import AppLayout from '@/components/layout';
@@ -117,18 +118,36 @@ const gearNotes: Record<string, string> = {
 };
 
 function FighterCard({ fighter: f, variant }: { fighter: GoliathFighter; variant?: Variant }) {
+  const inspect = useInspectFighter();
   const type = shortName(f.name);
   const limit = variant && variantLists[variant][type];
   return (
     <article className="surface-card grid min-w-0 content-start gap-3 p-3 sm:p-4">
       <div className="flex min-w-0 gap-3">
-        <Picture name={f.name} house={f.house} size="fighter" />
+        <Picture
+          name={f.name}
+          house={f.house}
+          size="fighter"
+          onInspect={() => inspect(f, variant)}
+        />
         <div className="flex min-w-0 flex-col justify-center gap-1.5">
           <p className={labelStyle}>
             {f.role}
             {limit && ' · ' + limit}
           </p>
-          <h3 className="text-xl font-extrabold leading-tight text-foreground">{type}</h3>
+          <h3 className="text-xl font-extrabold leading-tight text-foreground">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              className="focus-ring-primary min-h-10 cursor-pointer text-left hover:text-accent"
+              onClick={() => inspect(f, variant)}
+            >
+              {type}{' '}
+              <span aria-hidden="true" className="text-accent">
+                →
+              </span>
+            </button>
+          </h3>
           <p className="text-sm font-bold tabular-nums text-foreground">
             {f.cost} cr <span className="text-muted">· {f.xp} XP</span>
           </p>
