@@ -32,6 +32,13 @@ const wargear: depot.Wargear[] = [
     ]
   }
 ];
+const meleeWargear: depot.Wargear[] = [{
+  ...wargear[0],
+  id: `${datasheetId}-2`,
+  name: 'Close combat weapon',
+  type: 'Melee',
+  profiles: [{ ...wargear[0].profiles[0], name: 'Close combat weapon', type: 'Melee', range: '', bsWs: '3', description: '' }]
+}];
 
 describe('WargearTable rule reference', () => {
   it('opens the selected ability and shows the weapon’s target or range qualification', () => {
@@ -64,6 +71,17 @@ describe('WargearTable rule reference', () => {
     const sheet = screen.getByRole('dialog', { name: 'Weapon stat key' });
     expect(sheet).toHaveTextContent('Ballistic Skill');
     expect(sheet).toHaveTextContent('Weapon Skill');
+  });
+
+  it('keeps the ranged arrow and melee mark in table range cells', () => {
+    const { rerender } = render(<WargearTable title="Ranged Wargear" type="Ranged" wargear={wargear} />);
+    const ranged = screen.getByRole('button', { name: /Range, 18, Shoota/ });
+    expect(ranged).toHaveTextContent('18');
+    expect(ranged.querySelector('svg')).toBeInTheDocument();
+
+    rerender(<WargearTable title="Melee Wargear" type="Melee" wargear={meleeWargear} />);
+    const melee = screen.getByRole('button', { name: /Range, –, Close combat weapon/ });
+    expect(melee.querySelector('svg')).toBeInTheDocument();
   });
 
   it('uses the datasheet’s own rule text for a profile-specific keyword', () => {

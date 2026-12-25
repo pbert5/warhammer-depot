@@ -60,7 +60,9 @@ export function RangeArrow({
       aria-label={iconOnly ? undefined : label}
       title={iconOnly ? undefined : label}
     >
-      {(iconOnly || showBars || blast || torrent || rapidFireCount > 0) && (
+      {/* Keep the directional mark visible when the inches preference or an unusual
+          numeric value disables the 40K bar treatment. */}
+      {(iconOnly || numericRange || showBars || blast || torrent || rapidFireCount > 0) && (
         <svg
           width="24"
           height={34 + extraHeight}
