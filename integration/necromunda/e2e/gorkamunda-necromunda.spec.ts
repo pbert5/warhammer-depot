@@ -237,9 +237,9 @@ test('Gorkamunda portraits match the fighter in the gallery, sheet and enlarged 
 
   await checkProfile('Boy', /\/ork-boy-with-slugga-and-choppa-/, 'Ork Boy with slugga and choppa');
   await expect(portrait('Yoof')).toHaveAttribute('src', /\/ork-boy-with-stikkbomb-/);
-  await page.getByRole('combobox', { name: 'Mob', exact: true }).selectOption(
-    'Gretchin Revolutionary Committee'
-  );
+  await page
+    .getByRole('combobox', { name: 'Mob', exact: true })
+    .selectOption('Gretchin Revolutionary Committee');
   await checkProfile('Banna Wava', /\/makari-with-banner-/, 'Makari carrying the Waaagh! banner');
   await expect(portrait('Squigherder')).toHaveAttribute('src', /\/goblin-with-leashed-squig-/);
   await expect(portrait('Snotling Swarm')).toHaveAttribute('src', /\/snotling-swarm-/);
@@ -249,12 +249,55 @@ test('Gorkamunda portraits match the fighter in the gallery, sheet and enlarged 
   await expect(portrait('Loyal Attack Squig')).toHaveAttribute('src', /\/armoured-cave-squig-/);
 });
 
+test('Gorkamunda equipment and chassis show each mob’s gear and vehicle types', async ({
+  page
+}) => {
+  await page.goto('/necromunda/reference?section=gorkamunda');
+  const tabs = page.getByRole('group', { name: 'Gorkamunda reference' });
+  const photo = (name: string) =>
+    page.getByRole('button', { name: 'Enlarge photo for ' + name, exact: true }).locator('img');
+  for (const mob of ['Ork Mobs', 'Gretchin Revolutionary Committee']) {
+    await page.getByRole('combobox', { name: 'Mob', exact: true }).selectOption(mob);
+    await tabs.getByRole('button', { name: 'Equipment' }).click();
+    const armoury = page.getByRole('region', { name: mob + ' armoury' });
+    await expect(photo('Pet Squig')).toHaveAttribute('src', /\/cave-squig-/);
+    await expect(photo('Loyal Attack Squig')).toHaveAttribute('src', /\/armoured-cave-squig-/);
+    await expect(photo('Ammo Runt')).toHaveAttribute('src', /\/ammo-runt-/);
+    if (mob === 'Ork Mobs') {
+      await expect(photo('Banna')).toHaveAttribute('src', /\/nob-with-banna-/);
+      await expect(photo('Grot Whip')).toHaveAttribute('src', /\/runtherd-with-whip-/);
+      await expect(photo('Grot Zappa')).toHaveAttribute('src', /\/runtherd-with-zappa-/);
+      await expect(photo('Killsaw')).toHaveAttribute('src', /\/meganob-with-killsaws-/);
+    } else {
+      await expect(photo('Squig Prod')).toHaveAttribute('src', /\/goblin-with-squig-prod-/);
+      await expect(photo('War Squig')).toHaveAttribute('src', /\/squig-hopper-/);
+    }
+    await armoury
+      .locator('button[aria-label^="Enlarge photo for "] img')
+      .evaluateAll((images: HTMLImageElement[]) =>
+        Promise.all(
+          images.map((image) => {
+            image.loading = 'eager';
+            return image.decode();
+          })
+        )
+      );
+    await tabs.getByRole('button', { name: 'Vehicles' }).click();
+    await expect(photo('Medium chassis')).toHaveAttribute('src', /\/trukk-/);
+    if (mob === 'Ork Mobs') {
+      await expect(photo('Heavy chassis')).toHaveAttribute('src', /\/gunwagon-/);
+    } else {
+      await expect(photo('Light chassis')).toHaveAttribute('src', /\/grot-tanks\//);
+    }
+  }
+});
+
 test('Banna Wava keeps its profile and banner rules when the portrait fails', async ({ page }) => {
   await page.route('**/makari-with-banner-*.webp', (route) => route.abort());
   await page.goto('/necromunda/reference?section=gorkamunda');
-  await page.getByRole('combobox', { name: 'Mob', exact: true }).selectOption(
-    'Gretchin Revolutionary Committee'
-  );
+  await page
+    .getByRole('combobox', { name: 'Mob', exact: true })
+    .selectOption('Gretchin Revolutionary Committee');
   await page.getByRole('button', { name: 'View profile for Banna Wava' }).click();
   const sheet = page.getByRole('dialog', { name: 'Banna Wava', exact: true });
   await expect(sheet.getByText('Banner (included)', { exact: true })).toBeVisible();
