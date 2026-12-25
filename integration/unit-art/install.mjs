@@ -132,7 +132,7 @@ layout('components/shared/selection-summary', [
 ]);
 layout('inventory/assembly-builder', [
   ['          {units.map((unit, index) => (', '          {units.length > 0 && <UnitViewSwitch />}\n          <div className="unit-draft flex flex-col gap-3">\n          {units.map((unit, index) => ('],
-  ['          <Button data-testid="inventory-assembly-create"', '          </div>\n          <Button data-testid="inventory-assembly-create"']
+  ['          {shortage && <p role="alert"', '          </div>\n          {shortage && <p role="alert"']
 ]);
 
 layout('routes/home/index', [
