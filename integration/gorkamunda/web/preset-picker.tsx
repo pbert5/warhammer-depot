@@ -4,6 +4,8 @@ import { Picture } from './photos';
 import { Profile } from './reference';
 import { presetsFor, type Preset } from './presets';
 import { FighterDetail } from './fighter-detail';
+import { Glyph } from './glyph';
+import { GearDetail } from './gork-library';
 
 type Edition = '2023' | '2026';
 
@@ -25,7 +27,10 @@ export function PresetPicker({ house, variant, edition, onEdition, onPick }: Pro
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-preset-picker">
       <div className="flex min-w-0 items-start gap-3 border-b border-border-subtle pb-3">
         <div className="min-w-0 flex-1">
-          <p className="type-label text-accent">{house}</p>
+          <p className="type-label text-accent">
+            <Glyph kind="gang" name={house} className="mr-1 size-4" />
+            {house}
+          </p>
           <h2 className="mt-1 text-lg font-bold text-foreground">Choose a fighter</h2>
         </div>
         {isMob(house) ? (
@@ -75,6 +80,7 @@ export function PresetPicker({ house, variant, edition, onEdition, onPick }: Pro
               key={`${edition}-${preset.house}-${preset.name}`}
               preset={preset}
               house={house}
+              edition={edition}
               onPick={onPick}
             />
           ))}
@@ -92,14 +98,15 @@ export function PresetPicker({ house, variant, edition, onEdition, onPick }: Pro
 function PresetCard({
   preset,
   house,
+  edition,
   onPick
 }: {
   preset: Preset;
   house: string;
+  edition: Edition;
   onPick: (preset: Preset) => void;
 }) {
-  const equipment = list(preset.equipment);
-  const skills = list(preset.skills);
+  const details = { house, edition, links: preset.url };
   return (
     <article className="relative flex min-w-0 flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface-card shadow-sm transition-shadow hover:shadow-md">
       <div className="relative z-10 flex min-w-0 gap-3 p-3">
@@ -108,6 +115,12 @@ function PresetCard({
         </span>
         <div className="min-w-0 flex-1">
           <p className="type-label text-accent">
+            <Glyph
+              kind="fighter"
+              name={preset.name}
+              role={preset.role}
+              className="mr-1 size-4"
+            />
             {preset.role}
             {preset.hired ? ' · Hired gun' : ''}
           </p>
@@ -117,6 +130,11 @@ function PresetCard({
         <div className="shrink-0 text-right">
           <span className="type-label">Base</span>
           <p className="text-lg font-bold tabular-nums text-foreground">
+            <Glyph
+              kind="cost"
+              name={currency(house)}
+              className="mr-1 size-4"
+            />
             {preset.cost} {currency(house)}
           </p>
         </div>
@@ -126,22 +144,28 @@ function PresetCard({
           <h4 className="type-label mb-1">
             Profile · {preset.xp ?? 0} {isMob(house) ? 'Skars' : 'XP'}
           </h4>
-          <Profile
-            stats={preset.stats}
-            edition={isMob(house) || preset.url?.includes('/n26/') ? '2026' : '2023'}
-            save={preset.save}
-          />
+          <Profile stats={preset.stats} edition={edition} save={preset.save} />
         </div>
-        <DetailList title="Starting weapons & gear" values={equipment} links={preset.url} />
-        <DetailList title="Starting skills" values={skills} links={preset.url} />
+        <DetailList
+          title="Starting weapons & gear"
+          kind="equipment"
+          values={list(preset.equipment)}
+          {...details}
+        />
+        <DetailList title="Starting skills" kind="skill" values={list(preset.skills)} {...details} />
         {preset.rules?.length ? (
-          <DetailList title="Rules" values={preset.rules} links={preset.url} />
+          <DetailList title="Rules" kind="rule" values={preset.rules} {...details} />
         ) : null}
         {preset.primary?.length ? (
-          <DetailList title="Primary skill sets" values={preset.primary} links={preset.url} />
+          <DetailList title="Primary skill sets" kind="skill" values={preset.primary} {...details} />
         ) : null}
         {preset.secondary && (
-          <DetailList title="Secondary skill sets" values={preset.secondary} links={preset.url} />
+          <DetailList
+            title="Secondary skill sets"
+            kind="skill"
+            values={preset.secondary}
+            {...details}
+          />
         )}
         {preset.freeSkill ? (
           <p className="text-xs text-muted">
@@ -174,15 +198,33 @@ function PresetCard({
   );
 }
 
-function DetailList({ title, values, links }: { title: string; values: string[]; links?: string }) {
+function DetailList({
+  title,
+  kind,
+  values,
+  house,
+  edition,
+  links
+}: {
+  title: string;
+  kind: 'equipment' | 'skill' | 'rule';
+  values: string[];
+  house: string;
+  edition: Edition;
+  links?: string;
+}) {
   return (
     <div>
       <h4 className="type-label mb-1">{title}</h4>
       {values.length ? (
         <ul className="flex flex-wrap gap-1.5">
           {values.map((value) => (
-            <li className="pointer-events-auto" key={value}>
-              <FighterDetail name={value} url={links} />
+            <li className="pointer-events-auto min-w-0" key={value}>
+              {kind === 'equipment' && isMob(house) ? (
+                <GearDetail name={value} house={house} url={links} />
+              ) : (
+                <FighterDetail kind={kind} name={value} url={links} edition={edition} />
+              )}
             </li>
           ))}
         </ul>

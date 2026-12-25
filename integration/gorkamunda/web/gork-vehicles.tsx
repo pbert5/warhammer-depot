@@ -1,9 +1,11 @@
 import { orks, supplement } from './gork';
 import { gorkGear } from './gork-gear';
 import { useMemo, useState } from 'react';
+import { WeaponRangeMark } from './details';
 import { Button } from '@/components/ui';
 import type { Item } from './model';
 import { MobPhoto } from './gork-photos';
+import { Glyph } from './glyph';
 
 /** Vehicle reference and builder for Gorkamorkamunda 26 (pp. 28–32). */
 type Chassis = 'Light' | 'Medium' | 'Heavy';
@@ -144,10 +146,10 @@ export function encodeVehicle(config: {
 }
 
 /** Human-readable label for a stored vehicle, including legacy free-form names. */
-export function vehicleLabel(name: string) {
+function vehicleParts(name: string) {
   const fields = name.split('|');
   if (fields.length > 8) fields.splice(1, fields.length - 7, fields.slice(1, -6).join('|'));
-  if (fields.length !== 8 || fields[0] !== 'GM26') return name;
+  if (fields.length !== 8 || fields[0] !== 'GM26') return { label: name, chassis: name, kit: [] };
   const chassis =
     ({ L: 'Light', M: 'Medium', H: 'Heavy' } as Record<string, string>)[fields[2]] ?? fields[2];
   const locomotion =
@@ -163,7 +165,33 @@ export function vehicleLabel(name: string) {
           .filter(Boolean);
   const melee = fields[7] === '-' ? '' : (MELEE[Number(fields[7])]?.[0] ?? '');
   const label = fields[1];
-  return [label, `${chassis} ${locomotion}`, mount, ...upgrades, melee].filter(Boolean).join(' · ');
+  const kit = [
+    { name: gun, label: mount, category: 'ranged' },
+    ...upgrades.map(name => ({ name, label: name, category: 'upgrade' })),
+    { name: melee, label: melee, category: 'melee' }
+  ].filter(part => part.name);
+  const frame = `${chassis} ${locomotion}`;
+  return { label: [label, frame].filter(Boolean).join(' · '), chassis: frame, kit };
+}
+
+export function vehicleLabel(name: string) {
+  const { label, kit } = vehicleParts(name);
+  return [label, ...kit.map(part => part.label)].join(' · ');
+}
+
+export function VehicleLoadout({ name }: { name: string }) {
+  const { label, chassis, kit } = vehicleParts(name);
+  return (
+    <span className="min-w-0 break-words">
+      <Glyph kind="vehicle" name={chassis} /> {label}
+      {kit.map((part, index) => (
+        <span key={index}>
+          {' · '}<Glyph kind={part.category === 'upgrade' ? 'equipment' : 'weapon'}
+            name={part.name} category={part.category} /> {part.label}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /** Structured reference data for the catalogue and rule-detail screens. */
@@ -240,8 +268,12 @@ function ChassisCards({
               >
                 <span className="grid gap-2 p-3">
                   <span className="flex items-center justify-between gap-2">
-                    <strong className="text-base text-foreground">{chassis} chassis</strong>
-                    <span className="font-mono text-sm font-bold text-accent">
+                    <strong className="flex items-center gap-1.5 text-base text-foreground">
+                      <Glyph kind="vehicle" name={`${chassis} chassis`} />
+                      <span>{chassis} chassis</span>
+                    </strong>
+                    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-sm font-bold text-accent">
+                      <Glyph kind="cost" name="Teef" />
                       {data.cost} Teef
                     </span>
                   </span>
@@ -261,7 +293,8 @@ function ChassisCards({
                     </span>
                   </span>
                   <span className="text-xs font-semibold text-accent">
-                    Included · {data.gun} · {data.slots} upgrades
+                    Included · <Glyph kind="weapon" name={data.gun} category="basic" /> {data.gun} ·{' '}
+                    {data.slots} upgrades
                   </span>
                 </span>
               </button>
@@ -314,8 +347,16 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
   const [name, setName] = useState('Custom vehicle');
   const base = CHASSIS[chassis];
   const mainGun = gun || base.gun;
-  const gunProfile =
-    vehicleProfiles[mainGun] ?? gorkGear(orks).find((i) => i.name === mainGun)?.detail;
+  const mainGunGear = gorkGear(orks).find((item) => item.name === mainGun);
+  const gunProfile = vehicleProfiles[mainGun] ?? mainGunGear?.detail;
+  const ramOrFeet =
+    locomotion === 'Walker'
+      ? upgrades.includes('Spikey Feet')
+        ? 'Spikey Feet'
+        : 'Stompy Feet'
+      : upgrades.includes('Reinforced Ram')
+        ? 'Reinforced Ram'
+        : 'Standard Ram';
   const total =
     base.cost +
     gunSurcharge(chassis, gun, house) +
@@ -375,12 +416,18 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="font-bold text-foreground">Build a custom vehicle</h3>
+            <h3 className="flex items-center gap-1.5 font-bold text-foreground">
+              <Glyph kind="vehicle" name={`${chassis} ${locomotion}`} />
+              <span>Build a custom vehicle</span>
+            </h3>
             <p className="text-xs text-muted">
               Gorkamorkamunda 26 · pp. 28–32 · {house || 'Choose a mob first'}
             </p>
           </div>
-          <strong className="text-xl tabular-nums text-accent">{total} Teef</strong>
+          <strong className="inline-flex shrink-0 items-center gap-1 text-xl tabular-nums text-accent">
+            <Glyph kind="cost" name="Teef" />
+            {total} Teef
+          </strong>
         </div>
         <label className="grid gap-1 text-sm font-medium">
           Vehicle name
@@ -422,20 +469,18 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
             </select>
           </label>
         </div>
-        <div className="rounded bg-surface-muted p-2 text-xs text-muted">
+        <div className="rounded bg-surface-muted p-2 text-xs tabular-nums text-muted">
           M {base.move - (locomotion === 'Wheeled' ? 0 : 2)}″ · WS 4+ · BS 4+ · S{' '}
           {chassis === 'Light' ? 4 : 5} · T {base.toughness} · W {base.wounds} · I {base.move - 5} ·
           A 1 · Ld 6 · Cl 7 · Wil 5 · Int 6 · Sv {base.save}
           <p>
-            {chassis === 'Light' && 'Manoeuvrable · '}
-            {locomotion === 'Walker'
-              ? upgrades.includes('Spikey Feet')
-                ? 'Spikey Feet'
-                : 'Stompy Feet'
-              : upgrades.includes('Reinforced Ram')
-                ? 'Reinforced Ram'
-                : 'Standard Ram'}{' '}
-            · {base.slots} upgrade slots
+            {chassis === 'Light' && (
+              <>
+                <Glyph kind="trait" name="Manoeuvrable" /> Manoeuvrable ·{' '}
+              </>
+            )}
+            <Glyph kind="weapon" name={ramOrFeet} category="melee" /> {ramOrFeet} · {base.slots}{' '}
+            upgrade slots
           </p>
         </div>
         <label className="grid gap-1 text-sm font-medium">
@@ -463,11 +508,19 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
           </select>
         </label>
         <div className="text-sm text-muted">
-          <strong>{mainGun}</strong> · {gunProfile}
+          <div>
+            <Glyph kind="weapon" name={mainGun} category={mainGunGear?.category} />{' '}
+            <strong>{mainGun}</strong> ·{' '}
+            <WeaponRangeMark melee={false} />{' '}
+            {gunProfile}
+          </div>
           {melee && (
-            <p>
-              <strong>{melee}</strong> · {vehicleProfiles[melee]}
-            </p>
+            <div>
+              <Glyph kind="weapon" name={melee} category="melee" />{' '}
+              <strong>{melee}</strong> ·{' '}
+              <WeaponRangeMark melee />{' '}
+              {vehicleProfiles[melee]}
+            </div>
           )}
           <a
             href={supplement + '#page=30'}
@@ -491,7 +544,7 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
                 disabled={!upgrades.includes(u[0]) && upgrades.length >= base.slots}
               />
               <span>
-                {u[0]}{' '}
+                <Glyph kind="equipment" name={u[0]} /> {u[0]}{' '}
                 <span className="text-muted">
                   {u[1]} Teef · {u[2]}
                 </span>
@@ -520,7 +573,7 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
         )}
         <details className="border-t border-border-subtle pt-2">
           <summary className="cursor-pointer text-sm font-bold">
-            Vehicle rules and passengers
+            <Glyph kind="fighter" name="Vehicle crew" role="Crew" /> Vehicle rules and passengers
           </summary>
           <ul className="mt-2 grid gap-1 pl-5 text-xs text-muted">
             {gorkVehicleReference.rules.map((rule) => (
@@ -531,25 +584,33 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
         {!!items.length && (
           <div className="grid gap-1 border-t border-border-subtle pt-2">
             <h4 className="text-sm font-bold">Roster vehicles</h4>
-            {items.map((item, index) => (
-              <div
-                key={`${item.name}-${index}`}
-                className="flex items-center justify-between gap-2 text-sm"
-              >
-                <span className="min-w-0 truncate">{vehicleLabel(item.name)}</span>
-                <span className="shrink-0 tabular-nums">{item.cost} Teef</span>
-                {onChange && (
-                  <button
-                    type="button"
-                    className="text-danger-fg"
-                    aria-label={`Remove ${vehicleLabel(item.name)}`}
-                    onClick={() => onChange(items.filter((_, i) => i !== index))}
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-            ))}
+            {items.map((item, index) => {
+              const label = vehicleLabel(item.name);
+              return (
+                <div
+                  key={`${item.name}-${index}`}
+                  className="flex items-center justify-between gap-2 text-sm"
+                >
+                  <span className="flex min-w-0 flex-1 items-start gap-1.5">
+                    <VehicleLoadout name={item.name} />
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
+                    <Glyph kind="cost" name="Teef" />
+                    {item.cost} Teef
+                  </span>
+                  {onChange && (
+                    <button
+                      type="button"
+                      className="text-danger-fg"
+                      aria-label={`Remove ${label}`}
+                      onClick={() => onChange(items.filter((_, i) => i !== index))}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </section>

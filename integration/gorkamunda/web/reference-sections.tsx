@@ -1,5 +1,13 @@
 import { useSearchParams } from 'react-router-dom';
 import type { Ref } from 'react';
+import { Glyph, type GlyphKind } from './glyph';
+
+const sectionIcons: Record<string, GlyphKind> = {
+  Fighters: 'fighter',
+  'Trading Post': 'equipment',
+  Vehicles: 'vehicle',
+  Gorkamunda: 'gang'
+};
 
 export function useReferenceSection<T extends string>(sections: readonly T[]) {
   const [params, navigate] = useSearchParams();
@@ -27,11 +35,12 @@ export function useReferenceSection<T extends string>(sections: readonly T[]) {
             ref={name === 'Trading Post' ? stockTab : undefined}
             aria-current={section === name ? 'page' : undefined}
             className={
-              'focus-ring-primary min-h-10 cursor-pointer rounded-sm px-3 text-sm font-semibold ' +
+              'focus-ring-primary inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-sm px-2.5 text-sm font-semibold ' +
               (section === name ? 'bg-surface-muted text-accent' : 'text-body hover:text-accent')
             }
             onClick={() => setSection(name)}
           >
+            <Glyph kind={sectionIcons[name] ?? 'rule'} name={name} />
             {name}
           </button>
         ))}

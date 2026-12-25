@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Card, Loader } from '@/components/ui';
 import type { Fighter } from './model';
+import { Glyph } from './glyph';
 
 export interface OwnedFighterCollectionItem {
   kind: string;
@@ -114,7 +115,7 @@ export function CollectionFighterHints({
       <ul className="grid gap-1 text-sm" aria-label="Available owned fighters">
         {entries.map((entry) => (
           <li key={entry.name} className="flex items-center justify-between gap-2">
-            <span className="font-medium">{entry.name}</span>
+            <span className="font-medium"><Glyph kind="fighter" name={entry.name} /> {entry.name}</span>
             <span className="text-muted">
               {entry.available} available · {entry.owned} owned · {entry.used} active in roster
             </span>

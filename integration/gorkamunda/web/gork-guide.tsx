@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { BookOpen, Dice5, ExternalLink, Search, Sparkles } from 'lucide-react';
+import { BookOpen, ExternalLink, Search } from 'lucide-react';
 import { Button, Card } from '@/components/ui';
+import { Glyph } from './glyph';
 
 const PDF = 'https://gorkamorka.co.uk/uploads/gorkamunda-26.pdf';
 const SITE = 'https://gorkamorka.co.uk';
@@ -162,6 +163,7 @@ export function GorkGuide({
           <div>
             <p className="type-label text-accent">Gorkamorkamunda ’26</p>
             <h2 className="mt-1 text-xl font-bold text-foreground">
+              <Glyph kind={section === 'rules' ? 'gang' : 'rule'} name={house} />{' '}
               {section === 'campaign'
                 ? 'Campaign'
                 : section === 'reference'
@@ -179,7 +181,8 @@ export function GorkGuide({
             rel="noreferrer"
             className="focus-ring-primary inline-flex items-center gap-1 text-sm font-bold text-accent underline"
           >
-            <BookOpen size={16} /> Full supplement <ExternalLink size={13} />
+            <BookOpen size={16} aria-hidden="true" /> Full supplement{' '}
+            <ExternalLink size={13} aria-hidden="true" />
           </a>
         </div>
         <div className="grid gap-2 ">
@@ -207,7 +210,9 @@ export function GorkGuide({
           filtered.map((entry) => (
             <Card key={entry.title} padding="sm" className="grid gap-1">
               <div className="flex items-start justify-between gap-3">
-                <h3 className="font-bold text-foreground">{entry.title}</h3>
+                <h3 className="font-bold text-foreground">
+                  <Glyph kind="rule" name={entry.title} /> {entry.title}
+                </h3>
                 <a
                   className="shrink-0 text-xs font-mono text-accent underline"
                   href={`${PDF}#page=${entry.page}`}
@@ -255,7 +260,7 @@ export function GorkGuide({
                 })
               }
             >
-              <Dice5 size={16} /> Scrounge reminder
+              <Glyph kind="rule" name="Scrounge" /> Scrounge reminder
             </Button>
             <Button
               type="button"
@@ -268,7 +273,7 @@ export function GorkGuide({
                 });
               }}
             >
-              <Sparkles size={16} /> Toof reward
+              <Glyph kind="cost" name="Teef" /> Toof reward
             </Button>
             <Button
               type="button"
@@ -284,7 +289,7 @@ export function GorkGuide({
                 });
               }}
             >
-              Roll scrap sale
+              <Glyph kind="cost" name="Teef" /> Roll scrap sale
             </Button>
           </div>
           {roll && (
@@ -298,7 +303,9 @@ export function GorkGuide({
           )}
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="grid gap-1 text-sm font-medium">
-              Scrap collector keyword
+              <span>
+                <Glyph kind="fighter" name={collector} /> Scrap collector keyword
+              </span>
               <select
                 className="input-base"
                 value={collector}

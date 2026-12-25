@@ -1,6 +1,6 @@
 import { MobSection } from './gork-library';
 import { useReferenceSection } from './reference-sections';
-import { Detail } from './details';
+import { Credits, Detail, WeaponKey, WeaponProfileFields } from './details';
 import { Glyph } from './glyph';
 import { Picture } from './photos';
 import { useState } from 'react';
@@ -159,14 +159,14 @@ export function Reference() {
                         <Picture name={f.name} house={f.house} />
                         <div className="min-w-0 flex-1">
                           <h3 className="font-bold text-foreground">
-                            <Detail kind="fighter" name={f.name} house={f.house} />
+                            <Detail kind="fighter" name={f.name} house={f.house} role={f.role} />
                           </h3>
                           <p className="text-xs text-muted">
-                            {f.house} · {f.role}
+                            <Glyph kind="gang" name={f.house} className="size-3" /> {f.house} · {f.role}
                           </p>
                         </div>
                         <span className="shrink-0 font-mono text-sm font-bold text-accent">
-                          {f.cost} cr
+                          <Credits value={f.cost} />
                         </span>
                       </div>
                       <Profile stats={f.stats} />
@@ -204,6 +204,7 @@ export function Reference() {
                       {equipment.length} of {stock.length}
                     </span>
                   </div>
+                  {equipment.some((item) => item.profiles.length > 0) && <WeaponKey />}
                   {equipment.length === 0 && none}
                   {equipment.map((item) => (
                     <Card key={item.name} padding="sm" className="grid gap-2">
@@ -218,25 +219,13 @@ export function Reference() {
                           </p>
                         </div>
                         <span className="shrink-0 font-mono text-sm font-bold text-accent">
-                          {item.cost} cr
+                          <Credits value={item.cost} />
                         </span>
                       </div>
                       {item.profiles.map((p) => (
                         <div className="space-y-1 text-xs text-body" key={p.name}>
-                          <p>
-                            Range {p.short} / {p.long} · Accuracy {p.accuracyShort} /{' '}
-                            {p.accuracyLong}
-                          </p>
-                          <p>
-                            S {p.strength} · AP {p.ap} · D {p.damage} · Ammo {p.ammo}
-                          </p>
-                          {p.traits && p.traits !== '-' && (
-                            <div className="flex flex-wrap gap-1">
-                              {p.traits.split(', ').map((trait) => (
-                                <Detail key={trait} name={trait} kind="trait" />
-                              ))}
-                            </div>
-                          )}
+                          {item.profiles.length > 1 && <h4 className="font-bold">{p.name}</h4>}
+                          <WeaponProfileFields profile={p} />
                         </div>
                       ))}
                     </Card>
@@ -260,7 +249,9 @@ export function Reference() {
                       <span className="min-w-0 flex-1">
                         <Detail kind="vehicle" name={v.name} />
                       </span>
-                      <span className="shrink-0 text-accent">{v.cost} cr</span>
+                      <span className="shrink-0 text-accent">
+                        <Credits value={v.cost} />
+                      </span>
                     </Card>
                   ))}
                 </div>

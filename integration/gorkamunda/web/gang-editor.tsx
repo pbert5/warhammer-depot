@@ -3,6 +3,7 @@ import { isMob, mobs } from './gork';
 import { GorkVehicles } from './gork-vehicles';
 import { gorkGear } from './gork-gear';
 import { Picture } from './photos';
+import { Glyph } from './glyph';
 import { useState } from 'react';
 import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
@@ -64,7 +65,10 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
         />
       </label>
       <label className="grid gap-1 font-medium">
-        Gang type
+        <span className="flex items-center gap-1">
+          <Glyph kind="gang" name={house === 'custom' ? 'Custom gang' : house || 'Gang type'} />
+          Gang type
+        </span>
         <select
           name="gang-type"
           disabled={!!initial && isMob(initial.house)}
@@ -128,7 +132,10 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
         />
       )}
       <label className="grid gap-1 font-medium">
-        {mob ? 'Teef' : 'Credit'} limit
+        <span className="flex items-center gap-1">
+          <Glyph kind="cost" name={mob ? 'Teef' : 'Credits'} />
+          {mob ? 'Teef' : 'Credit'} limit
+        </span>
         <input
           className="input-base"
           name="budget"
@@ -147,7 +154,10 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
         <summary className="cursor-pointer font-bold text-foreground">Campaign &amp; notes</summary>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <label className="min-w-0">
-            {mob ? 'Teef' : 'Credits'} on hand
+            <span className="flex items-center gap-1">
+              <Glyph kind="cost" name={mob ? 'Teef' : 'Credits'} />
+              {mob ? 'Teef' : 'Credits'} on hand
+            </span>
             <input
               className="input-base"
               type="number"
@@ -158,7 +168,10 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
             />
           </label>
           <label className="min-w-0">
-            Reputation
+            <span className="flex items-center gap-1">
+              <Glyph kind="stat" name="Reputation" />
+              Reputation
+            </span>
             <input
               className="input-base"
               type="number"
@@ -219,7 +232,10 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
       </details>
       {initial && (
         <>
-          <h3 className="font-bold text-foreground">Stash</h3>
+          <h3 className="flex items-center gap-1 font-bold text-foreground">
+            <Glyph kind="equipment" name="Stash" />
+            Stash
+          </h3>
           <Items
             label="Stash item"
             items={stash}
@@ -230,13 +246,17 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
             }
             onChange={setStash}
           />
-          <h3 className="font-bold text-foreground">Vehicles</h3>
+          <h3 className="flex items-center gap-1 font-bold text-foreground">
+            <Glyph kind="vehicle" name="Vehicles" />
+            Vehicles
+          </h3>
           {mob ? (
             <GorkVehicles key={house} house={house} items={vehicles} onChange={setVehicles} />
           ) : (
             <Items
               label="Vehicle"
               items={vehicles}
+              kind="vehicle"
               options={catalogue.vehicles}
               onChange={setVehicles}
             />

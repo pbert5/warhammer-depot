@@ -6,6 +6,7 @@ import { Dice5, ArrowLeft } from 'lucide-react';
 import { PresetPicker } from './preset-picker';
 import { presetsFor, randomName, type Edition, type Preset } from './presets';
 import { FighterDetail } from './fighter-detail';
+import { Glyph } from './glyph';
 import { Profile } from './reference';
 import { Picture } from './photos';
 import { FighterPhotoEditor } from '../necromunda/fighter-photo-editor';
@@ -61,7 +62,7 @@ const FieldLabel = ({ children, htmlFor }: { children: React.ReactNode; htmlFor:
 );
 
 const FieldTitle = ({ children }: { children: React.ReactNode }) => (
-  <span className={labelClass}>{children}</span>
+  <span className={`${labelClass} flex items-center gap-1`}>{children}</span>
 );
 
 const copyEquipment = (equipment: string[]): Equipment[] =>
@@ -92,6 +93,8 @@ export const FighterEditor = ({
   const promotionCard =
     target && presetsFor(house, edition, variant).find((p) => p.name === target);
   const kan = mob && preset?.name === 'Killa Kan';
+  const owners = mob && preset?.role.includes('Beast') ? eligibleOwners(house, roster) : undefined;
+  const owner = owners?.find((candidate) => candidate.id === fighter.ownerId);
   const availableSkills =
     mob && preset
       ? [...(preset.primary ?? []), ...(preset.secondary ?? [])].flatMap((set) =>
@@ -285,12 +288,14 @@ export const FighterEditor = ({
         />
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
+            <Glyph kind="gang" name={house} className="mr-1 size-4" />
             {house} · {edition}
           </p>
         </div>
         <div className="shrink-0 text-right">
           <p className={labelClass}>Fighter cost</p>
           <p className="text-xl font-bold tabular-nums text-foreground">
+            <Glyph kind="cost" name={currency(house)} className="mr-1 size-4" />
             {total} {currency(house)}
           </p>
         </div>
@@ -340,7 +345,10 @@ export const FighterEditor = ({
           />
         </FieldLabel>
         <FieldLabel htmlFor="fighter-role">
-          <FieldTitle>Role</FieldTitle>
+          <FieldTitle>
+            <Glyph kind="fighter" name={fighter.type} role={fighter.role} />
+            Role
+          </FieldTitle>
           <input
             id="fighter-role"
             className={inputClass}
@@ -351,7 +359,10 @@ export const FighterEditor = ({
           />
         </FieldLabel>
         <FieldLabel htmlFor="fighter-cost">
-          <FieldTitle>Base cost</FieldTitle>
+          <FieldTitle>
+            <Glyph kind="cost" name={currency(house)} />
+            Base cost
+          </FieldTitle>
           <input
             id="fighter-cost"
             className={inputClass}
@@ -375,7 +386,10 @@ export const FighterEditor = ({
           />
         </FieldLabel>
         <FieldLabel htmlFor="fighter-status">
-          <FieldTitle>Status</FieldTitle>
+          <FieldTitle>
+            <Glyph kind="status" name={fighter.status} />
+            Status
+          </FieldTitle>
           <select
             id="fighter-status"
             className={inputClass}
@@ -391,7 +405,10 @@ export const FighterEditor = ({
         </FieldLabel>
         {edition === '2026' && (
           <FieldLabel htmlFor="fighter-save">
-            <FieldTitle>Armour save (Sv)</FieldTitle>
+            <FieldTitle>
+              <Glyph kind="stat" name="Sv" />
+              Armour save (Sv)
+            </FieldTitle>
             <input
               id="fighter-save"
               type="number"
@@ -407,16 +424,19 @@ export const FighterEditor = ({
         )}
       </div>
 
-      {mob && preset?.role.includes('Beast') && (
+      {owners && (
         <label className="grid gap-1 text-sm font-bold">
-          Squig owner
+          <span className="flex items-center gap-1">
+            <Glyph kind="fighter" name={owner?.type ?? ''} role={owner?.role} />
+            Squig owner
+          </span>
           <select
             className="input-base"
             value={fighter.ownerId ?? ''}
             onChange={(e) => update('ownerId', e.target.value || undefined)}
           >
             <option value="">Unassigned</option>
-            {eligibleOwners(house, roster).map((o) => (
+            {owners.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.name} · {o.type}
               </option>
@@ -426,7 +446,10 @@ export const FighterEditor = ({
       )}
       {promotionCard && (
         <label className="grid gap-1 rounded-sm bg-surface-accent p-3 text-sm font-bold">
-          Promote to {promotionCard.name} · +15 Teef
+          <span className="flex items-center gap-1">
+            <Glyph kind="fighter" name={promotionCard.name} role={promotionCard.role} />
+            <span>Promote to {promotionCard.name} · +15 Teef</span>
+          </span>
           <select
             className="input-base"
             value=""
@@ -453,7 +476,10 @@ export const FighterEditor = ({
         <div className="grid min-w-0 grid-cols-6 gap-1.5">
           {statLabels.map((label, index) => (
             <label key={label} className="flex flex-col gap-1" htmlFor={`fighter-stat-${index}`}>
-              <span className="text-[10px] font-bold text-muted">{label}</span>
+              <span className="flex items-center gap-0.5 text-[10px] font-bold text-muted">
+                <Glyph kind="stat" name={label} className="size-3 shrink-0" />
+                {label}
+              </span>
               <input
                 id={`fighter-stat-${index}`}
                 className={`${inputClass} px-1 text-center`}
@@ -496,7 +522,14 @@ export const FighterEditor = ({
               ]
             ].map((options, i) => (
               <label key={i} className="grid gap-1 text-sm">
-                Built-in {i ? 'melee' : 'ranged'} weapon
+                <span className="flex items-center gap-1">
+                  <Glyph
+                    kind="weapon"
+                    name={fighter.equipment[i]?.name ?? ''}
+                    category={i ? 'melee' : 'ranged'}
+                  />
+                  Built-in {i ? 'melee' : 'ranged'} weapon
+                </span>
                 <select
                   className="input-base"
                   value={fighter.equipment[i]?.name}
@@ -531,7 +564,10 @@ export const FighterEditor = ({
         <h3 className={labelClass}>Skills &amp; rules</h3>
         {choices.length > 0 && (
           <label className="grid gap-1 text-sm font-bold">
-            Free starting skill
+            <span className="flex items-center gap-1">
+              <Glyph kind="skill" name={starting} />
+              Free starting skill
+            </span>
             <select
               className="input-base"
               value={starting}
@@ -555,13 +591,18 @@ export const FighterEditor = ({
           <div className="flex flex-wrap items-center gap-2 text-sm">
             Primary skill sets{' '}
             {preset.primary.map((set) => (
-              <FighterDetail key={set} name={set} edition={edition} />
+              <FighterDetail key={set} name={set} kind="skill" edition={edition} />
             ))}
           </div>
         ) : null}
-        {preset?.secondary && (
-          <p className="text-sm">Secondary skill sets · {preset.secondary.join(', ')}</p>
-        )}
+        {preset?.secondary?.length ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            Secondary skill sets{' '}
+            {preset.secondary.map((set) => (
+              <FighterDetail key={set} name={set} kind="skill" edition={edition} />
+            ))}
+          </div>
+        ) : null}
         {preset?.rules?.map((name) => (
           <FighterDetail key={name} name={name} url={preset.url} edition={edition} />
         ))}
@@ -579,7 +620,7 @@ export const FighterEditor = ({
           edition={edition}
           url={preset?.url}
           label="Skill"
-          skills
+          kind="skill"
           options={availableSkills.filter((s) => s !== starting).map((name) => ({ name, cost: 0 }))}
           items={fighter.skills.map((name) => ({ name, cost: 0 }))}
           onChange={(items) =>
