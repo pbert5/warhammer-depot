@@ -26,7 +26,7 @@ test('inspect 2026 house rules, change profiles and preserve deliberate edits', 
   const tab = await page.context().newPage();
   await tab.goto(path!);
   await expect(tab.getByRole('combobox', { name: 'Fighter edition' })).toHaveValue('2026');
-  await expect(tab.getByRole('heading', { name: 'Orlock Road Captain' })).toBeVisible();
+  await expect(tab.getByTestId('fighter-reference').getByRole('heading', { name: 'Orlock Road Captain', exact: true })).toBeVisible();
   await expect(tab.getByRole('button', { name: /^Choose Orlock/ })).toHaveCount(0);
   await noOverflow(tab);
   await tab.close();
@@ -247,9 +247,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
       await page.getByLabel('Edition', { exact: true }).selectOption('2023');
       await page.getByLabel('Market', { exact: true }).selectOption('General');
     }
-    const photos = page.locator(tab === 'Fighters'
-      ? 'main div:has(> div > h3 > button[aria-haspopup="dialog"]) > span > button[aria-label^="View "][aria-label$=" details"] img'
-      : 'main button[aria-label^="Enlarge photo for "] img');
+    const photos = page.locator('main button[aria-label^="View "][aria-label$=" details"] img');
     if (tab === 'Fighters') {
       // The catalogue supplies a needle rifle image for Arbelesta, not a portrait.
       const hiredGun = page.getByRole('heading', { name: 'Arbelesta Raen Catallus' }).locator('../..');
@@ -271,9 +269,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
     });
     expect(decoded).toBe(true);
     await noOverflow(page);
-    const button = tab === 'Fighters'
-      ? photos.first().locator('../..').getByRole('button', { name: /^Enlarge photo for / })
-      : photos.first().locator('..');
+    const button = photos.first().locator('../..').getByRole('button', { name: /^Enlarge photo for / });
     await button.focus();
     await page.keyboard.press('Enter');
     const viewer = page.getByTestId('necromunda-photo-dialog');
