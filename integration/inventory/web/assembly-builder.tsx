@@ -4,12 +4,12 @@ import { modelCostsForOrdinal, unitPoints } from '@depot/core/utils/model-costs'
 import { assembleModels, inventoryComposition, inventoryOptions } from '@depot/core/utils/collection';
 import { Button, Loader, SelectField } from '@/components/ui';
 import { useFactionsContext } from '@/contexts/factions/context';
-import { COLLECTION_STATE_META } from '@/utils/collection';
 import useAsync from '@/hooks/use-async';
 import UnitArt from '@/unit-art/unit-art';
 import { ModelGlyph } from '@/unit-art/model-glyph';
 import { compatibleLotsForSheet } from './compatible-models';
 import { KitQuantity } from './collection-loadouts';
+import { groupKits } from './collection-fit';
 import { modelName } from './model-identity';
 
 type Lot = depot.InventoryLot;
@@ -42,17 +42,13 @@ function BuildUnit({
   const selected: Lot[] = [];
   const missing: string[] = [];
   const compatible = compatibleLotsForSheet(available, reference, options);
-  const known = compatible.filter((l) => l.role && l.loadout && l.equipment.length);
-  const knownIds = new Set(known.map((lot) => lot.id));
-  const unknown = compatible
-    .filter((lot) => !knownIds.has(lot.id))
-    .reduce((n, lot) => n + lot.quantity, 0);
+  const { groups, unsorted: unknown } = groupKits(compatible);
+  const known = [...groups.values()];
   const total = compatible.reduce((sum, lot) => sum + lot.quantity, 0);
   const sections = composition.map(({ role, quantity }) => {
     const rows = known.filter((l) => l.role === role);
     let needed = quantity;
-    // Specialists displace standard models of the same role. Allocate each
-    // physical lot separately, even when the same kit is in two hobby states.
+    // Specialists displace standard models of the same role.
     for (const lot of rows.filter((l) => l.loadout !== 'Standard')) {
       const amount = Math.min(needed, lot.quantity, picks.get(lot.id) ?? 0);
       if (amount) selected.push({ ...lot, quantity: amount });
@@ -89,7 +85,6 @@ function BuildUnit({
               key={lot.id}
               lot={lot}
               chosen={value}
-              detail={COLLECTION_STATE_META[lot.state].label}
               increase={free && value < lot.quantity ? () => set(value + 1) : undefined}
               decrease={value ? () => set(value - 1) : undefined}
             />
@@ -214,7 +209,7 @@ export default function AssemblyBuilder({
           add={(entry) => setDraft([...draft, entry])}
         />
       </div>
-      {all.length > 0 && (
+      {units.length > 0 && (
         <div
           className="surface-card flex flex-col gap-3 p-4"
           data-testid="inventory-assembly-draft"

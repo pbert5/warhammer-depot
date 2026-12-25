@@ -11,10 +11,30 @@ type Issue = { unitId: string; message: string };
 export const kitKey = (role: string, equipment: depot.WargearRef[]) =>
   JSON.stringify([role, equipment.map((item) => item.id).sort()]);
 
+// The controls select complete kits. Identical miniatures in different hobby
+// states share a counter, while the allocator still spends their lots separately.
+export function groupKits(lots: Lot[]) {
+  const groups = new Map<string, Lot>();
+  let unsorted = 0;
+  for (const lot of lots) {
+    if (!lot.role || !lot.loadout || !lot.equipment.length) {
+      unsorted += lot.quantity;
+      continue;
+    }
+    const id = kitKey(lot.role, lot.equipment);
+    const group = groups.get(id);
+    if (group) group.quantity += lot.quantity;
+    else groups.set(id, { ...lot, id });
+  }
+  return { groups, unsorted };
+}
+
 const selectedKit = (unit: Unit) => [
   ...unit.selectedWargear,
   ...(unit.selectedWargearAbilities ?? []).map(({ id, name, bearers }) => ({
-    id: 'ability:' + id, name, bearers
+    id: 'ability:' + id,
+    name,
+    bearers
   }))
 ];
 
@@ -23,7 +43,11 @@ const selectedKit = (unit: Unit) => [
 export function unitModels(unit: Unit): Lot[] | null {
   const sheet = unit.datasheet;
   const equipment = inventoryEquipment(sheet);
-  const plan = loadoutPlan(sheet, unit.modelCost, equipment.filter((w) => w.id.startsWith('ability:')));
+  const plan = loadoutPlan(
+    sheet,
+    unit.modelCost,
+    equipment.filter((w) => w.id.startsWith('ability:'))
+  );
   const picks = recoverUpgrades(plan, selectedKit(unit));
   if (!picks) return null;
   const byId = new Map(equipment.map((w) => [w.id, w]));
@@ -36,11 +60,17 @@ export function unitModels(unit: Unit): Lot[] | null {
       group.quantity++;
       continue;
     }
-    const upgrades = picks.filter((pick) => pick.bearer === model.key)
+    const upgrades = picks
+      .filter((pick) => pick.bearer === model.key)
       .flatMap(({ option, choice }) => plan.options[option].choices[choice]);
     groups.set(key, {
       id: JSON.stringify([unit.id, key]),
-      datasheet: { id: sheet.id, name: sheet.name, slug: sheet.slug, factionSlug: sheet.factionSlug },
+      datasheet: {
+        id: sheet.id,
+        name: sheet.name,
+        slug: sheet.slug,
+        factionSlug: sheet.factionSlug
+      },
       quantity: 1,
       state: 'built',
       role: model.role,
@@ -53,13 +83,18 @@ export function unitModels(unit: Unit): Lot[] | null {
 
 // Opaque configured units can be copied as a whole. Price brackets can
 // change when a second copy is added, so compare size and actual equipment.
-const wholeUnitKey = (unit: Unit) => JSON.stringify([
-  unit.datasheet.factionSlug, unit.datasheet.id, unit.modelCost.description,
-  selectedKit(unit).map(({ id, bearers }) => JSON.stringify([id, [...(bearers ?? [])].sort()])).sort()
-]);
+const wholeUnitKey = (unit: Unit) =>
+  JSON.stringify([
+    unit.datasheet.factionSlug,
+    unit.datasheet.id,
+    unit.modelCost.description,
+    selectedKit(unit)
+      .map(({ id, bearers }) => JSON.stringify([id, [...(bearers ?? [])].sort()]))
+      .sort()
+  ]);
 
 type Supply = { lot: Lot; itemId?: string; assigned: Demand[] };
-type Demand = { candidates: Supply[] };
+type Demand = { candidates: Supply[]; unitId: string };
 
 // Find an augmenting path. A shared model already allocated to another unit
 // can be exchanged for an alternative without sacrificing that unit. Only
@@ -87,7 +122,13 @@ function assign(demand: Demand, seen: Set<Supply>): boolean {
 export function collectionFit(
   collection: depot.Collection,
   units: Unit[],
-  reservedItems?: ReadonlyMap<string, string>
+  {
+    reservedItems,
+    editingId
+  }: {
+    reservedItems?: ReadonlyMap<string, string>;
+    editingId?: string;
+  } = {}
 ) {
   const sources: Supply[] = (collection.inventory ?? []).map((lot) => ({ lot, assigned: [] }));
   const whole = new Map<string, string[]>();
@@ -98,7 +139,11 @@ export function collectionFit(
     const models = unitModels(item);
     if (models) {
       for (const lot of models)
-        sources.push({ lot: { ...lot, quantity: reserved ? 0 : lot.quantity, state: item.state }, itemId: item.id, assigned: [] });
+        sources.push({
+          lot: { ...lot, quantity: reserved ? 0 : lot.quantity, state: item.state },
+          itemId: item.id,
+          assigned: []
+        });
     } else if (!reserved) {
       const key = wholeUnitKey(item);
       whole.set(key, [...(whole.get(key) ?? []), item.id]);
@@ -116,9 +161,17 @@ export function collectionFit(
     let options: ReturnType<typeof inventoryOptions> | undefined;
     for (const source of sources) {
       const { lot } = source;
-      if (lot.datasheet.factionSlug !== sheet.factionSlug || !lot.role || !lot.loadout || !lot.equipment.length) continue;
-      const kit = lot.datasheet.id === sheet.id ? lot :
-        compatibleLotsForSheet([lot], sheet, options ??= inventoryOptions(sheet))[0];
+      if (
+        lot.datasheet.factionSlug !== sheet.factionSlug ||
+        !lot.role ||
+        !lot.loadout ||
+        !lot.equipment.length
+      )
+        continue;
+      const kit =
+        lot.datasheet.id === sheet.id
+          ? lot
+          : compatibleLotsForSheet([lot], sheet, (options ??= inventoryOptions(sheet)))[0];
       if (!kit) continue;
       const key = kitKey(kit.role, kit.equipment);
       const matches = index.get(key) ?? [];
@@ -135,14 +188,19 @@ export function collectionFit(
     if (!models) {
       const item = whole.get(wholeUnitKey(unit))?.shift();
       if (item) used.add(item);
-      else issues.push({ unitId: unit.id, message: sheet.name +
-        ' needs a matching configured unit or a loadout with equipment assigned to each model.' });
+      else
+        issues.push({
+          unitId: unit.id,
+          message:
+            sheet.name +
+            ' needs a matching configured unit or a loadout with equipment assigned to each model.'
+        });
       continue;
     }
     const index = indexFor(sheet);
     for (const model of models) {
       const candidates = index.get(kitKey(model.role, model.equipment)) ?? [];
-      const demand = { candidates };
+      const demand = { candidates, unitId: unit.id };
       let missing = 0;
       for (let i = 0; i < model.quantity; i++) {
         if (!assign(demand, new Set())) {
@@ -150,16 +208,29 @@ export function collectionFit(
           break;
         }
       }
-      if (missing) issues.push({
-        unitId: unit.id,
-        message: sheet.name + ' · Missing ' + missing + ' × ' + modelName(sheet, model.role) +
-          ' with ' + model.equipment.map((item) => item.name).join(' + ') + '.'
-      });
+      if (missing)
+        issues.push({
+          unitId: unit.id,
+          message:
+            sheet.name +
+            ' · Missing ' +
+            missing +
+            ' × ' +
+            modelName(sheet, model.role) +
+            ' with ' +
+            model.equipment.map((item) => item.name).join(' + ') +
+            '.'
+        });
     }
   }
   const remaining = sources.map(({ lot, itemId, assigned }) => {
     if (itemId && assigned.length) used.add(itemId);
-    return { ...lot, quantity: lot.quantity - assigned.length };
+    // The edited unit can reuse its own models. Derive this from the final
+    // matching so shared kits moved to another unit are counted correctly.
+    const usedElsewhere = editingId
+      ? assigned.filter((demand) => demand.unitId !== editingId).length
+      : assigned.length;
+    return { ...lot, quantity: lot.quantity - usedElsewhere };
   });
   return {
     valid: issues.length === 0,

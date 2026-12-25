@@ -75,7 +75,7 @@ describe('Necromunda symbols', () => {
     gear.forEach((item, i) => {
       const weapon =
         'profiles' in item
-          ? item.profiles.length > 0
+          ? item.itemClass === 'Weapons' || item.profiles.length > 0
           : ['melee', 'basic', 'pistol', 'special', 'heavy', 'grenade'].includes(item.category);
       const entry = container.children[i];
       expect(!!entry.querySelector('[data-weapon-glyph]'), item.name).toBe(weapon);

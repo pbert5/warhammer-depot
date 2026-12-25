@@ -41,10 +41,14 @@ const gear = new Map(
 );
 const weaponProfiles = new Map(
   catalogue.equipment
-    .filter((item) => item.profiles.length > 0)
+    .filter((item) => item.itemClass === 'Weapons' || item.profiles.length > 0)
     .map((item) => [
       item.name.toLowerCase(),
-      item.profiles.every((profile) => /\bmelee\b/i.test(profile.traits)) ? 'melee' : 'ranged'
+      !item.profiles.length
+        ? 'unknown'
+        : item.profiles.every((profile) => /\bmelee\b/i.test(profile.traits))
+          ? 'melee'
+          : 'ranged'
     ] as const)
 );
 const skillFamilies = new Map(
