@@ -117,6 +117,11 @@ export function Picture({
         onClick={() => setOpen(true)}
       >
         {thumb}
+        {photo.representative && size !== 'item' && (
+          <span className="absolute left-0 top-0 rounded-br-sm bg-black/75 px-1 text-[10px] font-semibold text-white">
+            House photo
+          </span>
+        )}
         {size !== 'item' && (
           <span className="absolute right-1 bottom-1 flex items-center gap-1 rounded-xs bg-black/75 px-1 py-1 text-xs font-bold text-white">
             {photos.length > 1 && photos.length}
