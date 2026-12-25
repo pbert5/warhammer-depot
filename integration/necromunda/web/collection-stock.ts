@@ -1,3 +1,4 @@
+import { ownedFighterAvailability } from './collection-hints';
 import type { CollectionItem, Fighter } from './model';
 import type { Preset } from './presets';
 
@@ -27,16 +28,16 @@ export function availableFighters(
   house: string,
   presets: Preset[]
 ) {
-  const suggestions = [];
-  for (const preset of presets) {
-    const owned = items.reduce((count, item) => {
-      const matches = item.kind === 'Fighter' && item.name === preset.name &&
-        (item.house === house || (preset.hired && item.house === 'Hired Guns'));
-      return matches ? count + item.quantity : count;
-    }, 0);
-    const used = roster.filter((fighter) => fighter.type === preset.name &&
-      fighter.status !== 'Retired' && fighter.status !== 'Dead').length;
-    if (owned > used) suggestions.push({ preset, available: owned - used });
-  }
-  return suggestions;
+  const hired = new Set(presets.filter((preset) => preset.hired).map((preset) => preset.name));
+  const entries = ownedFighterAvailability(
+    items.map((item) => item.house === 'Hired Guns' && hired.has(item.name)
+      ? { ...item, house }
+      : item),
+    roster,
+    house
+  );
+  return entries.flatMap((entry) => {
+    const preset = presets.find((candidate) => candidate.name === entry.name);
+    return preset ? [{ ...entry, preset }] : [];
+  });
 }

@@ -42,7 +42,8 @@ const observeBrowserHealth = (page: Page) => {
     // Gang deletion intentionally navigates away immediately after the
     // mutation; Chromium may report the cancelled request as failed although
     // the API has already accepted it.
-    if (request.method() === 'DELETE' && url.pathname.startsWith('/api/gangs/')) return;
+    if (request.method() === 'DELETE' && url.pathname.startsWith('/api/gangs/') &&
+        request.failure()?.errorText === 'net::ERR_ABORTED') return;
     if (url.origin === new URL(page.url()).origin)
       failedRequests.push(`${request.method()} ${url.pathname}`);
   });
@@ -96,8 +97,9 @@ test.describe('game design standard catalogue coverage', () => {
       await detailLink.click();
       await expect(page).toHaveURL(/\/faction\/[^/]+\/datasheet\/[^/]+/);
       await expect(page.getByTestId('datasheet-profile')).toBeVisible();
-      // A real rule/stat target is evidence that in-app help is reachable from the entry.
-      const helpTarget = page.getByTestId('datasheet-profile').getByRole('button').first();
+      const helpTarget = page.getByTestId('datasheet-profile')
+        .getByRole('button', { name: /^(Move|Toughness|Save|Wounds|Leadership|Objective Control),/ })
+        .first();
       await expect(helpTarget, `in-app explanation target for ${faction.slug}`).toHaveCount(1);
       await helpTarget.click();
       await expect(page.locator('dialog[open]').first()).toBeVisible();
@@ -121,17 +123,17 @@ test.describe('game design standard catalogue coverage', () => {
     for (const entry of aosCatalogue.factions) {
       expect(entry.units.length, `units for ${entry.name}`).toBeGreaterThan(0);
       await faction.selectOption({ label: entry.name });
-      const unit = entry.units.find((candidate) => !candidate.name.includes('Scourge')) ?? entry.units[0];
+      const unit = entry.units[0];
       await page.getByLabel('Search units').fill(unit.name);
       const card = page.locator('main .surface-card').filter({ hasText: unit.name }).first();
       await expect(card).toBeVisible();
       await expect(card).toContainText(entry.name);
       await expect(card).toContainText(/\d+ pts/);
       await expect(card.getByRole('link', { name: `Start army with ${unit.name}`, exact: true })).toBeVisible();
-      const fact = card.getByRole('button').first();
+      const fact = card.getByRole('button', { name: /^\d+ pts$/i });
       await expect(fact, `in-place explanation target for ${entry.name}`).toHaveCount(1);
       await fact.click();
-      await expect(page.locator('dialog[open]').first()).toBeVisible();
+      await expect(page.getByRole('dialog', { name: 'Battle points', exact: true })).toBeVisible();
       await page.keyboard.press('Escape');
       await noOverflow(page);
     }
