@@ -14,9 +14,9 @@ import {
 } from './army-model';
 import { groups, labels, role, rosterText, suggestions } from './roster';
 import { home } from './library';
-import { factions } from './catalogue';
+import { factions, source } from './catalogue';
 import { AosPortrait, aosPhotoFor } from './aos-art';
-import { AosFactChip, AosTypeGlyph, aosFact } from './aos-info';
+import { AosCoverageChip, AosFactChip, AosTypeGlyph, aosFact } from './aos-info';
 
 interface Props {
   army: Army;
@@ -108,6 +108,7 @@ function UnitConfiguration({ unit, faction }: { unit: Unit; faction?: string }) 
       {unit.notes && <p className="text-sm whitespace-pre-wrap text-body">{unit.notes}</p>}
       {faction && (
         <div className="grid gap-1 border-t border-border-subtle pt-2 text-xs text-muted">
+          <AosCoverageChip subject={unit.name} sourceUrl={source} />
           <Link
             className="focus-ring-primary inline-flex w-fit items-center gap-1 font-bold text-accent hover:underline"
             to={home + '/reference?' + new URLSearchParams({ faction, unit: unit.name })}

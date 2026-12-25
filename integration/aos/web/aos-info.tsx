@@ -1,4 +1,4 @@
-import { Crown, Shield, Swords } from 'lucide-react';
+import { Crown, ExternalLink, Shield, Swords } from 'lucide-react';
 import type { ReactNode } from 'react';
 import InfoChip from '@/components/shared/info-chip';
 
@@ -58,7 +58,7 @@ export function AosFactChip({
 }: {
   title: string;
   subtitle?: string;
-  details: string;
+  details: ReactNode;
   children: ReactNode;
   variant?: 'default' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger';
 }) {
@@ -66,5 +66,34 @@ export function AosFactChip({
     <InfoChip title={title} subtitle={subtitle} details={details} variant={variant}>
       {children}
     </InfoChip>
+  );
+}
+
+export function AosCoverageChip({ subject, sourceUrl }: { subject: string; sourceUrl: string }) {
+  return (
+    <AosFactChip
+      title="Coverage"
+      subtitle={subject}
+      details={
+        <div className="grid gap-2">
+          <p>
+            This entry includes the battle-profile identity, points, role flags, model size and
+            base data shown here. Warscroll weapons, abilities, command effects and exceptions are
+            not included.
+          </p>
+          <a
+            className="focus-ring-primary inline-flex w-fit items-center gap-1 font-bold text-accent underline"
+            href={sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ExternalLink size={14} aria-hidden="true" /> Official battle profiles
+          </a>
+        </div>
+      }
+      variant="secondary"
+    >
+      Coverage
+    </AosFactChip>
   );
 }
