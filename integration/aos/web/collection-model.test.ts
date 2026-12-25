@@ -1,3 +1,4 @@
+import { getAosCollectionConflictIds, parseBackup } from '@/utils/backup-import';
 import { fromProfile, validateCollection, type AosCollection } from './army-model';
 import { collectionTotal, copyCollection, mergeItems, stockBalance } from './collection-model';
 import { factions } from './catalogue';
@@ -65,6 +66,26 @@ describe('Age of Sigmar collections', () => {
     expect(copy.items[0].id).not.toBe(item.id);
     expect(copy.revision).toBe(0);
     expect(saved.revision).toBe(3);
+  });
+
+  it('checks collection conflicts separately from armies and 40K collections', () => {
+    const read = (extra: object) =>
+      parseBackup(
+        JSON.stringify({
+          format: 'depot-user-data',
+          formatVersion: 1,
+          rosters: [],
+          collections: [],
+          ...extra
+        }),
+        'json'
+      );
+    expect(read({}).aosCollections).toBeUndefined();
+    const backup = read({ aosCollections: [collection] });
+    expect(backup.aosCollections).toEqual([collection]);
+    expect(getAosCollectionConflictIds(backup, new Set(['stock']))).toEqual(new Set(['stock']));
+    expect(() => read({ aosCollections: [collection, collection] })).toThrow(/duplicate/i);
+    expect(() => read({ aosCollections: [{ ...collection, items: [null] }] })).toThrow(/item 1/i);
   });
 
   it.each([
