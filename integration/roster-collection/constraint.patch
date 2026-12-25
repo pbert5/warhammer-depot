@@ -126,12 +126,14 @@
            <SectionHeader title="Wargear" />
 --- a/packages/web/src/contexts/roster/reducer.ts
 +++ b/packages/web/src/contexts/roster/reducer.ts
-@@ -77,17 +77,23 @@
+@@ -77,17 +77,25 @@@
          units: action.payload.units?.map(normalizeUnit) ?? [],
          enhancements: [],
 -        collectionId: action.payload.collectionId ?? null
 +        collectionId: action.payload.collectionId ?? null,
-+        defineFromCollection: Boolean(action.payload.collectionId && action.payload.defineFromCollection)
++        ...(action.payload.collectionId && action.payload.defineFromCollection
++          ? { defineFromCollection: true }
++          : {})
        });
  
 -    case 'UPDATE_DETAILS':
