@@ -193,3 +193,38 @@ test('merges identical models and only removes the confirmed quantity', async ({
   await page.reload();
   await expect(stock).toContainText('5 models tracked');
 });
+
+test('links a matching collection to an existing army and can detach it', async ({ page }) => {
+  const name = await createCollection(page);
+  const id = page.url().split('/').pop()!;
+  await page.goto('/age-of-sigmar');
+  await page.getByRole('button', { name: 'New army', exact: true }).click();
+  await page.getByLabel('Army name').fill('Link test ' + name);
+  const faction = page.getByRole('combobox', { name: 'Faction', exact: true });
+  await faction.selectOption('Stormcast Eternals');
+  await page.getByRole('button', { name: 'Create army', exact: true }).click();
+
+  const edit = page.getByRole('button', { name: 'Edit army', exact: true });
+  await edit.click();
+  const picker = page.getByLabel('Model collection');
+  await expect(picker).toHaveValue('');
+  await picker.selectOption(id);
+  await faction.selectOption('Skaven');
+  await expect(picker).toHaveValue('');
+  await expect(picker.getByRole('option', { name, exact: true })).toHaveCount(0);
+  await faction.selectOption('Stormcast Eternals');
+  await picker.selectOption(id);
+  const save = page.getByRole('button', { name: 'Save army', exact: true });
+  await save.click();
+  const check = page.getByTestId('aos-army-stock');
+  await expect(check).toContainText(name);
+  await page.reload();
+  await expect(check).toContainText(name);
+  await edit.click();
+  await picker.selectOption('');
+  await save.click();
+  await expect(check).toHaveCount(0);
+  await page.reload();
+  await edit.click();
+  await expect(picker).toHaveValue('');
+});
