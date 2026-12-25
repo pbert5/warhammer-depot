@@ -68,7 +68,11 @@ export function characteristic(label: string, fighter: ProfileData) {
   };
 }
 
-export function Profile({ compact, ...fighter }: ProfileData & { compact?: boolean }) {
+export function Profile({
+  compact,
+  source,
+  ...fighter
+}: ProfileData & { compact?: boolean; source?: string }) {
   const modern = fighter.edition === '2026';
   const profile = modern ? [...statLabels.slice(0, 8), 'Sv', ...statLabels.slice(8)] : statLabels;
   const labels = compact ? profile.slice(0, modern ? 9 : 8) : profile;
@@ -86,7 +90,12 @@ export function Profile({ compact, ...fighter }: ProfileData & { compact?: boole
         <StatCell
           key={key}
           label={key}
-          info={characteristic(key, fighter)}
+          info={{
+            ...characteristic(key, fighter),
+            ...(source ? { source } : {})
+          }}
+          termClass={compact ? 'text-[10px] font-semibold leading-3 text-muted' : undefined}
+          valueClass={compact ? 'text-[13px] font-bold leading-4 tabular-nums' : undefined}
           className={
             (compact ? 'px-px py-0.5 ' : 'py-1 ') +
             'text-center ' +

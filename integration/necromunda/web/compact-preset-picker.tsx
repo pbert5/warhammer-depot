@@ -29,9 +29,9 @@ export function PresetGrant({ label, children }: { label: string; children: Reac
     <div
       role="group"
       aria-label={label}
-      className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 text-xs leading-snug"
+      className="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 text-xs leading-snug"
     >
-      <span className="type-label">{label}</span>
+      <span className="text-[11px] font-semibold leading-tight text-muted">{label}</span>
       {children}
     </div>
   );
@@ -111,7 +111,7 @@ export function CompactPresetPicker<T extends FighterPreset>({
         >
           {matches.map((preset, index) => (
             <li key={`${edition}:${preset.house}:${preset.name}`} className="min-w-0">
-              <article className="grid min-w-0 gap-1 px-2 pt-1 pb-2">
+              <article className="grid min-w-0 gap-1 px-2 pt-1 pb-1.5">
                 <div className="flex min-w-0 items-center gap-2">
                   {thumbnail(preset)}
                   <button
@@ -143,7 +143,7 @@ export function CompactPresetPicker<T extends FighterPreset>({
                     type="button"
                     variant="secondary"
                     size="sm"
-                    className="min-h-11 shrink-0"
+                    className="min-h-11 shrink-0 px-2.5"
                     aria-label={`Choose ${preset.name}`}
                     onClick={() => onPick(preset)}
                   >

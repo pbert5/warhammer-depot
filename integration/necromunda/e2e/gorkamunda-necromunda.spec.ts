@@ -50,15 +50,15 @@ test('preset inspection controls stay usable and changing a draft requires confi
   await expect(rows.nth(2)).toBeInViewport({ ratio: 1 });
   const search = picker.getByRole('searchbox');
   await search.fill('Pet Squig');
-  await expect(rows.first().getByRole('group', { name: 'Included gear' })).toContainText('Bite');
+  await expect(rows.first().getByRole('group', { name: 'Kit' })).toContainText('Bite');
   await search.fill('Boy');
   await expect(rows.filter({ has: button('View Boy details') })).toContainText('1 specialisation choice');
   await search.fill('dakka');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Inspiring');
   await expect(rows.first()).toContainText('140 Teef');
-  await expect(rows.first()).toContainText('Included gear');
-  await expect(rows.first()).toContainText('1 free skill choice');
+  await expect(rows.first().getByRole('group', { name: 'Kit' })).toContainText('None included');
+  await expect(rows.first()).toContainText('1 free skill');
   await expect(rows.first().getByLabel('Basic stats').getByText('5″', { exact: true })).toBeVisible();
   await rows.first().getByRole('button', { name: /Base.*Teef/ }).click();
   await expect(page.getByTestId('necromunda-context')).toContainText('recruitment cost');

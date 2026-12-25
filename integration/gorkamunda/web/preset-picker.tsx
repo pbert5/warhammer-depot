@@ -8,6 +8,7 @@ import { Glyph } from './glyph';
 import { GearDetail } from './gork-library';
 import { CompactPresetPicker, PresetGrant } from '../necromunda/compact-preset-picker';
 import { ContextButton, ContextProvider } from '../necromunda/context';
+import { Profile as BasicProfile } from '../necromunda/fighter-context';
 import { startingChoices } from './gork-recruit';
 
 type Edition = '2023' | '2026';
@@ -66,9 +67,16 @@ function PresetSummary({
   const specialisation = preset.name === 'Boy' || preset.name === 'Aktivist';
   return (
     <>
-      <Profile stats={preset.stats} edition={edition} save={preset.save} compact />
+      <BasicProfile
+        compact
+        name={preset.name}
+        stats={preset.stats}
+        edition={edition}
+        save={preset.save}
+        source={preset.url}
+      />
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 text-xs text-muted">
-        <PresetGrant label="Included gear">
+        <PresetGrant label="Kit">
           {preset.equipment.length ? (
             preset.equipment.map((name) =>
               mob ? (
@@ -90,7 +98,7 @@ function PresetSummary({
               )
             )
           ) : (
-            <span>None</span>
+            <span>None included</span>
           )}
         </PresetGrant>
         {(preset.skills.length > 0 || choices.length > 0) && (
@@ -114,7 +122,7 @@ function PresetSummary({
                   source: preset.url
                 }}
               >
-                {specialisation ? '1 specialisation choice' : '1 free skill choice'}
+                {specialisation ? '1 specialisation choice' : '1 free skill'}
               </ContextButton>
             )}
           </PresetGrant>

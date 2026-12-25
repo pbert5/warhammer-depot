@@ -69,7 +69,7 @@ test('compare loadouts, choose a style from the collection and save editable gea
   await toggle.press('Space');
   await expect(row.getByText('115 cr', { exact: true })).toBeVisible();
   await expect(rowLoadout).toHaveCount(0);
-  await expect(row.getByRole('group', { name: 'Included gear' })).toContainText('None');
+  await expect(row.getByRole('group', { name: 'Kit' })).toContainText('None included');
   await inspect.click();
   await expect(style).toHaveCount(0);
   await expect(captain.getByTestId('equipment-card')).toHaveCount(0);
@@ -174,7 +174,7 @@ test('shows compact searchable fighter rows and keeps a custom fighter available
   const inspect = button(page, 'View Sumpkroc details');
   await expect(rows.first().getByRole('button', { name: 'Movement, 4″' })).toBeVisible();
   const jaws = rows.first()
-    .getByRole('group', { name: 'Included gear' })
+    .getByRole('group', { name: 'Kit' })
     .getByRole('button', { name: 'Ferocious jaws', exact: true });
   await jaws.click();
   await expect(page.getByTestId('necromunda-context')).toContainText('Included');

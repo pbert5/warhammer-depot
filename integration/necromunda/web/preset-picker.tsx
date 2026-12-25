@@ -201,11 +201,11 @@ function PresetSummary({
     <>
       <Profile compact name={preset.name} stats={preset.stats} save={preset.save} edition={edition} />
       <div className="flex min-w-0 flex-wrap items-center gap-x-3">
-        <PresetGrant label="Included gear">
+        <PresetGrant label="Kit">
           {kit.length ? (
             <PresetGear items={kit} house={house} edition={edition} preset={preset} />
           ) : (
-            <span className="text-muted">None</span>
+            <span className="text-muted">None included</span>
           )}
         </PresetGrant>
         {loadout && (
