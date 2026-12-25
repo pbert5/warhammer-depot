@@ -122,6 +122,20 @@ test('browse Epic reference by faction and open unit rules in-app', async ({ pag
   await fits(page);
 });
 
+test('shows Epic range and melee marks and links roster choices to reference', async ({ page }) => {
+  await page.goto('/epic-40k/reference/imperium');
+  await page.getByLabel('Search Epic reference').fill('Land Raider');
+  await page.getByRole('link', { name: 'Land Raider', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Range 45cm', exact: true })).toContainText('45cm');
+  await expect(page.getByRole('button', { name: 'Assault 2', exact: true })).toContainText('2');
+  await page.goto('/epic-40k/reference/imperium/detachments/E40K_Imperium_SM_Detachment');
+  await page.getByRole('link', { name: 'Start an army', exact: true }).click();
+  await page.getByLabel('Army name').fill('Epic linked profile ' + Date.now());
+  await page.getByRole('button', { name: 'Create army' }).click();
+  await page.getByRole('button', { name: 'Add unit' }).click();
+  await expect(page.getByRole('link', { name: /full reference/i }).first()).toBeVisible();
+});
+
 test('search all factions, inspect a special rule on a card, then open its profile', async ({
   page
 }) => {

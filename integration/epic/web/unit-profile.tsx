@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
+import { ProfileMark } from '@/battle/profile-mark';
 import AppLayout from '@/components/layout';
 import InfoChip from '@/components/shared/info-chip';
 import { Card, SectionHeader } from '@/components/ui';
@@ -147,6 +148,12 @@ function ProfileStats({ unit, large = false }: { unit: EpicProfile; large?: bool
             <span
               className={'text-center font-bold ' + (large ? 'text-sm sm:text-base' : 'text-xs')}
             >
+              {key === 'range' && !['-', 'n/a'].includes(unit[key].toLowerCase()) && (
+                <ProfileMark kind="ranged" size={16} />
+              )}
+              {key === 'assault' && unit.speed.toLowerCase() !== 'flyer' && unit[key] !== '0' && unit[key] !== '-' && (
+                <ProfileMark kind="melee" size={16} />
+              )}
               {unit[key]}
             </span>
           </InfoChip>
