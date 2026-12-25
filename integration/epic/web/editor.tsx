@@ -13,12 +13,70 @@ import {
 } from './epic-model';
 import { choiceModels } from './choice-models';
 import { EpicPortrait, epicFactionForTemplate, epicPhotoFor } from './epic-art';
-import { profilesForChoice } from './relations';
+import { profilesForChoice, type EpicProfile } from './relations';
 import { detachmentPath, unitPath } from './reference-model';
+import { ProfileStats } from './unit-profile';
 
-function profileLink(template: string, name: string, faction: string) {
-  const matches = profilesForChoice(faction, name, template);
-  return matches.length === 1 ? matches[0] : undefined;
+function choiceProfiles(template: string, entry: EpicEntry, faction: string): EpicProfile[] {
+  const detachment = catalogue.detachments.find((item) => item.id === template);
+  const choice = detachment?.entries.find(
+    (item) => item.name === entry.name && item.role === entry.role
+  );
+  return choice ? profilesForChoice(faction, choice.name, template) : [];
+}
+
+function ProfileReference({
+  template,
+  entry,
+  faction,
+  compact = false
+}: {
+  template: string;
+  entry: EpicEntry;
+  faction: string;
+  compact?: boolean;
+}) {
+  const matches = choiceProfiles(template, entry, faction);
+  if (matches.length === 1)
+    return (
+      <div className="grid min-w-0 gap-1">
+        <Link
+          to={unitPath(matches[0])}
+          target="_blank"
+          rel="noreferrer"
+          className="focus-ring-primary justify-self-start rounded-sm text-xs font-bold text-accent hover:underline"
+          aria-label={'Open ' + matches[0].name + ' full reference'}
+        >
+          Open full {matches[0].name} reference
+        </Link>
+        <ProfileStats unit={matches[0]} />
+      </div>
+    );
+  return (
+    <p className="text-xs text-muted" role="status">
+      {matches.length > 1
+        ? 'Multiple profiles match this catalogue choice; inspect its reference entry.'
+        : compact
+          ? 'No linked reference profile for this choice.'
+          : 'No linked reference profile for this custom choice.'}
+    </p>
+  );
+}
+
+function DetachmentReference({ detachment }: { detachment: EpicDetachment }) {
+  const referenceDetachment = catalogue.detachments.find((item) => item.id === detachment.template);
+  return referenceDetachment ? (
+    <Link
+      to={detachmentPath(referenceDetachment)}
+      target="_blank"
+      rel="noreferrer"
+      className="focus-ring-primary font-bold text-foreground hover:text-accent hover:underline"
+    >
+      {detachment.name}
+    </Link>
+  ) : (
+    <h3 className="font-bold text-foreground">{detachment.name}</h3>
+  );
 }
 
 type Props = {
@@ -296,18 +354,12 @@ function UnitPicker({
                 {e.points} pts
               </span>
             </button>
-            {(() => {
-              const profile = profileLink(detachment.template, e.name, faction);
-              return profile ? (
-                <Link
-                  to={unitPath(profile)}
-                  className="focus-ring-primary shrink-0 rounded-sm px-2 py-2 text-xs font-bold text-accent hover:underline"
-                  aria-label={'Open ' + profile.name + ' full reference'}
-                >
-                  Reference
-                </Link>
-              ) : null;
-            })()}
+            <ProfileReference
+              template={detachment.template}
+              entry={{ ...e, id: '', quantity: 1, notes: '' }}
+              faction={faction}
+              compact
+            />
           </div>
         ))}
       </div>
@@ -410,19 +462,7 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
                 name={d.name}
                 className="size-14 shrink-0"
               />
-              {(() => {
-                const referenceDetachment = catalogue.detachments.find((item) => item.id === d.template);
-                return referenceDetachment ? (
-                  <Link
-                    to={detachmentPath(referenceDetachment)}
-                    className="focus-ring-primary font-bold text-foreground hover:text-accent hover:underline"
-                  >
-                    {d.name}
-                  </Link>
-                ) : (
-                  <h3 className="font-bold text-foreground">{d.name}</h3>
-                );
-              })()}
+              <DetachmentReference detachment={d} />
             </div>
             <Tag variant="primary" size="sm" className="shrink-0">
               {detachmentPoints(d).toLocaleString()} pts
@@ -453,22 +493,12 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
                 >
                   {e.quantity}× {e.name}
                 </button>
-                {(() => {
-                  const profile = profileLink(
-                    d.template,
-                    e.name,
-                    epicFactionForTemplate(d.template) ?? army.faction
-                  );
-                  return profile ? (
-                    <Link
-                      to={unitPath(profile)}
-                      className="focus-ring-primary mr-1 rounded-sm text-xs font-bold text-accent hover:underline"
-                      aria-label={'Open ' + profile.name + ' full reference'}
-                    >
-                      Reference
-                    </Link>
-                  ) : null;
-                })()}
+                <ProfileReference
+                  template={d.template}
+                  entry={e}
+                  faction={epicFactionForTemplate(d.template) ?? army.faction}
+                  compact
+                />
                 <p className="text-xs text-muted empty:hidden">{choiceModels(d.template, e)}</p>
                 {e.notes && <p className="whitespace-pre-wrap text-xs text-muted">{e.notes}</p>}
               </div>
@@ -553,21 +583,11 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
               <p className="text-muted">
                 {detailDetachment.name} · {detailEntry.role}
               </p>
-              {(() => {
-                const profile = profileLink(
-                  detailDetachment.template,
-                  detailEntry.name,
-                  epicFactionForTemplate(detailDetachment.template) ?? army.faction
-                );
-                return profile ? (
-                  <Link
-                    to={unitPath(profile)}
-                    className="focus-ring-primary justify-self-start text-sm font-bold text-accent hover:underline"
-                  >
-                    Open full {profile.name} reference
-                  </Link>
-                ) : null;
-              })()}
+              <ProfileReference
+                template={detailDetachment.template}
+                entry={detailEntry}
+                faction={epicFactionForTemplate(detailDetachment.template) ?? army.faction}
+              />
               <p>
                 {detailEntry.quantity} × {detailEntry.points.toLocaleString()} pts ·{' '}
                 {(detailEntry.quantity * detailEntry.points).toLocaleString()} pts total

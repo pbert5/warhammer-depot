@@ -130,7 +130,7 @@ export function RuleChip({
   );
 }
 
-function ProfileStats({ unit, large = false }: { unit: EpicProfile; large?: boolean }) {
+export function ProfileStats({ unit, large = false }: { unit: EpicProfile; large?: boolean }) {
   const rules = unitRules(unit);
   return (
     <>
