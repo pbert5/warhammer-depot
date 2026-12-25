@@ -12,7 +12,19 @@ Use **Custom loadout** for conversions or options the catalogue cannot resolve. 
 
 ## Build a roster
 
-Choose **Create roster from collection**, select a datasheet and unit size, then choose specialists. Standard models fill the remaining places by type. The draft reserves only the models selected for that roster. Removing a draft unit releases them. Creating a roster leaves the collection unchanged.
+Choose **Create roster from collection**, select a datasheet and unit size, then choose specialists. Standard models fill the remaining places by type. Tap the **available · chosen** count to inspect the equipment on one model. Removing a draft unit releases its models. Creating a roster leaves the collection unchanged.
+
+You can also build a smaller unit from a configured one when the collection records each model’s equipment. Once you use any of its models, the whole unit is unavailable. Its remaining models can still fill other units.
+
+### Check an existing list
+
+Open **Edit roster units → Edit roster details** and choose a collection from the same faction. Save the details, then choose **Validate from collection** to check the whole list. You can keep using both **Add from collection** and **Add from rules**. Validation reports missing models and equipment and links to the affected units. It does not change your loadouts.
+
+Turn on **Define from collection** in roster details or when creating a roster from a collection to require a match. Existing units stay in the list so you can fix shortages. The roster checks additions, duplicates and loadout changes against the selected collection. If a rules entry needs a different kit from its starting equipment, use **Add from collection** to choose the models. Selecting **No collection** turns off the requirement.
+
+In the unit editor, **available** counts models left after setting aside the other units in this list. **Chosen** counts models in the unit you are editing. For example, start with one Nob and nine standard Boyz. Choosing a Boy with a Rokkit Launcha changes the standard Boy count to **9 available · 8 chosen**. The unit still has ten models. **Apply** saves the loadout. **Cancel** preserves the previous one.
+
+The same miniature can appear in different rosters. Within a roster, a model carrying several weapons counts once and must have the complete kit. Configured units with known bearers can supply individual models. A configured unit with unclear assignments can only match as a whole, with the same size and equipment. Battle casualties never reduce the number of models needed.
 
 Guided assembly uses the same composition and equipment rules as the unit editor. It checks supported combinations and quantities. Check additional datasheet restrictions when finishing the roster. Unsorted models and those with only a text description stay out of automatic selection. To use them, sort them into a listed type and loadout. For unsupported compositions, the configured unit editor remains available under **Bulk add by unit → Keep as configured units instead**. A configured unit counts as additional models, so avoid entering the same miniatures twice.
 
