@@ -1,6 +1,6 @@
 import catalogue from './catalogue.json';
 import { presets2026 } from './presets-2026';
-import type { Fighter } from './gang-model';
+import type { Fighter } from './model';
 
 export type Edition = NonNullable<Fighter['edition']>;
 export type Preset = Pick<Fighter, 'role' | 'stats' | 'name' | 'cost' | 'skills' | 'save'> & {
