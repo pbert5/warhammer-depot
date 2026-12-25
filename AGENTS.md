@@ -27,6 +27,7 @@ to check the affected views and identify remaining gaps.
 ## Shared agent and Compose contract
 
 - Sub-agent delegation is the default for substantial work. The lead schedules an explicit dependency DAG, dispatches READY work continuously, integrates green checkpoints, and uses isolated worktrees for mutating workers.
+- Use `main` as the integration and push target. Assemble and verify changes in isolated worktrees before landing them.
 - Blockers do not halt unrelated READY work. Prefer a bounded repair or review worker before the lead takes over. Keep checkpoints pushed frequently and preserve concurrent branches.
 - `docker compose` is the development, runtime, build, test, and acceptance authority. Do not require host Node, pnpm, browsers, PostgreSQL clients, local servers, or DevTools installations.
 - Browser-visible work uses the disposable Compose-hosted Chrome DevTools MCP. Bring up the relevant deployed topology, inspect DOM/styles/console/network and interactions at desktop and narrow widths, run deterministic tests through Compose, then perform final front-door acceptance.
