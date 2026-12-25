@@ -270,6 +270,31 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   expect(externalImages).toEqual([]);
 });
 
+test('uses spare collection models as editable recruitment suggestions', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.goto('/necromunda/collection');
+  await button('Add model').click();
+  await page.getByLabel('House or faction', { exact: true }).selectOption('House Orlock');
+  await page.getByLabel('Model name').fill('Road Boss');
+  await page.getByLabel('Quantity', { exact: true }).fill('2');
+  await button('Add to collection').click();
+  await expect(page.getByRole('heading', { name: 'Road Boss', exact: true })).toBeVisible();
+  await page.goto('/necromunda');
+  await button('New gang').click();
+  await page.getByLabel('Gang name').fill('Collection matches ' + Date.now());
+  await page.getByLabel('Gang type', { exact: true }).selectOption('House Orlock');
+  await button('Create gang').click();
+  await button('Add fighter').click();
+  await button('Road Boss · 2 available').click();
+  await expect(page.getByLabel('Base cost')).toHaveValue('120');
+  await page.getByLabel('Fighter name').fill('Rivet');
+  await button('Save fighter').click();
+  await button('Add fighter').click();
+  await expect(button('Road Boss · 1 available')).toBeVisible();
+  await page.goto('/necromunda/collection');
+  await expect(page.getByText('House Orlock · Fighter · ×2')).toBeVisible();
+});
+
 test('manages Necromunda collection entries independently of gangs', async ({ page }) => {
   await page.goto('/necromunda/collection');
   const button = (name: string) => page.getByRole('button', { name, exact: true });
