@@ -15,8 +15,8 @@ async function checkWidth(page: Page) {
 test('all sixteen additional guides open from the N26 directory', async ({ page }) => {
   test.setTimeout(90000);
   await page.goto(path);
-  const directory = page.getByRole('region', { name: 'More N26 gang guides' });
-  const links = directory.getByRole('link');
+  const directory = page.getByRole('region', { name: 'N26 gang guides' });
+  const links = directory.locator('a:not([href$="guide=goliath"])');
   await expect(links).toHaveCount(16);
   const targets = await links.evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href')!));
   for (const target of targets) {
@@ -25,9 +25,18 @@ test('all sixteen additional guides open from the N26 directory', async ({ page 
     const sections = page.getByRole('group', { name: 'Journal sections' });
     await expect(sections.getByRole('button'), target).toHaveCount(6);
     await sections.getByRole('button', { name: 'Gang rules' }).click();
-    await expect(page.getByText(target.includes('spyre-hunters') ? 'Spyrer composition and territory' : 'Founding a gang', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(
+        target.includes('spyre-hunters') ? 'Spyrer composition and territory' : 'Founding a gang',
+        { exact: true }
+      )
+    ).toBeVisible();
     await sections.getByRole('button', { name: 'Armoury' }).click();
-    await expect(page.getByRole('heading', { name: target.includes('venators') ? /Gang Legacies/ : /· Armoury/ }).first()).toBeVisible();
+    await expect(
+      page
+        .getByRole('heading', { name: target.includes('venators') ? /Gang Legacies/ : /· Armoury/ })
+        .first()
+    ).toBeVisible();
     await checkWidth(page);
   }
 });
@@ -71,4 +80,62 @@ test('Grinder profiles and Escher variant switch at narrow width', async ({ page
   await expect(page.getByTestId('guide-fighters')).not.toContainText('Escher Wyld Leader');
   await expect(page.getByTestId('guide-fighters')).toContainText('Escher Chem Mother');
   await checkWidth(page);
+});
+
+test('the first panel opens any guide without starting a gang', async ({ page }) => {
+  const writes: string[] = [];
+  await page.route('**/api/gangs', (route) => {
+    if (route.request().method() !== 'GET') writes.push(route.request().method());
+    return route.fulfill({ json: [] });
+  });
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/necromunda');
+  const directory = page.getByRole('region', { name: 'N26 gang guides' });
+  const links = directory.getByRole('link');
+  await expect(links).toHaveCount(17);
+  const routes = await links.evaluateAll((items) => items.map((item) => item.getAttribute('href')));
+  expect(new Set(routes).size).toBe(17);
+  await expect(directory.getByRole('button', { name: /^Start a gang with/ })).toHaveCount(17);
+  await checkWidth(page);
+  const search = directory.getByLabel('Find a gang guide');
+  await search.fill('Unborn');
+  await expect(links).toHaveCount(1);
+  await expect(links).toHaveAttribute('href', path + '?guide=goliath');
+  await search.fill('Corpse Grinder');
+  await links.first().press('Enter');
+  await expect(page).toHaveURL(/guide=corpse-grinder-cults/);
+  await expect(fighters(page)).toHaveCount(5);
+  await page.getByRole('combobox', { name: 'Switch guide' }).selectOption('ash-waste-nomads');
+  await expect(fighters(page)).toHaveCount(10);
+  await page.getByRole('combobox', { name: 'Switch guide' }).selectOption('goliath');
+  await expect(page.getByLabel('Search House Goliath', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Necromunda reference', exact: true }).click();
+  await expect(links).toHaveCount(17);
+  await checkWidth(page);
+  expect(writes).toEqual([]);
+});
+
+test('the guide picker stays available with a saved gang', async ({ page }) => {
+  await page.route('**/api/gangs', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 'test',
+          house: 'House Escher',
+          name: 'Test gang',
+          fighters: [],
+          vehicles: [],
+          stash: []
+        }
+      ]
+    })
+  );
+  await page.goto('/necromunda');
+  await expect(page.getByRole('heading', { name: 'Test gang' })).toBeVisible();
+  const picker = page.getByRole('combobox', { name: 'Browse a house or gang' });
+  await expect(picker.locator('option:not([disabled])')).toHaveCount(17);
+  await picker.selectOption('house-escher');
+  await expect(fighters(page)).toHaveCount(19);
+  await page.goBack();
+  await expect(picker).toBeVisible();
 });

@@ -1,9 +1,10 @@
+import { GuideDirectory, GuideSwitcher } from './guide-picker';
 import { findGuide, guides } from './gang-guide-data';
-import { GangGuidePage, GuideDirectory } from './gang-guide';
+import { GangGuidePage } from './gang-guide';
 import { profiles, searchProfiles } from './fighter-index';
 import { classicPrimary, primarySkills } from './starter-skills';
 import { useLocation } from 'react-router-dom';
-import { GoliathGuide, GoliathLink } from './goliath-guide';
+import { GoliathGuide } from './goliath-guide';
 import { useReferenceSection } from './reference-sections';
 import { MobSection } from '../gorkamunda/gork-library';
 import { isMob } from '../gorkamunda/gork';
@@ -207,6 +208,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
       heading={{ title: 'Reference', subtitle: 'Necromunda' }}
     >
       <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
+        {section === 'Fighters' && edition !== '2023' ? <GuideDirectory /> : <GuideSwitcher />}
         {navigation(stockTab)}
         {section === 'Gorkamunda' ? (
           <MobSection />
@@ -299,12 +301,6 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                       );
                     })}
                   </div>
-                  {edition !== '2023' && !query.trim() && !house && (
-                    <>
-                      <GoliathLink />
-                      <GuideDirectory />
-                    </>
-                  )}
                   {!fighters.length && !modernFighters.length && none}
                   {!modern && modernFighters.length > 0 && (
                     <h2 className="font-bold text-foreground">

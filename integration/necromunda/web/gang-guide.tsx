@@ -1,3 +1,4 @@
+import { GuideSwitcher } from './guide-picker';
 import { useLayoutEffect, useRef } from 'react';
 import { RelatedProfiles } from './profile-links';
 import { FighterGallery } from './fighter-gallery';
@@ -52,55 +53,6 @@ export function GuideLink({ guide }: { guide: GangGuide }) {
       </span>
       <ArrowRight aria-hidden size={18} className="relative shrink-0" />
     </Link>
-  );
-}
-
-export function GuideDirectory() {
-  const [params, setParams] = useSearchParams();
-  const search = params.get('gangSearch') ?? '';
-  const filtered = guides.filter((g) =>
-    includes(
-      [
-        g.house,
-        g.book,
-        ...g.lists.map((l) => l.name),
-        ...g.fighters.map((f) => f.name),
-        ...g.topics.map((t) => t.title)
-      ].join(' '),
-      search
-    )
-  );
-  return (
-    <section className="grid min-w-0 gap-3" aria-label="More N26 gang guides">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className={title}>
-          More gang guides <span className="text-sm text-muted">· N26</span>
-        </h2>
-        <input
-          type="search"
-          aria-label="Find a gang guide"
-          placeholder="Gang, variant or fighter"
-          className="input-base min-w-0 text-sm sm:max-w-72"
-          value={search}
-          onChange={(event) => {
-            const next = new URLSearchParams(params);
-            if (event.target.value) next.set('gangSearch', event.target.value);
-            else next.delete('gangSearch');
-            setParams(next, { replace: true, preventScrollReset: true });
-          }}
-        />
-      </div>
-      <div className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
-        {filtered.map((guide) => (
-          <GuideLink key={guide.slug} guide={guide} />
-        ))}
-      </div>
-      {!filtered.length && (
-        <p role="status" className="text-sm text-muted">
-          No matching guide. Try another name.
-        </p>
-      )}
-    </section>
   );
 }
 
@@ -359,6 +311,7 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
         <Link to={path} className={link + ' flex w-fit items-center gap-1 text-sm'}>
           <ArrowLeft size={16} aria-hidden /> Necromunda reference
         </Link>
+        <GuideSwitcher current={guide.slug} />
         <header className="relative isolate grid min-h-44 content-end gap-2 overflow-hidden rounded-md bg-stone-950 p-4 text-white sm:min-h-52 sm:p-6">
           <Picture name={guide.house} size="banner" interactive={false} />
           <span className="absolute inset-0 bg-linear-to-r from-black/95 via-black/75 to-black/35" />

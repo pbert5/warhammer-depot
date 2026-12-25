@@ -1,4 +1,5 @@
-import { guides, guideFor } from './gang-guide-data';
+import { GuideDirectory, GuideSwitcher } from './guide-picker';
+import { guideFor } from './gang-guide-data';
 import { GuideLink } from './gang-guide';
 import { GoliathLink } from './goliath-guide';
 import { MobPhoto, portraitFor } from '../gorkamunda/gork-photos';
@@ -12,14 +13,12 @@ import { EquipmentCard } from './equipment-card';
 import { ContextProvider, ContextButton, StatCell } from './context';
 import { Picture } from './photos';
 import { Glyph } from './glyph';
-import catalogue from './catalogue.json';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
   Download,
-  Factory,
   Store,
   Pencil,
   Plus,
@@ -389,51 +388,13 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
         {!gangs && !error && <Loader className="mx-auto my-8" />}
         {!gangId && gangs && (
           <>
-            <MobLaunch start={house => show({ title: 'New gang', house })} />
             {gangs.length === 0 ? (
-              <div className="relative overflow-hidden rounded-sm bg-slate-950 [color-scheme:dark] px-5 py-6 text-white">
-                <Factory
-                  size={116}
-                  strokeWidth={1}
-                  className="absolute top-3 right-6 hidden text-amber-400/20 sm:block"
-                  aria-hidden="true"
-                />
-                <div className="relative grid max-w-md gap-2">
-                  <p className="font-mono text-[10px] font-bold tracking-widest text-amber-400 uppercase">
-                    Underhive
-                  </p>
-                  <h2 className="text-xl font-bold">Build your first gang</h2>
-                  <p className="max-w-[40ch] text-sm leading-relaxed text-slate-200">
-                    Choose a house or create your own. Recruit fighters, equip them and track their
-                    progress between battles.
-                  </p>
-                </div>
-                <div className="relative mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                  {Array.from(new Set([...catalogue.houses, ...guides.map((g) => g.house)])).map((h) => (
-                    <button
-                      type="button"
-                      key={h}
-                      onClick={() => show({ title: 'New gang', house: h })}
-                      aria-label={'Start a gang with ' + h}
-                      className="focus-ring-primary grid cursor-pointer gap-2 rounded-sm border border-slate-700 bg-slate-800 p-1.5 pb-2 text-xs font-bold hover:border-amber-400"
-                    >
-                      <Picture name={h} size="cover" interactive={false} />
-                      <span className="flex items-center justify-center gap-1">
-                        <Glyph kind="gang" name={h} />
-                        {h}
-                      </span>
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => show({ title: 'New gang', house: 'custom' })}
-                    className="focus-ring-primary flex min-h-12 cursor-pointer items-center justify-center gap-1 rounded-sm border border-dashed border-slate-500 text-xs font-bold hover:border-amber-400 lg:col-span-5"
-                  >
-                    <Plus size={14} /> Custom gang
-                  </button>
-                </div>
-              </div>
+              <GuideDirectory start={(house) => show({ title: 'New gang', house })} />
             ) : (
+              <GuideSwitcher />
+            )}
+            <MobLaunch start={house => show({ title: 'New gang', house })} />
+            {gangs.length > 0 && (
               <div className="grid gap-2 sm:grid-cols-2">
                 {gangs.map((g) => (
                   <Link key={g.id} to={detail(g.id)} className="min-w-0 focus-ring-primary">
