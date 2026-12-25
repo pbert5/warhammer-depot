@@ -39,7 +39,7 @@ export function EquipmentIcon({ name, entry, vehicle }: IconProps) {
   return (
     <Glyph
       kind={vehicle ? 'vehicle' : entry?.itemClass === 'Weapons' ? 'weapon' : 'equipment'}
-      name={name}
+      name={entry?.name ?? name}
       category={entry?.category}
       className="size-[1em]"
     />

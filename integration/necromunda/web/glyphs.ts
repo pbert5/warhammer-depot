@@ -39,6 +39,14 @@ const gear = new Map(
     item.category.toLowerCase()
   ])
 );
+const weaponProfiles = new Map(
+  catalogue.equipment
+    .filter((item) => item.profiles.length > 0)
+    .map((item) => [
+      item.name.toLowerCase(),
+      item.profiles.every((profile) => /\bmelee\b/i.test(profile.traits)) ? 'melee' : 'ranged'
+    ] as const)
+);
 const skillFamilies = new Map(
   Object.entries(skillSets).flatMap(([family, skills]) =>
     [family, ...Object.keys(skills)].map((name) => [name, family] as const)
@@ -56,6 +64,8 @@ export function weaponType({
   if (group === 'melee' || group === 'close combat weapons') return 'melee';
   if (group && /^(pistols?|basic|special|heavy|grenades?|ranged)( weapons)?$/.test(group))
     return 'ranged';
+  const knownProfile = weaponProfiles.get(name.toLowerCase());
+  if (knownProfile) return knownProfile;
   if (kind === 'equipment' && group) return;
   if (
     /knife|axe|blade|club|sword|hammer|hooks|maul\b|cleaver|pulverizer|spud-jacker|servo-arm|saw|claw|jaw|bite|talon|tendril|choppa|klaw|melee|fist|spear/i.test(
