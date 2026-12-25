@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, Search, SectionHeader, Sheet, Tag } from '@/components/ui';
+import { Link } from '@/lib/navigation';
 import { createId as newId } from '@/utils/id';
 import catalogue from './catalogue.json';
 import {
@@ -12,6 +13,13 @@ import {
 } from './epic-model';
 import { choiceModels } from './choice-models';
 import { EpicPortrait, epicFactionForTemplate, epicPhotoFor } from './epic-art';
+import { profilesForChoice } from './relations';
+import { detachmentPath, unitPath } from './reference-model';
+
+function profileLink(template: string, name: string, faction: string) {
+  const matches = profilesForChoice(faction, name, template);
+  return matches.length === 1 ? matches[0] : undefined;
+}
 
 type Props = {
   army: EpicArmy;
@@ -288,6 +296,18 @@ function UnitPicker({
                 {e.points} pts
               </span>
             </button>
+            {(() => {
+              const profile = profileLink(detachment.template, e.name, faction);
+              return profile ? (
+                <Link
+                  to={unitPath(profile)}
+                  className="focus-ring-primary shrink-0 rounded-sm px-2 py-2 text-xs font-bold text-accent hover:underline"
+                  aria-label={'Open ' + profile.name + ' full reference'}
+                >
+                  Reference
+                </Link>
+              ) : null;
+            })()}
           </div>
         ))}
       </div>
@@ -390,7 +410,19 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
                 name={d.name}
                 className="size-14 shrink-0"
               />
-              <h3 className="font-bold text-foreground">{d.name}</h3>
+              {(() => {
+                const referenceDetachment = catalogue.detachments.find((item) => item.id === d.template);
+                return referenceDetachment ? (
+                  <Link
+                    to={detachmentPath(referenceDetachment)}
+                    className="focus-ring-primary font-bold text-foreground hover:text-accent hover:underline"
+                  >
+                    {d.name}
+                  </Link>
+                ) : (
+                  <h3 className="font-bold text-foreground">{d.name}</h3>
+                );
+              })()}
             </div>
             <Tag variant="primary" size="sm" className="shrink-0">
               {detachmentPoints(d).toLocaleString()} pts
@@ -421,6 +453,22 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
                 >
                   {e.quantity}× {e.name}
                 </button>
+                {(() => {
+                  const profile = profileLink(
+                    d.template,
+                    e.name,
+                    epicFactionForTemplate(d.template) ?? army.faction
+                  );
+                  return profile ? (
+                    <Link
+                      to={unitPath(profile)}
+                      className="focus-ring-primary mr-1 rounded-sm text-xs font-bold text-accent hover:underline"
+                      aria-label={'Open ' + profile.name + ' full reference'}
+                    >
+                      Reference
+                    </Link>
+                  ) : null;
+                })()}
                 <p className="text-xs text-muted empty:hidden">{choiceModels(d.template, e)}</p>
                 {e.notes && <p className="whitespace-pre-wrap text-xs text-muted">{e.notes}</p>}
               </div>
@@ -505,6 +553,21 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
               <p className="text-muted">
                 {detailDetachment.name} · {detailEntry.role}
               </p>
+              {(() => {
+                const profile = profileLink(
+                  detailDetachment.template,
+                  detailEntry.name,
+                  epicFactionForTemplate(detailDetachment.template) ?? army.faction
+                );
+                return profile ? (
+                  <Link
+                    to={unitPath(profile)}
+                    className="focus-ring-primary justify-self-start text-sm font-bold text-accent hover:underline"
+                  >
+                    Open full {profile.name} reference
+                  </Link>
+                ) : null;
+              })()}
               <p>
                 {detailEntry.quantity} × {detailEntry.points.toLocaleString()} pts ·{' '}
                 {(detailEntry.quantity * detailEntry.points).toLocaleString()} pts total
