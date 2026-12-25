@@ -10,6 +10,40 @@ const noOverflow = async (page: Page) => {
   ).toEqual([]);
 };
 
+test('inspect 2026 house rules, change profiles and preserve deliberate edits', async ({ page }) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.goto('/necromunda');
+  await button('New gang').click();
+  await page.getByLabel('Gang name').fill('Profile test ' + Date.now());
+  await page.getByLabel('Gang type', { exact: true }).selectOption('House Orlock');
+  await button('Create gang').click();
+  await button('Add fighter').click();
+  await page.getByLabel('Preset edition').selectOption('2026');
+  const captain = page.locator('article').filter({ has: button('Choose Orlock Road Captain') });
+  await captain.getByRole('button', { name: 'Bravado', exact: true }).click();
+  await expect(page.getByTestId('necromunda-context')).toContainText('Skill set');
+  await page.keyboard.press('Escape');
+  await button('Choose Orlock Road Captain').click();
+  await expect(page.getByLabel('Fighter type', { exact: true })).toHaveValue('Orlock Road Captain');
+  await expect(page.getByLabel('Base cost')).toHaveValue('115');
+  await expect(page.getByLabel('Experience')).toHaveValue('61');
+  await expect(page.getByLabel('Armour save', { exact: true })).toHaveValue('5');
+  const stock = page.getByTestId('equipment-browser');
+  await expect(stock.getByLabel('Edition', { exact: true })).toHaveValue('2026');
+  await expect(stock).toContainText('House Orlock offers');
+  await expect(stock.getByTestId('equipment-card').first()).toBeVisible();
+  await page.getByLabel('Fighter name').fill('Draft');
+  await button('Change fighter preset').click();
+  await button('Continue to presets').click();
+  await page.getByLabel('Preset edition').selectOption('2023');
+  await button('Choose Road Captain').click();
+  await expect(page.getByLabel('Fighter name')).toHaveValue('Draft');
+  await expect(page.getByLabel('Base cost')).toHaveValue('95');
+  await expect(page.getByLabel('Armour save', { exact: true })).toHaveCount(0);
+  await expect(stock.getByLabel('Edition', { exact: true })).toHaveValue('2023');
+  await noOverflow(page);
+});
+
 test('switch games, manage a gang, export and import a separate copy', async ({ page }) => {
   // Rapid round-trip navigation should not interrupt a previous route transition.
   await page.emulateMedia({ reducedMotion: 'reduce' });

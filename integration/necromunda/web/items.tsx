@@ -142,7 +142,8 @@ export function Items({
         />
       ) : browser ? (
         <EquipmentBrowser
-          key={fighterType}
+          key={fighterType + ':' + edition}
+          defaultEdition={edition}
           fighterType={fighterType}
           house={house}
           capacity={200 - items.length}
