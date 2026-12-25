@@ -14,6 +14,7 @@ import {
 import { Tag } from '@/components/ui';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { RangeArrow } from '@/battle/range-arrow';
+import { ProfileMark } from '@/battle/profile-mark';
 import { ContextButton, StatCell } from './context';
 import {
   editionName,
@@ -134,7 +135,7 @@ export function ProfileLine({
   const ranges = rangeKey(p, settings.weaponRange !== 'inches');
   const source = entry.edition === '2026' ? equipmentRules : entry.source;
   const mark = icon.melee ? (
-    <Swords size={20} aria-hidden="true" />
+    <ProfileMark kind="melee" size={20} />
   ) : (
     <RangeArrow
       range={icon.range}

@@ -124,11 +124,14 @@
  
    // Legality issues carry an optional unitId — surface those on the unit itself
    // rather than only in the roster-level summary.
-@@ -45,17 +63,45 @@
+@@ -45,17 +63,48 @@
      return <RosterEmptyState title="No units in this roster" dataTestId="empty-roster-message" />;
    }
  
 +  const metadata = (unit: depot.RosterUnit) => ({
++    editPath: roster._sharing?.access !== 'view'
++      ? `/rosters/${roster.id}/units/${unit.id}/edit`
++      : undefined,
 +    isWarlord: roster.warlordUnitId === unit.id,
 +    enhancement: enhancementsByUnit.get(unit.id),
 +    attachedToUnitName: units.find((target) => target.id === unit.attachedToUnitId)?.datasheet.name,
@@ -177,12 +180,13 @@
  };
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
-@@ -1,54 +1,82 @@
+@@ -1,54 +1,94 @@
 -import React, { useState } from 'react';
 -import { Maximize2, Minimize2 } from 'lucide-react';
 +import { useEffect, useRef } from 'react';
 +import { useLocation, useNavigate } from 'react-router-dom';
-+import { Maximize2 } from 'lucide-react';
++import { Maximize2, Pencil } from 'lucide-react';
++import { Link } from '@/lib/navigation';
  import type { depot } from '@depot/core';
 -import { RosterUnitCardCompact, RosterUnitProfilePanel } from '@/components/shared/roster';
 +import { RosterUnitCardCompact } from '@/components/shared/roster';
@@ -194,6 +198,7 @@
 -  unit: depot.RosterUnit;
 +  squad: BattleUnit;
 +  edit: () => void;
++  editPath?: string;
 +  heroicIntervention?: depot.Stratagem;
 +  detachmentStratagems?: depot.Stratagem[];
    isWarlord?: boolean;
@@ -216,7 +221,7 @@
 -      {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
 -    </div>
 -  );
-+const ViewRosterUnitCard = ({ squad, edit, heroicIntervention, detachmentStratagems, ...metadata }: ViewRosterUnitCardProps) => {
++const ViewRosterUnitCard = ({ squad, edit, editPath, heroicIntervention, detachmentStratagems, ...metadata }: ViewRosterUnitCardProps) => {
 +  const { unit, dead, models, weapons } = squad;
 +  const { search, hash } = useLocation();
 +  const navigate = useNavigate();
@@ -288,6 +293,16 @@
 +          >
 +            <Maximize2 size={15} aria-hidden /> Unit sheet
 +          </button>
++          {editPath && (
++            <Link
++              to={editPath + '?from=preview'}
++              aria-label={`Edit ${unit.datasheet.name}`}
++              onClick={(event) => event.stopPropagation()}
++              className="battle-open focus-ring-primary"
++            >
++              <Pencil size={15} aria-hidden /> Edit
++            </Link>
++          )}
 +        </div>
 +      }
 +      onClick={showSheet}

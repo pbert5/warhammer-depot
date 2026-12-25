@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Crown, ExternalLink, Skull, X } from 'lucide-react';
+import { ArrowLeft, Crown, ExternalLink, Pencil, Skull, X } from 'lucide-react';
 import type { depot } from '@depot/core';
 import { Link } from '@/lib/navigation';
+import { unitPoints } from '@depot/core/utils/model-costs';
+import InfoChip from '@/components/shared/info-chip';
 import { Button, Tag } from '@/components/ui';
 import { ModelStatsRow } from '@/components/shared';
 import { WeaponIcon } from '@/weapon-icons/weapon-icon';
@@ -19,6 +21,7 @@ import './unit-sheet.css';
 export interface UnitSheetProps {
   squad: BattleUnit;
   update: (dead: Set<string>) => void;
+  editPath?: string;
   isWarlord?: boolean;
   enhancement?: depot.Enhancement;
   attachedToUnitName?: string;
@@ -52,6 +55,7 @@ function groupModels(squad: BattleUnit) {
 export default function UnitSheet({
   squad,
   update,
+  editPath,
   isWarlord = false,
   enhancement,
   attachedToUnitName,
@@ -69,6 +73,8 @@ export default function UnitSheet({
     }
   }
   const { unit, models, dead, roles } = squad;
+  const points = unitPoints(unit);
+  const base = parseInt(unit.modelCost.cost, 10) || 0;
   const enhancementName = enhancement?.name;
   const groups = useMemo(() => groupModels(squad), [squad]);
   const { inline, referenced } = categorizeAbilities([
@@ -121,11 +127,26 @@ export default function UnitSheet({
                 {unit.datasheet.name}
               </h2>
             </div>
-            <p className="unit-sheet-subtitle" role="status">
+            <div className="unit-sheet-subtitle" role="status">
               {models.length > 0 && `${models.length - dead.size}/${models.length} alive · `}
-              {unit.modelCost.cost} pts
-            </p>
+              <InfoChip
+                title="Unit points"
+                subtitle={unit.datasheet.name}
+                details={`${base} base + ${points - base} for selected wargear = ${points} points. Losing models during a battle does not change the roster cost.`}
+              >
+                {points} pts
+              </InfoChip>
+            </div>
           </div>
+          {editPath && (
+            <Link
+              to={editPath + '?from=unit-sheet'}
+              state={{ fromUnitSheet: true }}
+              className="unit-sheet-edit focus-ring-primary"
+            >
+              <Pencil size={16} aria-hidden /> Edit unit
+            </Link>
+          )}
           <button
             type="button"
             className="unit-sheet-close focus-ring-primary"
