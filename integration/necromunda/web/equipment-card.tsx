@@ -1,11 +1,10 @@
-import { SubjectReference } from './subject-reference';
 import type { ReactNode } from 'react';
 import { Check, ChevronRight, ExternalLink } from 'lucide-react';
 import { Tag } from '@/components/ui';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { RangeArrow } from '@/battle/range-arrow';
 import { ProfileMark } from '@/battle/profile-mark';
-import { ContextButton, StatCell } from './context';
+import { ContextButton, StatCell, useExplain } from './context';
 import {
   editionName,
   equipmentRules,
@@ -19,6 +18,7 @@ import {
 import catalogue from './catalogue.json';
 import {
   equipmentFor,
+  offersFor,
   profilesFor,
   unqualifiedName,
   type EquipmentEntry,
@@ -217,6 +217,7 @@ export function EquipmentCard({
   vehicle,
   choice
 }: CardProps) {
+  const explain = useExplain();
   const entry = vehicle ? undefined : (offer ?? equipmentFor(item.name, edition, house));
   const chassis = vehicle && catalogue.vehicles.find((v) => v.name === item.name);
   const base = entry ? unqualifiedName(entry) : item.name;
@@ -245,6 +246,16 @@ export function EquipmentCard({
     source: entry?.source,
     details: (
       <>
+        {(entry || chassis) && <Picture name={base} size="preview" fallback={null} />}
+        {chassis && (
+          <p>
+            Movement {chassis.movement}″ · Handling {chassis.handling}+ · Save {chassis.save}+ ·
+            Hull {chassis.hull}
+            <br />
+            Armour · Front / side / rear · {chassis.armour.join(' / ')}
+          </p>
+        )}
+        {entry && <OfferComparison entry={entry} />}
         <p>
           {chassis
             ? 'The standard chassis costs ' +
@@ -266,9 +277,6 @@ export function EquipmentCard({
             {availabilityInfo(entry)}
           </p>
         )}
-        {entry?.houses.length ? <p>Gang lists · {entry.houses.join(', ')}</p> : null}
-        {entry?.fighterTypes.length ? <p>Fighter lists · {entry.fighterTypes.join(', ')}</p> : null}
-        {entry?.restriction && <p>{entry.restriction}</p>}
         {rule && <p>{rule.text}</p>}
         {profiles.length > 1 && (
           <p>
@@ -306,6 +314,7 @@ export function EquipmentCard({
         <Picture
           name={base}
           size="item"
+          onInspect={choice ? undefined : (event) => explain(info, event)}
           fallback={
             <ContextButton
               info={info}
@@ -334,9 +343,9 @@ export function EquipmentCard({
                 )}
               </button>
             ) : (
-              <SubjectReference name={base} entry={entry} vehicle={chassis || undefined} house={house}>
+              <ContextButton info={info} className="text-left hover:underline">
                 {item.name}
-              </SubjectReference>
+              </ContextButton>
             )}
           </h3>
           <ContextButton
@@ -445,6 +454,45 @@ export function EquipmentCard({
         />
       )}
       {actions}
+    </div>
+  );
+}
+
+export function OfferComparison({ entry }: { entry: EquipmentEntry }) {
+  const offers = offersFor(entry);
+  return (
+    <div className="grid min-w-0 gap-3">
+      {offers.length > 1 && <h3 className="font-bold">Compare offers · {offers.length}</h3>}
+      {[entry, ...offers.filter((o) => o !== entry)].map((offer) => {
+        const lines = profilesFor(offer);
+        return (
+          <div
+            key={offer.name}
+            className="grid min-w-0 gap-2 rounded-sm border border-border-subtle p-2"
+          >
+            <strong>
+              {offer.name} · {offer.priceText || (offer.variable ? 'Variable' : offer.cost + ' cr')}
+            </strong>
+            <p className="text-xs text-muted">
+              {[offer.edition, offer.market, offer.category, availabilityLabel(offer)]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            {!!offer.houses.length && <p>Gang lists · {offer.houses.join(', ')}</p>}
+            {!!offer.fighterTypes.length && <p>Fighter lists · {offer.fighterTypes.join(', ')}</p>}
+            {offer.restriction && <p>{offer.restriction}</p>}
+            {lines.map((profile, i) => (
+              <ProfileLine
+                key={i}
+                profile={profile}
+                name={offer.name}
+                entry={offer}
+                multiple={lines.length > 1}
+              />
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }

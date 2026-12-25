@@ -1,3 +1,6 @@
+import { guideFor } from './gang-guide-data';
+import { GuideProfile } from './gang-guide';
+import { RelatedProfiles } from './profile-links';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Sheet } from '@/components/ui';
@@ -9,6 +12,7 @@ import { FighterGallery } from './fighter-gallery';
 import { Picture } from './photos';
 import {
   classicPrimary,
+  classicSource,
   primarySkills,
   listOptions,
   modernCard,
@@ -32,7 +36,7 @@ const heading = 'text-sm font-bold text-foreground';
 export function useInspectFighter() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
-  return (fighter: ReferenceFighter, variant?: Variant) => {
+  return (fighter: { name: string; house: string }, variant?: Variant) => {
     const next = new URLSearchParams(params);
     next.set('fighter', fighter.name);
     next.set('house', fighter.house);
@@ -53,11 +57,14 @@ export function FighterReference({ children }: { children: ReactNode }) {
   const location = useLocation();
   const name = params.get('fighter');
   const house = params.get('house');
+  const inspect = useInspectFighter();
+  const guide = guideFor(house ?? '');
+  const selected = guide?.fighters.find((f) => f.name === name);
   const fighter = [...catalogue.fighters, ...goliathFighters].find(
     (f) => f.name === name && (!house || f.house === house)
   );
   const close = () => {
-    if (!fighter) return;
+    if (!fighter && !selected) return;
     if (location.state?.fromFighters) {
       navigate(-1);
       return;
@@ -70,24 +77,35 @@ export function FighterReference({ children }: { children: ReactNode }) {
     <>
       {children}
       <Sheet
-        open={!!fighter}
+        open={!!fighter || !!selected}
         onClose={close}
-        title={fighter ? shortName(fighter.name) : ''}
+        title={fighter ? shortName(fighter.name) : (selected?.name ?? '')}
         data-testid="fighter-reference"
         subtitle={
-          fighter && (
-            <span className="text-sm text-muted">
-              {'primary' in fighter ? '2026' : '2023'} · <Glyph kind="gang" name={fighter.house} />{' '}
-              {fighter.house} · <Glyph kind="fighter" name={fighter.name} role={fighter.role} />{' '}
-              {fighter.role}
-              <strong className="ml-2 whitespace-nowrap tabular-nums text-accent">
-                <Credits value={fighter.cost} />
-              </strong>
-              {'xp' in fighter && ' · ' + fighter.xp + ' XP'}
-            </span>
-          )
+          selected
+            ? house + ' · 2026'
+            : fighter && (
+                <span className="text-sm text-muted">
+                  {'primary' in fighter ? '2026' : '2023'} ·{' '}
+                  <Glyph kind="gang" name={fighter.house} /> {fighter.house} ·{' '}
+                  <Glyph kind="fighter" name={fighter.name} role={fighter.role} /> {fighter.role}
+                  <strong className="ml-2 whitespace-nowrap tabular-nums text-accent">
+                    <Credits value={fighter.cost} />
+                  </strong>
+                  {'xp' in fighter && ' · ' + fighter.xp + ' XP'}
+                </span>
+              )
         }
       >
+        {guide && selected && (
+          <GuideProfile
+            key={selected.name}
+            guide={guide}
+            selected={selected}
+            onSelect={(name) => inspect({ name, house: guide.house })}
+            openArmoury={(list) => setParams({ guide: guide.slug, list, topic: 'Armoury' })}
+          />
+        )}
         {fighter && (
           <FighterBody
             key={fighter.name}
@@ -115,7 +133,10 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
   const optional =
     !modern &&
     catalogue.equipment.filter(
-      (item) => item.edition === '2023' && item.fighterTypes.includes(f.name) && item.houses.includes(f.house)
+      (item) =>
+        item.edition === '2023' &&
+        item.fighterTypes.includes(f.name) &&
+        item.houses.includes(f.house)
     );
   return (
     <div ref={body} className="grid min-w-0 gap-4 text-sm text-body [overflow-wrap:anywhere]">
@@ -123,19 +144,19 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <div>
           <h3 className={heading}>Starting loadout</h3>
-          <div>
-            {f.equipment.length ? (
+          {f.equipment.length ? (
+            modern ? (
+              <RelatedNames names={f.equipment} kind="equipment" />
+            ) : (
               <div className="flex flex-wrap gap-2">
                 {f.equipment.map((name) => (
-                  <SubjectReference key={name} name={name} kind="equipment" house={f.house}>
-                    <Glyph kind="equipment" name={name} /> {name}
-                  </SubjectReference>
+                  <SubjectReference key={name} name={name} house={f.house} />
                 ))}
               </div>
-            ) : (
-              'No equipment listed.'
-            )}
-          </div>
+            )
+          ) : (
+            <p>No equipment listed.</p>
+          )}
         </div>
         <div>
           <h3 className={heading}>Starting skills</h3>
@@ -174,7 +195,7 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
                 </p>
               ))}
               <p className="text-xs text-muted">
-                House of Chains · Skill Access · 2023 skill tables
+                {classicSource(f)} · Skill Access · 2023 skill tables
               </p>
             </details>
           ) : (
@@ -219,6 +240,19 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
         </p>
       )}
       {card && <GangVariants card={card} list={list} fromStarter={!modern} />}
+      <RelatedProfiles
+        fighter={f}
+        house={f.house}
+        inspect={inspect}
+        skip={
+          card
+            ? [
+                card.name,
+                ...listOptions(card).flatMap((o) => o.alternatives.map((other) => other.name))
+              ]
+            : []
+        }
+      />
     </div>
   );
 }

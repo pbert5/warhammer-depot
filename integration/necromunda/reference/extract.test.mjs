@@ -14,6 +14,7 @@ test('extracts the pinned Munda Manager reference contract', async () => {
     'House Goliath',
     'House Orlock'
   ]);
+  assert.deepEqual(data.campaignDetails.find(c => c.name === 'Uprising Campaign').resources, ['Meat','Scavenging Rolls']);
   assert.equal(data.fighters.length, 27);
   assert.equal(data.fighters.filter((fighter) => fighter.hired).length, 1);
   assert.deepEqual(

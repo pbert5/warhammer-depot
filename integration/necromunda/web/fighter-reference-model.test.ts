@@ -39,6 +39,6 @@ describe('fighter reference', () => {
     expect(specialistFor(starter('Ghost (Specialist)'))?.name).toBe('Ghost');
     expect(specialistFor(starter('Forge Boss'))).toBeUndefined();
     expect(modernCard(starter('Bully'))).toBeUndefined();
-    expect(classicPrimary(starter('Road Boss'))).toBeUndefined();
+    expect(modernCard(starter('Road Boss'))).toBeUndefined();
   });
 });

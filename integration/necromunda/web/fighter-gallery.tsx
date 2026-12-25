@@ -1,3 +1,4 @@
+import { guideFor } from './gang-guide-data';
 import { useId, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
@@ -21,6 +22,7 @@ export function FighterGallery({ name, house }: { name: string; house?: string }
 
   if (!photos.length)
     return <p className="text-muted">No illustrated variants available for {name}.</p>;
+  const representative = !!guideFor(house ?? '');
   const examples = photos.length === 1 ? 'Representative image' : `${photos.length} examples`;
   const markFailed = (src: string) =>
     setFailed((current) => {
@@ -33,7 +35,7 @@ export function FighterGallery({ name, house }: { name: string; house?: string }
     <section aria-labelledby={headingId} className="grid min-w-0 gap-2">
       <div>
         <h3 id={headingId} className="font-bold text-foreground">
-          Illustrated variants
+          {representative ? 'Fighter & gang photos' : 'Illustrated variants'}
           <span className="ml-1 text-sm font-normal text-muted">· {examples}</span>
         </h3>
         <p className="mt-1 text-xs text-muted">

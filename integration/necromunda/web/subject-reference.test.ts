@@ -1,18 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import catalogue from './catalogue.json';
-import { offersFor } from './subject-reference';
+import { expect, it } from 'vitest';
+import { equipmentFor, offersFor, unqualifiedName } from './equipment-profile';
 
-describe('Necromunda subject reference offers', () => {
-  it('keeps all catalogue offers for the same equipment name', () => {
-    const offer = catalogue.equipment.find((entry) => entry.name === 'Lasgun');
-    expect(offer).toBeDefined();
-    expect(offersFor('Lasgun', offer)).toEqual(
-      expect.arrayContaining([expect.objectContaining({ name: 'Lasgun' })])
-    );
-  });
-
-  it('does not turn vehicle names into equipment offers', () => {
-    const vehicle = catalogue.vehicles[0];
-    expect(offersFor(vehicle.name).some((offer) => offer.name === vehicle.name)).toBe(false);
-  });
+it('compares the matching weapon across different markets and editions', () => {
+  const entry = equipmentFor('Lasgun', '2023')!;
+  const offers = offersFor(entry);
+  expect(offers).toContain(entry);
+  expect(offers.some((e) => e.edition === '2026')).toBe(true);
+  expect(offers.some((e) => e.houses.includes('House Escher'))).toBe(true);
+  expect(offers.every((e) => unqualifiedName(e).toLowerCase() === 'lasgun')).toBe(true);
+  expect(entry.fighterTypes).toContain('Sister');
 });

@@ -1,6 +1,8 @@
+import { useLayoutEffect, useRef } from 'react';
+import { RelatedProfiles } from './profile-links';
 import { FighterGallery } from './fighter-gallery';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import AppLayout from '@/components/layout';
 import { Sheet } from '@/components/ui';
 import { Link } from '@/lib/navigation';
@@ -128,11 +130,16 @@ function FighterCard({
   return (
     <article className="surface-card grid min-w-0 content-start gap-3 p-3 text-sm leading-relaxed text-body sm:p-4">
       <div className="flex min-w-0 items-center gap-3">
-        <Picture name={f.name} house={guide.house} size={inspect ? 'fighter' : 'portrait'} />
+        <Picture
+          name={f.name}
+          house={guide.house}
+          onInspect={inspect}
+          size={inspect ? 'fighter' : 'portrait'}
+        />
         <div className="grid min-w-0 gap-1">
           <p className={label}>{f.role}</p>
-          <h3 className={title}>
-            {inspect ? (
+          {inspect ? (
+            <h3 className={title}>
               <button
                 type="button"
                 className="focus-ring-primary cursor-pointer text-left hover:underline"
@@ -142,10 +149,8 @@ function FighterCard({
                 <GuideIcon kind="fighter" name={f.name} /> {f.name}{' '}
                 <span className="text-accent">→</span>
               </button>
-            ) : (
-              f.name
-            )}
-          </h3>
+            </h3>
+          ) : null}
           <p className="font-bold tabular-nums">
             {f.cost} cr · {f.xp} XP
           </p>
@@ -173,11 +178,27 @@ function FighterCard({
           <strong>Rules</strong> · {f.rules.join(' · ')}
         </p>
       )}
+      {f.freeSkill && (
+        <p>
+          <strong>Starting skill choice</strong> · Choose one free skill
+          {f.primary.length ? ' from a primary set' : ''}.
+        </p>
+      )}
+      {!inspect && !f.skills.length && !f.freeSkill && (
+        <p>
+          <strong>Starting skills</strong> · None listed
+        </p>
+      )}
+      {!inspect && !f.primary.length && (
+        <p>
+          <strong>Primary skill sets</strong> · None listed
+        </p>
+      )}
       {(
         [
           ['Starting skills', f.skills],
-          [f.freeSkill ? 'Choose a starting skill from' : 'Primary', f.primary],
-          ['Secondary', f.secondary]
+          ['Primary skill sets', f.primary],
+          ['Secondary skill sets', f.secondary]
         ] as const
       ).map(
         ([heading, values]) =>
@@ -293,6 +314,8 @@ function Armoury({ guide, list, query }: { guide: GangGuide; list?: string; quer
 
 export function GangGuidePage({ guide }: { guide: GangGuide }) {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const query = params.get('q')?.trim() ?? '';
   const list = guide.lists.find((l) => l.name === params.get('list'))?.name;
   const sections = [
@@ -305,7 +328,11 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
     for (const [key, value] of Object.entries(fields))
       if (value) next.set(key, value);
       else next.delete(key);
-    setParams(next, { replace, preventScrollReset: true });
+    setParams(next, {
+      replace,
+      preventScrollReset: true,
+      state: fields.profile ? (replace ? location.state : { fromGuide: true }) : null
+    });
   }
   const show = (value: string) => !!query || value === section;
   const fighters = (list ? guidePresets(guide, list) : guide.fighters).filter((f) =>
@@ -325,8 +352,7 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
     )
   );
   const selected = guide.fighters.find((f) => f.name === params.get('profile'));
-  const alternatives =
-    selected && guide.lists.filter((l) => Object.hasOwn(l.limits, selected.name));
+
   return (
     <AppLayout title={guide.house} heading={{ title: guide.house, subtitle: 'Necromunda · N26' }}>
       <div className="grid min-w-0 gap-4 text-body [overflow-wrap:anywhere]">
@@ -429,7 +455,7 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
                     key={f.name}
                     fighter={f}
                     list={list}
-                    inspect={() => change({ profile: f.name })}
+                    inspect={() => change({ profile: f.name }, false)}
                   />
                 ))}
               </div>
@@ -471,18 +497,33 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
                 )}
               </article>
             ))}
-          {show('Armoury') && guide.slug === 'venators' && includes('House Gang Legacies', query) && (
-            <section className="grid gap-2 text-sm">
-              <h2 className={title}>House Legacy equipment</h2>
-              <p>Check the chosen House list for each fighter and record purchases at its listed price.</p>
-              <div className="flex flex-wrap gap-3">
-                <Link className={link} to={path + '?guide=goliath'}>House Goliath</Link>
-                {guides.filter((g) => g.slug.startsWith('house-')).map((g) => (
-                  <Link key={g.slug} className={link} to={path + '?guide=' + g.slug + '&topic=Armoury'}>{g.house}</Link>
-                ))}
-              </div>
-            </section>
-          )}
+          {show('Armoury') &&
+            guide.slug === 'venators' &&
+            includes('House Gang Legacies', query) && (
+              <section className="grid gap-2 text-sm">
+                <h2 className={title}>House Legacy equipment</h2>
+                <p>
+                  Check the chosen House list for each fighter and record purchases at its listed
+                  price.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Link className={link} to={path + '?guide=goliath'}>
+                    House Goliath
+                  </Link>
+                  {guides
+                    .filter((g) => g.slug.startsWith('house-'))
+                    .map((g) => (
+                      <Link
+                        key={g.slug}
+                        className={link}
+                        to={path + '?guide=' + g.slug + '&topic=Armoury'}
+                      >
+                        {g.house}
+                      </Link>
+                    ))}
+                </div>
+              </section>
+            )}
           {show('Armoury') && <Armoury guide={guide} list={list} query={query} />}
           {show('Lore') && !query && <Picture name={guide.house} size="scene" />}
           {query && (
@@ -507,57 +548,90 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
         </footer>
         <Sheet
           open={!!selected}
-          onClose={() => change({ profile: '' })}
+          onClose={() => (location.state?.fromGuide ? navigate(-1) : change({ profile: '' }))}
           title={selected?.name ?? ''}
           subtitle={guide.house + ' · N26'}
           data-testid="guide-profile"
         >
           {selected && (
-            <div className="grid min-w-0 gap-4 text-sm text-body [overflow-wrap:anywhere]">
-              <FighterCard guide={guide} fighter={selected} />
-              <FighterGallery name={selected.name} house={guide.house} />
-              {alternatives?.map((l) => {
-                const gear = guideGear(guide, l.name, selected.name);
-                return (
-                  <div key={l.name} className="grid gap-2">
-                    <h3 className={title}>
-                      {l.name} {l.limits[selected.name]}
-                    </h3>
-                    <p>{l.description}</p>
-                    {gear.length > 0 && (
-                      <details>
-                        <summary className={link + ' cursor-pointer py-2'}>
-                          Recruitment prices · {gear.length}
-                        </summary>
-                        <p className="mb-2 text-xs text-muted">
-                          Check specialist requirements, combinations and weapon slots before
-                          purchase.
-                        </p>
-                        {gear.map((item) => (
-                          <div
-                            key={item.name}
-                            className="flex justify-between gap-2 border-b border-border-subtle py-1"
-                          >
-                            <span>{item.name}</span>
-                            <strong className="shrink-0">{item.cost} cr</strong>
-                          </div>
-                        ))}
-                      </details>
-                    )}
-                    <button
-                      type="button"
-                      className={link + ' min-h-11 w-fit cursor-pointer'}
-                      onClick={() => change({ profile: '', list: l.name, topic: 'Armoury', q: '' })}
-                    >
-                      Open armoury →
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+            <GuideProfile
+              key={selected.name}
+              guide={guide}
+              selected={selected}
+              onSelect={(profile) => change({ profile })}
+              openArmoury={(list) => change({ profile: '', list, topic: 'Armoury', q: '' })}
+            />
           )}
         </Sheet>
       </div>
     </AppLayout>
+  );
+}
+
+export function GuideProfile({
+  guide,
+  selected,
+  onSelect,
+  openArmoury
+}: {
+  guide: GangGuide;
+  selected: GuideFighter;
+  onSelect: (name: string) => void;
+  openArmoury: (list: string) => void;
+}) {
+  const body = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    body.current?.parentElement?.scrollTo(0, 0);
+  }, [selected]);
+  return (
+    <div ref={body} className="grid min-w-0 gap-4 text-sm text-body [overflow-wrap:anywhere]">
+      <FighterCard guide={guide} fighter={selected} />
+      <FighterGallery name={selected.name} house={guide.house} />
+      <RelatedProfiles house={guide.house} fighter={selected} inspect={(f) => onSelect(f.name)} />
+      <h3 className={title}>Gang lists & equipment</h3>
+      {guide.lists.map((l) => {
+        if (!Object.hasOwn(l.limits, selected.name))
+          return (
+            <p key={l.name} className="text-muted">
+              {l.name} · Unavailable
+            </p>
+          );
+        const gear = guideGear(guide, l.name, selected.name);
+        return (
+          <div key={l.name} className="grid gap-2">
+            <h3 className={title}>
+              {l.name} {l.limits[selected.name]}
+            </h3>
+            <p>{l.description}</p>
+            {gear.length > 0 && (
+              <details>
+                <summary className={link + ' cursor-pointer py-2'}>
+                  Recruitment prices · {gear.length}
+                </summary>
+                <p className="mb-2 text-xs text-muted">
+                  Check specialist requirements, combinations and weapon slots before purchase.
+                </p>
+                {gear.map((item) => (
+                  <div
+                    key={item.name}
+                    className="flex justify-between gap-2 border-b border-border-subtle py-1"
+                  >
+                    <span>{item.name}</span>
+                    <strong className="shrink-0">{item.cost} cr</strong>
+                  </div>
+                ))}
+              </details>
+            )}
+            <button
+              type="button"
+              className={link + ' min-h-11 w-fit cursor-pointer'}
+              onClick={() => openArmoury(l.name)}
+            >
+              Open armoury →
+            </button>
+          </div>
+        );
+      })}
+    </div>
   );
 }

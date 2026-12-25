@@ -1,6 +1,7 @@
-import { findGuide } from './gang-guide-data';
+import { findGuide, guides } from './gang-guide-data';
 import { GangGuidePage, GuideDirectory } from './gang-guide';
-import type { Preset } from './presets';
+import { profiles, searchProfiles } from './fighter-index';
+import { classicPrimary, primarySkills } from './starter-skills';
 import { useLocation } from 'react-router-dom';
 import { GoliathGuide, GoliathLink } from './goliath-guide';
 import { useReferenceSection } from './reference-sections';
@@ -13,8 +14,6 @@ import { Glyph } from './glyph';
 import { EquipmentCard } from './equipment-card';
 import { Picture } from './photos';
 import { PresetCard } from './preset-picker';
-import { presets2026 } from './presets-2026';
-import { goliathFighters } from './goliath-fighters';
 import { ReferenceStock } from './reference-stock';
 import { TradingPost } from './trading-post';
 import { Link } from '@/lib/navigation';
@@ -51,14 +50,16 @@ const factions = [
   )
 ];
 
-const modernProfiles: Preset[] = [
-  ...presets2026,
-  ...goliathFighters
-];
+const modernHouses = ['', ...new Set(profiles.map((profile) => profile.house))];
 
-const modernHouses = ['', ...new Set(modernProfiles.map((profile) => profile.house))];
-
-const sections = ['Fighters', 'Trading Post', 'Vehicles', 'Skills', 'Campaigns', 'Gorkamunda'] as const;
+const sections = [
+  'Fighters',
+  'Trading Post',
+  'Vehicles',
+  'Skills',
+  'Campaigns',
+  'Gorkamunda'
+] as const;
 
 interface ReferenceProps {
   profileId?: string;
@@ -83,7 +84,7 @@ export function Reference(props: ReferenceProps) {
 
 function StarterReference({ profileId, request }: ReferenceProps) {
   const inspect = useInspectFighter();
-  const {section, setSection, navigation} = useReferenceSection(sections);
+  const { section, setSection, navigation } = useReferenceSection(sections);
   const [fighterType, setFighterType] = useState('');
   const [gangs, setGangs] = useState<Gang[]>();
   const [gangId, setGangId] = useState('');
@@ -138,36 +139,48 @@ function StarterReference({ profileId, request }: ReferenceProps) {
     setTrade(name);
   };
   const params = new URLSearchParams(window.location.search);
-  // Classic fighter links open a sheet. Only N26 catalogue links prefill the search.
-  const [modern, setModern] = useState(() => params.get('edition') === '2026');
-  const [query, setQuery] = useState(() => modern ? params.get('fighter') ?? '' : '');
-  const [house, setHouse] = useState(() =>
-    modern ? modernHouses.find((item) => item === params.get('house')) ?? '' : ''
+  const [query, setQuery] = useState(() =>
+    params.get('edition') === '2026' ? (params.get('fighter') ?? '') : ''
   );
+  const [house, setHouse] = useState(() =>
+    params.get('edition') === '2026'
+      ? ((params.get('edition') === '2026' ? modernHouses : factions).find(
+          (item) => item === params.get('house')
+        ) ?? '')
+      : ''
+  );
+  const [edition, setEdition] = useState(() =>
+    params.get('edition') === '2026' ? '2026' : params.get('edition') === '2023' ? '2023' : 'all'
+  );
+  const modern = edition === '2026';
   const matches = (...fields: string[]) =>
     fields.join(' ').toLowerCase().includes(query.trim().toLowerCase());
-  const modernFighters = modern
-    ? modernProfiles.filter(
+  const modernFighters =
+    section === 'Fighters' && (modern || (edition === 'all' && query.trim()))
+      ? searchProfiles(house, query)
+      : [];
+  const fighters = modern
+    ? []
+    : catalogue.fighters.filter(
         (f) =>
           (!house || f.house === house) &&
           matches(
             f.name,
             f.house,
             f.role,
-            f.variant ?? '',
             ...f.skills,
             ...f.equipment,
-            ...(f.rules ?? []),
-            ...(f.primary ?? [])
+            ...f.rules,
+            ...(classicPrimary(f) ?? [])
           )
-      )
-    : [];
-  const fighters = modern ? [] : catalogue.fighters.filter(
-    (f) =>
-      (!house || f.house === house) && matches(f.name, f.house, f.role, ...f.skills, ...f.equipment)
-  );
+      );
   const skills = catalogue.skills.filter((skill) => matches(skill));
-  const campaigns = catalogue.campaigns.filter((name) => matches(name));
+  const campaigns = catalogue.campaignDetails.filter((c) =>
+    matches(c.name, c.description, ...c.resources)
+  );
+  const lists = guides
+    .flatMap((g) => g.lists.slice(1).map((list) => ({ guide: g, list })))
+    .filter(({ guide, list }) => matches(guide.house, list.name, list.description));
   const variants = catalogue.variants.filter((name) => matches(name));
   const vehicles = catalogue.vehicles.filter((v) => matches(v.name));
   const none = (
@@ -195,298 +208,353 @@ function StarterReference({ profileId, request }: ReferenceProps) {
     >
       <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
         {navigation(stockTab)}
-        {section === 'Gorkamunda' ? <MobSection /> : <>
-        {section === 'Fighters' && <><GoliathLink /><GuideDirectory /></>}
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Resource
-            url="https://www.warhammer-community.com/en-gb/downloads/necromunda/"
-            title="Warhammer Community"
-            detail="Official downloads, FAQs and errata"
-          />
-          <Resource
-            url="https://www.necroraw.com.ru/docs/n26/intro"
-            title="NecroRAW · 2026"
-            detail="Community rules, gangs and Trading Post"
-          />
-        </div>
-        <div className="grid gap-2">
-          <SectionHeader title="Fighters and equipment" count="2023 · 2026" />
-          <p className="text-sm text-muted">
-            Browse {catalogue.houses.length} preset houses and {catalogue.equipment.length} equipment listings across editions.
-            Open the Trading Post to compare equipment or trade with a gang. Check prices and
-            restrictions against your edition.
-          </p>
-          <div className="flex items-center gap-2">
-            <input
-              type="search"
-              aria-label="Search reference"
-              className="input-base min-w-0 flex-1"
-              placeholder="Search by name, class, house or trait"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            {query && (
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label="Clear search"
-                onClick={() => setQuery('')}
-              >
-                Clear
-              </Button>
-            )}
-          </div>
-
-          {section === 'Fighters' && (
+        {section === 'Gorkamunda' ? (
+          <MobSection />
+        ) : (
+          <>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Resource
+                url="https://www.warhammer-community.com/en-gb/downloads/necromunda/"
+                title="Warhammer Community"
+                detail="Official downloads, FAQs and errata"
+              />
+              <Resource
+                url="https://www.necroraw.com.ru/docs/n26/intro"
+                title="NecroRAW · 2026"
+                detail="Community rules, gangs and Trading Post"
+              />
+            </div>
             <div className="grid gap-2">
-              <label className="flex items-center gap-2 text-sm font-semibold">
-                Fighter edition
-                <select
-                  aria-label="Fighter edition"
+              <SectionHeader title="Fighters and equipment" count="2023 · 2026" />
+              <p className="text-sm text-muted">
+                Browse {catalogue.houses.length} preset houses and {catalogue.equipment.length}{' '}
+                equipment listings across editions. Open the Trading Post to compare equipment or
+                trade with a gang. Check prices and restrictions against your edition.
+              </p>
+              <div className="flex items-center gap-2">
+                <input
+                  type="search"
+                  aria-label="Search reference"
                   className="input-base min-w-0 flex-1"
-                  value={modern ? '2026' : '2023'}
-                  onChange={(event) => {
-                    setModern(event.target.value === '2026');
-                    if (!(event.target.value === '2026' ? modernHouses : factions).includes(house)) setHouse('');
-                  }}
-                >
-                  <option value="2023">2023 · Munda Manager</option>
-                  <option value="2026">2026 · House lists</option>
-                </select>
-              </label>
-              <div
-                role="group"
-                aria-label="Filter by faction"
-                className="flex flex-wrap gap-2 py-1"
-              >
-                {(modern ? modernHouses : factions).map((name) => {
-                  const selected = house === name;
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      aria-label={name || 'All'}
-                      aria-pressed={selected}
-                      onClick={() => setHouse(name)}
-                      className={`focus-ring-primary inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors ${
-                        selected
-                          ? 'border-accent bg-accent-600 text-white'
-                          : 'border-border-strong bg-surface-card text-body hover:border-border-accent hover:text-accent'
-                      }`}
-                    >
-                      <Glyph kind={name ? 'gang' : 'all'} name={name} />
-                      {name.replace(/^House /, '') || 'All'}
-                    </button>
-                  );
-                })}
+                  placeholder="Search by name, class, house or trait"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                {query && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label="Clear search"
+                    onClick={() => setQuery('')}
+                  >
+                    Clear
+                  </Button>
+                )}
               </div>
-              {!fighters.length && !modernFighters.length && none}
-              {modernFighters.length > 0 && (
-                <div className="grid min-w-0 gap-3 md:grid-cols-2">
-                  {modernFighters.map((preset) => (
-                    <PresetCard
-                      key={[preset.house, preset.name, preset.variant].join(":")}
-                      preset={preset}
-                      house={preset.house}
-                      edition="2026"
-                    />
-                  ))}
-                </div>
-              )}
-              {fighters.map((f) => (
-                <Card key={f.house + f.name} padding="sm" className="grid gap-2">
-                  <div className="flex items-center gap-3">
-                    <Picture name={f.name} house={f.house} onInspect={() => inspect(f)} />
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-bold text-foreground">
-                        <button
-                          type="button"
-                          aria-haspopup="dialog"
-                          className="focus-ring-primary min-h-10 cursor-pointer text-left hover:text-accent"
-                          onClick={() => inspect(f)}
-                        >
-                          <Glyph kind="fighter" name={f.name} role={f.role} /> {f.name}
-                        </button>
-                      </h3>
-                      <p className="text-xs text-muted">
-                        {f.house} · {f.role}
-                      </p>
-                    </div>
-                    <ContextButton
-                      className="min-h-9 shrink-0 font-mono text-sm font-bold text-accent"
-                      info={{
-                        title: 'Recruitment',
-                        subject: f.name,
-                        value: f.cost + ' cr',
-                        details:
-                          'This is the base price of the fighter. Add the cost of equipment to work out their total roster cost.'
+
+              {section === 'Fighters' && (
+                <div className="grid gap-2">
+                  <label className="flex items-center gap-2 text-sm font-semibold">
+                    Fighter edition
+                    <select
+                      aria-label="Fighter edition"
+                      className="input-base min-w-0 flex-1"
+                      value={edition}
+                      onChange={(event) => {
+                        setEdition(event.target.value);
+                        if (
+                          !(event.target.value === '2026' ? modernHouses : factions).includes(house)
+                        )
+                          setHouse('');
                       }}
                     >
-                      {f.cost} cr
-                    </ContextButton>
-                  </div>
-                  <Profile stats={f.stats} name={f.name} />
-                  <button
-                    type="button"
-                    className="focus-ring-primary min-h-9 cursor-pointer text-left text-sm font-semibold text-accent"
-                    aria-label={'Equipment for ' + f.name}
-                    onClick={() => {
-                      setFighterType(f.name);
-                      setQuery('');
-                      setSection('Trading Post');
-                      stockTab.current?.focus();
-                    }}
+                      <option value="all">2023 starters · search both editions</option>
+                      <option value="2023">2023 · Munda Manager</option>
+                      <option value="2026">2026 · House lists</option>
+                    </select>
+                  </label>
+                  <div
+                    role="group"
+                    aria-label="Filter by faction"
+                    className="flex flex-wrap gap-2 py-1"
                   >
-                    View equipment list →
-                  </button>
-                  {(f.equipment.length > 0 || f.skills.length > 0) && (
-                    <div className="flex flex-wrap gap-2 text-xs text-body">
-                      {f.equipment.map((name) => (
-                        <SubjectReference key={name} name={name} kind="equipment" house={f.house}>
-                          {name}
-                        </SubjectReference>
-                      ))}
-                      {f.skills.map((name) => (
-                        <SkillButton key={name} name={name} />
+                    {(modern ? modernHouses : factions).map((name) => {
+                      const selected = house === name;
+                      return (
+                        <button
+                          key={name}
+                          type="button"
+                          aria-label={name || 'All'}
+                          aria-pressed={selected}
+                          onClick={() => setHouse(name)}
+                          className={`focus-ring-primary inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors ${
+                            selected
+                              ? 'border-accent bg-accent-600 text-white'
+                              : 'border-border-strong bg-surface-card text-body hover:border-border-accent hover:text-accent'
+                          }`}
+                        >
+                          <Glyph kind={name ? 'gang' : 'all'} name={name} />
+                          {name.replace(/^House /, '') || 'All'}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {edition !== '2023' && !query.trim() && !house && (
+                    <>
+                      <GoliathLink />
+                      <GuideDirectory />
+                    </>
+                  )}
+                  {!fighters.length && !modernFighters.length && none}
+                  {!modern && modernFighters.length > 0 && (
+                    <h2 className="font-bold text-foreground">
+                      2026 matches · {modernFighters.length}
+                    </h2>
+                  )}
+                  {modernFighters.length > 0 && (
+                    <div className="grid min-w-0 gap-3 md:grid-cols-2">
+                      {modernFighters.map((preset) => (
+                        <PresetCard
+                          key={preset.house + preset.name}
+                          onInspect={() => inspect(preset)}
+                          preset={preset}
+                          house={preset.house}
+                          edition="2026"
+                        />
                       ))}
                     </div>
                   )}
-                </Card>
-              ))}
-            </div>
-          )}
-          {section === 'Trading Post' && (
-            <div className="grid min-w-0 gap-3">
-              <Card padding="sm" className="grid min-w-0 gap-2">
-                <h3 className="font-bold text-foreground">Equipment &amp; stash</h3>
-                {gangs?.length ? (
-                  <>
-                    <p className="text-xs text-muted">
-                      Choose a gang to buy, sell, move or add custom equipment.
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <select
-                        className="input-base min-w-0 flex-1 basis-48 text-sm"
-                        aria-label="Trading gang"
-                        value={gangId}
-                        onChange={(event) => {
-                          setGangId(event.target.value);
-                          setReceipt('');
+                  {!modern && !!modernFighters.length && !!fighters.length && (
+                    <h2 className="font-bold text-foreground">2023 matches · {fighters.length}</h2>
+                  )}
+                  {fighters.map((f) => (
+                    <Card key={f.house + f.name} padding="sm" className="grid gap-2">
+                      <div className="flex items-center gap-3">
+                        <Picture name={f.name} house={f.house} onInspect={() => inspect(f)} />
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-bold text-foreground">
+                            <button
+                              type="button"
+                              aria-haspopup="dialog"
+                              className="focus-ring-primary min-h-10 cursor-pointer text-left hover:text-accent"
+                              onClick={() => inspect(f)}
+                            >
+                              <Glyph kind="fighter" name={f.name} role={f.role} /> {f.name}
+                            </button>
+                          </h3>
+                          <p className="text-xs text-muted">
+                            {f.house} · {f.role}
+                          </p>
+                        </div>
+                        <ContextButton
+                          className="min-h-9 shrink-0 font-mono text-sm font-bold text-accent"
+                          info={{
+                            title: 'Recruitment',
+                            subject: f.name,
+                            value: f.cost + ' cr',
+                            details:
+                              'This is the base price of the fighter. Add the cost of equipment to work out their total roster cost.'
+                          }}
+                        >
+                          {f.cost} cr
+                        </ContextButton>
+                      </div>
+                      <Profile stats={f.stats} name={f.name} />
+                      <button
+                        type="button"
+                        className="focus-ring-primary min-h-9 cursor-pointer text-left text-sm font-semibold text-accent"
+                        aria-label={'Equipment for ' + f.name}
+                        onClick={() => {
+                          setFighterType(f.name);
+                          setQuery('');
+                          setSection('Trading Post');
+                          stockTab.current?.focus();
                         }}
                       >
-                        <option value="">Browse without a gang</option>
-                        {gangs.map((entry) => (
-                          <option key={entry.id} value={entry.id}>
-                            {entry.name} · {entry.house} · {entry.credits} cr
-                          </option>
-                        ))}
-                      </select>
-                      {gang && (
-                        <Button variant="secondary" onClick={() => openTrade('')}>
-                          Trade &amp; manage stash
-                        </Button>
+                        View equipment list →
+                      </button>
+                      {(f.equipment.length > 0 || f.skills.length > 0) && (
+                        <div className="flex flex-wrap gap-2 text-xs text-body">
+                          {f.equipment.map((name) => (
+                            <SubjectReference key={name} name={name} house={f.house} />
+                          ))}
+                          {f.skills.map((name) => (
+                            <SkillButton key={name} name={name} />
+                          ))}
+                        </div>
                       )}
-                    </div>
-                    {receipt && (
-                      <p role="status" className="text-sm text-accent">
-                        {receipt}
+                    </Card>
+                  ))}
+                </div>
+              )}
+              {section === 'Trading Post' && (
+                <div className="grid min-w-0 gap-3">
+                  <Card padding="sm" className="grid min-w-0 gap-2">
+                    <h3 className="font-bold text-foreground">Equipment &amp; stash</h3>
+                    {gangs?.length ? (
+                      <>
+                        <p className="text-xs text-muted">
+                          Choose a gang to buy, sell, move or add custom equipment.
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <select
+                            className="input-base min-w-0 flex-1 basis-48 text-sm"
+                            aria-label="Trading gang"
+                            value={gangId}
+                            onChange={(event) => {
+                              setGangId(event.target.value);
+                              setReceipt('');
+                            }}
+                          >
+                            <option value="">Browse without a gang</option>
+                            {gangs.map((entry) => (
+                              <option key={entry.id} value={entry.id}>
+                                {entry.name} · {entry.house} · {entry.credits} cr
+                              </option>
+                            ))}
+                          </select>
+                          {gang && (
+                            <Button variant="secondary" onClick={() => openTrade('')}>
+                              Trade &amp; manage stash
+                            </Button>
+                          )}
+                        </div>
+                        {receipt && (
+                          <p role="status" className="text-sm text-accent">
+                            {receipt}
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted">
+                        {error ||
+                          (!profileId
+                            ? 'Connect to Depot to trade.'
+                            : gangs
+                              ? 'Create a gang to buy, sell or move equipment.'
+                              : 'Loading gangs…')}
                       </p>
                     )}
-                  </>
-                ) : (
-                  <p className="text-sm text-muted">
-                    {error ||
-                      (!profileId
-                        ? 'Connect to Depot to trade.'
-                        : gangs
-                          ? 'Create a gang to buy, sell or move equipment.'
-                          : 'Loading gangs…')}
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-4 text-sm font-semibold text-accent">
-                  <Link
-                    to={gang ? '/necromunda/gangs/' + encodeURIComponent(gang.id) : '/necromunda'}
-                  >
-                    {gang ? 'Open gang' : 'Manage gangs'}
-                  </Link>
-                  <Link to="/necromunda/collection">Collection</Link>
+                    <div className="flex flex-wrap gap-4 text-sm font-semibold text-accent">
+                      <Link
+                        to={
+                          gang ? '/necromunda/gangs/' + encodeURIComponent(gang.id) : '/necromunda'
+                        }
+                      >
+                        {gang ? 'Open gang' : 'Manage gangs'}
+                      </Link>
+                      <Link to="/necromunda/collection">Collection</Link>
+                    </div>
+                  </Card>
+                  <ReferenceStock
+                    query={query}
+                    fighterType={fighterType}
+                    onFighterChange={setFighterType}
+                    onTrade={gang ? openTrade : undefined}
+                  />
                 </div>
-              </Card>
-              <ReferenceStock
-                query={query}
-                fighterType={fighterType}
-                onFighterChange={setFighterType}
-                onTrade={gang ? openTrade : undefined}
-              />
-            </div>
-          )}
-          {section === 'Vehicles' && (
-            <div className="grid gap-2">
-              {vehicles.length === 0 && none}
-              {vehicles.map((v) => (
-                <Card key={v.name} padding="sm" className="grid gap-2">
-                  <EquipmentCard item={v} vehicle />
-                </Card>
-              ))}
-            </div>
-          )}
-          {section === 'Skills' && (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {!skills.length && none}
-              {skills.map((skill) => (
-                <Card key={skill} padding="sm">
-                  <h3>
-                    <SkillButton name={skill} />
-                  </h3>
-                  {catalogue.fighters
-                    .filter((f) => f.skills.includes(skill))
-                    .map((f) => (
-                      <p key={f.name} className="text-xs text-muted">
-                        Starting skill · {f.name}
-                      </p>
-                    ))}
-                </Card>
-              ))}
-            </div>
-          )}
-          {section === 'Campaigns' && (
-            <div className="grid gap-3">
-              {!campaigns.length && !variants.length && none}
-              {campaigns.length > 0 && <SectionHeader title="Campaigns" count={campaigns.length} />}
-              {campaigns.map((name) => (
-                <Card padding="sm" key={name}>
-                  {name}
-                </Card>
-              ))}
-              {variants.length > 0 && (
-                <SectionHeader title="Gang variants" count={variants.length} />
               )}
-              {variants.map((name) => (
-                <Card padding="sm" key={name}>
-                  {name}
-                </Card>
-              ))}
-            </div>
-          )}
-          {gang && trade !== undefined && (
-            <Sheet open title={'Trading Post · ' + gang.name} onClose={closeTrade}>
-              <fieldset disabled={busy} className="min-w-0">
-                <TradingPost
-                  gang={gang}
-                  initialItem={trade}
-                  onSave={saveTrade}
-                  onCancel={closeTrade}
-                />
-              </fieldset>
-              {error && (
-                <p role="alert" className="text-sm text-danger-fg">
-                  {error}
-                </p>
+              {section === 'Vehicles' && (
+                <div className="grid gap-2">
+                  {vehicles.length === 0 && none}
+                  {vehicles.map((v) => (
+                    <EquipmentCard key={v.name} item={v} vehicle />
+                  ))}
+                </div>
               )}
-            </Sheet>
-          )}
-        </div>
-        </>}
+              {section === 'Skills' && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {!skills.length && none}
+                  {skills.map((skill) => (
+                    <Card key={skill} padding="sm">
+                      <h3>
+                        <SkillButton name={skill} />
+                      </h3>
+                      {catalogue.fighters
+                        .filter(
+                          (f) =>
+                            f.skills.includes(skill) ||
+                            classicPrimary(f)?.some((set) =>
+                              primarySkills[set].some((name) => name === skill)
+                            )
+                        )
+                        .map((f) => (
+                          <button
+                            type="button"
+                            key={f.house + f.name}
+                            className="focus-ring-primary block min-h-10 cursor-pointer text-left text-xs text-accent hover:underline"
+                            onClick={() => inspect(f)}
+                          >
+                            {f.skills.includes(skill) ? 'Starting skill' : 'Primary access'} ·{' '}
+                            {f.name} →
+                          </button>
+                        ))}
+                    </Card>
+                  ))}
+                </div>
+              )}
+              {section === 'Campaigns' && (
+                <div className="grid gap-3">
+                  {!campaigns.length && !variants.length && !lists.length && none}
+                  {campaigns.length > 0 && (
+                    <SectionHeader title="Campaigns" count={campaigns.length} />
+                  )}
+                  {campaigns.map(({ name, description, resources }) => (
+                    <Card padding="sm" key={name}>
+                      <h3 className="font-bold">{name}</h3>
+                      <p className="text-sm">{description}</p>
+                      {!!resources.length && (
+                        <p className="text-sm text-muted">Resources · {resources.join(' · ')}</p>
+                      )}
+                    </Card>
+                  ))}
+                  {variants.length > 0 && (
+                    <SectionHeader title="2023 gang variants" count={variants.length} />
+                  )}
+                  {variants.map((name) => (
+                    <Card padding="sm" key={name}>
+                      {name}
+                    </Card>
+                  ))}
+                  {!!lists.length && <SectionHeader title="2026 gang lists" count={lists.length} />}
+                  {lists.map(({ guide, list }) => (
+                    <Link
+                      key={guide.slug + list.name}
+                      to={
+                        '/necromunda/reference?' +
+                        new URLSearchParams({ guide: guide.slug, list: list.name })
+                      }
+                      className="surface-card focus-ring-primary grid gap-1 p-3"
+                    >
+                      <strong className="text-accent">{list.name} →</strong>
+                      <span className="text-xs text-muted">
+                        {guide.house} · {Object.keys(list.limits).length} profiles
+                      </span>
+                      <span className="text-sm">{list.description}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+              {gang && trade !== undefined && (
+                <Sheet open title={'Trading Post · ' + gang.name} onClose={closeTrade}>
+                  <fieldset disabled={busy} className="min-w-0">
+                    <TradingPost
+                      gang={gang}
+                      initialItem={trade}
+                      onSave={saveTrade}
+                      onCancel={closeTrade}
+                    />
+                  </fieldset>
+                  {error && (
+                    <p role="alert" className="text-sm text-danger-fg">
+                      {error}
+                    </p>
+                  )}
+                </Sheet>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </AppLayout>
   );
