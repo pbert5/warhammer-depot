@@ -385,7 +385,9 @@ test('filters reference fighters by faction without clearing search', async ({ p
   const group = page.getByRole('group', { name: 'Filter by faction' });
   const chip = (name: string) => group.getByRole('button', { name, exact: true });
   await expect(chip('All')).toHaveAttribute('aria-pressed', 'true');
+  await expect(group.getByRole('button')).toHaveCount(7);
   await expect(group.locator('button [data-munda-glyph]')).toHaveCount(7);
+  await expect(chip('Hired Guns').locator('[data-glyph="villun"]')).toBeVisible();
   for (const name of ['Cawdor', 'Delaque', 'Escher', 'Goliath', 'Orlock']) {
     const button = chip('House ' + name);
     await button.click();

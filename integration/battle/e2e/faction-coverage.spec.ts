@@ -143,7 +143,49 @@ test.describe('game design standard catalogue coverage', () => {
     expect(health.httpFailures).toEqual([]);
   });
 
-  test('opens a real profile for all six Epic factions and all five Necromunda houses', async ({
+  test('checks each N26 faction, its profile count and an in-app characteristic', async ({ page }) => {
+    test.setTimeout(150_000);
+    const health = observeBrowserHealth(page);
+    const counts = {
+      'Ash Waste Nomads': 10,
+      'Chaos Helot Cult': 7,
+      'Corpse Grinder Cult': 5,
+      'Free Ogryns': 4,
+      'Genestealer Cults': 8,
+      'House Cawdor': 11,
+      'House Delaque': 9,
+      'House Escher': 19,
+      'House Goliath': 17,
+      'House Orlock': 18,
+      'House Van Saar': 8,
+      'Ironhead Squat Prospectors': 10,
+      Outcasts: 6,
+      'Palanite Enforcers': 10,
+      'Spyrer Hunting Party': 6,
+      'The Malstrain': 5,
+      Venators: 24
+    };
+    await page.goto('/necromunda/reference?edition=2026&house=Ash+Waste+Nomads');
+    const chips = page.getByRole('group', { name: 'Filter by faction' });
+    await expect(chips.getByRole('button')).toHaveCount(Object.keys(counts).length + 1);
+    for (const [house, count] of Object.entries(counts)) {
+      const chip = chips.getByRole('button', { name: house, exact: true });
+      await expect(chip.locator('[data-munda-glyph="gang"]'), house).toBeVisible();
+      await chip.click();
+      await expect(chip).toHaveAttribute('aria-pressed', 'true');
+      const cards = page.locator('article').filter({ has: page.locator('h3 [data-munda-glyph="fighter"]') });
+      await expect(cards, house).toHaveCount(count);
+      await cards.first().getByRole('button', { name: /^Movement,/ }).click();
+      await expect(page.getByTestId('necromunda-context'), house).toContainText('N26');
+      await noOverflow(page);
+      await page.keyboard.press('Escape');
+    }
+    expect(health.consoleErrors).toEqual([]);
+    expect(health.failedRequests).toEqual([]);
+    expect(health.httpFailures).toEqual([]);
+  });
+
+  test('opens a real profile for all six Epic factions and five dual-edition Necromunda houses', async ({
     page
   }) => {
     test.setTimeout(240_000);
