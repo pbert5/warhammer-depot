@@ -117,7 +117,7 @@ test.describe('game design standard catalogue coverage', () => {
     const health = observeBrowserHealth(page);
     await page.goto('/age-of-sigmar/reference', { waitUntil: 'domcontentloaded' });
     const legends = page.getByLabel('Include Legends units');
-    if (await legends.count()) await legends.check();
+    await legends.check();
     const faction = page.getByLabel('Faction', { exact: true });
 
     for (const entry of aosCatalogue.factions) {
@@ -189,26 +189,19 @@ test.describe('game design standard catalogue coverage', () => {
       for (const edition of ['2023', '2026'] as const) {
         await page.getByRole('button', { name: 'Add fighter', exact: true }).click();
         const picker = page.getByTestId('fighter-preset-picker');
-        if (await picker.count()) {
-          await expect(picker, `${house} ${edition} picker`).toBeVisible();
-          await picker.getByLabel('Preset edition', { exact: true }).selectOption(edition);
-          const preset = picker.locator('article').first();
-          await expect(preset, `${house} ${edition} preset`).toBeVisible();
-          const stat = preset.getByRole('button', { name: /^Movement,/ }).first();
-          await expect(stat, `${house} ${edition} stat explanation`).toHaveCount(1);
-          await stat.click();
-          await expect(page.getByTestId('necromunda-context')).toContainText(edition === '2023' ? '2023' : 'N26');
-          await page.keyboard.press('Escape');
-          await preset.getByRole('button', { name: /^Choose / }).click();
-          await expect(page.getByLabel('Fighter name')).toBeVisible();
-        } else {
-          // Keep the sweep runnable against the baseline image while the new
-          // picker is being deployed; the picker branch above is mandatory on
-          // the updated image and exercises the contextual stat interaction.
-          const legacyType = page.locator('select#fighter-type');
-          await expect(legacyType).toBeVisible();
-          await expect(legacyType.locator('option')).not.toHaveCount(0);
-        }
+        await expect(picker, `${house} ${edition} picker`).toBeVisible();
+        await picker.getByLabel('Preset edition', { exact: true }).selectOption(edition);
+        const preset = picker.locator('article').first();
+        await expect(preset, `${house} ${edition} preset`).toBeVisible();
+        const stat = preset.getByRole('button', { name: /^Movement,/ }).first();
+        await expect(stat, `${house} ${edition} stat explanation`).toHaveCount(1);
+        await stat.click();
+        await expect(page.getByTestId('necromunda-context')).toContainText(edition === '2023' ? '2023' : 'N26');
+        await page.keyboard.press('Escape');
+        const selectedType = await preset.getByRole('heading', { level: 3 }).innerText();
+        await preset.getByRole('button', { name: /^Choose / }).click();
+        await expect(page.getByRole('combobox', { name: 'Fighter type', exact: true })).toHaveValue(selectedType.trim());
+        await expect(page.getByLabel('Fighter name')).toBeVisible();
         await page.getByRole('button', { name: 'Cancel', exact: true }).click();
       }
       await page.getByRole('button', { name: 'Delete gang', exact: true }).click();
