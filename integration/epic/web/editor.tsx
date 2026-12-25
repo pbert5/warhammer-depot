@@ -29,17 +29,19 @@ function ProfileReference({
   template,
   entry,
   faction,
-  compact = false
+  compact = false,
+  className = ''
 }: {
   template: string;
   entry: EpicEntry;
   faction: string;
   compact?: boolean;
+  className?: string;
 }) {
   const matches = choiceProfiles(template, entry, faction);
   if (matches.length === 1)
     return (
-      <div className="grid min-w-0 gap-1">
+      <div className={'grid min-w-0 gap-1 ' + className}>
         <Link
           to={unitPath(matches[0])}
           target="_blank"
@@ -50,30 +52,54 @@ function ProfileReference({
           Open full {matches[0].name} reference
         </Link>
         <ProfileStats unit={matches[0]} />
+        {entry.name !== matches[0].name && (
+          <p className="text-xs text-muted">
+            Base profile shown; this catalogue choice may change its rules. Inspect the full entry before play.
+          </p>
+        )}
       </div>
     );
   return (
-    <p className="text-xs text-muted" role="status">
-      {matches.length > 1
-        ? 'Multiple profiles match this catalogue choice; inspect its reference entry.'
-        : compact
-          ? 'No linked reference profile for this choice.'
-          : 'No linked reference profile for this custom choice.'}
-    </p>
+    <div className={'grid gap-1 ' + className} role="status">
+      <p className="text-xs text-muted">
+        {matches.length > 1
+          ? 'Multiple profiles match this choice; inspect each candidate before play.'
+          : compact
+            ? 'No linked reference profile for this choice.'
+            : 'No linked reference profile for this custom choice.'}
+      </p>
+      {matches.length > 1 && (
+        <div className="flex flex-wrap gap-2">
+          {matches.map((profile) => (
+            <Link
+              key={unitPath(profile)}
+              to={unitPath(profile)}
+              target="_blank"
+              rel="noreferrer"
+              className="focus-ring-primary text-xs font-bold text-accent hover:underline"
+            >
+              Inspect {profile.name}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
 function DetachmentReference({ detachment }: { detachment: EpicDetachment }) {
   const referenceDetachment = catalogue.detachments.find((item) => item.id === detachment.template);
   return referenceDetachment ? (
-    <Link
-      to={detachmentPath(referenceDetachment)}
-      target="_blank"
-      rel="noreferrer"
-      className="focus-ring-primary font-bold text-foreground hover:text-accent hover:underline"
-    >
-      {detachment.name}
-    </Link>
+    <h3 className="font-bold text-foreground">
+      <Link
+        to={detachmentPath(referenceDetachment)}
+        target="_blank"
+        rel="noreferrer"
+        className="focus-ring-primary hover:text-accent hover:underline"
+      >
+        {detachment.name}
+      </Link>
+    </h3>
   ) : (
     <h3 className="font-bold text-foreground">{detachment.name}</h3>
   );
@@ -329,11 +355,11 @@ function UnitPicker({
         {matches?.map((e) => (
           <div
             key={[e.name, e.role, e.points].join('/')}
-            className="flex min-w-0 items-center gap-2 rounded-sm border border-border-subtle p-2 hover:border-border-accent"
+            className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-sm border border-border-subtle p-2 hover:border-border-accent"
           >
             <EpicPortrait
               asset={epicPhotoFor(
-                epicFactionForTemplate(detachment.template) ?? faction,
+                catalogue.detachments.find((item) => item.id === detachment.template)?.faction ?? faction,
                 'choice',
                 `${detachment.template}/${e.role}/${e.name}`
               )}
@@ -357,8 +383,9 @@ function UnitPicker({
             <ProfileReference
               template={detachment.template}
               entry={{ ...e, id: '', quantity: 1, notes: '' }}
-              faction={faction}
+              faction={catalogue.detachments.find((item) => item.id === detachment.template)?.faction ?? faction}
               compact
+              className="col-span-full"
             />
           </div>
         ))}
@@ -472,7 +499,7 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
           {d.entries.map((e) => (
             <div
               key={e.id}
-              className="flex items-center gap-1 border-t border-border-subtle pt-2 text-sm"
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1 border-t border-border-subtle pt-2 text-sm"
             >
               <EpicPortrait
                 asset={epicPhotoFor(
@@ -493,15 +520,16 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
                 >
                   {e.quantity}× {e.name}
                 </button>
-                <ProfileReference
-                  template={d.template}
-                  entry={e}
-                  faction={epicFactionForTemplate(d.template) ?? army.faction}
-                  compact
-                />
                 <p className="text-xs text-muted empty:hidden">{choiceModels(d.template, e)}</p>
                 {e.notes && <p className="whitespace-pre-wrap text-xs text-muted">{e.notes}</p>}
               </div>
+              <ProfileReference
+                template={d.template}
+                entry={e}
+                faction={catalogue.detachments.find((item) => item.id === d.template)?.faction ?? army.faction}
+                compact
+                className="col-span-full"
+              />
               <span className="font-mono text-xs">
                 {(e.quantity * e.points).toLocaleString()} pts
               </span>
