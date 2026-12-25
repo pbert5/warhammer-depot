@@ -11,7 +11,7 @@ export function relatedGorkProfiles(fighter: Preset, house: string, variant: str
   );
 }
 
-/** Compare same-role Gorkamunda profiles and the Ork allegiance skill access. */
+/** Related N26 fighter profiles and the Ork allegiance skill change. */
 export function GorkComparison({
   fighter,
   house,
@@ -29,7 +29,7 @@ export function GorkComparison({
   const isOrk = house === orks;
   const otherVariant = isOrk ? (variant.startsWith('Mork') ? 'Gork' : 'Mork') : '';
   const other = isOrk
-    ? presetsFor(house, '2026', otherVariant).find((candidate) => candidate.name === fighter.name)
+    ? presetsFor(house, '2026', otherVariant).find((f) => f.name === fighter.name)
     : undefined;
   const changed = other && JSON.stringify(other.primary) !== JSON.stringify(fighter.primary);
 
@@ -46,12 +46,20 @@ export function GorkComparison({
       {changed && other && (
         <div className="rounded-sm border border-border-subtle bg-surface-muted p-2 text-sm">
           <p className="font-bold text-foreground">{variant} allegiance</p>
-          <p className="mt-1"><Glyph kind="skill" name="Primary" /> Primary · {fighter.primary?.join(' · ') || 'None'}</p>
-          <p><Glyph kind="skill" name="Secondary" /> Secondary · {fighter.secondary?.join(' · ') || 'None'}</p>
+          <p className="mt-1">
+            <Glyph kind="skill" name="Primary" /> Primary · {fighter.primary?.join(' · ') || 'None'}
+          </p>
+          <p>
+            <Glyph kind="skill" name="Secondary" /> Secondary ·{' '}
+            {fighter.secondary?.join(' · ') || 'None'}
+          </p>
           <button
             type="button"
             className={linkStyle + ' mt-2 min-h-9 font-semibold'}
-            onClick={() => { onVariant?.(otherVariant); onSelect(other); }}
+            onClick={() => {
+              onVariant?.(otherVariant);
+              onSelect(other);
+            }}
           >
             Compare {otherVariant} access →
           </button>
@@ -69,11 +77,21 @@ export function GorkComparison({
                 onClick={() => onSelect(candidate)}
               >
                 {portraitFor(candidate.name) ? (
-                  <MobPhoto model={portraitFor(candidate.name)!} name={candidate.name} interactive={false} className="size-12" />
+                  <MobPhoto
+                    model={portraitFor(candidate.name)!}
+                    name={candidate.name}
+                    interactive={false}
+                    className="size-12"
+                  />
                 ) : null}
                 <span className="min-w-0">
-                  <span className="block font-bold text-foreground"><Glyph kind="fighter" name={candidate.name} role={candidate.role} /> {candidate.name}</span>
-                  <span className="block text-xs text-muted">{candidate.cost} Teef · {candidate.xp} Skars</span>
+                  <span className="block font-bold text-foreground">
+                    <Glyph kind="fighter" name={candidate.name} role={candidate.role} />{' '}
+                    {candidate.name}
+                  </span>
+                  <span className="block text-xs text-muted">
+                    {candidate.cost} Teef · {candidate.xp} Skars
+                  </span>
                 </span>
               </button>
             ))}

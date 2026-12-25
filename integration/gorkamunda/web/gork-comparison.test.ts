@@ -6,8 +6,12 @@ import { relatedGorkProfiles } from './gork-comparison';
 
 describe('Gorkamunda fighter comparison', () => {
   it('keeps the same Ork fighter while changing Gork and Mork skill access', () => {
-    const gork = presetsFor(orks, '2026', 'Gork').find((fighter) => fighter.name === 'Shooty Nob')!;
-    const mork = presetsFor(orks, '2026', 'Mork').find((fighter) => fighter.name === 'Shooty Nob')!;
+    const gork = presetsFor(orks, '2026', 'Gork').find(
+      (fighter) => fighter.name === 'Shooty Nob'
+    )!;
+    const mork = presetsFor(orks, '2026', 'Mork').find(
+      (fighter) => fighter.name === 'Shooty Nob'
+    )!;
     expect(gork.primary).toEqual(['Brawn', 'Combat']);
     expect(gork.secondary).toEqual(['Shooting']);
     expect(mork.primary).toEqual(['Brawn', 'Cunning']);
