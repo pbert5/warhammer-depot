@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui';
-import { type Army, type Unit, newId, regimentName } from './army-model';
+import { modelCount, type Army, type Unit, newId, regimentName } from './army-model';
+import { stockBalance, type AosCollection } from './collection-model';
 import { factions, normalize, type Profile } from './catalogue';
 import { OptionField, readOptions } from './option-field';
 import { AosPortrait, aosPhotoFor } from './aos-art';
@@ -15,16 +16,27 @@ const integer = (value: FormDataEntryValue | null, fallback: number) => {
 export interface ArmyEditorProps {
   initial?: Army;
   faction?: string;
+  collections?: AosCollection[];
+  collectionId?: string;
   busy: boolean;
   onSave: (army: Army) => void;
 }
 
-export function ArmyEditor({ initial, faction = '', busy, onSave }: ArmyEditorProps) {
+export function ArmyEditor({
+  initial,
+  faction = '',
+  collections,
+  collectionId,
+  busy,
+  onSave
+}: ArmyEditorProps) {
+  const requestedFaction = initial?.faction ?? faction;
   const initialFaction =
-    initial && !factions.some((f) => f.name === initial.faction)
+    requestedFaction && !factions.some((f) => f.name === requestedFaction)
       ? 'custom'
-      : (initial?.faction ?? faction);
+      : requestedFaction;
   const [selectedFaction, setSelectedFaction] = useState(initialFaction);
+  const selectedCollectionId = initial?.collectionId ?? collectionId ?? '';
   const defaults = selectedFaction === initialFaction ? initial : undefined;
   const [error, setError] = useState('');
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -38,6 +50,7 @@ export function ArmyEditor({ initial, faction = '', busy, onSave }: ArmyEditorPr
     if (!armyFaction) return setError('Choose a faction or enter a custom faction.');
     if (!name) return setError('Give this army a name.');
     setError('');
+    const linkedCollectionId = String(data.get('collectionId') ?? '').trim();
     onSave({
       gameSystem: 'age-of-sigmar',
       version: 1,
@@ -48,7 +61,8 @@ export function ArmyEditor({ initial, faction = '', busy, onSave }: ArmyEditorPr
       limit: integer(data.get('limit'), initial?.limit ?? 2000),
       ...readOptions(data, 'army'),
       notes: String(data.get('notes') ?? '').trim(),
-      units: initial?.units ?? []
+      units: initial?.units ?? [],
+      ...(linkedCollectionId ? { collectionId: linkedCollectionId } : {})
     });
   };
   return (
@@ -65,6 +79,34 @@ export function ArmyEditor({ initial, faction = '', busy, onSave }: ArmyEditorPr
           placeholder="Dawnbringer crusade"
         />
       </label>
+      {collections ? (
+        <label className={fieldClass} htmlFor="aos-collection">
+          <span className="font-medium">Model collection</span>
+          <select
+            id="aos-collection"
+            name="collectionId"
+            className={inputClass}
+            defaultValue={selectedCollectionId}
+          >
+            <option value="">No collection linked</option>
+            {collections
+              .filter(
+                (collection) =>
+                  collection.faction === selectedFaction ||
+                  (selectedFaction === 'custom' && collection.faction === requestedFaction)
+              )
+              .map((collection) => (
+                <option key={collection.id} value={collection.id}>
+                  {collection.name}
+                </option>
+              ))}
+            {selectedCollectionId && !collections.some((collection) => collection.id === selectedCollectionId) ? (
+              <option value={selectedCollectionId}>Unavailable collection</option>
+            ) : null}
+          </select>
+          <span className="text-xs text-muted">Only collections for this faction are shown.</span>
+        </label>
+      ) : null}
       <div className="flex min-w-0 items-end gap-2">
         <AosPortrait asset={aosPhotoFor('faction', selectedFaction)} name={selectedFaction} />
         <label className={`${fieldClass} min-w-0 flex-1`} htmlFor="aos-faction">
@@ -105,7 +147,9 @@ export function ArmyEditor({ initial, faction = '', busy, onSave }: ArmyEditorPr
             maxLength={120}
             className={inputClass}
             defaultValue={
-              initial && !factions.some((f) => f.name === initial.faction) ? initial.faction : ''
+              requestedFaction && !factions.some((f) => f.name === requestedFaction)
+                ? requestedFaction
+                : ''
             }
           />
         </label>
@@ -186,6 +230,7 @@ export function ArmyEditor({ initial, faction = '', busy, onSave }: ArmyEditorPr
 interface UnitEditorProps {
   army: Army;
   initial?: Unit;
+  collection?: AosCollection;
   regiment?: number;
   busy: boolean;
   onSave: (unit: Unit) => void;
@@ -194,19 +239,30 @@ interface UnitEditorProps {
 function Picker({
   profiles,
   choose,
-  faction
+  faction,
+  collection,
+  used
 }: {
   profiles: Profile[];
   choose: (preset: Profile | null) => void;
   faction: string;
+  collection?: AosCollection;
+  used: Map<string, { owned: number; used: number }>;
 }) {
   const [search, setSearch] = useState('');
   const [legends, includeLegends] = useState(profiles.every((p) => p.legends));
   const [heroes, onlyHeroes] = useState(false);
+  const [ownedOnly, onlyOwned] = useState(Boolean(collection));
+  const available = (profile: Profile) => {
+    if (!collection) return true;
+    const balance = used.get(profile.name.trim());
+    return (balance?.owned ?? 0) - (balance?.used ?? 0) >= profile.size;
+  };
   const results = profiles.filter(
     (p) =>
       (legends || !p.legends) &&
       (!heroes || p.hero) &&
+      (!ownedOnly || available(p)) &&
       normalize(p.name + ' ' + p.keywords).includes(normalize(search))
   );
   return (
@@ -224,6 +280,12 @@ function Picker({
           <input type="checkbox" checked={heroes} onChange={(e) => onlyHeroes(e.target.checked)} />{' '}
           Heroes only
         </label>
+        {collection ? (
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={ownedOnly} onChange={(e) => onlyOwned(e.target.checked)} />{' '}
+            Owned models only
+          </label>
+        ) : null}
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
@@ -278,7 +340,7 @@ function Picker({
   );
 }
 
-export function UnitEditor({ army, initial, regiment = 1, busy, onSave }: UnitEditorProps) {
+export function UnitEditor({ army, initial, collection, regiment = 1, busy, onSave }: UnitEditorProps) {
   const profiles = factions.find((f) => f.name === army.faction)?.units ?? [];
   const [picked, choose] = useState<Profile | null | undefined>(() =>
     initial
@@ -287,8 +349,11 @@ export function UnitEditor({ army, initial, regiment = 1, busy, onSave }: UnitEd
         ? undefined
         : null
   );
+  const used = collection
+    ? stockBalance(collection, army.units.filter((unit) => unit.id !== initial?.id))
+    : new Map<string, { owned: number; used: number }>();
   if (picked === undefined)
-    return <Picker profiles={profiles} choose={choose} faction={army.faction} />;
+    return <Picker profiles={profiles} choose={choose} faction={army.faction} collection={collection} used={used} />;
   return (
     <UnitForm
       army={army}
@@ -297,6 +362,7 @@ export function UnitEditor({ army, initial, regiment = 1, busy, onSave }: UnitEd
       busy={busy}
       onSave={onSave}
       preset={picked}
+      collection={collection}
       back={profiles.length && !initial ? () => choose(undefined) : undefined}
     />
   );
@@ -306,6 +372,7 @@ function UnitForm({
   army,
   initial,
   regiment = 1,
+  collection,
   busy,
   onSave,
   preset,
@@ -326,6 +393,12 @@ function UnitForm({
   const [leader, setLeader] = useState(initial?.leader ?? canLead);
   const isReinforced = canReinforce && reinforced;
   const factor = isReinforced ? 2 : 1;
+  const stock = collection
+    ? stockBalance(collection, army.units.filter((unit) => unit.id !== initial?.id)).get(unitName.trim())
+    : undefined;
+  const required = Math.max(0, Number(size) || 0) * factor;
+  const remaining = stock ? stock.owned - stock.used : undefined;
+  const shortage = remaining !== undefined && required > remaining;
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -387,6 +460,23 @@ function UnitForm({
           {preset.keywords}
         </p>
       )}
+      {collection && stock ? (
+        <div
+          className={
+            'rounded-sm border p-3 text-xs ' +
+            (shortage ? 'border-warning-border bg-warning-surface text-warning-fg' : 'border-border-subtle bg-surface-muted text-muted')
+          }
+          role={shortage ? 'status' : undefined}
+        >
+          Collection stock: {stock.owned} owned · {Math.max(0, remaining ?? 0)} remaining · {required}{' '}
+          required
+          {shortage ? ` · Short by ${required - (remaining ?? 0)} models` : ''}
+        </div>
+      ) : collection && unitName.trim() ? (
+        <div className="rounded-sm border border-warning-border bg-warning-surface p-3 text-xs text-warning-fg" role="status">
+          Collection has no stock recorded for this unit. Add it anyway and check the shortage before playing.
+        </div>
+      ) : null}
       <div className="grid grid-cols-2 gap-3">
         <label className={fieldClass}>
           Base points
