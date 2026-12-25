@@ -9,6 +9,7 @@ import { PresetPicker } from './preset-picker';
 import { presetsFor, randomName, type Edition, type Preset } from './presets';
 import { FighterDetail } from './fighter-detail';
 import { Glyph } from './glyph';
+import { Profile } from './reference';
 import { FighterPhotoEditor, Picture } from './photos';
 import React, { useState } from 'react';
 
@@ -83,6 +84,7 @@ export const FighterEditor = ({
   const [error, setError] = useState('');
   const [edition, setEdition] = useState<Edition>(mob ? '2026' : (initial?.edition ?? '2023'));
   const [choosing, setChoosing] = useState(!initial);
+  const [pendingPreset, setPendingPreset] = useState<Preset>();
   const [processing, setProcessing] = useState(false);
   const [preset, setPreset] = useState<Preset | undefined>(() => {
     const profiles =
@@ -119,6 +121,61 @@ export const FighterEditor = ({
         : catalogue.skills;
   const total = fighterCost(fighter);
 
+  const draftHasChanges = () => {
+    if (fighter.name.trim() || fighter.photo || starting) return true;
+    if (!preset) {
+      return Boolean(
+        fighter.type.trim() ||
+          fighter.role.trim() ||
+          fighter.cost ||
+          fighter.xp ||
+          fighter.save ||
+          fighter.stats.some((value) => value !== null) ||
+          fighter.equipment.length ||
+          fighter.skills.length
+      );
+    }
+    const expectedEquipment =
+      preset.name === 'Killa Kan' ? ['Big Shoota', 'Powerklaw'] : preset.equipment;
+    return (
+      fighter.type !== preset.name ||
+      fighter.role !== preset.role ||
+      fighter.cost !== preset.cost ||
+      fighter.xp !== (preset.xp ?? 0) ||
+      fighter.save !== preset.save ||
+      JSON.stringify(fighter.stats) !== JSON.stringify(preset.stats) ||
+      JSON.stringify(fighter.equipment.map((item) => item.name)) !==
+        JSON.stringify(expectedEquipment) ||
+      JSON.stringify(fighter.skills) !== JSON.stringify(preset.skills)
+    );
+  };
+
+  const applyPreset = (next?: Preset) => {
+    chooseSkill('');
+    setFighter({
+      ...blankFighter(),
+      edition,
+      name: fighter.name,
+      photo: fighter.photo,
+      ...(next && {
+        type: next.name,
+        role: next.role,
+        cost: next.cost,
+        xp: next.xp ?? 0,
+        stats: [...next.stats],
+        save: next.save,
+        equipment: copyEquipment(
+          next.name === 'Killa Kan' ? ['Big Shoota', 'Powerklaw'] : next.equipment
+        ),
+        skills: [...next.skills]
+      })
+    });
+    setPreset(next);
+    setPendingPreset(undefined);
+    setError('');
+    setChoosing(false);
+  };
+
   const update = <K extends keyof Fighter>(key: K, value: Fighter[K]) =>
     setFighter((current) => ({ ...current, [key]: value }));
 
@@ -130,30 +187,12 @@ export const FighterEditor = ({
         edition={edition}
         onEdition={setEdition}
         onPick={(next?: Preset) => {
-          if (next?.name !== preset?.name || edition !== fighter.edition) {
-            chooseSkill('');
-            setFighter({
-              ...blankFighter(),
-              edition,
-              name: fighter.name,
-              photo: fighter.photo,
-              ...(next && {
-                type: next.name,
-                role: next.role,
-                cost: next.cost,
-                xp: next.xp ?? 0,
-                stats: [...next.stats],
-                save: next.save,
-                equipment: copyEquipment(
-                  next.name === 'Killa Kan' ? ['Big Shoota', 'Powerklaw'] : next.equipment
-                ),
-                skills: [...next.skills]
-              })
-            });
+          if (next && next.name !== preset?.name && draftHasChanges()) {
+            setPendingPreset(next);
+            setChoosing(false);
+            return;
           }
-          setPreset(next);
-          setError('');
-          setChoosing(false);
+          applyPreset(next);
         }}
       />
     );
@@ -178,6 +217,48 @@ export const FighterEditor = ({
 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-editor">
+      {pendingPreset && (
+        <section
+          className="grid gap-3 rounded-sm border border-border-accent bg-surface-accent p-3"
+          role="alertdialog"
+          aria-labelledby="replace-fighter-title"
+          aria-describedby="replace-fighter-description"
+        >
+          <div>
+            <h2 id="replace-fighter-title" className="font-bold text-foreground">
+              Replace this fighter preset?
+            </h2>
+            <p id="replace-fighter-description" className="mt-1 text-sm text-muted">
+              Your unsaved edits stay intact until you confirm this change.
+            </p>
+          </div>
+          <div className="grid gap-3 rounded-sm border border-border-subtle bg-surface-card p-3 sm:grid-cols-[1fr_auto] sm:items-center">
+            <div>
+              <p className="type-label">New preset preview</p>
+              <p className="font-bold text-foreground">
+                {pendingPreset.name} · {pendingPreset.role}
+              </p>
+              <p className="text-sm text-muted">
+                {pendingPreset.cost} {currency(house)} · {pendingPreset.equipment.length || 'No'}{' '}
+                starting gear
+              </p>
+              <Profile
+                stats={pendingPreset.stats}
+                edition={isMob(house) || pendingPreset.url?.includes('/n26/') ? '2026' : '2023'}
+                save={pendingPreset.save}
+              />
+            </div>
+            <div className="flex flex-col gap-2 sm:min-w-44">
+              <Button type="button" onClick={() => applyPreset(pendingPreset)}>
+                Replace with {pendingPreset.name}
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => setPendingPreset(undefined)}>
+                Keep editing
+              </Button>
+            </div>
+          </div>
+        </section>
+      )}
       {!initial && (
         <button
           type="button"

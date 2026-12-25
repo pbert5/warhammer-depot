@@ -109,8 +109,8 @@ function PresetCard({
   const details = { house, edition, links: preset.url };
   return (
     <article className="relative flex min-w-0 flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface-card shadow-sm transition-shadow hover:shadow-md">
-      <div className="relative z-10 flex min-w-0 gap-3 p-3 pointer-events-none">
-        <span className="pointer-events-auto">
+      <div className="relative z-10 flex min-w-0 gap-3 p-3">
+        <span>
           <Picture name={preset.name} house={house} size="portrait" />
         </span>
         <div className="min-w-0 flex-1">
@@ -139,7 +139,7 @@ function PresetCard({
           </p>
         </div>
       </div>
-      <div className="relative z-10 grid gap-3 border-t border-border-subtle bg-surface-muted p-3 text-sm pointer-events-none">
+      <div className="relative z-10 grid gap-3 border-t border-border-subtle bg-surface-muted p-3 text-sm">
         <div>
           <h4 className="type-label mb-1">
             Profile · {preset.xp ?? 0} {isMob(house) ? 'Skars' : 'XP'}
@@ -189,7 +189,7 @@ function PresetCard({
           type="button"
           aria-label={`Choose ${preset.name}`}
           onClick={() => onPick(preset)}
-          className="focus-ring-primary ml-auto min-h-10 cursor-pointer text-sm font-bold text-accent after:absolute after:inset-0 hover:underline"
+          className="focus-ring-primary ml-auto min-h-10 shrink-0 cursor-pointer rounded-sm px-2 text-sm font-bold text-accent hover:bg-surface-accent hover:underline"
         >
           Choose {preset.name} →
         </button>
