@@ -11,6 +11,7 @@ import { characteristic, SkillButton } from './fighter-context';
 import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { fighterCost, itemCost, newId, statLabels, statuses, type Fighter } from './model';
+import { defaultEdition } from './gang-model';
 import { recruitmentGear, updateGoliathGear } from './goliath-equipment';
 import { skillSets } from './skills-2026';
 import { goliathFighters, goliathVariant, variantLists, shortName } from './goliath-fighters';
@@ -98,7 +99,12 @@ export const FighterEditor = ({
   const [confirmSwitch, setConfirmSwitch] = useState(false);
   const legacyHouse = catalogue.houses.includes(house);
   const [edition, setEdition] = useState<Edition>(
-    initial?.edition ?? (guideFor(house) && (!legacyHouse || variant) ? '2026' : '2023')
+    initial?.edition ??
+      (initial
+        ? guideFor(house) && (!legacyHouse || variant)
+          ? '2026'
+          : '2023'
+        : defaultEdition)
   );
   const list = goliathVariant(variant);
   const modern = useMemo(() => {

@@ -8,6 +8,7 @@ export const statuses = [
   'Retired',
   'Dead'
 ] as const;
+export const defaultEdition = '2026' as const;
 export const statLabels = ['M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Ld', 'Cl', 'Wil', 'Int'];
 
 export interface Item {
