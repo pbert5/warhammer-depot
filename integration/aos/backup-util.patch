@@ -6,21 +6,21 @@
 +import { validateArmy, validateCollection, type Army, type AosCollection } from '@/aos/army-model';
  import { validateEpicArmy, type EpicArmy } from '@/epic/epic-model';
 
-@@ -25,4 +26,5 @@
+@@ -25,4 +26,6 @@
    gangs?: Gang[];
    necromundaCollection?: NecromundaCollection;
 +  aosArmies?: Army[];
 +  aosCollections?: AosCollection[];
    epicArmies?: EpicArmy[];
    [key: string]: unknown;
-@@ -37,4 +39,5 @@
+@@ -37,4 +40,6 @@
    gangs: number;
    necromundaCollectionItems: number;
 +  aosArmies: number;
 +  aosCollections: number;
    epicArmies: number;
    conflicts: number;
-@@ -81,4 +84,12 @@
+@@ -81,4 +86,20 @@
      ? undefined
      : validateNecromundaCollection(value.necromundaCollection);
 +  let aosArmies: Army[] = [];
@@ -41,14 +41,14 @@
 +  }
    let epicArmies: EpicArmy[] = [];
    if (value.epicArmies !== undefined) {
-@@ -112,4 +123,5 @@
+@@ -112,4 +133,6 @@
      ...(value.gangs !== undefined ? { gangs } : {}),
      ...(necromundaCollection !== undefined ? { necromundaCollection } : {}),
 +    ...(value.aosArmies !== undefined ? { aosArmies } : {}),
 +    ...(value.aosCollections !== undefined ? { aosCollections } : {}),
      ...(value.epicArmies !== undefined ? { epicArmies } : {})
    } as BackupBundle;
-@@ -136,4 +148,10 @@
+@@ -136,4 +159,16 @@
    return ids;
  };
 +

@@ -4,7 +4,7 @@
 +import { validateArmy, validateCollection, type Army, type AosCollection } from './aos-army-model.js';
  import { validateEpicArmy, type EpicArmy } from './epic-model.js';
  import { validateGang, validateNecromundaCollection, type Gang, type NecromundaCollection } from './gang-model.js';
-@@ -229,5 +230,6 @@
+@@ -229,5 +230,7 @@
    const epicArmies = await epicArmyRows(userId);
    const profile = inventory.revision ? { ...data, necromundaCollection: inventory } : data;
 -  return epicArmies.length ? { ...profile, epicArmies } : profile;
@@ -13,7 +13,7 @@
 +  return { ...profile, ...(epicArmies.length ? { epicArmies } : {}), ...(aosArmies.length ? { aosArmies } : {}), ...(aosCollections.length ? { aosCollections } : {}) };
  }
 
-@@ -257,4 +259,35 @@
+@@ -257,4 +260,66 @@
  }
 
 +async function aosArmyRows(userId: string): Promise<Army[]> {
@@ -80,7 +80,7 @@
 +
  async function oneGang(id: string, userId: string): Promise<Gang | null> {
    const result = await pool.query('SELECT document, revision FROM gangs WHERE user_id = $1 AND id = $2', [userId, id]);
-@@ -661,4 +694,27 @@
+@@ -661,4 +726,50 @@
      }
    }
 +  const aosMatch = url.pathname.match(/^\/api\/aos-armies(?:\/([^/]+))?$/);
@@ -131,14 +131,14 @@
 +  }
    const sharingMatch = url.pathname.match(/^\/api\/(rosters|collections)\/([^/]+)\/sharing$/);
    if (sharingMatch && (req.method === 'GET' || req.method === 'PUT')) {
-@@ -755,5 +811,5 @@
+@@ -755,5 +866,5 @@
      )
        throw new Error('unsupported depot export format or version');
 -    const input = source as { rosters?: unknown; collections?: unknown; gangs?: unknown; necromundaCollection?: unknown; epicArmies?: unknown };
 +    const input = source as { rosters?: unknown; collections?: unknown; gangs?: unknown; necromundaCollection?: unknown; epicArmies?: unknown; aosArmies?: unknown; aosCollections?: unknown };
      if (!Array.isArray(input.rosters) || !Array.isArray(input.collections))
        throw new Error('export must contain rosters and collections arrays');
-@@ -766,4 +822,7 @@
+@@ -766,4 +877,10 @@
      if (new Set(gangs.map((gang) => gang.id)).size !== gangs.length)
        throw new Error('duplicate gang ID in backup');
 +    if (input.aosArmies !== undefined && !Array.isArray(input.aosArmies)) throw new Error('export aosArmies must be an array');
@@ -149,14 +149,14 @@
 +    if (new Set(aosCollections.map((collection) => collection.id)).size !== aosCollections.length) throw new Error('duplicate Age of Sigmar collection ID in backup');
      if (input.epicArmies !== undefined && !Array.isArray(input.epicArmies)) throw new Error('export epicArmies must be an array');
      const epicArmies = (input.epicArmies ?? []).map(validateEpicArmy);
-@@ -781,4 +840,5 @@
+@@ -781,4 +898,6 @@
        for (const gang of gangs) await saveGang(client, gang, userId, null, policy);
        if (inventory) await saveInventory(client, userId, inventory, policy);
 +      for (const army of aosArmies) await saveAosArmy(client, army, userId, null, policy);
 +      for (const collection of aosCollections) await saveAosCollection(client, collection, userId, null, policy);
        for (const army of epicArmies) await saveEpicArmy(client, army, userId, null, policy);
      });
-@@ -787,4 +847,5 @@
+@@ -787,4 +906,6 @@
        ...(gangs.length ? { gangs: gangs.length } : {}),
        ...(inventory ? { necromundaCollection: inventory.items.length } : {}),
 +      ...(aosArmies.length ? { aosArmies: aosArmies.length } : {}),

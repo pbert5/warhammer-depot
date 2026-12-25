@@ -16,25 +16,10 @@ import Reference from './reference';
 import { AosPortrait, aosPhotoFor } from './aos-art';
 import { rosterText } from './roster';
 
-async function request<T>(profileId: string, id?: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch('/api/aos-armies' + (id ? '/' + encodeURIComponent(id) : ''), {
-    ...options,
-    cache: 'no-store',
-    headers: {
-      'content-type': 'application/json',
-      'x-depot-profile-id': profileId,
-      ...options.headers
-    }
-  });
-  if (response.status === 412)
-    throw new Error('This army changed in another window. Reload before editing it again.');
-  if (response.status === 404) throw new Error('This army is unavailable in the current profile.');
-  if (!response.ok)
-    throw new Error(
-      (await response.json().catch(() => null))?.error || 'Could not reach Depot. Try again.'
-    );
-  return response.status === 204 ? (undefined as T) : response.json();
-}
+import { requestArmy as request, requestCollection } from './request';
+import { Collections, collectionHome } from './collections';
+import { ArmyStock } from './army-stock';
+import type { AosCollection } from './army-model';
 
 type Panel =
   | { title: 'New army'; faction?: string; preset?: Profile }
@@ -66,6 +51,28 @@ function Armies({
   const [busy, setBusy] = useState(false);
   const active = useRef(false);
   const army = armyId ? items?.[0] : undefined;
+  const [collections, setCollections] = useState<AosCollection[]>();
+  const [collectionError, setCollectionError] = useState('');
+  const needsCollections =
+    !!army?.collectionId || panel?.title === 'New army' || panel?.title === 'Edit army';
+  useEffect(() => {
+    if (!needsCollections) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setCollectionError('');
+    requestCollection<AosCollection[]>(profileId, undefined, { signal })
+      .then((rows) => {
+        if (!signal.aborted) setCollections(rows);
+      })
+      .catch(() => {
+        if (!signal.aborted)
+          setCollectionError('Could not load collections. Reload to check owned models.');
+      });
+    return () => controller.abort();
+  }, [profileId, needsCollections]);
+  const collection = collections?.find(
+    (item) => item.id === army?.collectionId && item.faction === army?.faction
+  );
   const selectedUnit =
     panel?.title === 'Unit details'
       ? army?.units.find((unit) => unit.id === panel.unitId)
@@ -208,6 +215,14 @@ function Armies({
             </div>
           </>
         )}
+        {army?.collectionId &&
+          (collectionError ? (
+            <p role="alert" className="text-warning-fg">
+              {collectionError}
+            </p>
+          ) : (
+            collections && <ArmyStock army={army} collection={collection} />
+          ))}
         {army && (
           <ArmyDetail
             army={army}
@@ -265,7 +280,13 @@ function Armies({
                     Keep {panel.faction} to include {panel.preset.name} · {panel.preset.points} pts.
                   </p>
                 )}
+                {collectionError && (
+                  <p role="alert" className="text-warning-fg">
+                    {collectionError}
+                  </p>
+                )}
                 <ArmyEditor
+                  collections={collections}
                   initial={army}
                   faction={panel.title === 'New army' ? panel.faction : undefined}
                   busy={busy || !items}
@@ -275,6 +296,7 @@ function Armies({
             )}
             {army && (panel.title === 'Add unit' || panel.title === 'Edit unit') && (
               <UnitEditor
+                collection={collection}
                 army={army}
                 initial={panel.title === 'Edit unit' ? panel.unit : undefined}
                 regiment={panel.title === 'Add unit' ? panel.regiment : undefined}
@@ -345,7 +367,7 @@ function Armies({
 }
 
 export default function AgeOfSigmar() {
-  const { armyId } = useParams();
+  const { armyId, collectionId } = useParams();
   const { pathname, search } = useLocation();
   const { profile, loading, refresh } = useProfileContext();
   if (pathname.replace(/\/$/, '') === home + '/reference') return <Reference key={search} />;
@@ -355,11 +377,19 @@ export default function AgeOfSigmar() {
         {loading ? (
           <Loader />
         ) : (
-          <Alert title="Connect to Depot to manage armies" variant="warning">
+          <Alert title="Connect to Depot to manage armies and collections" variant="warning">
             <Button onClick={() => void refresh()}>Retry</Button>
           </Alert>
         )}
       </AppLayout>
+    );
+  if (collectionId || pathname.replace(/\/$/, '') === collectionHome)
+    return (
+      <Collections
+        key={profile.id + '/' + (collectionId ?? '')}
+        profileId={profile.id}
+        collectionId={collectionId}
+      />
     );
   const params = new URLSearchParams(search);
   const faction = factions.find((f) => f.name === params.get('faction'));

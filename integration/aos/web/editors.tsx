@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui';
-import { modelCount, type Army, type Unit, newId, regimentName } from './army-model';
-import { stockBalance, type AosCollection } from './collection-model';
+import { type Army, type AosCollection, type Unit, newId, regimentName } from './army-model';
+import { stockBalance } from './collection-model';
 import { factions, normalize, type Profile } from './catalogue';
 import { OptionField, readOptions } from './option-field';
 import { AosPortrait, aosPhotoFor } from './aos-art';
@@ -36,7 +36,13 @@ export function ArmyEditor({
       ? 'custom'
       : requestedFaction;
   const [selectedFaction, setSelectedFaction] = useState(initialFaction);
-  const selectedCollectionId = initial?.collectionId ?? collectionId ?? '';
+  const [selectedCollectionId, setSelectedCollectionId] = useState(
+    initial?.collectionId ?? collectionId ?? ''
+  );
+  const [customFaction, setCustomFaction] = useState(
+    initialFaction === 'custom' ? requestedFaction : ''
+  );
+  const effectiveFaction = selectedFaction === 'custom' ? customFaction.trim() : selectedFaction;
   const defaults = selectedFaction === initialFaction ? initial : undefined;
   const [error, setError] = useState('');
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -50,7 +56,9 @@ export function ArmyEditor({
     if (!armyFaction) return setError('Choose a faction or enter a custom faction.');
     if (!name) return setError('Give this army a name.');
     setError('');
-    const linkedCollectionId = String(data.get('collectionId') ?? '').trim();
+    const linkedCollectionId = collections
+      ? String(data.get('collectionId') ?? '').trim()
+      : (initial?.collectionId ?? collectionId ?? '');
     onSave({
       gameSystem: 'age-of-sigmar',
       version: 1,
@@ -79,43 +87,28 @@ export function ArmyEditor({
           placeholder="Dawnbringer crusade"
         />
       </label>
-      {collections ? (
-        <label className={fieldClass} htmlFor="aos-collection">
-          <span className="font-medium">Model collection</span>
-          <select
-            id="aos-collection"
-            name="collectionId"
-            className={inputClass}
-            defaultValue={selectedCollectionId}
-          >
-            <option value="">No collection linked</option>
-            {collections
-              .filter(
-                (collection) =>
-                  collection.faction === selectedFaction ||
-                  (selectedFaction === 'custom' && collection.faction === requestedFaction)
-              )
-              .map((collection) => (
-                <option key={collection.id} value={collection.id}>
-                  {collection.name}
-                </option>
-              ))}
-            {selectedCollectionId && !collections.some((collection) => collection.id === selectedCollectionId) ? (
-              <option value={selectedCollectionId}>Unavailable collection</option>
-            ) : null}
-          </select>
-          <span className="text-xs text-muted">Only collections for this faction are shown.</span>
-        </label>
-      ) : null}
       <div className="flex min-w-0 items-end gap-2">
-        <AosPortrait asset={aosPhotoFor('faction', selectedFaction)} name={selectedFaction} />
+        <AosPortrait asset={aosPhotoFor('faction', effectiveFaction)} name={effectiveFaction} />
         <label className={`${fieldClass} min-w-0 flex-1`} htmlFor="aos-faction">
           <span className="font-medium">Faction</span>
           <select
             id="aos-faction"
             className={inputClass}
             value={selectedFaction}
-            onChange={(event) => setSelectedFaction(event.target.value)}
+            onChange={(event) => {
+              const next = event.target.value;
+              setSelectedFaction(next);
+              const nextFaction = next === 'custom' ? customFaction.trim() : next;
+              if (
+                selectedCollectionId &&
+                collections &&
+                !collections.some(
+                  (collection) =>
+                    collection.id === selectedCollectionId && collection.faction === nextFaction
+                )
+              )
+                setSelectedCollectionId('');
+            }}
             required
           >
             <option value="" disabled>
@@ -146,12 +139,47 @@ export function ArmyEditor({
             required
             maxLength={120}
             className={inputClass}
-            defaultValue={
-              requestedFaction && !factions.some((f) => f.name === requestedFaction)
-                ? requestedFaction
-                : ''
-            }
+            value={customFaction}
+            onChange={(event) => {
+              const next = event.target.value;
+              setCustomFaction(next);
+              if (
+                selectedCollectionId &&
+                collections &&
+                !collections.some(
+                  (collection) =>
+                    collection.id === selectedCollectionId && collection.faction === next.trim()
+                )
+              )
+                setSelectedCollectionId('');
+            }}
           />
+        </label>
+      ) : null}
+      {collections ? (
+        <label className={fieldClass} htmlFor="aos-collection">
+          <span className="font-medium">Model collection</span>
+          <select
+            id="aos-collection"
+            name="collectionId"
+            className={inputClass}
+            value={selectedCollectionId}
+            onChange={(event) => setSelectedCollectionId(event.target.value)}
+          >
+            <option value="">No collection linked</option>
+            {collections
+              .filter((collection) => collection.faction === effectiveFaction)
+              .map((collection) => (
+                <option key={collection.id} value={collection.id}>
+                  {collection.name}
+                </option>
+              ))}
+            {selectedCollectionId &&
+            !collections.some((collection) => collection.id === selectedCollectionId) ? (
+              <option value={selectedCollectionId}>Unavailable collection</option>
+            ) : null}
+          </select>
+          <span className="text-xs text-muted">Only collections for this faction are shown.</span>
         </label>
       ) : null}
       <label className={fieldClass} htmlFor="aos-limit">
@@ -258,6 +286,10 @@ function Picker({
     const balance = used.get(profile.name.trim());
     return (balance?.owned ?? 0) - (balance?.used ?? 0) >= profile.size;
   };
+  const availableCount = (profile: Profile) => {
+    const balance = used.get(profile.name.trim());
+    return Math.max(0, (balance?.owned ?? 0) - (balance?.used ?? 0));
+  };
   const results = profiles.filter(
     (p) =>
       (legends || !p.legends) &&
@@ -282,7 +314,11 @@ function Picker({
         </label>
         {collection ? (
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={ownedOnly} onChange={(e) => onlyOwned(e.target.checked)} />{' '}
+            <input
+              type="checkbox"
+              checked={ownedOnly}
+              onChange={(e) => onlyOwned(e.target.checked)}
+            />{' '}
             Owned models only
           </label>
         ) : null}
@@ -329,6 +365,7 @@ function Picker({
                   ]
                     .filter(Boolean)
                     .join(' · ')}
+                  {collection ? ` · ${availableCount(p)} available` : ''}
                 </span>
               </span>
               <span className="shrink-0 font-mono font-bold text-accent">{p.points} pts</span>
@@ -340,7 +377,14 @@ function Picker({
   );
 }
 
-export function UnitEditor({ army, initial, collection, regiment = 1, busy, onSave }: UnitEditorProps) {
+export function UnitEditor({
+  army,
+  initial,
+  collection,
+  regiment = 1,
+  busy,
+  onSave
+}: UnitEditorProps) {
   const profiles = factions.find((f) => f.name === army.faction)?.units ?? [];
   const [picked, choose] = useState<Profile | null | undefined>(() =>
     initial
@@ -350,10 +394,21 @@ export function UnitEditor({ army, initial, collection, regiment = 1, busy, onSa
         : null
   );
   const used = collection
-    ? stockBalance(collection, army.units.filter((unit) => unit.id !== initial?.id))
+    ? stockBalance(
+        collection,
+        army.units.filter((unit) => unit.id !== initial?.id)
+      )
     : new Map<string, { owned: number; used: number }>();
   if (picked === undefined)
-    return <Picker profiles={profiles} choose={choose} faction={army.faction} collection={collection} used={used} />;
+    return (
+      <Picker
+        profiles={profiles}
+        choose={choose}
+        faction={army.faction}
+        collection={collection}
+        used={used}
+      />
+    );
   return (
     <UnitForm
       army={army}
@@ -394,7 +449,10 @@ function UnitForm({
   const isReinforced = canReinforce && reinforced;
   const factor = isReinforced ? 2 : 1;
   const stock = collection
-    ? stockBalance(collection, army.units.filter((unit) => unit.id !== initial?.id)).get(unitName.trim())
+    ? stockBalance(
+        collection,
+        army.units.filter((unit) => unit.id !== initial?.id)
+      ).get(unitName.trim())
     : undefined;
   const required = Math.max(0, Number(size) || 0) * factor;
   const remaining = stock ? stock.owned - stock.used : undefined;
@@ -464,17 +522,23 @@ function UnitForm({
         <div
           className={
             'rounded-sm border p-3 text-xs ' +
-            (shortage ? 'border-warning-border bg-warning-surface text-warning-fg' : 'border-border-subtle bg-surface-muted text-muted')
+            (shortage
+              ? 'border-warning-border bg-warning-surface text-warning-fg'
+              : 'border-border-subtle bg-surface-muted text-muted')
           }
           role={shortage ? 'status' : undefined}
         >
-          Collection stock: {stock.owned} owned · {Math.max(0, remaining ?? 0)} remaining · {required}{' '}
-          required
+          Collection stock: {stock.owned} owned · {Math.max(0, remaining ?? 0)} remaining ·{' '}
+          {required} required
           {shortage ? ` · Short by ${required - (remaining ?? 0)} models` : ''}
         </div>
       ) : collection && unitName.trim() ? (
-        <div className="rounded-sm border border-warning-border bg-warning-surface p-3 text-xs text-warning-fg" role="status">
-          Collection has no stock recorded for this unit. Add it anyway and check the shortage before playing.
+        <div
+          className="rounded-sm border border-warning-border bg-warning-surface p-3 text-xs text-warning-fg"
+          role="status"
+        >
+          Collection has no stock recorded for this unit. Add it anyway and check the shortage
+          before playing.
         </div>
       ) : null}
       <div className="grid grid-cols-2 gap-3">
