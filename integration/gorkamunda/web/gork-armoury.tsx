@@ -7,7 +7,7 @@ import { supplement } from './gork';
 import { MobPhoto } from './gork-photos';
 import { Glyph } from './glyph';
 import { WeaponRangeMark } from './details';
-import { weaponType } from './glyphs';
+import { weaponType } from '../necromunda/glyphs';
 
 type Props = { house: string; stock: GorkGear[] };
 
