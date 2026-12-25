@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Items } from './items';
 import { PresetPicker } from './preset-picker';
-import { presetsFor, type Edition, type Preset } from './presets';
+import { presetsFor, type Edition, type Preset as RecruitmentPreset } from './presets';
 import { ContextButton } from './context';
 import { characteristic, SkillButton } from './fighter-context';
 import { Button } from '@/components/ui';
@@ -102,6 +102,7 @@ export const FighterEditor = ({
   const [fighter, setFighter] = useState<Fighter>(() => initial ?? blankFighter());
   const [error, setError] = useState('');
   const [choosing, setChoosing] = useState(!initial);
+  const [confirmSwitch, setConfirmSwitch] = useState(false);
   const [edition, setEdition] = useState<Edition>(initial?.edition ?? '2023');
   const list = goliathVariant(variant);
   const goliaths = useMemo(() => {
@@ -115,7 +116,7 @@ export const FighterEditor = ({
   const presets: Preset[] = [...goliaths, ...classic];
   const total = fighterCost(fighter);
 
-  const choosePreset = (preset?: Preset) => {
+  const choosePreset = (preset?: RecruitmentPreset) => {
     setFighter((current) => {
       if (!preset)
         return {
@@ -129,7 +130,10 @@ export const FighterEditor = ({
           skills: [],
           save: undefined
         };
-      const previous = [...presetsFor(house, '2023'), ...presetsFor(house, '2026')].find(
+      const previous = [
+        ...presetsFor(house, '2023', variant),
+        ...presetsFor(house, '2026', variant)
+      ].find(
         (candidate) => candidate.name === current.type
       );
       const oldGear = previous ? copyEquipment(previous.equipment) : [];
@@ -159,6 +163,7 @@ export const FighterEditor = ({
     return (
       <PresetPicker
         house={house}
+        variant={variant}
         edition={edition}
         onEdition={setEdition}
         onPick={choosePreset}
@@ -184,23 +189,19 @@ export const FighterEditor = ({
       // kit or skills, while still replacing untouched defaults.
       const previous = [
         ...presets,
-        ...presetsFor(house, '2023'),
-        ...presetsFor(house, '2026')
+        ...presetsFor(house, '2023', variant),
+        ...presetsFor(house, '2026', variant)
       ].find((candidate) => candidate.name === current.type);
       const n26 = 'save' in preset;
-      // Replace untouched starting kit and skills only when crossing editions.
-      // In particular, never let an N26 default leak into a 2023 recruit.
-      const switching = (n26 ? '2026' : '2023') !== (current.edition ?? '2023');
+      // Replace untouched starting kit and skills on any preset switch. In
+      // particular, never let an N26 default leak into a 2023 recruit.
       const replaceGear =
         !current.equipment.length ||
-        (switching &&
-          previous &&
+        (previous &&
           JSON.stringify(current.equipment) === JSON.stringify(copyEquipment(previous.equipment)));
       const replaceSkills =
         !current.skills.length ||
-        (switching &&
-          previous &&
-          JSON.stringify(current.skills) === JSON.stringify(previous.skills));
+        (previous && JSON.stringify(current.skills) === JSON.stringify(previous.skills));
       return {
         ...current,
         type: preset.name,
@@ -233,14 +234,28 @@ export const FighterEditor = ({
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-editor">
       {!initial && (
-        <button
-          type="button"
-          className="focus-ring-primary w-fit text-sm font-bold text-accent underline"
-          onClick={() => setChoosing(true)}
-          disabled={busy}
-        >
-          Change fighter preset
-        </button>
+        confirmSwitch ? (
+          <div className="grid gap-2 rounded-sm border border-warning-border bg-warning-surface p-3 text-sm">
+            <p>Changing the preset replaces profile defaults. Your custom equipment, skills, notes and identity stay intact.</p>
+            <div className="flex gap-2">
+              <Button type="button" size="sm" onClick={() => { setChoosing(true); setConfirmSwitch(false); }}>
+                Continue to presets
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmSwitch(false)}>
+                Keep editing
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="focus-ring-primary w-fit text-sm font-bold text-accent underline"
+            onClick={() => setConfirmSwitch(true)}
+            disabled={busy}
+          >
+            Change fighter preset
+          </button>
+        )
       )}
       <div className="flex items-center justify-between gap-3">
         <Picture name={fighter.type} house={house} size="portrait" customPhoto={fighter.photo} />

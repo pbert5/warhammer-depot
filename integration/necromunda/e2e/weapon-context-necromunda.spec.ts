@@ -19,6 +19,7 @@ const recruitBully = async (page: Page) => {
     .selectOption('House Goliath');
   await page.getByRole('button', { name: 'Create gang', exact: true }).click();
   await page.getByRole('button', { name: 'Add fighter', exact: true }).click();
+  await page.getByRole('button', { name: 'Add custom', exact: true }).click();
   await page.getByLabel('Fighter name').fill('Bully');
   await page
     .getByRole('combobox', { name: 'Fighter type', exact: true })
