@@ -407,13 +407,6 @@
 +  };
  
    const sections = useMemo(() => {
-@@ -146,5 +151,5 @@
-         <Button
-           fullWidth
--          disabled={resolvingCollection}
-+          disabled={resolvingCollection || !!roster.defineFromCollection}
-           onClick={addFromRules}
-           data-testid="add-units-button"
 @@ -160,4 +165,20 @@
          </div>
  

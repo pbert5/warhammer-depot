@@ -35,7 +35,7 @@ test('defines a roster from collection stock and validates loadout availability'
   const variant = (role: string, name: RegExp) =>
     option(role).variants.find(({ loadout }) => name.test(loadout))!;
   const standardBoy = variant('Boy', /^Standard$/i);
-  const rokkitBoy = variant('Boy', /Rokkit Launcha/i);
+  const rokkitBoy = variant('Boy', /^Rokkit Launcha$/i);
   const standardNob = variant('Nob', /^Standard$/i);
   expect(standardBoy).toBeTruthy();
   expect(rokkitBoy).toBeTruthy();
@@ -106,7 +106,12 @@ test('defines a roster from collection stock and validates loadout availability'
   await expect(page.getByText(/Standard/i).first()).toBeVisible();
   const includeRokkit = page.getByRole('button', { name: /Include Rokkit Launcha/i });
   await expect(includeRokkit).toBeVisible();
-  await page.getByTestId('inventory-assembly-add').click();
+  const add = page.getByTestId('inventory-assembly-add');
+  await add.click();
+  await expect(add).toBeDisabled();
+  await page.getByTestId('inventory-assembly-draft').getByRole('button', { name: 'Remove' }).click();
+  await expect(add).toBeEnabled();
+  await add.click();
   await page.getByTestId('inventory-assembly-create').click();
   await expect(page).toHaveURL(rosterEditUrl);
 
@@ -117,6 +122,13 @@ test('defines a roster from collection stock and validates loadout availability'
   await page.reload();
   await expect(page.getByTestId('collection-validation')).toContainText('All models accounted for');
 
+  await page.getByRole('button', { name: 'Duplicate unit' }).click();
+  await expect(page.getByText('Cannot duplicate unit', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('roster-unit-card-boyz')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Add from collection', exact: true }).click();
+  await expect(add).toBeDisabled();
+  await expect(page.getByTestId('inventory-assembly-editor')).toContainText('1 available for this roster');
+  await page.goto(rosterEditUrl);
   await page.getByTestId('roster-unit-card-boyz').click();
   const loadouts = page.getByTestId('collection-loadouts');
   await expect(loadouts).toBeVisible();
@@ -125,7 +137,10 @@ test('defines a roster from collection stock and validates loadout availability'
   await expect(loadouts).toContainText(/9 available/);
   await expect(loadouts).toContainText(/1 available/);
   await expect(loadouts).toContainText(/0 chosen/);
-  await page.getByRole('button', { name: /Include Rokkit Launcha/i }).click();
+  await expectNoHorizontalOverflow(page);
+  await includeRokkit.click();
+  await expect(loadouts).toContainText('9 available · 8 chosen');
+  await expect(includeRokkit).toBeDisabled();
   const saved = page.waitForResponse(
     (res) => res.url().includes('/api/rosters/') && res.request().method() === 'PUT' && res.ok()
   );
@@ -134,10 +149,17 @@ test('defines a roster from collection stock and validates loadout availability'
   expect(body.units[0].selectedWargear).toEqual(
     expect.arrayContaining([expect.objectContaining({ name: 'Rokkit Launcha', bearers: ['Boy 1'] })])
   );
+  await expect(page.getByTestId('roster-unit-card-boyz')).toBeVisible();
   await page.reload();
   await page.getByTestId('roster-unit-card-boyz').click();
-  await expect(page.getByTestId('collection-loadouts')).toContainText(/1 chosen/);
-  await page.getByRole('button', { name: /Validate from collection/i }).click();
+  await expect(loadouts).toContainText('9 available · 8 chosen');
+  const size = page.getByTestId('model-cost-select').locator('select');
+  const twenty = await size.locator('option').filter({ hasText: /20 models/ }).first().getAttribute('value');
+  await size.selectOption(twenty!);
+  await expect(loadouts).toContainText('Missing');
+  await expect(page.getByTestId('save-button')).toBeDisabled();
+  await page.getByTestId('cancel-button').click();
+  await validate.click();
   await expect(page.getByTestId('collection-validation')).toContainText('All models accounted for');
 
   await page.goto(rosterEditUrl);
@@ -150,10 +172,32 @@ test('defines a roster from collection stock and validates loadout availability'
   await expect(shortage).toContainText(/short|available|remaining/i);
   const confirm = page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Confirm' });
   await expect(confirm).toBeDisabled();
+  await expectNoHorizontalOverflow(page);
+  expect((await readRoster()).units).toHaveLength(1);
 
   const source = await request.get(`/api/collections/${collection.id}`, { headers });
   expect(source.ok()).toBe(true);
   expect(await source.json()).toMatchObject({ inventory: collection.inventory, items: [] });
 
-  await expectNoHorizontalOverflow(page);
+  await page.goto(rosterEditUrl);
+  await expect(validate).toBeEnabled();
+  // A subsequent inventory edit can invalidate an existing roster. Keep
+  // the unit, identify the exact shortage and let its owner fix it.
+  const reduced = { ...collection, inventory: collection.inventory!.filter((lot) => lot.id !== 'boy-rokkit-stock') };
+  expect((await request.put(`/api/collections/${collection.id}`, { headers, data: reduced })).ok()).toBe(true);
+  await validate.click();
+  const validation = page.getByTestId('collection-validation');
+  await expect(validation).toContainText('Rokkit Launcha');
+  await validation.getByRole('link', { name: 'Edit' }).click();
+  await expect(page.getByTestId('save-button')).toBeDisabled();
+  await loadouts.getByRole('button', { name: 'Exclude Rokkit Launcha' }).click();
+  await expect(loadouts).toContainText('9 available · 9 chosen');
+  await page.getByTestId('save-button').click();
+  await expect(validation).toContainText('All models accounted for');
+  await page.getByRole('button', { name: 'Edit roster details' }).click();
+  await expect(defineFromCollection).toBeChecked();
+  await collectionField.selectOption('');
+  await page.getByRole('button', { name: 'Save roster details' }).click();
+  await expect(page.getByTestId('add-units-button')).toBeVisible();
+  expect((await readRoster()).defineFromCollection).toBe(false);
 });
