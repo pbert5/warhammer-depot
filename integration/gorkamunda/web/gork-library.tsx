@@ -343,7 +343,7 @@ function Fighters({ house }: { house: string }) {
             className="flex min-w-0 flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface"
             key={f.name}
           >
-            <MobPhoto {...series[i]} series={series} className="aspect-square w-full" />
+            <MobPhoto {...series[i]} onInspect={()=>show(f)} series={series} className="aspect-square w-full" />
             <button
               type="button"
               aria-label={'View profile for ' + f.name}
