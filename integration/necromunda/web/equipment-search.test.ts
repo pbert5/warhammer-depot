@@ -44,4 +44,3 @@ it('resolves the real 2023 fighter and offer names for every seeded house', () =
     expect(fighterTypeMatches(offer!, `${house} ${fighter!.name}`, 'House Unknown')).toBe(false);
   }
 });
-
