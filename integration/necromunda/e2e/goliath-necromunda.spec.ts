@@ -19,6 +19,7 @@ test('recruits and persists a House Goliath N26 Forge Patcher', async ({ page })
     .selectOption('House Goliath');
   await page.getByRole('button', { name: 'Create gang', exact: true }).click();
   await page.getByRole('button', { name: 'Add fighter', exact: true }).click();
+  await page.getByRole('button', { name: 'Add custom', exact: true }).click();
 
   await page.getByLabel('Fighter name').fill('Patch');
   await page
@@ -54,6 +55,7 @@ test('offers the correct variant and starting equipment when recruiting', async 
   await page.locator('[name="variant"]').fill('Unborn');
   await page.getByRole('button', { name: 'Create gang', exact: true }).click();
   await page.getByRole('button', { name: 'Add fighter', exact: true }).click();
+  await page.getByRole('button', { name: 'Add custom', exact: true }).click();
   const types = page.getByRole('combobox', { name: 'Fighter type', exact: true });
   await expect(types.locator('optgroup[label^="N26"] option')).toHaveCount(12);
   await expect(types.locator('option[value="Goliath Forge Despot"]')).toHaveCount(0);

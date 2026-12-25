@@ -9,6 +9,7 @@ type Edition = '2023' | '2026';
 
 interface Props {
   house: string;
+  variant?: string;
   edition: Edition;
   onEdition: (edition: Edition) => void;
   onPick: (preset?: Preset) => void;
@@ -18,8 +19,8 @@ const list = (items: string[] | undefined) => items?.filter(Boolean) ?? [];
 
 /** The first step of adding a fighter. Cards deliberately expose all of the
  * defaults before a player commits to editing the fighter. */
-export function PresetPicker({ house, edition, onEdition, onPick }: Props) {
-  const presets = presetsFor(house, edition);
+export function PresetPicker({ house, variant, edition, onEdition, onPick }: Props) {
+  const presets = presetsFor(house, edition, variant);
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-preset-picker">
       <div className="flex flex-col gap-3 border-b border-border-subtle pb-3 sm:flex-row sm:items-end sm:justify-between">

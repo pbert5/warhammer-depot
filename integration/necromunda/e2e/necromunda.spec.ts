@@ -28,6 +28,7 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
   await button('Create gang').click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await button('Add fighter').click();
+  await button('Add custom').click();
   await page.getByLabel('Fighter name').fill('Rivet');
   await page.getByRole('combobox', { name: 'Fighter type', exact: true }).selectOption('Road Boss');
   await expect(page.getByLabel('Base cost')).toHaveValue('120');
