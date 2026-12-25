@@ -7,7 +7,8 @@ import { PresetPicker } from './preset-picker';
 import { presetsFor, randomName, type Edition, type Preset } from './presets';
 import { FighterDetail } from './fighter-detail';
 import { Profile } from './reference';
-import { FighterPhotoEditor, Picture } from './photos';
+import { Picture } from './photos';
+import { FighterPhotoEditor } from '../necromunda/fighter-photo-editor';
 import React, { useState } from 'react';
 
 import { Items } from './items';

@@ -1,4 +1,5 @@
 import { Picture } from './photos';
+import { FighterPhotoEditor } from './fighter-photo-editor';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Items } from './items';
@@ -100,6 +101,7 @@ export const FighterEditor = ({
     return () => cancelAnimationFrame(frame);
   }, [equip]);
   const [fighter, setFighter] = useState<Fighter>(() => initial ?? blankFighter());
+  const [processingPhoto, setProcessingPhoto] = useState(false);
   const [error, setError] = useState('');
   const [choosing, setChoosing] = useState(!initial);
   const [confirmSwitch, setConfirmSwitch] = useState(false);
@@ -287,6 +289,12 @@ export const FighterEditor = ({
           <span className="text-xl font-bold tabular-nums text-foreground">{total} cr</span>
         </ContextButton>
       </div>
+
+      <FighterPhotoEditor
+        fighter={fighter}
+        setWorking={setProcessingPhoto}
+        onChange={(photo) => update('photo', photo)}
+      />
 
       <div className="grid min-w-0 grid-cols-2 gap-3">
         <FieldLabel htmlFor="fighter-name">
@@ -562,10 +570,10 @@ export const FighterEditor = ({
         </p>
       ) : null}
       <div className="flex flex-col-reverse gap-2 border-t border-border-subtle pt-3 sm:flex-row sm:justify-end">
-        <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>
+        <Button type="button" variant="ghost" onClick={onCancel} disabled={busy || processingPhoto}>
           Cancel
         </Button>
-        <Button type="button" onClick={save} disabled={busy}>
+        <Button type="button" onClick={save} disabled={busy || processingPhoto}>
           {busy ? 'Saving…' : 'Save fighter'}
         </Button>
       </div>
