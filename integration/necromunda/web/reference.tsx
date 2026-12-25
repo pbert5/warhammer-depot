@@ -24,6 +24,7 @@ import AppLayout from '@/components/layout';
 import { Button, Card, SectionHeader, Sheet } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { validateGang, type Gang } from './model';
+import { SubjectReference } from './subject-reference';
 
 export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
   return (
@@ -341,19 +342,9 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                   {(f.equipment.length > 0 || f.skills.length > 0) && (
                     <div className="flex flex-wrap gap-2 text-xs text-body">
                       {f.equipment.map((name) => (
-                        <button
-                          key={name}
-                          className="focus-ring-primary text-accent underline"
-                          type="button"
-                          onClick={() => {
-                            setFighterType('');
-                            setQuery(name);
-                            setSection('Trading Post');
-                            stockTab.current?.focus();
-                          }}
-                        >
+                        <SubjectReference key={name} name={name} kind="equipment" house={f.house}>
                           {name}
-                        </button>
+                        </SubjectReference>
                       ))}
                       {f.skills.map((name) => (
                         <SkillButton key={name} name={name} />
@@ -433,7 +424,10 @@ function StarterReference({ profileId, request }: ReferenceProps) {
             <div className="grid gap-2">
               {vehicles.length === 0 && none}
               {vehicles.map((v) => (
-                <EquipmentCard key={v.name} item={v} vehicle />
+                <Card key={v.name} padding="sm" className="grid gap-2">
+                  <SubjectReference name={v.name} kind="vehicle" />
+                  <EquipmentCard item={v} vehicle />
+                </Card>
               ))}
             </div>
           )}
