@@ -103,7 +103,7 @@ export function GuideDirectory({ start }: { start?: (house: string) => void }) {
                     <Link
                       to={guidePath(slug)}
                       aria-label={house + (slug === 'goliath' ? ' · The House of Chains' : '')}
-                      className="focus-ring-primary group relative isolate flex min-h-20 min-w-0 items-end justify-between gap-1 overflow-hidden rounded-md bg-stone-950 p-2 text-left text-sm font-bold leading-tight text-white hover:ring-2 hover:ring-amber-400"
+                      className="focus-ring-primary group relative isolate flex min-h-20 min-w-0 items-end justify-between gap-1 overflow-hidden rounded-md bg-stone-950 [color-scheme:dark] p-2 text-left text-sm font-bold leading-tight text-white hover:ring-2 hover:ring-amber-400"
                     >
                       <Picture name={house} size="banner" interactive={false} />
                       <span className="absolute inset-0 bg-linear-to-t from-black via-black/60 to-black/5" />
