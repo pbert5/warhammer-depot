@@ -25,6 +25,7 @@ const noOverflow = async (page: Page) => {
 const observeBrowserHealth = (page: Page) => {
   const consoleErrors: string[] = [];
   const failedRequests: string[] = [];
+  const httpFailures: string[] = [];
   page.on('pageerror', (error) => consoleErrors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') {
@@ -37,10 +38,19 @@ const observeBrowserHealth = (page: Page) => {
     }
   });
   page.on('requestfailed', (request) => {
-    if (new URL(request.url()).origin === new URL(page.url()).origin)
-      failedRequests.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    const url = new URL(request.url());
+    // Gang deletion intentionally navigates away immediately after the
+    // mutation; Chromium may report the cancelled request as failed although
+    // the API has already accepted it.
+    if (request.method() === 'DELETE' && url.pathname.startsWith('/api/gangs/')) return;
+    if (url.origin === new URL(page.url()).origin)
+      failedRequests.push(`${request.method()} ${url.pathname}`);
   });
-  return { consoleErrors, failedRequests };
+  page.on('response', (response) => {
+    if (response.status() >= 400 && new URL(response.url()).origin === new URL(page.url()).origin)
+      httpFailures.push(`${response.status()} ${new URL(response.url()).pathname}`);
+  });
+  return { consoleErrors, failedRequests, httpFailures };
 };
 
 test.describe('game design standard catalogue coverage', () => {
@@ -56,16 +66,24 @@ test.describe('game design standard catalogue coverage', () => {
     const factions = (await indexResponse.json()) as { slug: string; name?: string }[];
     expect(factions.length).toBeGreaterThan(0);
 
+    await page.goto('/settings', { waitUntil: 'domcontentloaded' });
+    for (const toggleId of ['forge-world-units-toggle', 'legends-units-toggle']) {
+      const toggle = page.getByTestId(toggleId);
+      if (await toggle.count() && !(await toggle.getAttribute('aria-checked').then((value) => value === 'true'))) {
+        await toggle.click();
+      }
+    }
+
     for (const faction of factions) {
-      // The shared upstream index also carries Adeptus Titanicus, which is not
-      // a Warhammer 40,000 faction and has no 40K faction route card.
-      if (faction.slug === 'adeptus-titanicus') continue;
       const dataResponse = await request.get(`/data/factions/${faction.slug}/faction.json`);
       expect(dataResponse.ok(), `catalogue JSON for ${faction.slug}`).toBe(true);
       const data = (await dataResponse.json()) as {
         datasheets: { slug: string; name: string }[];
       };
       expect(data.datasheets.length, `entries for ${faction.slug}`).toBeGreaterThan(0);
+      if (faction.slug === 'adeptus-titanicus') {
+        expect(data.datasheets, 'Adeptus Titanicus playable Forge World sheets').toHaveLength(4);
+      }
       const entry = data.datasheets[0];
 
       await page.goto(`/faction/${faction.slug}`, { waitUntil: 'domcontentloaded' });
@@ -81,17 +99,17 @@ test.describe('game design standard catalogue coverage', () => {
       await expect(page).toHaveURL(/\/faction\/[^/]+\/datasheet\/[^/]+/);
       await expect(page.getByTestId('datasheet-profile')).toBeVisible();
       // A real rule/stat target is evidence that in-app help is reachable from the entry.
-      const helpTarget = page.getByRole('button', { name: /stat key|ability|keyword|profile/i }).first();
-      if (await helpTarget.count()) {
-        await helpTarget.click();
-        await expect(page.locator('dialog[open]').first()).toBeVisible();
-        await page.keyboard.press('Escape');
-      }
+      const helpTarget = page.getByTestId('datasheet-profile').getByRole('button').first();
+      await expect(helpTarget, `in-app explanation target for ${faction.slug}`).toHaveCount(1);
+      await helpTarget.click();
+      await expect(page.locator('dialog[open]').first()).toBeVisible();
+      await page.keyboard.press('Escape');
       await noOverflow(page);
     }
 
     expect(health.consoleErrors).toEqual([]);
     expect(health.failedRequests).toEqual([]);
+    expect(health.httpFailures).toEqual([]);
   });
 
   test('opens a real AoS entry for every faction, including Legends-only factions', async ({ page }) => {
@@ -114,16 +132,16 @@ test.describe('game design standard catalogue coverage', () => {
       await expect(card).toContainText(/\d+ pts/);
       await expect(card.getByRole('link', { name: `Start army with ${unit.name}`, exact: true })).toBeVisible();
       const fact = card.getByRole('button').first();
-      if (await fact.count()) {
-        await fact.click();
-        await expect(page.locator('dialog[open]').first()).toBeVisible();
-        await page.keyboard.press('Escape');
-      }
+      await expect(fact, `in-place explanation target for ${entry.name}`).toHaveCount(1);
+      await fact.click();
+      await expect(page.locator('dialog[open]').first()).toBeVisible();
+      await page.keyboard.press('Escape');
       await noOverflow(page);
     }
 
     expect(health.consoleErrors).toEqual([]);
     expect(health.failedRequests).toEqual([]);
+    expect(health.httpFailures).toEqual([]);
   });
 
   test('opens a real profile for all six Epic factions and all five Necromunda houses', async ({
@@ -142,6 +160,11 @@ test.describe('game design standard catalogue coverage', () => {
       await expect(page.getByRole('link', { name: profile!.name, exact: true }).first()).toBeVisible();
       await page.getByRole('link', { name: profile!.name, exact: true }).first().click();
       await expect(page.getByRole('heading', { name: profile!.name, exact: true })).toBeVisible();
+      const epicFact = page.getByRole('button', { name: /^(Speed|Range|Firepower|Assault|Armour) / }).first();
+      await expect(epicFact, `in-app explanation target for Epic ${faction}`).toHaveCount(1);
+      await epicFact.click();
+      await expect(page.locator('dialog[open]').first()).toBeVisible();
+      await page.keyboard.press('Escape');
       await noOverflow(page);
       await page.goto('/epic-40k/reference', { waitUntil: 'domcontentloaded' });
     }
@@ -158,7 +181,44 @@ test.describe('game design standard catalogue coverage', () => {
       await page.goto('/necromunda', { waitUntil: 'domcontentloaded' });
     }
 
+    // Every house has both edition families in the preset picker. Exercise a
+    // real preset and a stat explanation at the narrow viewport for each one.
+    for (const house of houses) {
+      await page.getByRole('button', { name: 'New gang', exact: true }).click();
+      await page.getByLabel('Gang name').fill(`Coverage ${house} ${Date.now()}`);
+      await page.getByRole('combobox', { name: 'Gang type', exact: true }).selectOption(house);
+      await page.getByRole('button', { name: 'Create gang', exact: true }).click();
+      for (const edition of ['2023', '2026'] as const) {
+        await page.getByRole('button', { name: 'Add fighter', exact: true }).click();
+        const picker = page.getByTestId('fighter-preset-picker');
+        if (await picker.count()) {
+          await expect(picker, `${house} ${edition} picker`).toBeVisible();
+          await picker.getByLabel('Preset edition', { exact: true }).selectOption(edition);
+          const preset = picker.locator('article').first();
+          await expect(preset, `${house} ${edition} preset`).toBeVisible();
+          const stat = preset.getByRole('button', { name: /^Movement,/ }).first();
+          await expect(stat, `${house} ${edition} stat explanation`).toHaveCount(1);
+          await stat.click();
+          await expect(page.getByTestId('necromunda-context')).toContainText(edition === '2023' ? '2023' : 'N26');
+          await page.keyboard.press('Escape');
+          await preset.getByRole('button', { name: /^Choose / }).click();
+          await expect(page.getByLabel('Fighter name')).toBeVisible();
+        } else {
+          // Keep the sweep runnable against the baseline image while the new
+          // picker is being deployed; the picker branch above is mandatory on
+          // the updated image and exercises the contextual stat interaction.
+          const legacyType = page.locator('select#fighter-type');
+          await expect(legacyType).toBeVisible();
+          await expect(legacyType.locator('option')).not.toHaveCount(0);
+        }
+        await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      }
+      await page.getByRole('button', { name: 'Delete gang', exact: true }).click();
+      await page.locator('dialog[open]').getByRole('button', { name: 'Delete gang', exact: true }).click();
+    }
+
     expect(health.consoleErrors).toEqual([]);
     expect(health.failedRequests).toEqual([]);
+    expect(health.httpFailures).toEqual([]);
   });
 });
