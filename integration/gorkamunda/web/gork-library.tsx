@@ -11,6 +11,7 @@ import { startingChoices } from './gork-recruit';
 import { presetsFor, type Preset } from './presets';
 import { Profile, Resource } from './reference';
 import { Glyph, type GlyphKind } from './glyph';
+import { GorkComparison } from './gork-comparison';
 
 const viewIcons: Record<string, GlyphKind> = {
   Fighters: 'fighter', Equipment: 'equipment', Vehicles: 'vehicle', 'Mob rules': 'gang', Keywords: 'trait'
@@ -150,7 +151,21 @@ export function MobSection() {
   );
 }
 
-function FighterCard({ f, close }: { f: Preset; close: () => void }) {
+function FighterCard({
+  f,
+  close,
+  house,
+  variant,
+  onSelect,
+  onVariant
+}: {
+  f: Preset;
+  close: () => void;
+  house: string;
+  variant: string;
+  onSelect: (fighter: Preset) => void;
+  onVariant: (variant: string) => void;
+}) {
   const gear = gorkGear(f.house, f.name);
   const choices = startingChoices(f);
   return (
@@ -224,6 +239,13 @@ function FighterCard({ f, close }: { f: Preset; close: () => void }) {
             ))}
           </details>
         )}
+        <GorkComparison
+          fighter={f}
+          house={house}
+          variant={variant}
+          onSelect={onSelect}
+          onVariant={onVariant}
+        />
         <a
           href={f.url}
           target="_blank"
@@ -340,7 +362,16 @@ function Fighters({ house }: { house: string }) {
           </article>
         ))}
       </div>
-      {selected && <FighterCard f={selected} close={() => show(undefined)} />}
+      {selected && (
+        <FighterCard
+          f={selected}
+          house={house}
+          variant={variant}
+          close={() => show(undefined)}
+          onSelect={show}
+          onVariant={change}
+        />
+      )}
     </>
   );
 }
