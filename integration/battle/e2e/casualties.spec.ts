@@ -55,6 +55,16 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(page).toHaveURL(`${rosterBaseUrl}#${id}`);
     await expect(card).toBeVisible();
     await expect(page.getByTestId('unit-sheet')).toHaveCount(0);
+    await card.getByTestId('unit-move').getByRole('button').click();
+    await expect(page.getByRole('dialog', { name: 'Move', exact: true })).toContainText('Normal Move');
+    await page.keyboard.press('Escape');
+    await card.getByRole('link', { name: 'Edit Boyz' }).click();
+    await page.getByRole('button', { name: 'Decrease Big Shoota', exact: true }).click();
+    await page.getByTestId('save-button').click();
+    await expect(page).toHaveURL(`${rosterBaseUrl}#${id}`);
+    await page.reload();
+    await expect(card).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Ranged weapon icon, Big Shoota' })).toHaveCount(0);
     await card.getByRole('button', { name: 'Unit sheet for Boyz' }).click();
     const sheet = page.getByTestId('unit-sheet');
     const points = await card.getByTestId('unit-points').innerText();
