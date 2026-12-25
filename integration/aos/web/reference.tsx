@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { ExternalLink, Filter, Plus, Search as SearchIcon, Shield, Sparkles } from 'lucide-react';
 import AppLayout from '@/components/layout';
-import { Button, Card, SectionHeader, Tag } from '@/components/ui';
+import { Button, Card, SectionHeader } from '@/components/ui';
 import { Link } from '@/lib/navigation';
 import { useLocation } from 'react-router-dom';
 import { date, edition, factions, source, normalize } from './catalogue';
 import { AosPortrait, aosPhotoFor } from './aos-art';
+import { AosFactChip, AosTypeGlyph, aosFact } from './aos-info';
 
 export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
   return (
@@ -24,24 +25,11 @@ export function Resource({ url, title, detail }: { url: string; title: string; d
   );
 }
 
-const pill = (text: string, variant: 'default' | 'primary' | 'warning' = 'default') => (
-  <Tag size="sm" variant={variant}>
-    {text}
-  </Tag>
-);
-
 export default function Reference() {
   const location = useLocation();
-  const [query, setQuery] = useState('');
-  const requestedFaction = new URLSearchParams(location.search).get('faction') ?? '';
-  const [faction, setFaction] = useState(() =>
-    factions.some((entry) => entry.name === requestedFaction) ? requestedFaction : ''
-  );
-  const [category, setCategory] = useState('all');
-  const [includeLegends, setIncludeLegends] = useState(
-    () => factions.find((f) => f.name === faction)?.units.every((u) => u.legends) ?? false
-  );
-  const [sort, setSort] = useState<'name' | 'points'>('name');
+  const requested = new URLSearchParams(location.search);
+  const requestedFaction = requested.get('faction') ?? '';
+  const requestedUnit = requested.get('unit') ?? '';
   const all = useMemo(
     () =>
       factions.flatMap((entry) =>
@@ -49,18 +37,41 @@ export default function Reference() {
       ),
     []
   );
+  const directUnit = all.find(
+    (unit) => unit.faction === requestedFaction && unit.name === requestedUnit
+  );
+  const directUnitRequest = Boolean(requestedUnit);
+  const [exactLink, setExactLink] = useState(directUnitRequest);
+  const [query, setQuery] = useState(requestedUnit);
+  const [faction, setFaction] = useState(() =>
+    factions.some((entry) => entry.name === requestedFaction) ? requestedFaction : ''
+  );
+  const [category, setCategory] = useState('all');
+  const [includeLegends, setIncludeLegends] = useState(
+    () =>
+      Boolean(directUnit?.legends) ||
+      (factions.find((f) => f.name === faction)?.units.every((u) => u.legends) ?? false)
+  );
+  const [sort, setSort] = useState<'name' | 'points'>('name');
   const factionNames = factions.map((entry) => entry.name);
   const matches = query.trim().toLowerCase();
   const filteredUnits = all
     .filter((unit) => !faction || unit.faction === faction)
-    .filter((unit) => includeLegends || !unit.legends)
+    .filter(
+      (unit) =>
+        !exactLink ||
+        (directUnit && unit.name === directUnit.name && unit.faction === directUnit.faction)
+    )
+    .filter((unit) => !exactLink || includeLegends || !unit.legends)
     .filter((unit) => category === 'all' || (category === 'heroes' ? unit.hero : !unit.hero))
     .filter(
       (unit) =>
-        !matches ||
-        normalize(`${unit.name} ${unit.faction} ${unit.alliance} ${unit.keywords}`).includes(
-          normalize(matches)
-        )
+        exactLink
+          ? Boolean(directUnit && unit.name === directUnit.name)
+          : !matches ||
+            normalize(`${unit.name} ${unit.faction} ${unit.alliance} ${unit.keywords}`).includes(
+              normalize(matches)
+            )
     )
     .sort((a, b) =>
       sort === 'points'
@@ -125,6 +136,7 @@ export default function Reference() {
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
+                setExactLink(false);
                 setVisibleCount(80);
               }}
             />
@@ -138,6 +150,8 @@ export default function Reference() {
                 value={faction}
                 onChange={(event) => {
                   setFaction(event.target.value);
+                  setQuery('');
+                  setExactLink(false);
                   if (
                     factions
                       .find((f) => f.name === event.target.value)
@@ -161,6 +175,7 @@ export default function Reference() {
                 value={category}
                 onChange={(event) => {
                   setCategory(event.target.value);
+                  setExactLink(false);
                   setVisibleCount(80);
                 }}
               >
@@ -177,6 +192,7 @@ export default function Reference() {
                 value={sort}
                 onChange={(event) => {
                   setSort(event.target.value as 'name' | 'points');
+                  setExactLink(false);
                   setVisibleCount(80);
                 }}
               >
@@ -192,6 +208,7 @@ export default function Reference() {
               checked={includeLegends}
               onChange={(event) => {
                 setIncludeLegends(event.target.checked);
+                setExactLink(false);
                 setVisibleCount(80);
               }}
             />{' '}
@@ -235,23 +252,68 @@ export default function Reference() {
                         {unit.faction} · {unit.alliance}
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-sm font-bold text-accent">
-                      {unit.points} pts
-                    </span>
+                    <AosFactChip
+                      {...aosFact.points(unit.points, unit.name)}
+                      variant="primary"
+                    >
+                      <span className="font-mono text-sm font-bold">{unit.points} pts</span>
+                    </AosFactChip>
                   </div>
                   <div className="flex flex-wrap gap-1">
-                    {unit.hero && pill('Hero', 'primary')}
-                    {unit.unique && pill('Unique')}
-                    {unit.legends && pill('Legends', 'warning')}
-                    {unit.reinforceable && pill('Reinforceable')}
+                    {unit.hero && (
+                      <AosFactChip
+                        title="Hero"
+                        subtitle={unit.name}
+                        details="This catalogue entry is marked as a Hero. Hero status is source data. Regiment options and command abilities come from the faction rules, warscroll and battlepack, not from the keyword string shown on this card."
+                        variant="primary"
+                      >
+                        <span className="inline-flex items-center gap-1"><AosTypeGlyph type="hero" />Hero</span>
+                      </AosFactChip>
+                    )}
+                    {unit.unique && (
+                      <AosFactChip
+                        title="Unique"
+                        subtitle={unit.name}
+                        details="This entry is marked Unique in the source catalogue. It is a source flag, not an inferred keyword rule. Check the current battlepack for duplicate limits and exceptions."
+                      >
+                        Unique
+                      </AosFactChip>
+                    )}
+                    {unit.legends && (
+                      <AosFactChip
+                        title="Legends"
+                        subtitle={unit.name}
+                        details="This entry is marked Legends in the catalogue. Legends availability and restrictions depend on the battlepack or event. Check the current official rules before including it."
+                        variant="warning"
+                      >
+                        Legends
+                      </AosFactChip>
+                    )}
+                    {unit.reinforceable && (
+                      <AosFactChip
+                        title="Reinforceable"
+                        subtitle={unit.name}
+                        details="The battle-profile data marks this unit as reinforceable. Reinforcing doubles its listed model count and points in the army editor. Confirm the current battlepack limits before use."
+                      >
+                        Reinforceable
+                      </AosFactChip>
+                    )}
                   </div>
-                  <p className="text-xs text-body">
-                    {unit.size} model{unit.size === 1 ? '' : 's'}
-                    {unit.base ? ' · Base ' + unit.base : ''}
-                    {unit.keywords
-                      ? (unit.hero ? ' · Regiment options · ' : ' · ') + unit.keywords
-                      : ''}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-1 text-xs text-body">
+                    <AosFactChip {...aosFact.models(unit.size, unit.name)}>
+                      {unit.size} model{unit.size === 1 ? '' : 's'}
+                    </AosFactChip>
+                    {unit.base && <span>· Base {unit.base}</span>}
+                    {unit.keywords && (
+                      <AosFactChip
+                        {...(unit.hero
+                          ? aosFact.regimentOptions(unit.keywords, unit.name)
+                          : aosFact.keywords(unit.keywords, unit.name))}
+                      >
+                        <span className="max-w-full [overflow-wrap:anywhere]">{unit.keywords}</span>
+                      </AosFactChip>
+                    )}
+                  </div>
                   <Link
                     aria-label={`Start army with ${unit.name}`}
                     to={`/age-of-sigmar?${params.toString()}`}

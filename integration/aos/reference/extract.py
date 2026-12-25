@@ -49,6 +49,18 @@ def content(spans):
     return clean(" ".join(lines.values()))
 
 
+def strip_legends_heading(value, faction):
+    """Remove the duplicated uppercase faction heading from Legends cells.
+
+    The heading is printed after the final keyword in some PDF rows. Restrict
+    this to the exact reviewed faction title and let ordinary keyword text pass
+    through unchanged.
+    """
+    heading = faction.upper()
+    suffix = re.compile(r"\s+" + re.escape(heading) + r"$")
+    return suffix.sub("", value)
+
+
 def preceding(spans, offset, left, right):
     start = offset
     while start and left <= spans[start-1][0] < right:
@@ -82,6 +94,8 @@ def extract(page, units, options):
                 end += 1
             cells = spans[j+2:end]
             keywords = content(s for s in cells if s[0] < 398)
+            if page.number >= 64:
+                keywords = strip_legends_heading(keywords, faction)
             notes = content(s for s in cells if 398 <= s[0] < 511)
             base = content(s for s in cells if s[0] >= 511)
             units[faction].append({
@@ -119,6 +133,10 @@ def main(pdf, destination):
         for name in names:
             rows = sorted(units[name], key=lambda u: u["name"])
             assert rows and len({u["name"] for u in rows}) == len(rows), name
+            assert all(
+                not (row["legends"] and row["keywords"].endswith(name.upper()))
+                for row in rows
+            ), f"legend heading leaked into keywords: {name}"
             factions.append({"name": name, "alliance": alliance, "units": rows})
     assert sum(map(len, units.values())) == 959 and len(options) == 409
     assert len({(o["faction"], o["field"], o["name"]) for o in options}) == len(options)

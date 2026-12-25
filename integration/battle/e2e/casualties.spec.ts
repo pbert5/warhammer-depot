@@ -45,6 +45,63 @@ test.describe('Roster casualties and attack summary', () => {
     await resetClientState(page);
   });
 
+  test('edits from the preview without opening the sheet and returns to that card', async ({ page }) => {
+    const { rosterBaseUrl } = await addBoyz(page, true);
+    const card = page.getByTestId('roster-unit-card-boyz');
+    const id = await card.getAttribute('id');
+    await card.getByRole('link', { name: 'Edit Boyz' }).click();
+    await expect(page.getByTestId('edit-unit-form')).toBeVisible();
+    await page.getByTestId('cancel-button').click();
+    await expect(page).toHaveURL(`${rosterBaseUrl}#${id}`);
+    await expect(card).toBeVisible();
+    await expect(page.getByTestId('unit-sheet')).toHaveCount(0);
+    await card.getByRole('button', { name: 'Unit sheet for Boyz' }).click();
+    const sheet = page.getByTestId('unit-sheet');
+    const points = await card.getByTestId('unit-points').innerText();
+    await sheet.getByRole('button', { name: points.toLowerCase() }).click();
+    await expect(page.getByRole('dialog', { name: 'Unit points' })).toContainText('selected wargear');
+  });
+
+  test('nominates a Warlord directly from a linked unit sheet', async ({ page }) => {
+    const { rosterBaseUrl, rosterEditUrl } = await createRoster(page, { factionLabel: 'Orks' });
+    await page.getByTestId('add-units-button').click();
+    await expect(page.getByTestId('datasheet-search')).toBeVisible({ timeout: 60000 });
+    await page.getByTestId('datasheet-search').fill('Runtherd');
+    await page.getByTestId('add-datasheet-runtherd').click();
+    await page.getByRole('button', { name: /Review Selection/i }).click();
+    await page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Confirm' }).click();
+    await expect(page).toHaveURL(rosterEditUrl);
+
+    await page.goto(rosterBaseUrl);
+    await page.getByRole('button', { name: 'Unit sheet for Runtherd' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Runtherd' });
+    await expect(sheet).toBeVisible();
+    const sheetUrl = page.url();
+    const unitId = new URL(sheetUrl).searchParams.get('unit');
+    expect(unitId).toBeTruthy();
+
+    await page.goto(sheetUrl);
+    await sheet.getByRole('link', { name: 'Edit unit' }).click();
+    await expect(page).toHaveURL(`${rosterBaseUrl}/units/${unitId}/edit?from=unit-sheet`);
+    const warlord = page.getByRole('switch', { name: 'Nominate as warlord' });
+    await warlord.check();
+    await page.getByTestId('cancel-button').click();
+    await expect(page).toHaveURL(sheetUrl);
+    await expect(sheet.getByText('Warlord', { exact: true })).toHaveCount(0);
+
+    await sheet.getByRole('link', { name: 'Edit unit' }).click();
+    await expect(warlord).not.toBeChecked();
+    await warlord.check();
+    await page.getByTestId('save-button').click();
+    await expect(page).toHaveURL(sheetUrl);
+    await expect(sheet.getByText('Warlord', { exact: true })).toBeVisible();
+
+    await page.reload();
+    await expect(sheet.getByText('Warlord', { exact: true })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Close unit sheet' }).click();
+    await expect(page).toHaveURL(rosterBaseUrl);
+  });
+
   test('shows movement rules and wounds by model type on the roster card', async ({ page }) => {
     const { rosterBaseUrl } = await addBoyz(page, true);
     const card = page.getByTestId('roster-unit-card-boyz');

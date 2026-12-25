@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
+import { UnitArtFallback } from '@/unit-art/art-fallback';
 
 export type AosPhoto = {
   source: string;
@@ -53,16 +54,21 @@ export function aosPhotoFor(
 export function AosPortrait({
   asset,
   name,
-  className = 'size-12'
+  className = 'size-12',
+  fallback
 }: {
   asset?: ReturnType<typeof aosPhotoFor>;
   name: string;
   className?: string;
+  fallback?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [failedThumbnail, setFailedThumbnail] = useState<string>();
   const trigger = useRef<HTMLButtonElement>(null);
-  if (!asset) return null;
+  const fallbackArt = fallback === undefined ? (
+    <UnitArtFallback faction="aos" name={name} className={`grid ${className} shrink-0 place-items-center rounded-md border border-border-subtle bg-surface-muted`} />
+  ) : fallback;
+  if (!asset) return fallbackArt;
   const { photo, thumbnail } = asset;
   const failed = failedThumbnail === thumbnail;
   return (
@@ -88,12 +94,10 @@ export function AosPortrait({
           />
         )}
         {failed && (
-          <span
-            className="grid size-full place-items-center p-1 text-center text-[10px] text-stone-700"
-            role="status"
-          >
-            No preview
-          </span>
+          <>
+            {fallbackArt}
+            <span className="sr-only" role="status">No preview</span>
+          </>
         )}
         <span className="absolute right-0.5 bottom-0.5 rounded-xs bg-black/70 p-0.5 text-white opacity-80 group-hover/aos-photo:opacity-100 group-focus-visible/aos-photo:opacity-100">
           <Maximize2 size={12} aria-hidden />

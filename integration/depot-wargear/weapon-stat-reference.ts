@@ -26,6 +26,15 @@ export function hasTorrent(keywords: readonly string[]) {
   return keywords.some((keyword) => /\btorrent\b/i.test(keyword));
 }
 
+export function rangeEffects(description: string) {
+  const bonus = description.match(/\bRAPID\s+FIRE\s+([0-9]+|D[36](?:\s*\+\s*[0-9]+)?)\b/i);
+  return {
+    blast: /\bBLAST\b/i.test(description),
+    torrent: /\bTORRENT\b/i.test(description),
+    rapidFire: bonus?.[1]?.replace(/\s+/g, '').toUpperCase() ?? ''
+  };
+}
+
 export function hitValue(value: string | undefined, keywords: readonly string[]) {
   if (hasTorrent(keywords)) return 'Auto';
   const skill = value?.trim();

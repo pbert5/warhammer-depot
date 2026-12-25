@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { GroupModelGlyph, ModelGlyph } from '@/unit-art/model-glyph';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { WeaponIcon } from '@/weapon-icons/weapon-icon';
+import { ProfileMark } from '@/battle/profile-mark';
 import {
   ReferenceButton,
   useWargearReference,
@@ -85,6 +86,9 @@ export function WeaponKey({ squad }: { squad?: BattleUnit }) {
         <span>
           <RangeArrow {...example} torrent /> Torrent · automatic hits
         </span>
+        <span>
+          <ProfileMark kind="melee" size={18} /> Melee · fight an engaged target
+        </span>
         <span className="weapon-key-ranges">
           <span>
             {['1', '2', '4', '5'].map((value) => (
@@ -131,11 +135,10 @@ function WeaponStats({
   openReference: OpenReference;
 }) {
   const range = row.range.match(/^(\d+(?:\.\d+)?)\s*["″]?$/)?.[1];
-  const rangeLabel = range ? `${range} inches` : row.range;
-  const showRange = row.type === 'Ranged' && (row.range || row.blast || row.torrent || row.rapidFire);
+  const melee = row.type === 'Melee';
+  const rangeLabel = melee ? 'Melee' : range ? `${range} inches` : row.range || 'Range not listed';
   const ap = /^(?:[+−-]?0|N\/A|[-—])$/i.test(row.ap) ? '' : row.ap.replace(/^-/, '−');
   const damage = /^(?:[01]|N\/A|[-—])$/i.test(row.damage) ? '' : row.damage;
-  if (!showRange && !ap && !damage) return null;
 
   const rangeEffects = row.keywords.filter((keyword) =>
     /^\[?(?:BLAST\b|TORRENT\b|RAPID FIRE\b)/i.test(keyword)
@@ -150,11 +153,9 @@ function WeaponStats({
   rangeReference.value = [rangeLabel, ...rangeEffects].filter(Boolean).join(' · ');
   return (
     <span className="weapon-profile-stats">
-      {showRange && (
-        <ReferenceButton details={rangeReference} openReference={openReference}>
-          <RangeArrow {...row} />
-        </ReferenceButton>
-      )}
+      <ReferenceButton details={rangeReference} openReference={openReference}>
+        {melee ? <ProfileMark kind="melee" /> : <RangeArrow {...row} />}
+      </ReferenceButton>
       {(ap || damage) && (
         <span className="weapon-stat-pair">
           {ap && (

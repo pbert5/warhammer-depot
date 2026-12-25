@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, Search, SectionHeader, Sheet, Tag } from '@/components/ui';
+import { Link } from '@/lib/navigation';
 import { createId as newId } from '@/utils/id';
 import catalogue from './catalogue.json';
 import {
@@ -12,6 +13,97 @@ import {
 } from './epic-model';
 import { choiceModels } from './choice-models';
 import { EpicPortrait, epicFactionForTemplate, epicPhotoFor } from './epic-art';
+import { profilesForChoice, type EpicProfile } from './relations';
+import { detachmentPath, unitPath } from './reference-model';
+import { ProfileStats } from './unit-profile';
+
+function choiceProfiles(template: string, entry: EpicEntry, faction: string): EpicProfile[] {
+  const detachment = catalogue.detachments.find((item) => item.id === template);
+  const choice = detachment?.entries.find(
+    (item) => item.name === entry.name && item.role === entry.role
+  );
+  return choice ? profilesForChoice(faction, choice.name, template) : [];
+}
+
+function ProfileReference({
+  template,
+  entry,
+  faction,
+  compact = false,
+  className = ''
+}: {
+  template: string;
+  entry: EpicEntry;
+  faction: string;
+  compact?: boolean;
+  className?: string;
+}) {
+  const matches = choiceProfiles(template, entry, faction);
+  if (matches.length === 1)
+    return (
+      <div className={'grid min-w-0 gap-1 ' + className}>
+        <Link
+          to={unitPath(matches[0])}
+          target="_blank"
+          rel="noreferrer"
+          className="focus-ring-primary justify-self-start rounded-sm text-xs font-bold text-accent hover:underline"
+          aria-label={'Open ' + matches[0].name + ' full reference'}
+        >
+          Open full {matches[0].name} reference
+        </Link>
+        <ProfileStats unit={matches[0]} />
+        {entry.name !== matches[0].name && (
+          <p className="text-xs text-muted">
+            Base profile shown; this catalogue choice may change its rules. Inspect the full entry before play.
+          </p>
+        )}
+      </div>
+    );
+  return (
+    <div className={'grid gap-1 ' + className} role="status">
+      <p className="text-xs text-muted">
+        {matches.length > 1
+          ? 'Multiple profiles match this choice; inspect each candidate before play.'
+          : compact
+            ? 'No linked reference profile for this choice.'
+            : 'No linked reference profile for this custom choice.'}
+      </p>
+      {matches.length > 1 && (
+        <div className="flex flex-wrap gap-2">
+          {matches.map((profile) => (
+            <Link
+              key={unitPath(profile)}
+              to={unitPath(profile)}
+              target="_blank"
+              rel="noreferrer"
+              className="focus-ring-primary text-xs font-bold text-accent hover:underline"
+            >
+              Inspect {profile.name}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DetachmentReference({ detachment }: { detachment: EpicDetachment }) {
+  const referenceDetachment = catalogue.detachments.find((item) => item.id === detachment.template);
+  return referenceDetachment ? (
+    <h3 className="font-bold text-foreground">
+      <Link
+        to={detachmentPath(referenceDetachment)}
+        target="_blank"
+        rel="noreferrer"
+        className="focus-ring-primary hover:text-accent hover:underline"
+      >
+        {detachment.name}
+      </Link>
+    </h3>
+  ) : (
+    <h3 className="font-bold text-foreground">{detachment.name}</h3>
+  );
+}
 
 type Props = {
   army: EpicArmy;
@@ -263,11 +355,11 @@ function UnitPicker({
         {matches?.map((e) => (
           <div
             key={[e.name, e.role, e.points].join('/')}
-            className="flex min-w-0 items-center gap-2 rounded-sm border border-border-subtle p-2 hover:border-border-accent"
+            className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-sm border border-border-subtle p-2 hover:border-border-accent"
           >
             <EpicPortrait
               asset={epicPhotoFor(
-                epicFactionForTemplate(detachment.template) ?? faction,
+                catalogue.detachments.find((item) => item.id === detachment.template)?.faction ?? faction,
                 'choice',
                 `${detachment.template}/${e.role}/${e.name}`
               )}
@@ -288,6 +380,13 @@ function UnitPicker({
                 {e.points} pts
               </span>
             </button>
+            <ProfileReference
+              template={detachment.template}
+              entry={{ ...e, id: '', quantity: 1, notes: '' }}
+              faction={catalogue.detachments.find((item) => item.id === detachment.template)?.faction ?? faction}
+              compact
+              className="col-span-full"
+            />
           </div>
         ))}
       </div>
@@ -390,7 +489,7 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
                 name={d.name}
                 className="size-14 shrink-0"
               />
-              <h3 className="font-bold text-foreground">{d.name}</h3>
+              <DetachmentReference detachment={d} />
             </div>
             <Tag variant="primary" size="sm" className="shrink-0">
               {detachmentPoints(d).toLocaleString()} pts
@@ -400,7 +499,7 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
           {d.entries.map((e) => (
             <div
               key={e.id}
-              className="flex items-center gap-1 border-t border-border-subtle pt-2 text-sm"
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1 border-t border-border-subtle pt-2 text-sm"
             >
               <EpicPortrait
                 asset={epicPhotoFor(
@@ -424,6 +523,13 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
                 <p className="text-xs text-muted empty:hidden">{choiceModels(d.template, e)}</p>
                 {e.notes && <p className="whitespace-pre-wrap text-xs text-muted">{e.notes}</p>}
               </div>
+              <ProfileReference
+                template={d.template}
+                entry={e}
+                faction={catalogue.detachments.find((item) => item.id === d.template)?.faction ?? army.faction}
+                compact
+                className="col-span-full"
+              />
               <span className="font-mono text-xs">
                 {(e.quantity * e.points).toLocaleString()} pts
               </span>
@@ -505,6 +611,11 @@ export default function ArmyEditor({ army, busy, save, error }: Props) {
               <p className="text-muted">
                 {detailDetachment.name} · {detailEntry.role}
               </p>
+              <ProfileReference
+                template={detailDetachment.template}
+                entry={detailEntry}
+                faction={epicFactionForTemplate(detailDetachment.template) ?? army.faction}
+              />
               <p>
                 {detailEntry.quantity} × {detailEntry.points.toLocaleString()} pts ·{' '}
                 {(detailEntry.quantity * detailEntry.points).toLocaleString()} pts total

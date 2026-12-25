@@ -544,7 +544,7 @@
           "unique": true,
           "legends": true,
           "reinforceable": false,
-          "keywords": "Unique, Sigmarite, Infantry CITIES OF SIGMAR",
+          "keywords": "Unique, Sigmarite, Infantry",
           "base": "32mm [1], 28.5mm [3], 25mm [2]"
         },
         {
@@ -1128,7 +1128,7 @@
           "unique": true,
           "legends": true,
           "reinforceable": false,
-          "keywords": "Unique, Duardin, Infantry FYRESLAYERS",
+          "keywords": "Unique, Duardin, Infantry",
           "base": "32mm"
         }
       ]
@@ -1244,7 +1244,7 @@
           "unique": true,
           "legends": true,
           "reinforceable": false,
-          "keywords": "Unique, Aelf, Akhelian, Namarti, Infantry IDONETH DEEPKIN",
+          "keywords": "Unique, Aelf, Akhelian, Namarti, Infantry",
           "base": "32mm [4], 25mm [1]"
         },
         {
@@ -2753,7 +2753,7 @@
           "unique": true,
           "legends": true,
           "reinforceable": false,
-          "keywords": "Unique, Skink, Infantry SERAPHON",
+          "keywords": "Unique, Skink, Infantry",
           "base": "32mm [1], 25mm [5]"
         }
       ]
@@ -4074,7 +4074,7 @@
           "unique": true,
           "legends": true,
           "reinforceable": false,
-          "keywords": "Unique, Infantry SYLVANETH",
+          "keywords": "Unique, Infantry",
           "base": "32mm"
         }
       ]
@@ -4669,7 +4669,7 @@
           "unique": false,
           "legends": true,
           "reinforceable": false,
-          "keywords": "Any Daemon Cavalry, Any War Machine BLADES OF KHORNE",
+          "keywords": "Any Daemon Cavalry, Any War Machine",
           "base": "90 × 52mm"
         },
         {
@@ -6701,7 +6701,7 @@
           "unique": true,
           "legends": true,
           "reinforceable": false,
-          "keywords": "Unique, Skryre, Infantry SKAVEN",
+          "keywords": "Unique, Skryre, Infantry",
           "base": "32mm [2], 25mm [3]"
         }
       ]
@@ -8116,7 +8116,7 @@
           "unique": true,
           "legends": true,
           "reinforceable": false,
-          "keywords": "Unique, Infantry NIGHTHAUNT",
+          "keywords": "Unique, Infantry",
           "base": "32mm [1], 25mm [6]"
         },
         {
@@ -9135,7 +9135,7 @@
           "unique": false,
           "legends": true,
           "reinforceable": false,
-          "keywords": "0-1 Savage Big Boss, Any Bonesplitterz BONESPLITTERZ",
+          "keywords": "0-1 Savage Big Boss, Any Bonesplitterz",
           "base": "32mm"
         }
       ]
@@ -9482,7 +9482,7 @@
           "unique": false,
           "legends": true,
           "reinforceable": false,
-          "keywords": "Any Spiderfang GLOOMSPITE GITZ",
+          "keywords": "Any Spiderfang",
           "base": "60mm"
         },
         {
@@ -9829,7 +9829,7 @@
           "unique": true,
           "legends": true,
           "reinforceable": false,
-          "keywords": "Unique, Infantry IRONJAWZ",
+          "keywords": "Unique, Infantry",
           "base": "40mm"
         },
         {
@@ -9956,7 +9956,7 @@
           "unique": true,
           "legends": true,
           "reinforceable": false,
-          "keywords": "Unique, Infantry KRULEBOYZ",
+          "keywords": "Unique, Infantry",
           "base": "32mm"
         },
         {
@@ -10314,7 +10314,7 @@
           "unique": false,
           "legends": true,
           "reinforceable": false,
-          "keywords": "None OGOR MAWTRIBES",
+          "keywords": "None",
           "base": "40mm [1], 50 × 25mm [1], 25mm [3]"
         },
         {

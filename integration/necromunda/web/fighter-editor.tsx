@@ -2,6 +2,8 @@ import { Picture } from './photos';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Items } from './items';
+import { PresetPicker } from './preset-picker';
+import { presetsFor, type Edition, type Preset as RecruitmentPreset } from './presets';
 import { ContextButton } from './context';
 import { characteristic, SkillButton } from './fighter-context';
 import { Button } from '@/components/ui';
@@ -99,6 +101,9 @@ export const FighterEditor = ({
   }, [equip]);
   const [fighter, setFighter] = useState<Fighter>(() => initial ?? blankFighter());
   const [error, setError] = useState('');
+  const [choosing, setChoosing] = useState(!initial);
+  const [confirmSwitch, setConfirmSwitch] = useState(false);
+  const [edition, setEdition] = useState<Edition>(initial?.edition ?? '2023');
   const list = goliathVariant(variant);
   const goliaths = useMemo(() => {
     if (!isGoliath(house)) return [];
@@ -110,6 +115,60 @@ export const FighterEditor = ({
   const classic = optionsForHouse(house);
   const presets: Preset[] = [...goliaths, ...classic];
   const total = fighterCost(fighter);
+
+  const choosePreset = (preset?: RecruitmentPreset) => {
+    setFighter((current) => {
+      if (!preset)
+        return {
+          ...current,
+          edition: undefined,
+          type: '',
+          role: '',
+          cost: 0,
+          stats: emptyStats(),
+          equipment: [],
+          skills: [],
+          save: undefined
+        };
+      const previous = [
+        ...presetsFor(house, '2023', variant),
+        ...presetsFor(house, '2026', variant)
+      ].find(
+        (candidate) => candidate.name === current.type
+      );
+      const oldGear = previous ? copyEquipment(previous.equipment) : [];
+      const oldSkills = previous?.skills ?? [];
+      const keepGear =
+        !current.equipment.length || JSON.stringify(current.equipment) === JSON.stringify(oldGear);
+      const keepSkills =
+        !current.skills.length || JSON.stringify(current.skills) === JSON.stringify(oldSkills);
+      return {
+        ...current,
+        type: preset.name,
+        role: preset.role,
+        cost: preset.cost,
+        xp: preset.xp ?? 0,
+        stats: [...preset.stats],
+        edition,
+        save: edition === '2026' ? preset.save : undefined,
+        equipment: keepGear ? copyEquipment(preset.equipment) : current.equipment,
+        skills: keepSkills ? [...preset.skills] : current.skills
+      };
+    });
+    setError('');
+    setChoosing(false);
+  };
+
+  if (choosing)
+    return (
+      <PresetPicker
+        house={house}
+        variant={variant}
+        edition={edition}
+        onEdition={setEdition}
+        onPick={choosePreset}
+      />
+    );
 
   const update = <K extends keyof Fighter>(key: K, value: Fighter[K]) =>
     setFighter((current) => ({ ...current, [key]: value }));
@@ -125,20 +184,24 @@ export const FighterEditor = ({
     const preset = presets.find((candidate) => candidate.name === value);
     if (!preset) return;
     setFighter((current) => {
-      const previous = presets.find((candidate) => candidate.name === current.type);
+      // Look up the old profile in both editions as well as the current house
+      // list. This lets an editor move between lists without losing deliberate
+      // kit or skills, while still replacing untouched defaults.
+      const previous = [
+        ...presets,
+        ...presetsFor(house, '2023', variant),
+        ...presetsFor(house, '2026', variant)
+      ].find((candidate) => candidate.name === current.type);
       const n26 = 'save' in preset;
-      // Replace untouched starting kit and skills on a switch to or from N26.
-      const switching = n26 || current.edition === '2026';
+      // Replace untouched starting kit and skills on any preset switch. In
+      // particular, never let an N26 default leak into a 2023 recruit.
       const replaceGear =
         !current.equipment.length ||
-        (switching &&
-          previous &&
+        (previous &&
           JSON.stringify(current.equipment) === JSON.stringify(copyEquipment(previous.equipment)));
       const replaceSkills =
         !current.skills.length ||
-        (switching &&
-          previous &&
-          JSON.stringify(current.skills) === JSON.stringify(previous.skills));
+        (previous && JSON.stringify(current.skills) === JSON.stringify(previous.skills));
       return {
         ...current,
         type: preset.name,
@@ -170,6 +233,30 @@ export const FighterEditor = ({
 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-editor">
+      {!initial && (
+        confirmSwitch ? (
+          <div className="grid gap-2 rounded-sm border border-warning-border bg-warning-surface p-3 text-sm">
+            <p>Changing the preset replaces profile defaults. Your custom equipment, skills, notes and identity stay intact.</p>
+            <div className="flex gap-2">
+              <Button type="button" size="sm" onClick={() => { setChoosing(true); setConfirmSwitch(false); }}>
+                Continue to presets
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmSwitch(false)}>
+                Keep editing
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="focus-ring-primary w-fit text-sm font-bold text-accent underline"
+            onClick={() => setConfirmSwitch(true)}
+            disabled={busy}
+          >
+            Change fighter preset
+          </button>
+        )
+      )}
       <div className="flex items-center justify-between gap-3">
         <Picture name={fighter.type} house={house} size="portrait" customPhoto={fighter.photo} />
         <div className="min-w-0 flex-1">

@@ -23,6 +23,8 @@ const aliases: Record<string, string[]> = {
   'chimera armoured carrier': ['chimera'],
   'sentinel recon walker': ['sentinel'],
   'thunderhawk gunship': ['thunderhawk'],
+  'marauder fighter bomber': ['marauder'],
+  'thunderbolt fighter': ['thunderbolt'],
   bike: ['space marine biker'],
   'khorne engine': ['khorne daemon engine'],
   'slaanesh engine': ['slaanesh daemon engine'],
@@ -44,7 +46,18 @@ const aliases: Record<string, string[]> = {
   'big gunz': ['big gun'],
   'chaos artillery': ['artillery'],
   'support weapons': ['support weapon'],
-  'support weapon': ['support weapons']
+  'support weapon': ['support weapons'],
+  // Squat infantry variants are recorded against the sourced Warriors base
+  // profile in variants.json.
+  warriors: [
+    'veterans',
+    'thunderers',
+    'thunderer veterans',
+    'berserkers',
+    'berserker veterans',
+    'hearthguard',
+    'warlord'
+  ]
 };
 
 const profileTerms = (profile: EpicProfile) => {
@@ -85,6 +98,9 @@ export function profilesForChoice(
       if (profile.faction !== faction) return false;
       if (profile.name === 'Bike' && /attack bike/.test(choice)) return false;
       if (profile.name === 'Jet Bikes' && /vyper/.test(choice)) return false;
+      // "Scout" is a valid Eldar infantry profile, but must not absorb the
+      // distinct Revenant Scout Titan catalogue entry.
+      if (profile.name === 'Scouts' && /titan/.test(choice)) return false;
       if (profile.group === 'Chaos Daemonic Legion') return false;
       if (
         profile.name === 'Genestealers' &&

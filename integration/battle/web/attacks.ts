@@ -6,7 +6,7 @@ import {
   parseWargearKeywords
 } from '@depot/core/utils/wargear';
 import { formatAbilityName } from '@depot/core/utils/abilities';
-import { hitValue, hasTorrent } from '@/components/shared/wargear-table/weapon-stat-reference';
+import { hitValue, rangeEffects } from '@/components/shared/wargear-table/weapon-stat-reference';
 
 export interface AttackRow {
   name: string;
@@ -147,11 +147,6 @@ function total(quantity: number, attacks: string) {
   return `${quantity} × ${/[+-]/.test(attacks) ? '(' + attacks + ')' : attacks}`;
 }
 
-function rapidFireValue(description: string) {
-  const match = description.match(/\bRAPID\s+FIRE\s+([0-9]+|D[36](?:\s*\+\s*[0-9]+)?)\b/i);
-  return match?.[1]?.replace(/\s+/g, '').toUpperCase() ?? '';
-}
-
 function sourceGroups(owners: string[]) {
   const groups = new Map<string, AttackRow['sources'][number]>();
   const counted = new Set<string>();
@@ -193,10 +188,8 @@ export function attackRows({ unit, weapons, models, dead }: BattleUnit): AttackR
       const description = (profile.description ?? '')
         .replace(/<[^>]+>/g, ' ')
         .replace(/&nbsp;/gi, ' ');
-      const blast = /\bBLAST\b/i.test(description);
-      const rapidFire = rapidFireValue(description);
+      const { blast, rapidFire, torrent } = rangeEffects(description);
       const keywords = parseWargearKeywords(description);
-      const torrent = hasTorrent(keywords);
       if (blast && !keywords.some((keyword) => /^\[?BLAST(?: \d+)?\]?$/i.test(keyword))) {
         keywords.push(description.match(/\bBLAST(?: \d+)?\b/i)![0]);
       }

@@ -304,32 +304,68 @@
      units: Array<{ datasheet: depot.Datasheet; modelCost: depot.ModelCost; id?: string }>
 --- a/packages/web/src/routes/rosters/[rosterId]/units/[unitId]/edit/index.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/units/[unitId]/edit/index.tsx
+@@ -1,4 +1,4 @@
+ import React, { useState } from 'react';
+-import { useParams } from 'react-router-dom';
++import { useLocation, useParams } from 'react-router-dom';
+ import { useNavigate } from '@/lib/navigation';
+ import type { depot } from '@depot/core';
 @@ -24,4 +24,5 @@
    const {
      state: roster,
 +    persistChanges,
      updateUnitWargear,
      updateUnitWargearAbilities,
-@@ -64,5 +65,5 @@
+@@ -34,6 +35,13 @@
+   const { showToast } = useToast();
+   const navigate = useNavigate();
++  const { search, state } = useLocation();
+   const unitId = unit.id;
+-  const unitHash = `#unit-${unitId}`;
++  const from = new URLSearchParams(search).get('from');
++  const fromUnitSheet = from === 'unit-sheet';
++  const backTo = fromUnitSheet
++    ? `/rosters/${roster.id}?unit=${encodeURIComponent(unitId)}`
++    : from === 'preview'
++      ? `/rosters/${roster.id}#unit-${unitId}`
++      : `/rosters/${roster.id}/edit#unit-${unitId}`;
+
+   const [selectedEnhancements, setSelectedEnhancements] = useState<string[]>(() =>
+@@ -64,5 +69,5 @@
    })();
 
 -  const handleSave = ({
 +  const handleSave = async ({
      selectedWargear,
      selectedWargearAbilities,
-@@ -101,4 +102,5 @@
+@@ -101,4 +106,5 @@
        }
 
 +      await persistChanges();
        showToast({
          type: 'success',
-@@ -113,5 +115,5 @@
+@@ -107,5 +113,6 @@
+       });
+
+-      navigate(`/rosters/${roster.id}/edit${unitHash}`);
++      if (fromUnitSheet && state?.fromUnitSheet) navigate(-1);
++      else navigate(backTo, { replace: fromUnitSheet });
+     } catch (error) {
+       console.error('Failed to save unit changes:', error);
+@@ -113,5 +120,5 @@
          type: 'error',
          title: 'Save Failed',
 -        message: 'Failed to save unit changes. Please try again.'
 +        message: 'Could not sync the loadout. Check your connection and try Apply again.'
        });
      }
+@@ -125,5 +132,5 @@
+       unit={unit}
+       testId="edit-unit-form"
+-      backTo={`/rosters/${roster.id}/edit${unitHash}`}
++      backTo={backTo}
+       documentTitle={documentTitle}
+       backLabel={roster.name}
 --- a/packages/web/src/contexts/roster/context.tsx
 +++ b/packages/web/src/contexts/roster/context.tsx
 @@ -15,7 +15,9 @@

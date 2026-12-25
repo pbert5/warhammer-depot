@@ -4,6 +4,33 @@ type CatalogueEquipment = (typeof catalogue.equipment)[number];
 export type Source = 'fighter' | 'trading' | 'all';
 const entries = catalogue.equipment;
 
+/**
+ * Munda Manager's classic seed uses short fighter names, while some roster
+ * imports qualify the same name with its house (for example, "Goliath Forge
+ * Boss").  Resolve that presentation difference only against an explicit
+ * fighterTypes entry and the selected house; never turn a house-only offer
+ * into an inferred fighter eligibility rule.
+ */
+export function fighterTypeMatches(
+  entry: Pick<CatalogueEquipment, 'fighterTypes' | 'houses'>,
+  fighterType: string,
+  gang = ''
+) {
+  if (entry.fighterTypes.includes(fighterType) && (!gang || entry.houses.includes(gang)))
+    return true;
+  if (!gang || !entry.houses.includes(gang)) return false;
+  const houseName = gang.replace(/^House\s+/i, '').trim();
+  const prefixes = [gang, houseName].filter(Boolean);
+  const shortName = prefixes.reduce(
+    (name, prefix) =>
+      name.replace(new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+`, 'i'), ''),
+    fighterType.trim()
+  );
+  return entry.fighterTypes.some((name) =>
+    [shortName, ...prefixes.map((prefix) => `${prefix} ${shortName}`)].includes(name)
+  );
+}
+
 // Avoid mounting thousands of interactive stat cells for a whole market at once.
 export const autoExpandLimit = 500;
 export const availabilityLabel = (entry: CatalogueEquipment) =>
@@ -41,7 +68,7 @@ export function useEquipment(
   const filtered = useMemo(
     () =>
       entries.filter((entry) => {
-        if (source === 'fighter' && fighterType && !entry.fighterTypes.includes(fighterType))
+        if (source === 'fighter' && fighterType && !fighterTypeMatches(entry, fighterType, gang))
           return false;
         if (source === 'trading' && !entry.tradingPost) return false;
         if (gang && !entry.houses.includes(gang)) return false;

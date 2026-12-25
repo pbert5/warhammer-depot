@@ -32,6 +32,30 @@ describe('Epic reference relations', () => {
     expect(names('Orks', 'Chaos Space Marine Unit')).toEqual([]);
   });
 
+  it('does not confuse titan names with Eldar infantry scouts', () => {
+    expect(names('Eldar', 'Revenant Scout Titan')).toEqual([]);
+    expect(names('Eldar', 'Eldar Scout Unit')).toEqual(['Scouts']);
+  });
+
+  it('links short flyer catalogue names to their sourced profiles', () => {
+    expect(names('Imperium', 'Marauder')).toEqual(['Marauder fighter-bomber']);
+    expect(names('Imperium', 'Thunderbolt')).toEqual(['Thunderbolt fighter']);
+  });
+
+  it('resolves Squat infantry variants to the sourced Warriors base', () => {
+    for (const choice of [
+      '1 Squat Veterans Unit',
+      '1 Thunderers Unit',
+      '1 Thunderer Veterans Unit',
+      '1 Berserkers Unit',
+      '1 Berserker Veterans Unit',
+      'Hearthguard (Squat w. Save)',
+      'Squat Warlord (Squat w. Hero)'
+    ]) {
+      expect(names('Squats', choice)).toEqual(['Warriors']);
+    }
+  });
+
   it('maps a multi-unit choice to one base profile', () => {
     expect(names('Imperium', '2 Space Marine Units')).toEqual(['Space Marines']);
   });

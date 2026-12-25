@@ -82,7 +82,7 @@ const CHIP =
   'tag-keyword max-w-full wrap-anywhere border-border-accent bg-surface-accent text-accent';
 
 const WEAPON_STATS = [
-  ['Range', 'Maximum shooting distance. Melee profiles show a dash.'],
+  ['Range', 'The arrow marks shooting distance. Full bars show 12″ and half bars 6″. Crossed blades mark melee.'],
   ['A · Attacks', 'How many attack dice to roll before applying modifiers.'],
   ['BS · Ballistic Skill', 'The hit roll needed for a ranged attack.'],
   ['WS · Weapon Skill', 'The hit roll needed for a melee attack.'],
@@ -125,7 +125,23 @@ export function WeaponKeyword({
     : undefined;
   const ability = details ? undefined : getProfileRule(keyword, abilities);
   const reference = details ?? (ability ? { type: 'profile' as const, keyword, weapon, weaponName, ability } : undefined);
-  if (!reference) return <span className={CHIP}>{keyword}</span>;
+  if (!reference) {
+    return (
+      <ReferenceButton
+        className={CHIP}
+        openReference={openReference}
+        details={{
+          type: 'explanation',
+          title: keyword,
+          subject: weapon,
+          weaponName,
+          paragraphs: ['This keyword has no matching rule in the installed catalogue. Check the weapon profile and the rules for your edition before applying it.']
+        }}
+      >
+        {keyword}
+      </ReferenceButton>
+    );
+  }
 
   return (
     <button
@@ -219,6 +235,16 @@ export function WargearReferenceSheet({
             {reference.type === 'explanation' ? (
               <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
                 {reference.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+                {datasheet && (
+                  <a
+                    className="self-start text-accent underline"
+                    href={`/faction/${datasheet.factionSlug}/datasheet/${datasheet.slug}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Full datasheet (opens in a new tab)
+                  </a>
+                )}
               </div>
             ) : reference.type === 'profile' ? (
               <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
