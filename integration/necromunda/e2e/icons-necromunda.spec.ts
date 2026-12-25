@@ -45,7 +45,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('Necromunda reference icons follow the color setting and keep their labels', async ({ page }) => {
-  await page.goto('/necromunda/reference');
+  await page.goto('/necromunda/reference?edition=2023');
   const gangs = page.getByRole('group', { name: 'Filter by faction', exact: true });
   const orlock = button(gangs, 'House Orlock');
   const orlockGlyph = paintedGlyph(orlock, kind('gang'));
@@ -63,10 +63,12 @@ test('Necromunda reference icons follow the color setting and keep their labels'
   await expectPalette(paintedGlyph(house, kind('gang')), 'dark');
   await expectFits(page);
   await page.getByRole('link', { name: 'Browse reference', exact: true }).click();
+  await page.getByLabel('Fighter edition').selectOption('2023');
   await expect(orlock).toHaveText('Orlock');
   const light = await expectPalette(orlockGlyph);
   expect(light).not.toBe(original);
   await page.reload();
+  await page.getByLabel('Fighter edition').selectOption('2023');
   await expect(orlockGlyph).toHaveCSS('color', light);
   await page.emulateMedia({ colorScheme: 'dark' });
   const dark = await expectPalette(orlockGlyph, 'dark');
@@ -90,7 +92,7 @@ test('Necromunda reference icons follow the color setting and keep their labels'
   await expect(colorSwitch(page)).toBeChecked();
   await colorSwitch(page).click();
   await expect(colorSwitch(page)).not.toBeChecked();
-  await page.goto('/necromunda/reference');
+  await page.goto('/necromunda/reference?edition=2023');
   await expect(orlockGlyph).toHaveCSS('color', original);
 });
 

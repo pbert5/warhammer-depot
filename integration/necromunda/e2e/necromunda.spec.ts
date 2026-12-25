@@ -237,6 +237,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   await expect(page.locator('dialog[open] img')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Browse reference' }).click();
+  await page.getByLabel('Fighter edition').selectOption('2023');
   for (const [tab, count] of [
     ['Fighters', 26],
     ['Trading Post', 14],
@@ -382,6 +383,8 @@ test('stage purchases and settle a sale against campaign credits', async ({ page
 
 test('filters reference fighters by faction without clearing search', async ({ page }) => {
   await page.goto('/necromunda/reference');
+  await expect(page.getByLabel('Fighter edition')).toHaveValue('2026');
+  await page.getByLabel('Fighter edition').selectOption('all');
   const group = page.getByRole('group', { name: 'Filter by faction' });
   const chip = (name: string) => group.getByRole('button', { name, exact: true });
   await expect(chip('All')).toHaveAttribute('aria-pressed', 'true');
@@ -413,7 +416,7 @@ test('Reference links fighter lists to grouped stock and searches without a gang
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const heading = (name: string) => page.getByRole('heading', { name, exact: true });
   await page.route('**/api/gangs', (route) => route.fulfill({ json: [] }));
-  await page.goto('/necromunda/reference');
+  await page.goto('/necromunda/reference?edition=2023');
   await button('Equipment for Greenhorn').click();
   await expect(button('Trading Post')).toBeFocused();
   await expect(page.getByLabel('Fighter equipment list')).toHaveValue('Greenhorn');

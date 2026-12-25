@@ -3,6 +3,7 @@ import { variantLists } from './goliath-fighters';
 import { findGuide, guides } from './gang-guide-data';
 import { GangGuidePage } from './gang-guide';
 import { profiles, searchProfiles } from './fighter-index';
+import { defaultEdition } from './gang-model';
 import { classicPrimary, primarySkills } from './starter-skills';
 import { useLocation } from 'react-router-dom';
 import { GoliathGuide } from './goliath-guide';
@@ -141,18 +142,23 @@ function StarterReference({ profileId, request }: ReferenceProps) {
     setTrade(name);
   };
   const params = new URLSearchParams(window.location.search);
+  const requestedEdition = params.get('edition');
+  const initialEdition =
+    requestedEdition === '2023' || requestedEdition === 'all'
+      ? requestedEdition
+      : !requestedEdition && params.has('fighter')
+        ? '2023'
+        : defaultEdition;
   const [query, setQuery] = useState(() =>
-    params.get('edition') === '2026' ? (params.get('fighter') ?? '') : ''
+    initialEdition === defaultEdition ? (params.get('fighter') ?? '') : ''
   );
   const [house, setHouse] = useState(() =>
-    params.get('edition') === '2026'
+    initialEdition === defaultEdition
       ? (modernHouses.find((item) => item === params.get('house')) ?? '')
       : ''
   );
-  const [edition, setEdition] = useState(() =>
-    params.get('edition') === '2026' ? '2026' : params.get('edition') === '2023' ? '2023' : 'all'
-  );
-  const modern = edition === '2026';
+  const [edition, setEdition] = useState<string>(initialEdition);
+  const modern = edition === defaultEdition;
   const matches = (...fields: string[]) =>
     fields.join(' ').toLowerCase().includes(query.trim().toLowerCase());
   const modernFighters =
@@ -273,9 +279,9 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                           setHouse('');
                       }}
                     >
-                      <option value="all">2023 starters · search both editions</option>
-                      <option value="2023">2023 · Munda Manager</option>
                       <option value="2026">2026 · House lists</option>
+                      <option value="2023">2023 · Munda Manager</option>
+                      <option value="all">2023 starters · search both editions</option>
                     </select>
                   </label>
                   <div

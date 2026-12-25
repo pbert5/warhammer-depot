@@ -3,6 +3,22 @@ import { rosterCost, validateGang } from './model';
 import { importGang } from './import-gang';
 
 describe('importGang', () => {
+  it.each([
+    ['n26', '2026', 5],
+    ['n23', '2023', undefined]
+  ])('preserves fighter edition from a %s gang export', (slug, edition, save) => {
+    const { gang, warnings } = importGang({
+      name: 'Import edition',
+      gang_type: 'House Orlock',
+      edition_slug: slug,
+      fighters: [{ fighter_name: 'Rivet', save: 5 }]
+    });
+    expect(gang.fighters[0].edition).toBe(edition);
+    expect(gang.fighters[0].save).toBe(save);
+    expect(warnings).toEqual([]);
+    expect(validateGang(gang).fighters[0].edition).toBe(edition);
+  });
+
   it('maps a Munda Manager gang row and preserves the available stats', () => {
     const result = importGang({
       id: 'munda-gang',
