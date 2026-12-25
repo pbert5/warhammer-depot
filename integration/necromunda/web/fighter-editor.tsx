@@ -86,10 +86,12 @@ export const FighterEditor = ({
   useEffect(() => {
     if (!equip) return;
     const frame = requestAnimationFrame(() => {
-      equipment.current
-        ?.querySelector<HTMLElement>('input, select')
-        ?.focus({ preventScroll: true });
-      equipment.current?.scrollIntoView({ block: 'start' });
+      const section = equipment.current;
+      if (!section) return;
+      section.querySelector<HTMLElement>('input, select')?.focus({ preventScroll: true });
+      section.scrollIntoView({ block: 'start' });
+      // The browser can also scroll the outer dialog, hiding its title and Close button.
+      section.closest('dialog')?.scrollTo({ top: 0 });
     });
     return () => cancelAnimationFrame(frame);
   }, [equip]);

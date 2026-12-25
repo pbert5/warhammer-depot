@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
 const path = '/necromunda/reference';
 test('search for an Escher leader and compare the two alternate lists', async ({ page }) => {
-  await page.goto(path);
+  await page.goto(path + '?edition=all');
   const search = page.getByLabel('Search reference');
   await search.fill('Gang Queen');
   const photo = page.getByRole('button', { name: 'View Escher Gang Queen details', exact: true });

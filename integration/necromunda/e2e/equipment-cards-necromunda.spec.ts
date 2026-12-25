@@ -66,6 +66,7 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
 
   await button('Manage loadout for Bully').click();
   await expect(page.getByLabel('Filter recruitment gear')).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Edit fighter', exact: true })).toBeInViewport();
   await expect(page.getByTestId('equipment-kind-weapons')).toBeVisible();
   await expect(page.getByTestId('equipment-kind-wargear')).toBeVisible();
   // Read both positions in the same frame while the sheet slides into view.
