@@ -45,3 +45,24 @@ it('resolves the real 2023 fighter and offer names for every seeded house', () =
   }
 });
 
+it('accepts a punctuation-only house fighter alias only for its explicit offer', () => {
+  const fighter = catalogue.fighters.find(
+    (entry) => entry.house === 'House Cawdor' && entry.name === 'Word Keeper'
+  );
+  const offer = catalogue.equipment.find(
+    (entry) =>
+      entry.edition === '2023' &&
+      entry.houses.includes('House Cawdor') &&
+      entry.fighterTypes.includes(fighter!.name)
+  );
+  expect(fighter).toBeDefined();
+  expect(offer).toBeDefined();
+  expect(fighterTypeMatches(offer!, 'House Cawdor Word-Keeper', 'House Cawdor')).toBe(true);
+  expect(
+    fighterTypeMatches(
+      { ...offer!, fighterTypes: offer!.fighterTypes.filter((name) => name !== 'Word Keeper') },
+      'House Cawdor Word-Keeper',
+      'House Cawdor'
+    )
+  ).toBe(false);
+});
