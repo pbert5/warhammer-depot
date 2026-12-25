@@ -78,11 +78,17 @@ export function WeaponRangeMark({ melee }: { melee: boolean }) {
       title={melee ? 'Melee profile' : 'Ranged profile'}
       subtitle="Weapon key"
       tagClassName="border-0 bg-transparent p-0"
-      details={melee
-        ? 'Crossed blades identify a close combat attack. E indicates engagement range. Use any reach listed on the profile.'
-        : 'The arrow identifies a ranged attack. Read the short and long ranges in order and use the matching accuracy modifier when listed.'}
+      details={
+        melee
+          ? 'Crossed blades identify a close combat attack. E indicates engagement range. Use any reach listed on the profile.'
+          : 'The arrow identifies a ranged attack. Read the short and long ranges in order and use the matching accuracy modifier when listed.'
+      }
     >
-      <Icon aria-hidden="true" data-symbol-color={melee ? 'red' : 'blue'} className="size-4 shrink-0" />
+      <Icon
+        aria-hidden="true"
+        data-symbol-color={melee ? 'red' : 'blue'}
+        className="size-4 shrink-0"
+      />
       <span className="sr-only">{melee ? 'Melee profile' : 'Ranged profile'}</span>
     </InfoChip>
   );
@@ -92,9 +98,11 @@ export function WeaponKey() {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
       <strong>Weapon key</strong>
-      <div><WeaponRangeMark melee={false} /> Ranged · short / long
+      <div>
+        <WeaponRangeMark melee={false} /> Ranged · short / long
       </div>
-      <div><WeaponRangeMark melee /> Melee · E means engagement
+      <div>
+        <WeaponRangeMark melee /> Melee · E means engagement
       </div>
     </div>
   );
@@ -128,9 +136,20 @@ export function WeaponProfileFields({
   );
 }
 
-function RelatedNames({ names, kind }: { names: string[]; kind: GlyphKind }) {
+export function RelatedNames({
+  names,
+  kind,
+  separator = ' · '
+}: {
+  names: string[];
+  kind: GlyphKind;
+  separator?: string;
+}) {
   return names.map((name, i) => (
-    <span key={name}>{i > 0 && ' · '}<Glyph kind={kind} name={name} /> {name}</span>
+    <span key={name}>
+      {i > 0 && separator}
+      <Glyph kind={kind} name={name} /> {name}
+    </span>
   ));
 }
 
@@ -161,7 +180,8 @@ function Details({ name, kind, house, url, edition }: Props) {
     return (
       <>
         <p>
-          <Glyph kind="gang" name={fighter.house} /> {fighter.house} · {fighter.role} · <Credits value={fighter.cost} />
+          <Glyph kind="gang" name={fighter.house} /> {fighter.house} · {fighter.role} ·{' '}
+          <Credits value={fighter.cost} />
         </p>
         <dl className="mt-2 grid grid-cols-2 gap-x-3">
           {fighter.stats.map((value, i) => (
@@ -226,16 +246,29 @@ function Details({ name, kind, house, url, edition }: Props) {
           </p>
           {gear.profiles.map((p) => (
             <div key={p.name} className="rounded-sm bg-surface-muted p-2">
-              <strong><Glyph kind="equipment" name={name} /> {p.name}</strong>
+              <strong>
+                <Glyph kind="equipment" name={name} /> {p.name}
+              </strong>
               <WeaponProfileFields profile={p} accuracyLabel="Hit" />
             </div>
           ))}
-          <p>Linked gangs · {gear.houses.length ? <RelatedNames kind="gang" names={gear.houses} /> : 'None listed'}</p>
+          <p>
+            Linked gangs ·{' '}
+            {gear.houses.length ? <RelatedNames kind="gang" names={gear.houses} /> : 'None listed'}
+          </p>
         </>
       )}
       {skill && !modern && <p>{skill[1]}</p>}
-      {!modern && users.length > 0 && <p>Fighters · <RelatedNames kind="fighter" names={users.map(f => f.name)} /></p>}
-      {kind === 'trait' && <p>Weapons · <RelatedNames kind="weapon" names={weapons.map(e => e.name)} /></p>}
+      {!modern && users.length > 0 && (
+        <p>
+          Fighters · <RelatedNames kind="fighter" names={users.map((f) => f.name)} />
+        </p>
+      )}
+      {kind === 'trait' && (
+        <p>
+          Weapons · <RelatedNames kind="weapon" names={weapons.map((e) => e.name)} />
+        </p>
+      )}
       {!url && !gear && !skill && !users.length && !weapons.length && (
         <p>No profile in the starter catalogue.</p>
       )}

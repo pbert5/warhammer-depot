@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Sheet } from '@/components/ui';
+import { Glyph } from './glyph';
+import { Credits, RelatedNames } from '../gorkamunda/details';
 import catalogue from './catalogue.json';
 import { Profile, SkillButton } from './fighter-facts';
 import { FighterGallery } from './fighter-gallery';
@@ -74,9 +76,11 @@ export function FighterReference({ children }: { children: ReactNode }) {
         subtitle={
           fighter && (
             <span className="text-sm text-muted">
-              {'primary' in fighter ? '2026' : '2023'} · {fighter.house} · {fighter.role}
+              {'primary' in fighter ? '2026' : '2023'} · <Glyph kind="gang" name={fighter.house} />{' '}
+              {fighter.house} · <Glyph kind="fighter" name={fighter.name} role={fighter.role} />{' '}
+              {fighter.role}
               <strong className="ml-2 whitespace-nowrap tabular-nums text-accent">
-                {fighter.cost} cr
+                <Credits value={fighter.cost} />
               </strong>
               {'xp' in fighter && ' · ' + fighter.xp + ' XP'}
             </span>
@@ -118,7 +122,13 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <div>
           <h3 className={heading}>Starting loadout</h3>
-          <p>{f.equipment.join(' · ') || 'No equipment listed.'}</p>
+          <p>
+            {f.equipment.length ? (
+              <RelatedNames names={f.equipment} kind="equipment" />
+            ) : (
+              'No equipment listed.'
+            )}
+          </p>
         </div>
         <div>
           <h3 className={heading}>Starting skills</h3>
@@ -145,10 +155,15 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
             </div>
           ) : classic ? (
             <details>
-              <summary className={link + ' py-2'}>{classic.join(' · ')}</summary>
+              <summary className={link + ' py-2'}>
+                <RelatedNames names={classic} kind="skill" />
+              </summary>
               {classic.map((set) => (
                 <p className="mb-1" key={set}>
-                  <strong>{set}</strong> · {primarySkills[set].join(', ')}
+                  <strong>
+                    <Glyph kind="skill" name={set} /> {set}
+                  </strong>{' '}
+                  · <RelatedNames names={primarySkills[set]} kind="skill" separator=", " />
                 </p>
               ))}
               <p className="text-xs text-muted">
@@ -164,7 +179,9 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
             <h3 className={heading}>Special rules</h3>
             {f.rules.map((rule) => (
               <p key={rule}>
-                <strong>{rule}</strong>
+                <strong>
+                  <Glyph kind="rule" name={rule} /> {rule}
+                </strong>
                 {modern && ' · ' + fighterRules[rule]}
               </p>
             ))}
@@ -179,7 +196,10 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
           onClick={() => inspect(sibling)}
         >
           <Picture name={sibling.name} house={sibling.house} size="portrait" interactive={false} />
-          View {sibling.name} · {sibling.cost} cr →
+          <span>
+            <Glyph kind="fighter" name={sibling.name} role={sibling.role} /> View {sibling.name} ·{' '}
+            <Credits value={sibling.cost} /> →
+          </span>
         </button>
       )}
       {optional && optional.length > 0 && (
@@ -205,8 +225,12 @@ function Equipment({ title, items }: { title: string; items: { name: string; cos
       <ul className="divide-y divide-border-subtle pb-2">
         {items.map((item) => (
           <li key={item.name} className="flex justify-between gap-3 py-1.5">
-            {item.name}
-            <span className="shrink-0 font-semibold tabular-nums">{item.cost} cr</span>
+            <span>
+              <Glyph kind="equipment" name={item.name} /> {item.name}
+            </span>
+            <span className="shrink-0 font-semibold tabular-nums">
+              <Credits value={item.cost} />
+            </span>
           </li>
         ))}
       </ul>
@@ -241,9 +265,12 @@ function GangVariants({
             onClick={() => inspect(card)}
             className={link + ' min-h-9 text-left'}
           >
-            Open 2026 {shortName(card.name)} · {card.cost} cr · {card.xp} XP →
+            <Glyph kind="fighter" name={card.name} role={card.role} /> Open 2026{' '}
+            {shortName(card.name)} · <Credits value={card.cost} /> · {card.xp} XP →
           </button>
-          <p>2026 primary sets · {card.primary.join(' · ')}</p>
+          <p>
+            2026 primary sets · <RelatedNames names={card.primary} kind="skill" />
+          </p>
         </div>
       )}
       {options.map((option) => (
@@ -261,7 +288,9 @@ function GangVariants({
               }
               onClick={() => inspect(card, option.variant)}
             >
-              {option.name}
+              <span>
+                <Glyph kind="gang" name={option.name} /> {option.name}
+              </span>
               <span className="text-xs">
                 {option.limit || 'Available'}
                 {active === option ? ' ✓' : ''}
@@ -269,7 +298,8 @@ function GangVariants({
             </button>
           ) : (
             <p className="px-2 text-muted">
-              {option.name} · {shortName(card.name)} unavailable
+              <Glyph kind="gang" name={option.name} /> {option.name} · {shortName(card.name)}{' '}
+              unavailable
             </p>
           )}
           {option.alternatives.map((other) => (
@@ -281,7 +311,8 @@ function GangVariants({
             >
               <Picture name={other.name} house={other.house} size="portrait" interactive={false} />
               <span>
-                {shortName(other.name)} · {other.cost} cr →
+                <Glyph kind="fighter" name={other.name} role={other.role} /> {shortName(other.name)}{' '}
+                · <Credits value={other.cost} /> →
                 <span className="block text-xs text-muted">
                   {other.role} · {option.name}
                 </span>

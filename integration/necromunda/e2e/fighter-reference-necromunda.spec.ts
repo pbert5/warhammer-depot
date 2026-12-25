@@ -82,6 +82,9 @@ test('starter profiles show specialist alternatives and included kit without gue
   await expect(page).toHaveURL(/\/necromunda\/reference$/);
   await page.getByRole('button', { name: 'Arbelesta Raen Catallus', exact: true }).click();
   await expect(sheet).toContainText('Needle long rifle');
+  await expect(sheet.locator('[data-munda-glyph="fighter"]').first()).toBeVisible();
+  await expect(sheet.locator('[data-weapon-glyph]').first()).toBeVisible();
+  await expect(sheet.locator('[data-munda-glyph="skill"]').first()).toBeVisible();
   await expect(sheet).toContainText('Precision Shot');
   await expect(sheet).toContainText('Unique Partnership');
   await expect(sheet).not.toContainText('Choose one free skill');
