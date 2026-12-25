@@ -7,7 +7,7 @@ export const aosFact = {
   points: (value: number, subject: string) => ({
     title: 'Battle points',
     subtitle: subject,
-    details: `This catalogue entry costs ${value} points before reinforcement or any recorded enhancement costs. The displayed roster total is calculated from the saved values; confirm the current battlepack and official battle profiles before playing.`
+    details: `The source lists this entry at ${value} points before reinforcement or recorded enhancement costs. A zero value is source data, not a promise that the unit is free or legal in every battlepack. The roster total uses the saved values.`
   }),
   models: (value: number, subject: string, reinforced = false) => ({
     title: reinforced ? 'Reinforced unit size' : 'Unit size',
@@ -19,12 +19,12 @@ export const aosFact = {
   regiment: (name: string, subject: string) => ({
     title: 'Regiment assignment',
     subtitle: subject,
-    details: `${name} groups units for the army preview. A general's regiment has the general; other regiments need a leader before they are ready. Eligibility and battlefield restrictions are not inferred from keywords here—check the current battlepack.`
+    details: `${name} groups units for the army preview. A general's regiment has the general. Other regiments need a leader before they are ready. Eligibility and battlefield restrictions are not inferred from keywords here. Check the current battlepack.`
   }),
   keywords: (value: string, subject: string) => ({
     title: 'Faction keywords',
     subtitle: subject,
-    details: `${value}. Keywords identify the unit for faction rules and eligibility. This catalogue preserves the source text; it does not invent additional restrictions or warscroll rules.`
+    details: `${value}. Keywords identify the unit for faction rules and eligibility. They are not a list of regiment options. This catalogue preserves the source text and does not invent warscroll rules.`
   }),
   option: (label: string, value: string, cost: number | undefined, subject: string) => ({
     title: label,

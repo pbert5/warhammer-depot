@@ -64,6 +64,56 @@ test.describe('Age of Sigmar', () => {
     await expect(page.getByRole('button', { name: /create army/i })).toBeVisible();
   });
 
+  test('explains reference edge cases and keeps fact sheets in place', async ({ page }) => {
+    await page.goto('/age-of-sigmar/reference?faction=Cities+of+Sigmar&unit=Freeguild+Command+Corps+Auxiliaries');
+    const points = page.getByRole('button', { name: '0 pts', exact: true });
+    await expect(points).toBeVisible();
+    await points.focus();
+    await page.keyboard.press('Enter');
+    const pointsSheet = page.getByRole('dialog', { name: 'Battle points', exact: true });
+    await expect(pointsSheet).toContainText('zero value is source data');
+    expect(page.url()).toContain('/age-of-sigmar/reference');
+    await page.keyboard.press('Escape');
+    await expect(points).toBeFocused();
+
+    await page.getByLabel('Include Legends units').check();
+    await page.getByLabel('Search units').fill('Brethren of the Bolt');
+    const legends = page.getByRole('button', { name: 'Legends', exact: true });
+    await legends.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Legends', exact: true })).toContainText(
+      'battlepack or event'
+    );
+    await page.keyboard.press('Escape');
+    await expect(legends).toBeFocused();
+  });
+
+  test('opens roster facts without leaving the unit details sheet', async ({ page }) => {
+    const name = `AoS facts ${Date.now()}`;
+    await page.goto('/age-of-sigmar');
+    await page.getByRole('button', { name: /new army/i }).click();
+    await page.getByLabel('Army name').fill(name);
+    await page.getByRole('combobox', { name: 'Faction', exact: true }).selectOption({ label: 'Stormcast Eternals' });
+    await page.getByRole('button', { name: 'Create army', exact: true }).click();
+    await page.getByRole('button', { name: 'Add unit', exact: true }).click();
+    await page.getByLabel('Search units').fill('Liberators');
+    await page.getByRole('button', { name: /^Liberators\b/i }).first().click();
+    await page.getByRole('button', { name: 'Save unit', exact: true }).click();
+    await page.getByRole('button', { name: 'Liberators', exact: true }).click();
+    const details = page.getByRole('dialog', { name: 'Liberators', exact: true });
+    await expect(details.getByText(/Full reference · Age of Sigmar 4th edition/)).toBeVisible();
+    const models = details.getByRole('button', { name: '5 models', exact: true });
+    await models.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Unit size', exact: true })).toContainText(
+      'contains 5 models'
+    );
+    await page.keyboard.press('Escape');
+    await expect(models).toBeFocused();
+    await details.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+  });
+
   test('creates, reloads, and exports a separate AoS army', async ({ page }) => {
     const name = `AoS browser army ${Date.now()}`;
     await page.goto('/age-of-sigmar');

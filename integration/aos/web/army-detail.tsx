@@ -106,6 +106,17 @@ function UnitConfiguration({ unit, faction }: { unit: Unit; faction?: string }) 
           )
       )}
       {unit.notes && <p className="text-sm whitespace-pre-wrap text-body">{unit.notes}</p>}
+      {faction && (
+        <div className="grid gap-1 border-t border-border-subtle pt-2 text-xs text-muted">
+          <Link
+            className="focus-ring-primary inline-flex w-fit items-center gap-1 font-bold text-accent hover:underline"
+            to={home + '/reference?' + new URLSearchParams({ faction, unit: unit.name })}
+          >
+            <BookOpen size={14} aria-hidden="true" /> Full reference · Age of Sigmar 4th edition
+          </Link>
+          <span>Battle-profile data covers identity, size, points and flags. Check the linked warscroll for abilities, weapons and regiment eligibility.</span>
+        </div>
+      )}
     </>
   );
 }
