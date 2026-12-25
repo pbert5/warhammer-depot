@@ -13,6 +13,29 @@ const integer = (value: FormDataEntryValue | null, fallback: number) => {
   return Number.isFinite(number) ? Math.max(0, Math.trunc(number)) : fallback;
 };
 
+export function FactionOptions() {
+  return (
+    <>
+      <option value="" disabled>
+        Choose a faction…
+      </option>
+      {['Order', 'Chaos', 'Death', 'Destruction'].map((alliance) => (
+        <optgroup key={alliance} label={alliance}>
+          {factions
+            .filter((f) => f.alliance === alliance)
+            .map((f) => (
+              <option key={f.name} value={f.name}>
+                {f.name}
+                {f.units.every((u) => u.legends) ? ' (Legends)' : ''}
+              </option>
+            ))}
+        </optgroup>
+      ))}
+      <option value="custom">Custom faction…</option>
+    </>
+  );
+}
+
 export interface ArmyEditorProps {
   initial?: Army;
   faction?: string;
@@ -56,9 +79,6 @@ export function ArmyEditor({
     if (!armyFaction) return setError('Choose a faction or enter a custom faction.');
     if (!name) return setError('Give this army a name.');
     setError('');
-    const linkedCollectionId = collections
-      ? String(data.get('collectionId') ?? '').trim()
-      : (initial?.collectionId ?? collectionId ?? '');
     onSave({
       gameSystem: 'age-of-sigmar',
       version: 1,
@@ -70,7 +90,7 @@ export function ArmyEditor({
       ...readOptions(data, 'army'),
       notes: String(data.get('notes') ?? '').trim(),
       units: initial?.units ?? [],
-      ...(linkedCollectionId ? { collectionId: linkedCollectionId } : {})
+      ...(selectedCollectionId ? { collectionId: selectedCollectionId } : {})
     });
   };
   return (
@@ -98,35 +118,11 @@ export function ArmyEditor({
             onChange={(event) => {
               const next = event.target.value;
               setSelectedFaction(next);
-              const nextFaction = next === 'custom' ? customFaction.trim() : next;
-              if (
-                selectedCollectionId &&
-                collections &&
-                !collections.some(
-                  (collection) =>
-                    collection.id === selectedCollectionId && collection.faction === nextFaction
-                )
-              )
-                setSelectedCollectionId('');
+              setSelectedCollectionId('');
             }}
             required
           >
-            <option value="" disabled>
-              Choose a faction…
-            </option>
-            {['Order', 'Chaos', 'Death', 'Destruction'].map((alliance) => (
-              <optgroup key={alliance} label={alliance}>
-                {factions
-                  .filter((f) => f.alliance === alliance)
-                  .map((f) => (
-                    <option key={f.name} value={f.name}>
-                      {f.name}
-                      {f.units.every((u) => u.legends) ? ' (Legends)' : ''}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-            <option value="custom">Custom faction…</option>
+            <FactionOptions />
           </select>
         </label>
       </div>
@@ -143,15 +139,7 @@ export function ArmyEditor({
             onChange={(event) => {
               const next = event.target.value;
               setCustomFaction(next);
-              if (
-                selectedCollectionId &&
-                collections &&
-                !collections.some(
-                  (collection) =>
-                    collection.id === selectedCollectionId && collection.faction === next.trim()
-                )
-              )
-                setSelectedCollectionId('');
+              setSelectedCollectionId('');
             }}
           />
         </label>
@@ -175,7 +163,10 @@ export function ArmyEditor({
                 </option>
               ))}
             {selectedCollectionId &&
-            !collections.some((collection) => collection.id === selectedCollectionId) ? (
+            !collections.some(
+              (collection) =>
+                collection.id === selectedCollectionId && collection.faction === effectiveFaction
+            ) ? (
               <option value={selectedCollectionId}>Unavailable collection</option>
             ) : null}
           </select>
@@ -280,12 +271,7 @@ function Picker({
   const [search, setSearch] = useState('');
   const [legends, includeLegends] = useState(profiles.every((p) => p.legends));
   const [heroes, onlyHeroes] = useState(false);
-  const [ownedOnly, onlyOwned] = useState(Boolean(collection));
-  const available = (profile: Profile) => {
-    if (!collection) return true;
-    const balance = used.get(profile.name.trim());
-    return (balance?.owned ?? 0) - (balance?.used ?? 0) >= profile.size;
-  };
+  const [ownedOnly, onlyOwned] = useState(true);
   const availableCount = (profile: Profile) => {
     const balance = used.get(profile.name.trim());
     return Math.max(0, (balance?.owned ?? 0) - (balance?.used ?? 0));
@@ -294,7 +280,7 @@ function Picker({
     (p) =>
       (legends || !p.legends) &&
       (!heroes || p.hero) &&
-      (!ownedOnly || available(p)) &&
+      (!collection || !ownedOnly || availableCount(p) >= p.size) &&
       normalize(p.name + ' ' + p.keywords).includes(normalize(search))
   );
   return (
@@ -418,6 +404,7 @@ export function UnitEditor({
       onSave={onSave}
       preset={picked}
       collection={collection}
+      used={used}
       back={profiles.length && !initial ? () => choose(undefined) : undefined}
     />
   );
@@ -428,11 +415,16 @@ function UnitForm({
   initial,
   regiment = 1,
   collection,
+  used,
   busy,
   onSave,
   preset,
   back
-}: UnitEditorProps & { preset: Profile | null; back?: () => void }) {
+}: UnitEditorProps & {
+  used: ReturnType<typeof stockBalance>;
+  preset: Profile | null;
+  back?: () => void;
+}) {
   const base = initial ?? preset;
   const [number, setNumber] = useState(initial?.regiment ?? regiment);
   const [hero, setHero] = useState(base?.hero ?? false);
@@ -448,12 +440,7 @@ function UnitForm({
   const [leader, setLeader] = useState(initial?.leader ?? canLead);
   const isReinforced = canReinforce && reinforced;
   const factor = isReinforced ? 2 : 1;
-  const stock = collection
-    ? stockBalance(
-        collection,
-        army.units.filter((unit) => unit.id !== initial?.id)
-      ).get(unitName.trim())
-    : undefined;
+  const stock = used.get(unitName.trim());
   const required = Math.max(0, Number(size) || 0) * factor;
   const remaining = stock ? stock.owned - stock.used : undefined;
   const shortage = remaining !== undefined && required > remaining;

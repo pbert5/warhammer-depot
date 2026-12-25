@@ -28,7 +28,7 @@ To split a group, edit the quantity you want to change and give those models a d
 
 Choose **Create army from collection** or select a **Model collection** when editing an army. The picker initially shows units with enough models available. Clear **Owned models only** to plan additions. The check matches exact unit names, includes every build state and counts reinforced units twice. Check equipment and variants manually. Removing a unit frees the models for another choice in that army. Army edits never change the collection.
 
-**Export collection** and **Import collection** transfer one collection as a separate copy. Profile backups preserve collection IDs and army links through the optional `aosCollections` array. Migration `010_aos_collections.sql` adds profile-scoped storage. Older backups leave collections intact.
+**Export collection** and **Import collection** transfer one collection as a separate copy. Profile backups preserve collection IDs and army links through the optional `aosCollections` array. Migration `011_aos_collections.sql` adds profile-scoped storage. Older backups leave collections intact.
 
 ### Building an Age of Sigmar army
 

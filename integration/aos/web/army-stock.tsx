@@ -52,14 +52,18 @@ export function ArmyStock({ army, collection }: ArmyStockProps) {
         >
           <TriangleAlert size={16} aria-hidden="true" />
           <span>
-            {shortageModels} model{shortageModels === 1 ? '' : 's'} short across {shortages.length}{' '}
-            unit name{shortages.length === 1 ? '' : 's'}:{' '}
-            {shortages.map(([name]) => name).join(', ')}
+            {shortageModels} model{shortageModels === 1 ? '' : 's'} short ·{' '}
+            {shortages
+              .map(([name, { used, owned }]) => name + ' (need ' + (used - owned) + ' more)')
+              .join(', ')}
           </span>
         </div>
       ) : (
         <p className="flex items-center gap-2 text-success-fg" role="status">
-          <Check size={16} aria-hidden="true" /> All army units have enough models in stock.
+          <Check size={16} aria-hidden="true" />{' '}
+          {rows.length
+            ? 'Enough models for all units.'
+            : 'Add a unit to check your available models.'}
         </p>
       )}
       <ul className="grid gap-1 text-xs text-muted">
@@ -77,5 +81,3 @@ export function ArmyStock({ army, collection }: ArmyStockProps) {
     </Card>
   );
 }
-
-export default ArmyStock;
