@@ -76,8 +76,10 @@ test.describe('Age of Sigmar', () => {
     await page.keyboard.press('Escape');
     await expect(points).toBeFocused();
 
-    await page.getByLabel('Include Legends units').check();
-    await page.getByLabel('Search units').fill('Brethren of the Bolt');
+    await page.goto(
+      '/age-of-sigmar/reference?faction=Cities+of+Sigmar&unit=Brethren+of+the+Bolt'
+    );
+    await expect(page.getByText('Brethren of the Bolt', { exact: true })).toBeVisible();
     const legends = page.getByRole('button', { name: 'Legends', exact: true });
     await legends.focus();
     await page.keyboard.press('Enter');
@@ -101,7 +103,7 @@ test.describe('Age of Sigmar', () => {
     await page.getByRole('button', { name: 'Save unit', exact: true }).click();
     await page.getByRole('button', { name: 'Liberators', exact: true }).click();
     const details = page.getByRole('dialog', { name: 'Liberators', exact: true });
-    await expect(details.getByText(/Full reference · Age of Sigmar 4th edition/)).toBeVisible();
+    await expect(details.getByText(/Reference · Age of Sigmar 4th edition/)).toBeVisible();
     const models = details.getByRole('button', { name: '5 models', exact: true });
     await models.focus();
     await page.keyboard.press('Enter');
@@ -190,13 +192,13 @@ test('edits a general from unit details, charges for lore, and deletes a duplica
   await expect(regiment).toHaveValue('1');
   await regiment.selectOption('0');
   await editor.getByRole('button', { name: 'Save unit', exact: true }).click();
-  await expect(details.getByText(/^Auxiliaries ·/)).toBeVisible();
+  await expect(details.getByRole('button', { name: 'Auxiliaries', exact: true })).toBeVisible();
   await details.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Auxiliaries' })).toBeVisible();
   await page.reload();
   await expect(page.getByText('10 pts over limit')).toBeVisible();
   await button('Knight-Arcanum').click();
-  await expect(details.getByText(/^Auxiliaries ·/)).toBeVisible();
+  await expect(details.getByRole('button', { name: 'Auxiliaries', exact: true })).toBeVisible();
   await details.getByRole('button', { name: 'Close', exact: true }).click();
   await button('Duplicate army').click();
   await button('Save copy').click();

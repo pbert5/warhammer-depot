@@ -39,7 +39,7 @@ export function UnitDetails({ unit, faction }: { unit: Unit; faction?: string })
         <AosFactChip {...aosFact.models(models, unit.name, unit.reinforced)}>
           {models} {models === 1 ? 'model' : 'models'}
         </AosFactChip>
-        <AosFactChip {...aosFact.points(unitCost(unit), unit.name)} variant="primary">
+        <AosFactChip {...aosFact.savedPoints(unitCost(unit), unit.name)} variant="primary">
           <span className="font-mono font-bold">{unitCost(unit)} pts</span>
         </AosFactChip>
       </div>
@@ -88,7 +88,7 @@ function UnitConfiguration({ unit, faction }: { unit: Unit; faction?: string }) 
       {unitOptions.map(
         (key) =>
           unit[key] && (
-            <p key={key} className="flex items-center gap-2 text-xs text-body">
+            <div key={key} className="flex items-center gap-2 text-xs text-body">
               {faction && (
                 <AosPortrait
                   asset={aosPhotoFor('option', faction, unit[key], key)}
@@ -102,7 +102,7 @@ function UnitConfiguration({ unit, faction }: { unit: Unit; faction?: string }) 
                 {labels[key]} · {unit[key]}
                 {unit.costs?.[key] ? ' · ' + unit.costs[key] + ' pts' : ''}
               </AosFactChip>
-            </p>
+            </div>
           )
       )}
       {unit.notes && <p className="text-sm whitespace-pre-wrap text-body">{unit.notes}</p>}
@@ -112,9 +112,9 @@ function UnitConfiguration({ unit, faction }: { unit: Unit; faction?: string }) 
             className="focus-ring-primary inline-flex w-fit items-center gap-1 font-bold text-accent hover:underline"
             to={home + '/reference?' + new URLSearchParams({ faction, unit: unit.name })}
           >
-            <BookOpen size={14} aria-hidden="true" /> Full reference · Age of Sigmar 4th edition
+            <BookOpen size={14} aria-hidden="true" /> Reference · Age of Sigmar 4th edition
           </Link>
-          <span>Battle-profile data covers identity, size, points and flags. Check the linked warscroll for abilities, weapons and regiment eligibility.</span>
+          <span>Battle-profile data here covers identity, size, points and flags. Check the linked warscroll for abilities, weapons and regiment eligibility.</span>
         </div>
       )}
     </>
@@ -133,7 +133,7 @@ export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }
       <Card className="grid min-w-0 gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <AosFactChip
-            {...aosFact.points(total, army.name)}
+            {...aosFact.savedPoints(total, army.name)}
             variant={remaining < 0 ? 'danger' : 'primary'}
           >
             <span className="font-mono text-foreground"><strong className="text-2xl">{total}</strong> / {army.limit} pts</span>
@@ -154,11 +154,11 @@ export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }
           />
         </div>
         <dl className="grid grid-cols-3 gap-2">
-          {[
+          {([
             ['Regiments', regiments.filter((r) => r.number).length],
             ['Units', army.units.length],
             ['Models', models]
-          ].map(([label, n]) => (
+          ] as Array<[string, number]>).map(([label, n]) => (
             <div key={label}>
               <dt className="type-label">{label}</dt>
               <dd>
@@ -236,7 +236,7 @@ export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }
               />
             )}
             <h2 className="flex flex-1 items-center gap-1 text-sm font-bold"><AosTypeGlyph type="regiment" />{name}</h2>
-            <AosFactChip {...aosFact.points(points, name)}>
+            <AosFactChip {...aosFact.savedPoints(points, name)}>
               <span className="type-label">{points} pts</span>
             </AosFactChip>
             <Button
