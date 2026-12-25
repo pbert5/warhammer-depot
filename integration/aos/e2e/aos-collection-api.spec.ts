@@ -52,7 +52,25 @@ test('AoS collections round-trip through JSON and YAML backups atomically', asyn
   await expect(restored).toBeOK();
   expect(await restored.json()).toMatchObject({ aosCollections: 1 });
   const yaml = await request.get('/api/export.yaml', identity(owner));
-  expect(await yaml.text()).toContain('aosCollections:');
+  const yamlContent = await yaml.text();
+  expect(yamlContent).toContain('aosCollections:');
+  const yamlProfile = await profile(request, 'AoS collection YAML restore');
+  const yamlRestore = await request.post('/api/import?conflict=create', {
+    ...identity(yamlProfile, { 'content-type': 'application/yaml' }), data: yamlContent
+  });
+  await expect(yamlRestore).toBeOK();
+  expect(await (await request.get(`/api/aos-collections/${source.id}`, identity(yamlProfile))).json()).toEqual(source);
+  const { aosCollections: _legacyCollections, ...legacyBundle } = bundle;
+  await expect(await request.post('/api/import?conflict=replace', { ...identity(yamlProfile), data: legacyBundle })).toBeOK();
+
+  const first = collection(randomUUID(), 'Rollback first');
+  const conflict = collection(source.id, 'Rollback conflict');
+  const failed = await request.post('/api/import?conflict=create', {
+    ...identity(owner), data: { ...bundle, aosCollections: [first, conflict] }
+  });
+  expect(failed.status()).toBe(409);
+  expect((await request.get(`/api/aos-collections/${first.id}`, identity(owner))).status()).toBe(404);
+  expect((await request.get(`/api/aos-collections/${source.id}`, identity(owner))).status()).toBe(200);
   const invalid = await request.post('/api/import?conflict=replace', {
     ...identity(owner), data: { ...bundle, aosCollections: [{ ...source, items: [{ ...source.items[0], quantity: 0 }] }] }
   });
