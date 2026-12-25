@@ -95,8 +95,8 @@ test('loads the detail on demand and restores focus at 360 px', async ({ page })
   const requests: string[] = [];
   page.on('request', (request) => requests.push(new URL(request.url()).pathname));
   await page.goto('/epic-40k/reference/imperium');
-  await page.getByLabel('Search Epic reference').fill('Land Raider');
-  const trigger = photoButton(page, 'Land Raider');
+  await page.getByLabel('Search Epic reference').fill('Robot');
+  const trigger = photoButton(page, 'Robot');
   const thumb = trigger.locator('img');
   await expect
     .poll(() => thumb.evaluate((image: HTMLImageElement) => image.naturalWidth))
@@ -134,9 +134,20 @@ test('loads the detail on demand and restores focus at 360 px', async ({ page })
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
-  await page.getByRole('link', { name: 'Land Raider', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Land Raider', exact: true })).toBeVisible();
-  await expect(photoButton(page, 'Land Raider').locator('img')).toHaveAttribute('src', thumbnail);
+  await page.getByRole('link', { name: 'Robot', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Robot', exact: true })).toBeVisible();
+  await expect(photoButton(page, 'Robot').locator('img')).toHaveAttribute('src', thumbnail);
+});
+
+test('opens a detailed Land Raider portrait from the reference', async ({ page }) => {
+  await page.goto('/epic-40k/reference/imperium');
+  await photoButton(page, 'Land Raider').click();
+  const dialog = photoDialog(page);
+  await expect(dialog.locator('figcaption')).toContainText('Vaaish');
+  const detail = dialog.locator('img[src*="/large/"]');
+  await expect
+    .poll(() => detail.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThanOrEqual(900);
 });
 
 test('a single photo needs no gallery controls', async ({ page }) => {
