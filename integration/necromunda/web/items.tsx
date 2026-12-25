@@ -144,6 +144,7 @@ export function Items({
         <EquipmentBrowser
           key={fighterType}
           fighterType={fighterType}
+          house={house}
           capacity={200 - items.length}
           onAdd={(item, quantity) =>
             onChange([...items, ...Array.from({ length: quantity }, () => ({ ...item }))])
