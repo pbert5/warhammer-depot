@@ -6,6 +6,7 @@ import { Link } from '@/lib/navigation';
 import { useLocation } from 'react-router-dom';
 import { date, edition, factions, source, normalize } from './catalogue';
 import { AosPortrait, aosPhotoFor } from './aos-art';
+import { AosFactChip, AosTypeGlyph, aosFact } from './aos-info';
 
 export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
   return (
@@ -235,23 +236,56 @@ export default function Reference() {
                         {unit.faction} · {unit.alliance}
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-sm font-bold text-accent">
-                      {unit.points} pts
-                    </span>
+                    <AosFactChip
+                      {...aosFact.points(unit.points, unit.name)}
+                      variant="primary"
+                    >
+                      <span className="font-mono text-sm font-bold">{unit.points} pts</span>
+                    </AosFactChip>
                   </div>
                   <div className="flex flex-wrap gap-1">
-                    {unit.hero && pill('Hero', 'primary')}
+                    {unit.hero && (
+                      <AosFactChip
+                        title="Hero"
+                        subtitle={unit.name}
+                        details="This catalogue entry is marked as a Hero. Hero status is presented as source data; regiment eligibility and command abilities come from the applicable warscroll and battlepack."
+                        variant="primary"
+                      >
+                        <span className="inline-flex items-center gap-1"><AosTypeGlyph type="hero" />Hero</span>
+                      </AosFactChip>
+                    )}
                     {unit.unique && pill('Unique')}
-                    {unit.legends && pill('Legends', 'warning')}
-                    {unit.reinforceable && pill('Reinforceable')}
+                    {unit.legends && (
+                      <AosFactChip
+                        title="Legends"
+                        subtitle={unit.name}
+                        details="This entry is marked Legends in the catalogue. Legends availability and restrictions depend on the battlepack or event; check the current official rules before including it."
+                        variant="warning"
+                      >
+                        Legends
+                      </AosFactChip>
+                    )}
+                    {unit.reinforceable && (
+                      <AosFactChip
+                        title="Reinforceable"
+                        subtitle={unit.name}
+                        details="The battle-profile data marks this unit as reinforceable. Reinforcing doubles its listed model count and points in the army editor; confirm the current battlepack limits before use."
+                      >
+                        Reinforceable
+                      </AosFactChip>
+                    )}
                   </div>
-                  <p className="text-xs text-body">
-                    {unit.size} model{unit.size === 1 ? '' : 's'}
-                    {unit.base ? ' · Base ' + unit.base : ''}
-                    {unit.keywords
-                      ? (unit.hero ? ' · Regiment options · ' : ' · ') + unit.keywords
-                      : ''}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-1 text-xs text-body">
+                    <AosFactChip {...aosFact.models(unit.size, unit.name)}>
+                      {unit.size} model{unit.size === 1 ? '' : 's'}
+                    </AosFactChip>
+                    {unit.base && <span>· Base {unit.base}</span>}
+                    {unit.keywords && (
+                      <AosFactChip {...aosFact.keywords(unit.keywords, unit.name)}>
+                        <span className="max-w-full [overflow-wrap:anywhere]">{unit.keywords}</span>
+                      </AosFactChip>
+                    )}
+                  </div>
                   <Link
                     aria-label={`Start army with ${unit.name}`}
                     to={`/age-of-sigmar?${params.toString()}`}

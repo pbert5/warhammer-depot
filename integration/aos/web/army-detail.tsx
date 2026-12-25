@@ -1,5 +1,5 @@
 import { BookOpen, Copy, Crown, Download, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Button, Card, SectionHeader, Tag } from '@/components/ui';
+import { Button, Card, SectionHeader } from '@/components/ui';
 import { Link } from '@/lib/navigation';
 import { downloadFile } from '@/utils/file';
 import {
@@ -16,6 +16,7 @@ import { groups, labels, role, rosterText, suggestions } from './roster';
 import { home } from './library';
 import { factions } from './catalogue';
 import { AosPortrait, aosPhotoFor } from './aos-art';
+import { AosFactChip, AosTypeGlyph, aosFact } from './aos-info';
 
 interface Props {
   army: Army;
@@ -31,11 +32,17 @@ export function UnitDetails({ unit, faction }: { unit: Unit; faction?: string })
   const models = modelCount(unit);
   return (
     <div className="grid min-w-0 gap-2 text-sm">
-      <p className="text-muted">
-        {regimentName(unit.regiment)} · {models} {models === 1 ? 'model' : 'models'} ·{' '}
-        {unitCost(unit)} pts
-        {unit.reinforced ? ' · Reinforced' : ''}
-      </p>
+      <div className="flex flex-wrap items-center gap-1 text-muted">
+        <AosFactChip {...aosFact.regiment(regimentName(unit.regiment), unit.name)}>
+          <span className="inline-flex items-center gap-1"><AosTypeGlyph type="regiment" />{regimentName(unit.regiment)}</span>
+        </AosFactChip>
+        <AosFactChip {...aosFact.models(models, unit.name, unit.reinforced)}>
+          {models} {models === 1 ? 'model' : 'models'}
+        </AosFactChip>
+        <AosFactChip {...aosFact.points(unitCost(unit), unit.name)} variant="primary">
+          <span className="font-mono font-bold">{unitCost(unit)} pts</span>
+        </AosFactChip>
+      </div>
       {faction && (
         <AosPortrait
           asset={aosPhotoFor('unit', faction, unit.name)}
@@ -55,15 +62,26 @@ function UnitConfiguration({ unit, faction }: { unit: Unit; faction?: string }) 
       {(unitRole || unit.unique || unit.legends) && (
         <div className="flex flex-wrap gap-1">
           {unitRole && (
-            <Tag size="sm" variant="primary">
+            <AosFactChip
+              title={unitRole}
+              subtitle={unit.name}
+              details={unitRole === 'General'
+                ? 'This hero is assigned as the army general in the saved roster. Confirm the general and regiment requirements in the current battlepack.'
+                : 'This role comes from the saved roster assignment and source flags. It is not a substitute for checking warscroll eligibility.'}
+              variant="primary"
+            >
               {unitRole}
-            </Tag>
+            </AosFactChip>
           )}
-          {unit.unique && <Tag size="sm">Unique</Tag>}
+          {unit.unique && (
+            <AosFactChip title="Unique" subtitle={unit.name} details="This catalogue entry is marked Unique. The current battlepack determines whether duplicate selections are prohibited and how exceptions apply.">
+              Unique
+            </AosFactChip>
+          )}
           {unit.legends && (
-            <Tag size="sm" variant="warning">
+            <AosFactChip title="Legends" subtitle={unit.name} details="This entry is marked Legends. Availability depends on the battlepack or event; check the current official rules before including it." variant="warning">
               Legends
-            </Tag>
+            </AosFactChip>
           )}
         </div>
       )}
@@ -78,8 +96,12 @@ function UnitConfiguration({ unit, faction }: { unit: Unit; faction?: string }) 
                   className="size-11"
                 />
               )}
-              {labels[key]} · {unit[key]}
-              {unit.costs?.[key] ? ' · ' + unit.costs[key] + ' pts' : ''}
+              <AosFactChip
+                {...aosFact.option(labels[key], unit[key]!, unit.costs?.[key], unit.name)}
+              >
+                {labels[key]} · {unit[key]}
+                {unit.costs?.[key] ? ' · ' + unit.costs[key] + ' pts' : ''}
+              </AosFactChip>
             </p>
           )
       )}
@@ -99,12 +121,20 @@ export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }
     <>
       <Card className="grid min-w-0 gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="font-mono text-foreground">
-            <strong className="text-2xl">{total}</strong> / {army.limit} pts
-          </div>
-          <p className={'text-sm font-bold ' + (remaining < 0 ? 'text-danger-fg' : 'text-accent')}>
-            {Math.abs(remaining)} pts {remaining < 0 ? 'over limit' : 'remaining'}
-          </p>
+          <AosFactChip
+            {...aosFact.points(total, army.name)}
+            variant={remaining < 0 ? 'danger' : 'primary'}
+          >
+            <span className="font-mono text-foreground"><strong className="text-2xl">{total}</strong> / {army.limit} pts</span>
+          </AosFactChip>
+          <AosFactChip
+            title={remaining < 0 ? 'Points over limit' : 'Points remaining'}
+            subtitle={army.name}
+            details={`The army limit is ${army.limit} points. This saved roster is ${Math.abs(remaining)} points ${remaining < 0 ? 'over the limit' : 'below the limit'}. Reinforcement and recorded enhancement costs are included in the total.`}
+            variant={remaining < 0 ? 'danger' : 'primary'}
+          >
+            <span className="text-sm font-bold">{Math.abs(remaining)} pts {remaining < 0 ? 'over limit' : 'remaining'}</span>
+          </AosFactChip>
         </div>
         <div className="h-1.5 overflow-hidden rounded-xs bg-surface-soft">
           <div
@@ -120,7 +150,19 @@ export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }
           ].map(([label, n]) => (
             <div key={label}>
               <dt className="type-label">{label}</dt>
-              <dd className="text-lg font-bold text-foreground">{n}</dd>
+              <dd>
+                <AosFactChip
+                  title={label}
+                  subtitle={army.name}
+                  details={label === 'Regiments'
+                    ? 'Regiments group units for the roster preview. Leaders and eligibility still need to be checked against the current battlepack.'
+                    : label === 'Models'
+                      ? 'The model count is the sum of each saved unit size, doubled for reinforced units.'
+                      : 'The unit count is the number of saved unit entries in this roster.'}
+                >
+                  <span className="text-lg font-bold text-foreground">{n}</span>
+                </AosFactChip>
+              </dd>
             </div>
           ))}
         </dl>
@@ -137,10 +179,12 @@ export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }
                         name={army[key]}
                         className="size-11"
                       />
-                      <span>
+                      <AosFactChip
+                        {...aosFact.option(labels[key], army[key]!, army.costs?.[key], army.name)}
+                      >
                         {army[key]}
                         {army.costs?.[key] ? ' · ' + army.costs[key] + ' pts' : ''}
-                      </span>
+                      </AosFactChip>
                     </dd>
                   </div>
                 )
@@ -180,8 +224,10 @@ export function ArmyDetail({ army, add, view, edit, remove, duplicate, destroy }
                 size={16}
               />
             )}
-            <h2 className="flex-1 text-sm font-bold">{name}</h2>
-            <span className="type-label">{points} pts</span>
+            <h2 className="flex flex-1 items-center gap-1 text-sm font-bold"><AosTypeGlyph type="regiment" />{name}</h2>
+            <AosFactChip {...aosFact.points(points, name)}>
+              <span className="type-label">{points} pts</span>
+            </AosFactChip>
             <Button
               variant="ghost"
               size="sm"
