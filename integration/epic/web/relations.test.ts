@@ -63,5 +63,37 @@ describe('Epic reference relations', () => {
     expect(choices.length).toBe(709);
     expect(linked.length).toBeGreaterThan(400);
     expect(linkedProfiles.size).toBeGreaterThan(profiles.length / 2);
+    const counts = Object.fromEntries(
+      catalogue.detachments.reduce((rows, detachment) => {
+        const row = rows.get(detachment.faction) ?? { total: 0, unique: 0, ambiguous: 0, unlinked: 0 };
+        for (const entry of detachment.entries) {
+          row.total++;
+          const count = profilesForChoice(detachment.faction, entry.name, detachment.id).length;
+          if (count === 1) row.unique++;
+          else if (count > 1) row.ambiguous++;
+          else row.unlinked++;
+        }
+        rows.set(detachment.faction, row);
+        return rows;
+      }, new Map<string, { total: number; unique: number; ambiguous: number; unlinked: number }>() )
+    );
+    expect(counts).toEqual({
+      Chaos: { total: 146, unique: 105, ambiguous: 0, unlinked: 41 },
+      Imperium: { total: 215, unique: 181, ambiguous: 2, unlinked: 32 },
+      Tyranids: { total: 73, unique: 56, ambiguous: 0, unlinked: 17 },
+      Eldar: { total: 101, unique: 90, ambiguous: 0, unlinked: 11 },
+      Orks: { total: 68, unique: 47, ambiguous: 0, unlinked: 21 },
+      Squats: { total: 106, unique: 80, ambiguous: 0, unlinked: 26 }
+    });
+    const ambiguous = catalogue.detachments.flatMap((detachment) =>
+      detachment.entries.flatMap((entry) => {
+        const matches = profilesForChoice(detachment.faction, entry.name, detachment.id);
+        return matches.length > 1 ? [`${detachment.faction}:${detachment.id}:${entry.role}:${entry.name}`] : [];
+      })
+    );
+    expect(ambiguous).toEqual([
+      'Imperium:E40K_Imperium_IG_Commander:Command:Inquisitor Lord on Bike (SM Bike w. Hero, Commander)',
+      'Imperium:E40K_Imperium_IG_Commander:Command:Inquisitor Lord in Land Speeder (Land Speeder w. Hero, Commander)'
+    ]);
   });
 });
