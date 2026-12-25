@@ -1,4 +1,4 @@
-import { findGuide, guides, guideFor } from './gang-guide-data';
+import { findGuide } from './gang-guide-data';
 import { GangGuidePage, GuideDirectory } from './gang-guide';
 import type { Preset } from './presets';
 import { useLocation } from 'react-router-dom';
@@ -52,9 +52,8 @@ const factions = [
 ];
 
 const modernProfiles: Preset[] = [
-  ...guides.flatMap(({ house, fighters }) => fighters.map((fighter) => ({ ...fighter, house, hired: false }))),
-  ...presets2026.filter(({ house }) => !guideFor(house)),
-  ...goliathFighters.filter((fighter) => fighter.variant)
+  ...presets2026,
+  ...goliathFighters
 ];
 
 const modernHouses = ['', ...new Set(modernProfiles.map((profile) => profile.house))];

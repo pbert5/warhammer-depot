@@ -198,7 +198,7 @@ function FighterCard({
       )}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         {inspect && (
-          <button type="button" className={link + ' min-h-10 cursor-pointer'} onClick={inspect}>
+          <button type="button" className={link + ' min-h-11 cursor-pointer'} onClick={inspect}>
             Compare lists & equipment
           </button>
         )}
@@ -471,6 +471,18 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
                 )}
               </article>
             ))}
+          {show('Armoury') && guide.slug === 'venators' && includes('House Gang Legacies', query) && (
+            <section className="grid gap-2 text-sm">
+              <h2 className={title}>House Legacy equipment</h2>
+              <p>Check the chosen House list for each fighter and record purchases at its listed price.</p>
+              <div className="flex flex-wrap gap-3">
+                <Link className={link} to={path + '?guide=goliath'}>House Goliath</Link>
+                {guides.filter((g) => g.slug.startsWith('house-')).map((g) => (
+                  <Link key={g.slug} className={link} to={path + '?guide=' + g.slug + '&topic=Armoury'}>{g.house}</Link>
+                ))}
+              </div>
+            </section>
+          )}
           {show('Armoury') && <Armoury guide={guide} list={list} query={query} />}
           {show('Lore') && !query && <Picture name={guide.house} size="scene" />}
           {query && (
@@ -534,7 +546,7 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
                     )}
                     <button
                       type="button"
-                      className={link + ' min-h-10 w-fit cursor-pointer'}
+                      className={link + ' min-h-11 w-fit cursor-pointer'}
                       onClick={() => change({ profile: '', list: l.name, topic: 'Armoury', q: '' })}
                     >
                       Open armoury →
