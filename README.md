@@ -22,6 +22,16 @@ When building a roster, another unit can use a model if its type and full equipm
 
 Use **Game system** in the desktop sidebar or at the top of a mobile tab. The default route `/` opens Warhammer 40,000. Bookmark `/necromunda` for gangs, `/necromunda/reference` for the searchable catalogue, or `/age-of-sigmar` for armies and `/age-of-sigmar/reference` for battle profiles. Epic 40,000 armies are at `/epic-40k`.
 
+### Managing an Age of Sigmar collection
+
+Open **Age of Sigmar → Collections → New collection** and choose a faction. **Add models** starts with the quantity on the battle profile. Change it to the number of miniatures you own, choose their build state and record their equipment or other details. Use **Custom model or conversion** for unlisted models.
+
+To split a group, edit the quantity you want to change and give those models a different build state, loadout or note. The rest stay in their original group. Identical groups combine. **Remove models** reduces the total after confirmation.
+
+Choose **Create army from collection** or select a **Model collection** when editing an army. The picker initially shows units with enough models available. Clear **Owned models only** to plan additions. The check matches exact unit names, includes every build state and counts reinforced units twice. Check equipment and variants manually. Removing a unit frees the models for another choice in that army. Army edits never change the collection.
+
+**Export collection** and **Import collection** transfer one collection as a separate copy. Profile backups preserve collection IDs and army links through the optional `aosCollections` array. Migration `010_aos_collections.sql` adds profile-scoped storage. Older backups leave collections intact.
+
 ### Building an Age of Sigmar army
 
 Open **Age of Sigmar → New army** to choose a faction and points limit. In an empty library you can also pick a Grand Alliance and faction directly. **Reference** searches units, keywords and hero regiment options. **Start army** preselects the faction and adds that unit when you save. Turn on **Include Legends** for discontinued units.
@@ -173,7 +183,7 @@ Stop the service with:
 ```
 
 The supported topology is a small launcher on `19095`, Depot on `19096`, and
-Munda Manager on `19097`. Depot's mutable rosters, collections, gangs, Age of Sigmar armies and Epic armies are stored
+Munda Manager on `19097`. Depot's mutable rosters, collections, gangs, Age of Sigmar armies and collections, and Epic armies are stored
 by its internal Node API in the named `depot-db-data` PostgreSQL volume;
 Wahapedia reference data remains generated and static in the Depot web image.
 Normal saves never require GitHub or the private lists repository.
@@ -207,7 +217,7 @@ transport startup probe is desired.
 
 `./scripts/purge-e2e.sh` is a dry-run by default. Use
 `./scripts/purge-e2e.sh --apply` to remove only the reserved parent's rosters,
-collections, gangs, Age of Sigmar armies and Epic armies. The script verifies the bootstrap row before mutation and
+collections, gangs, Age of Sigmar armies and collections, and Epic armies. The script verifies the bootstrap row before mutation and
 the zero-document postcondition afterward; it never removes a volume and
 refuses non-`warhammer-e2e*` project names.
 

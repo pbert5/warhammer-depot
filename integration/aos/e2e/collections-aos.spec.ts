@@ -1,7 +1,13 @@
 import { test, expect, type Page } from './fixtures';
 
 async function fits(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(
+    await page.evaluate(() =>
+      [...document.querySelectorAll('html, main, dialog[open], dialog[open] [role=dialog] > div')]
+        .filter((el) => el.scrollWidth > el.clientWidth + 1)
+        .map((el) => el.tagName)
+    )
+  ).toEqual([]);
 }
 
 async function createCollection(page: Page, name = `AoS collection ${Date.now()}`) {
@@ -24,11 +30,14 @@ async function createCollection(page: Page, name = `AoS collection ${Date.now()}
 async function addLiberators(page: Page, quantity: number) {
   await page.getByRole('button', { name: 'Add models', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Add models', exact: true });
-  await sheet.getByLabel('Model profile').selectOption({ label: 'Liberators · 5 models' });
+  await sheet.getByLabel('Search faction models').fill('Liberators');
+  await sheet.getByRole('button', { name: /^Liberators\b/ }).click();
+  await expect(sheet.getByLabel('Quantity')).toHaveValue('5');
+  await fits(page);
   await sheet.getByLabel('Quantity').fill(String(quantity));
   await sheet.getByLabel('Build state').selectOption('built');
   await sheet.getByRole('button', { name: 'Add models', exact: true }).click();
-  await expect(page.getByText(/Liberators/).first()).toBeVisible();
+  await expect(sheet).toHaveCount(0);
 }
 
 test.describe('Age of Sigmar collections', () => {
@@ -38,7 +47,7 @@ test.describe('Age of Sigmar collections', () => {
     const name = await createCollection(page);
     await addLiberators(page, 5);
     const stock = page.locator('main');
-    await expect(stock).toContainText('5');
+    await expect(stock).toContainText('5 models tracked');
 
     // Editing a subset splits the lot but preserves the physical total.
     await stock.getByRole('button', { name: 'Edit Liberators', exact: true }).click();
@@ -47,8 +56,8 @@ test.describe('Age of Sigmar collections', () => {
     await editor.getByLabel('Loadout').fill('Grandhammer');
     await editor.getByRole('button', { name: 'Save changes', exact: true }).click();
     await expect(stock).toContainText('Grandhammer');
-    await expect(stock).toContainText('3');
-    await expect(stock).toContainText('2');
+    await expect(stock).toContainText('3 · Built');
+    await expect(stock).toContainText('2 · Built');
 
     // A failed save leaves the edited draft open and retryable.
     await stock.getByRole('button', { name: 'Edit Liberators', exact: true }).first().click();
@@ -60,7 +69,7 @@ test.describe('Age of Sigmar collections', () => {
       else await route.continue();
     });
     await failedEditor.getByRole('button', { name: 'Save changes', exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText(/save|try again|unavailable/i);
+    await expect(failedEditor.getByRole('alert')).toContainText(/save|try again|unavailable/i);
     await expect(failedEditor.getByLabel('Notes')).toHaveValue('Failed save draft');
     await page.unroute('**/api/aos-collections/*');
     await failedEditor.getByRole('button', { name: 'Save changes', exact: true }).click();
@@ -70,9 +79,12 @@ test.describe('Age of Sigmar collections', () => {
     await expect(page.locator('main')).toContainText('Grandhammer');
 
     // The collection is linked into the existing AoS army editor; physical stock is not consumed.
-    const before = await stock.innerText();
+    await expect(stock).toContainText('Failed save draft');
+    await expect(stock).toContainText('5 models tracked');
     await page.getByRole('button', { name: /Create army from collection/i }).click();
-    await expect(page.getByRole('dialog', { name: 'Create army from collection', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'Create army from collection', exact: true })
+    ).toBeVisible();
     await expect(page.getByLabel('Faction')).toHaveValue('Stormcast Eternals');
     await expect(page.getByLabel('Model collection')).toHaveValue(/.+/);
     await page.getByLabel('Army name').fill(`AoS army from ${name}`);
@@ -80,18 +92,36 @@ test.describe('Age of Sigmar collections', () => {
     await expect(page.getByRole('heading', { name: `AoS army from ${name}` })).toBeVisible();
 
     await page.getByRole('button', { name: 'Add unit', exact: true }).click();
+    await expect(page.getByLabel('Owned models only')).toBeChecked();
     await page.getByLabel('Search units').fill('Liberators');
-    await page.getByRole('button', { name: /^Liberators\b/i }).first().click();
+    await page
+      .getByRole('button', { name: /^Liberators\b/i })
+      .first()
+      .click();
     await page.getByRole('button', { name: 'Save unit', exact: true }).click();
     await expect(page.getByText('Liberators', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Edit Liberators', exact: true }).click();
     await page.getByLabel('Reinforced').check();
-    await expect(page.getByRole('status')).toContainText(/short|required/i);
+    await expect(page.getByRole('dialog', { name: 'Edit unit' })).toContainText(
+      'Short by 5 models'
+    );
     await page.getByRole('button', { name: 'Save unit', exact: true }).click();
-    await expect(page.getByTestId('aos-army-stock')).toContainText(/short|5 owned/i);
+    await expect(page.getByTestId('aos-army-stock')).toContainText('5 models short');
+    await page.reload();
+    await expect(page.getByTestId('aos-army-stock')).toContainText('10 used');
+    await page.getByRole('button', { name: 'Remove Liberators', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Remove unit' })
+      .getByRole('button', { name: 'Remove unit' })
+      .click();
+    await expect(page.getByTestId('aos-army-stock')).not.toContainText('5 models short');
+    await page.getByRole('button', { name: 'Add unit', exact: true }).click();
+    await expect(page.getByRole('button', { name: /^Liberators\b/ })).toContainText('5 available');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Add unit' })).toHaveCount(0);
     await page.getByRole('link', { name: 'Open collection' }).click();
     await expect(page.getByRole('heading', { name })).toBeVisible();
-    await expect(page.locator('main')).toContainText(before.match(/\d+/)?.[0] ?? '5');
+    await expect(page.locator('main')).toContainText('5 models tracked');
 
     for (const width of [390, 360]) {
       await page.setViewportSize({ width, height: 844 });
@@ -99,16 +129,19 @@ test.describe('Age of Sigmar collections', () => {
     }
   });
 
-  test('exports/imports a collection, supports a custom model, and deletes it', async ({ page }) => {
+  test('exports/imports a collection, supports a custom model, and deletes it', async ({
+    page
+  }) => {
     const name = await createCollection(page, `AoS import ${Date.now()}`);
     await page.getByRole('button', { name: 'Add models', exact: true }).click();
     const add = page.getByRole('dialog', { name: 'Add models', exact: true });
-    await add.getByLabel('Model profile').selectOption('__custom');
+    await add.getByRole('button', { name: 'Custom model or conversion' }).click();
     await add.getByLabel('Custom model name').fill('Converted Stormcast');
     await add.getByLabel('Quantity').fill('1');
     await add.getByRole('button', { name: 'Add models', exact: true }).click();
     await expect(page.getByText('Converted Stormcast', { exact: true })).toBeVisible();
 
+    const originalUrl = page.url();
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Export collection', exact: true }).click()
@@ -117,13 +150,16 @@ test.describe('Age of Sigmar collections', () => {
     expect(file).toBeTruthy();
     await page.goto('/age-of-sigmar/collections');
     await page.locator('input[type="file"]').setInputFiles(file!);
-    await expect(page.getByRole('button', { name: 'Import as new collection', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Import as new collection', exact: true })
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Import as new collection', exact: true }).click();
     await expect(page.getByText('Converted Stormcast', { exact: true })).toBeVisible();
+    expect(page.url()).not.toBe(originalUrl);
     await page.getByRole('button', { name: 'Delete collection', exact: true }).click();
     const confirmation = page.getByRole('dialog', { name: /Delete collection/i });
     await confirmation.getByRole('button', { name: 'Delete collection', exact: true }).click();
     await expect(page).toHaveURL(/\/age-of-sigmar\/collections\/?$/);
-    await expect(page.getByText('Converted Stormcast', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(1);
   });
 });
