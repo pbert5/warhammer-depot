@@ -33,7 +33,7 @@ export function pictureSeries(name: string, house?: string) {
   return photo ? [photo] : [];
 }
 
-function asset(plate: Plate) {
+export function pictureAsset(plate: Plate) {
   return files['../unit-art/necromunda/photos/' + plate.file];
 }
 
@@ -55,13 +55,16 @@ export function Picture({
   house,
   size = 'reference',
   interactive = true,
-  customPhoto
+  customPhoto,
+  onInspect
 }: {
   name: string;
   house?: string;
   size?: keyof typeof sizes;
   interactive?: boolean;
   customPhoto?: string;
+  /** Opens the owning fighter or item detail while leaving photo enlargement separate. */
+  onInspect?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState('');
@@ -71,7 +74,7 @@ export function Picture({
   const photos = customPhoto
     ? [{ caption: name, src: customPhoto }]
     : pictureSeries(name, house)
-        .map((p) => ({ caption: p.caption, src: asset(p) }))
+        .map((p) => ({ caption: p.caption, src: pictureAsset(p) }))
         .filter((p) => p.src);
   const photo = photos[0];
   if (!photo || failed === photo.src) return null;
@@ -91,6 +94,42 @@ export function Picture({
     />
   );
   if (!interactive) return <span className={frame}>{thumb}</span>;
+  if (onInspect)
+    return (
+      <span className="relative block min-w-0">
+        <button
+          type="button"
+          className={frame + ' focus-ring-primary cursor-pointer'}
+          aria-label={'View ' + name + ' details'}
+          onClick={onInspect}
+        >
+          {thumb}
+        </button>
+        <button
+          type="button"
+          className="focus-ring-primary absolute right-1 bottom-1 grid size-9 cursor-zoom-in place-items-center rounded-xs bg-black/75 text-white"
+          aria-label={'Enlarge photo for ' + name}
+          onClick={() => setOpen(true)}
+        >
+          <Maximize2 aria-hidden="true" size={15} />
+        </button>
+        {open && (
+          <PhotoDialog
+            testId="necromunda-photo-dialog"
+            closeLabel="Close photo"
+            dismiss={() => setOpen(false)}
+            photos={photos.map(({ caption, src }) => ({
+              name: caption,
+              image: (
+                <div className={art ? 'bg-stone-950' : 'unit-photo-frame'}>
+                  <img src={src} alt={caption} className="max-h-[70dvh] w-full object-contain" />
+                </div>
+              )
+            }))}
+          />
+        )}
+      </span>
+    );
   return (
     <>
       <button
