@@ -14,6 +14,8 @@ import { fighterCost, itemCost, newId, statLabels, statuses, type Fighter } from
 import { recruitmentGear, updateGoliathGear } from './goliath-equipment';
 import { skillSets } from './skills-2026';
 import { goliathFighters, goliathVariant, variantLists, shortName } from './goliath-fighters';
+import { guideFor } from './gang-guide-data';
+import { guideGear } from './guide-armoury';
 
 import { ProfileNotes } from './fighter-detail';
 
@@ -94,7 +96,10 @@ export const FighterEditor = ({
   const [error, setError] = useState('');
   const [choosing, setChoosing] = useState(!initial);
   const [confirmSwitch, setConfirmSwitch] = useState(false);
-  const [edition, setEdition] = useState<Edition>(initial?.edition ?? '2023');
+  const legacyHouse = catalogue.houses.includes(house);
+  const [edition, setEdition] = useState<Edition>(
+    initial?.edition ?? (guideFor(house) && !legacyHouse ? '2026' : '2023')
+  );
   const list = goliathVariant(variant);
   const modern = useMemo(() => {
     const available = presetsFor(house, '2026', variant);
@@ -110,6 +115,8 @@ export const FighterEditor = ({
     (preset) => preset.name === fighter.type
   );
   const selectedGoliath = isGoliath(house) && fighter.edition === '2026' && selectedPreset;
+  const guide = fighter.edition === '2026' ? guideFor(house) : undefined;
+  const guided = !!guide && !!selectedPreset;
   const total = fighterCost(fighter);
 
   const choosePreset = (preset?: Preset, nextEdition = edition) => {
@@ -410,6 +417,11 @@ export const FighterEditor = ({
 
       <section ref={equipment} className="grid min-w-0 scroll-mt-2 gap-2">
         <h3 className={labelClass}>Equipment</h3>
+        {guided && (
+          <p className="text-xs text-muted">
+            N26 · Check specialist restrictions and record campaign upgrades manually. Add pets as separate fighters.
+          </p>
+        )}
         {selectedGoliath && (
           <p className="text-xs text-muted">
             N26 · {list ?? house} recruitment prices.{' '}
@@ -428,7 +440,9 @@ export const FighterEditor = ({
           options={
             selectedGoliath
               ? recruitmentGear(fighter.type, list, fighter.equipment)
-              : catalogue.equipment
+              : guided
+                ? guideGear(guide, variant, fighter.type)
+                : catalogue.equipment
           }
           items={fighter.equipment}
           onChange={(items) =>

@@ -11,6 +11,7 @@ import { presetsFor, type Preset } from './presets';
 import { ProfileNotes } from './fighter-detail';
 import { EquipmentCard } from './equipment-card';
 import { ContextButton } from './context';
+import { guideFor } from './gang-guide-data';
 
 type Edition = '2023' | '2026';
 
@@ -36,6 +37,7 @@ export function PresetPicker({ profileId, roster, house, variant, edition, onEdi
     return () => controller.abort();
   }, [profileId]);
   const presets = presetsFor(house, edition, variant);
+  const guide = guideFor(house);
   const available = availableFighters(collection?.items ?? [], roster, house, presets);
   const otherModels = ownedFighterAvailability(collection?.items ?? [], roster, house)
     .filter((item) => !presets.some((preset) => preset.name === item.name));
@@ -44,6 +46,7 @@ export function PresetPicker({ profileId, roster, house, variant, edition, onEdi
       <div className="flex flex-col gap-3 border-b border-border-subtle pb-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="type-label text-accent">Start with a profile</p>
+          {guide && edition === '2026' && <p className="type-label">Necromunda · N26 guide</p>}
           <h2 className="mt-1 text-lg font-bold text-foreground">Choose a fighter preset</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted">
             Review the profile, starting equipment and skills, then customize anything in the next

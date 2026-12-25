@@ -4,8 +4,18 @@ import { presets2026 } from './presets-2026';
 import { skillUrl } from './skills-2026';
 import { importGang } from './import-gang';
 import { validateGang } from './model';
+import { guides, guidePresets } from './gang-guide-data';
 
 describe('fighter recruitment', () => {
+  it('uses the N26 guide profiles for supported houses', () => {
+    const modern = guides.flatMap((guide) => guidePresets(guide));
+    expect(modern.length).toBeGreaterThan(100);
+    expect(presetsFor('House Orlock', '2026')).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'Orlock Road Captain' })])
+    );
+    expect(modern.every((preset) => preset.stats.length === 12)).toBe(true);
+  });
+
   it('keeps editions distinct and links every 2026 skill and profile', () => {
     expect(presets2026).toHaveLength(57);
     expect(new Set(presets2026.map((p) => p.url)).size).toBe(57);
