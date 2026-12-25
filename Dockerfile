@@ -39,8 +39,6 @@ COPY integration/inventory/ /tmp/inventory/
 RUN sh /tmp/inventory/apply.sh
 COPY integration/depot-roster-export.patch /tmp/depot-roster-export.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-roster-export.patch
-COPY integration/configuration/catalogue.mjs packages/web/src/configuration/catalogue.mjs
-RUN pnpm regen-data && node packages/web/src/configuration/catalogue.mjs
 COPY integration/unit-art/models/ packages/web/src/unit-art/models/
 COPY integration/unit-art/asset-index.mjs packages/web/src/unit-art/asset-index.mjs
 # Read the optional published manifests without copying image bytes into the test image.
@@ -120,6 +118,9 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/mobile-back.patch
 COPY integration/battle/transports.patch integration/battle/transport-ui.patch /tmp/transport/
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/transport/transports.patch \
     && patch --batch --forward --fuzz=0 -p1 -i /tmp/transport/transport-ui.patch
+
+# Generate the configuration index after all core roster types are patched.
+RUN pnpm regen-data && node packages/web/src/configuration/catalogue.mjs
 
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
