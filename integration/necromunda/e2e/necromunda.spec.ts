@@ -302,11 +302,13 @@ test('uses spare collection models as editable recruitment suggestions', async (
   await page.getByRole('combobox', { name: 'Gang type', exact: true }).selectOption('House Orlock');
   await button('Create gang').click();
   await button('Add fighter').click();
+  await page.getByLabel('Preset edition').selectOption('2023');
   await button('Road Boss · 2 available').click();
   await expect(page.getByLabel('Base cost')).toHaveValue('120');
   await page.getByLabel('Fighter name').fill('Rivet');
   await button('Save fighter').click();
   await button('Add fighter').click();
+  await page.getByLabel('Preset edition').selectOption('2023');
   await expect(button('Road Boss · 1 available')).toBeVisible();
   await page.goto('/necromunda/collection');
   await expect(page.getByText('House Orlock · Fighter · ×2')).toBeVisible();

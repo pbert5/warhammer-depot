@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { itemCost, type Fighter, type NecromundaCollection } from './model';
 import { ownedFighterAvailability } from './collection-hints';
 import { availableFighters, requestCollection } from './collection-stock';
-import { ExternalLink, Sparkles } from 'lucide-react';
+import { ChevronDown, ExternalLink, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { Picture } from './photos';
 import { Glyph } from './glyph';
@@ -10,7 +10,8 @@ import { Profile } from './fighter-context';
 import { presetsFor, type Edition, type Preset } from './presets';
 import { loadoutsFor, type Loadout } from './preset-loadouts';
 import { ProfileNotes } from './fighter-detail';
-import { EquipmentCard } from './equipment-card';
+import { EquipmentCard, EquipmentIcon } from './equipment-card';
+import { equipmentFor } from './equipment-profile';
 import { ContextButton } from './context';
 import { guideFor } from './gang-guide-data';
 
@@ -241,8 +242,13 @@ export function PresetCard({
   return (
     <article className="flex min-w-0 flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface-card shadow-sm transition-shadow hover:shadow-md">
       <div className="flex min-w-0 gap-3 p-3">
-        <Picture name={preset.name} house={house} size="reference" onInspect={onInspect} />
-        <div className="min-w-0 flex-1">
+        <Picture
+          name={preset.name}
+          house={house}
+          size={onPick ? 'portrait' : 'reference'}
+          onInspect={onInspect}
+        />
+        <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <p className="type-label text-accent">
             {preset.role}
             {preset.hired ? ' · Hired gun' : ''}
@@ -350,7 +356,15 @@ export function PresetCard({
               )}
             </label>
             {chosenLoadout.items.map((item) => (
-              <EquipmentCard key={item.name} item={item} house={house} edition={edition} />
+              <details key={item.name} className="group min-w-0">
+                <summary className="focus-ring-primary flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-sm bg-surface-card px-2 text-sm hover:bg-surface-soft [&::-webkit-details-marker]:hidden">
+                  <EquipmentIcon name={item.name} entry={equipmentFor(item.name, edition, house)} />
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item.name}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-accent">{item.cost} cr</span>
+                  <ChevronDown size={14} aria-hidden="true" className="shrink-0 group-open:rotate-180" />
+                </summary>
+                <EquipmentCard item={item} house={house} edition={edition} />
+              </details>
             ))}
           </div>
         )}
