@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { LayoutGrid, List } from 'lucide-react';
+import { LayoutGrid, List, Timer } from 'lucide-react';
 import UnitArt from './unit-art';
 import './unit-view.css';
 
@@ -32,7 +32,9 @@ export function UnitViewProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function UnitViewSwitch() {
+export function UnitViewSwitch({ quickNav }: {
+  quickNav?: { active: boolean; setActive: (active: boolean) => void };
+}) {
   const { view, choose } = useContext(ViewContext);
   return (
     <div className="unit-view-switch" role="group" aria-label="Card layout">
@@ -46,14 +48,30 @@ export function UnitViewSwitch() {
             key={mode}
             title={label + ' view'}
             aria-label={label + ' view'}
-            aria-pressed={mode === view}
-            onClick={() => choose(mode)}
+            aria-pressed={!quickNav?.active && mode === view}
+            onClick={() => {
+              if (quickNav?.active) quickNav.setActive(false);
+              choose(mode);
+            }}
           >
             <Icon size={20} aria-hidden />
             <span className="hidden sm:inline">{label}</span>
           </button>
         );
       })}
+      {quickNav && (
+        <button
+          type="button"
+          className="focus-ring-primary"
+          title="Quick nav"
+          aria-label="Quick nav"
+          aria-pressed={quickNav.active}
+          onClick={() => quickNav.setActive(!quickNav.active)}
+        >
+          <Timer size={20} aria-hidden />
+          <span className="hidden sm:inline">Quick nav</span>
+        </button>
+      )}
     </div>
   );
 }

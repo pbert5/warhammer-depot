@@ -18,7 +18,7 @@
 +import { useTransports } from '@/battle/transports';
  import ViewRosterUnitCard from './view-roster-unit-card';
 @@ -26,2 +27,3 @@
-   const { current, destroyed, controls, edit, update } = useBattle(storageKey, units);
+   const { current, destroyed, controls, edit, update, quickNav } = useBattle(storageKey, units);
 +  const transport = useTransports(roster, current);
    const { search } = useLocation();
 @@ -66,2 +68,3 @@

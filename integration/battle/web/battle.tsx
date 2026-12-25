@@ -7,6 +7,7 @@ import { UnitViewSwitch } from '@/unit-art/unit-view';
 import { WeaponIcon } from '@/weapon-icons/weapon-icon';
 import { battleLoadout, modelRole, modelWounds, type BattleUnit } from './attacks';
 import { WeaponKey } from './attack-summary';
+import { useQuickNav } from './quick-nav';
 import './battle.css';
 
 export type { BattleUnit } from './attacks';
@@ -29,6 +30,7 @@ function readLosses(storageKey: string): Losses {
 
 // Keep play state out of roster saves, exports, and the loadout editor.
 export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
+  const quickNav = useQuickNav();
   const [losses, setLosses] = useState(() => readLosses(storageKey));
   const [temporary, setTemporary] = useState(false);
   const [editing, setEditing] = useState<string>();
@@ -83,7 +85,7 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
         </Button>
       )}
       <WeaponKey squad={current[0]} />
-      <UnitViewSwitch />
+      <UnitViewSwitch quickNav={quickNav} />
       {temporary && (
         <p role="alert" className="w-full text-sm text-danger-fg">
           Browser storage unavailable. Changes will be lost when you leave this tab.
@@ -105,7 +107,7 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
       )}
     </div>
   );
-  return { current, destroyed, controls, edit: setEditing, update };
+  return { current, destroyed, controls, edit: setEditing, update, quickNav };
 }
 
 export function toggleCasualty(dead: Set<string>, key: string) {

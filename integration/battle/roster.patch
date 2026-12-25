@@ -72,12 +72,13 @@
        {state || actions ? (
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
-@@ -4,26 +4,44 @@
+@@ -4,26 +4,45 @@
  import { BATTLEFIELD_ROLES, BATTLEFIELD_ROLE_LABELS } from '@depot/core/utils/datasheets';
  import { unitPoints } from '@depot/core/utils/model-costs';
  import { RosterEmptyState, RosterSection } from '@/components/shared';
 +import { useLocation } from 'react-router-dom';
 +import UnitSheet from '@/battle/unit-sheet';
++import { QuickNav } from '@/battle/quick-nav';
 +import { useProfileContext } from '@/contexts/profile/context';
 +import { useBattle, type BattleUnit } from '@/battle/battle';
  import ViewRosterUnitCard from './view-roster-unit-card';
@@ -97,7 +98,7 @@
 +
 +const BattleRoster = ({ roster, storageKey, heroicIntervention, detachmentStratagems }: UnitsTabProps & { storageKey: string }) => {
    const { units } = roster;
-+  const { current, destroyed, controls, edit, update } = useBattle(storageKey, units);
++  const { current, destroyed, controls, edit, update, quickNav } = useBattle(storageKey, units);
 +  const { search } = useLocation();
 +  const unitId = new URLSearchParams(search).get('unit');
 +  const selected = current.find(({ unit }) => unit.id === unitId);
@@ -124,7 +125,7 @@
  
    // Legality issues carry an optional unitId — surface those on the unit itself
    // rather than only in the roster-level summary.
-@@ -45,17 +63,48 @@
+@@ -45,17 +64,50 @@
      return <RosterEmptyState title="No units in this roster" dataTestId="empty-roster-message" />;
    }
  
@@ -160,7 +161,10 @@
 +          {...metadata(selected.unit)}
 +        />
 +      )}
-       {sections.map(({ role, units: grouped, points }) => (
+-      {sections.map(({ role, units: grouped, points }) => (
++      {quickNav.active ? (
++        <QuickNav squads={current} navigation={quickNav} renderUnit={renderUnit} />
++      ) : sections.map(({ role, units: grouped, points }) => (
          <RosterSection key={role} title={BATTLEFIELD_ROLE_LABELS[role]} count={`${grouped.length} · ${points} PTS`}>
 -          <div className="flex flex-col gap-4">
 -            {grouped.map((unit) => (
@@ -170,7 +174,7 @@
 +          <div className="unit-group flex flex-col gap-4">{grouped.map(renderUnit)}</div>
          </RosterSection>
        ))}
-+      {destroyed.length > 0 && (
++      {!quickNav.active && destroyed.length > 0 && (
 +        <RosterSection title="Destroyed" count={destroyed.length} data-testid="destroyed-units">
 +          <div className="unit-group flex flex-col gap-4">{destroyed.map(renderUnit)}</div>
 +        </RosterSection>

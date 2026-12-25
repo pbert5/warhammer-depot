@@ -5,7 +5,7 @@ import { createMockDatasheet, createMockRoster, createMockRosterUnit } from '@/t
 import { TestWrapper } from '@/test/test-utils';
 import { UnitViewProvider, UnitViewSwitch } from '@/unit-art/unit-view';
 
-it('keeps Quick nav local to the roster without overriding the shared card layout', () => {
+it('keeps Quick nav local to the roster without overriding the shared card layout', async () => {
   render(
     <TestWrapper>
       <UnitViewProvider>
@@ -14,7 +14,7 @@ it('keeps Quick nav local to the roster without overriding the shared card layou
       </UnitViewProvider>
     </TestWrapper>
   );
-  const roster = within(screen.getByTestId('units-tab'));
+  const roster = within(await screen.findByTestId('units-tab'));
   const [library] = screen.getAllByRole('group', { name: 'Card layout' });
   fireEvent.click(roster.getByRole('button', { name: 'Grid view' }));
   fireEvent.click(roster.getByRole('button', { name: 'Quick nav' }));
@@ -27,7 +27,7 @@ it('keeps Quick nav local to the roster without overriding the shared card layou
   expect(roster.getByRole('button', { name: /Unit sheet for/ })).toBeVisible();
 });
 
-it('falls back to the picker for a missing preview and never claims an unknown unit is destroyed', () => {
+it('falls back to the picker for a missing preview and never claims an unknown unit is destroyed', async () => {
   const unit = createMockRosterUnit({
     datasheet: createMockDatasheet({ name: 'Custom unit', unitComposition: [], models: [] }),
     modelCost: { ...createMockRosterUnit().modelCost, description: 'Variable' }
@@ -37,7 +37,7 @@ it('falls back to the picker for a missing preview and never claims an unknown u
       <UnitsTab roster={createMockRoster({ units: [unit] })} />
     </TestWrapper>
   );
-  const picker = screen.getByRole('group', { name: 'Quick nav units' });
+  const picker = await screen.findByRole('group', { name: 'Quick nav units' });
   const button = within(picker).getByRole('button', { name: 'Custom unit' });
   expect(button).toBeEnabled();
   expect(button).not.toHaveTextContent(/0\/0|destroyed/i);
