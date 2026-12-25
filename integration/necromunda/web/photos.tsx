@@ -53,6 +53,7 @@ export function pictureAsset(plate: Plate) {
 const sizes = {
   reference: 'h-20 w-24 sm:h-28 sm:w-36',
   portrait: 'size-18 sm:size-20',
+  thumbnail: 'size-11',
   item: 'size-14',
   cover: 'aspect-[4/3] w-full',
   gang: 'h-20 w-24 sm:w-32',
@@ -133,7 +134,7 @@ export function Picture({
         onError={() => setFailed(photo.src)}
       />
       {photo.representative && size !== 'item' && (
-        <span className="absolute left-0 top-0 rounded-br-sm bg-black/75 px-1 text-[10px] font-semibold text-white">
+        <span className={size === 'thumbnail' ? 'sr-only' : 'absolute left-0 top-0 rounded-br-sm bg-black/75 px-1 text-[10px] font-semibold text-white'}>
           House photo
         </span>
       )}
@@ -196,8 +197,8 @@ export function Picture({
       >
         {thumb}
         {size !== 'item' && (
-          <span className="absolute right-1 bottom-1 flex items-center gap-1 rounded-xs bg-black/75 px-1 py-1 text-xs font-bold text-white">
-            {photos.length > 1 && photos.length}
+          <span className={`absolute flex items-center gap-1 rounded-xs bg-black/75 text-xs font-bold text-white ${size === 'thumbnail' ? 'right-0 bottom-0 p-0.5' : 'right-1 bottom-1 px-1 py-1'}`}>
+            {size !== 'thumbnail' && photos.length > 1 && photos.length}
             <Maximize2 aria-hidden="true" size={13} />
           </span>
         )}

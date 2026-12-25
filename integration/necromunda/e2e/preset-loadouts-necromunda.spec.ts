@@ -35,31 +35,39 @@ test('compare loadouts, choose a style from the collection and save editable gea
   await recruit(page);
   const toggle = page.getByRole('checkbox', { name: 'Include loadouts' });
   const style = page.getByLabel('Loadout for Orlock Road Captain');
-  const captain = page
-    .locator('article')
-    .filter({ has: button(page, 'Choose Orlock Road Captain') });
+  const picker = page.getByTestId('fighter-preset-picker');
+  const inspect = button(page, 'View Orlock Road Captain details');
+  const row = picker.getByRole('listitem').filter({ has: inspect });
+  const captain = page.getByTestId('fighter-preset-detail');
   await expect(toggle).toBeChecked();
-  await expect(captain.getByText('135 cr', { exact: true })).toBeVisible();
+  await expect(row.getByText('135 cr', { exact: true })).toBeVisible();
+  await inspect.click();
   await captain.locator('summary').filter({ hasText: 'Autogun' }).click();
   await expect(captain.getByTestId('equipment-card')).toBeVisible();
   await expect(captain.getByTestId('weapon-profile').first()).toBeVisible();
   await style.selectOption({ label: 'Close combat · 25 cr' });
   await expect(captain.locator('summary')).toHaveText([/Stub gun/, /Chainsword/]);
-  const picker = page.getByTestId('fighter-preset-picker');
   expect(
-    await picker.locator('article, article > div > div, summary, dl').evaluateAll((elements) =>
+    await captain.locator('article, article > div > div, summary, dl').evaluateAll((elements) =>
       elements.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.tagName)
     )
   ).toEqual([]);
   await captain.getByText('140 cr', { exact: true }).click();
   await expect(page.getByTestId('necromunda-context')).toContainText('115 cr base + 25 cr');
   await page.keyboard.press('Escape');
+  await expect(captain).toBeVisible();
+  await captain.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(inspect).toBeFocused();
+  await expect(row.getByText('140 cr', { exact: true })).toBeVisible();
   await toggle.press('Space');
+  await expect(row.getByText('115 cr', { exact: true })).toBeVisible();
+  await inspect.click();
   await expect(style).toHaveCount(0);
   await expect(captain.getByTestId('equipment-card')).toHaveCount(0);
-  await expect(captain.getByText('115 cr', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
   await toggle.press('Space');
-  await expect(captain.getByText('140 cr', { exact: true })).toBeVisible();
+  await expect(row.getByText('140 cr', { exact: true })).toBeVisible();
+  await picker.getByText('From your collection', { exact: true }).click();
   await button(page, 'Orlock Road Captain · 1 available').click();
   await expect(page.getByLabel('Fighter name')).toBeFocused();
   await expect(page.getByLabel('Stub gun cost')).toHaveValue('5');
@@ -112,18 +120,61 @@ test('switch from the default loadout to included kit only and cancel', async ({
 test('change a Forge Boss build without changing another fighter or the classic list', async ({ page }) => {
   await recruit(page, 'House Goliath');
   const style = page.getByLabel('Loadout for Goliath Forge Boss');
-  const boss = page.locator('article').filter({ has: button(page, 'Choose Goliath Forge Boss') });
+  const boss = page.getByTestId('fighter-preset-detail');
+  const inspect = button(page, 'View Goliath Forge Boss details');
+  const row = page.getByRole('listitem').filter({ has: inspect });
+  await inspect.click();
   await expect(boss.locator('summary')).toHaveText([/Stub gun/, /Forge hammer/]);
   await style.selectOption({ label: 'Heavy support · 95 cr' });
   await expect(boss.locator('summary')).toHaveText(/Heavy flamer/);
+  await page.keyboard.press('Escape');
+  await button(page, 'View Goliath Bruiser details').click();
   await expect(page.getByLabel('Loadout for Goliath Bruiser')).toHaveValue('0');
+  await page.keyboard.press('Escape');
+  await button(page, 'View Sumpkroc details').click();
   await expect(page.getByLabel('Loadout for Sumpkroc')).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.getByLabel('Preset edition').selectOption('2023');
-  await expect(style).toHaveCount(0);
+  await expect(inspect).toHaveCount(0);
+  await button(page, 'View Forge Boss details').click();
   await expect(page.getByLabel('Loadout for Forge Boss')).toHaveValue('0');
+  await page.keyboard.press('Escape');
   await page.getByLabel('Preset edition').selectOption('2026');
-  await expect(boss.getByText('195 cr', { exact: true })).toBeVisible();
+  await expect(row.getByText('195 cr', { exact: true })).toBeVisible();
   await button(page, 'Choose Goliath Forge Boss').click();
   await expect(page.getByLabel('Heavy flamer cost')).toHaveValue('95');
   await expect(page.getByLabel('Forge hammer cost')).toHaveCount(0);
+});
+
+test('shows compact searchable fighter rows and keeps a custom fighter available', async ({ page }) => {
+  await recruit(page, 'House Goliath');
+  const picker = page.getByTestId('fighter-preset-picker');
+  const rows = picker.getByRole('list', { name: 'Fighter presets' }).getByRole('listitem');
+  expect(await rows.count()).toBeGreaterThanOrEqual(6);
+  await expect(rows.nth(5)).toBeInViewport({ ratio: 1 });
+  await expect(picker.getByTestId('equipment-card')).toHaveCount(0);
+  expect(
+    await picker.locator('ul, li').evaluateAll((elements) =>
+      elements.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent)
+    )
+  ).toEqual([]);
+
+  const search = picker.getByRole('searchbox', { name: 'Search fighters' });
+  await search.fill('  sUmPkRoC ');
+  await expect(rows).toHaveCount(1);
+  const inspect = button(page, 'View Sumpkroc details');
+  await inspect.press('Enter');
+  const detail = page.getByTestId('fighter-preset-detail');
+  await expect(detail.getByRole('heading', { name: 'Sumpkroc', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(inspect).toBeFocused();
+  await expect(search).toHaveValue('  sUmPkRoC ');
+
+  await search.fill('no matching fighter');
+  await expect(picker.getByRole('status')).toHaveText('No fighters match your search.');
+  await button(page, 'Add custom').click();
+  await expect(page.getByLabel('Fighter name')).toBeFocused();
+  await expect(page.getByLabel('Custom fighter type')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(button(page, 'Add fighter')).toBeFocused();
 });

@@ -19,8 +19,9 @@ test('inspect 2026 house rules, change profiles and preserve deliberate edits', 
   await button('Create gang').click();
   await button('Add fighter').click();
   await page.getByLabel('Preset edition').selectOption('2026');
-  const captain = page.locator('article').filter({ has: button('Choose Orlock Road Captain') });
-  const reference = captain.getByRole('link', { name: 'Orlock Road Captain', exact: true });
+  await button('View Orlock Road Captain details').click();
+  const captain = page.getByTestId('fighter-preset-detail');
+  const reference = captain.getByRole('link', { name: 'Full fighter reference' });
   await expect(reference).toHaveAttribute('target', '_blank');
   const path = await reference.getAttribute('href');
   const tab = await page.context().newPage();
@@ -33,7 +34,8 @@ test('inspect 2026 house rules, change profiles and preserve deliberate edits', 
   await captain.getByRole('button', { name: 'Bravado', exact: true }).click();
   await expect(page.getByTestId('necromunda-context')).toContainText('Skill set');
   await page.keyboard.press('Escape');
-  await button('Choose Orlock Road Captain').click();
+  await captain.getByRole('button', { name: 'Choose Orlock Road Captain' }).click();
+  await expect(page.getByLabel('Fighter name')).toBeFocused();
   await expect(page.getByRole('combobox', { name: 'Fighter type', exact: true })).toHaveValue('Orlock Road Captain');
   await expect(page.getByLabel('Base cost')).toHaveValue('115');
   await expect(page.getByLabel('Experience')).toHaveValue('61');
@@ -303,12 +305,14 @@ test('uses spare collection models as editable recruitment suggestions', async (
   await button('Create gang').click();
   await button('Add fighter').click();
   await page.getByLabel('Preset edition').selectOption('2023');
+  await page.getByText('From your collection', { exact: true }).click();
   await button('Road Boss · 2 available').click();
   await expect(page.getByLabel('Base cost')).toHaveValue('120');
   await page.getByLabel('Fighter name').fill('Rivet');
   await button('Save fighter').click();
   await button('Add fighter').click();
   await page.getByLabel('Preset edition').selectOption('2023');
+  await page.getByText('From your collection', { exact: true }).click();
   await expect(button('Road Boss · 1 available')).toBeVisible();
   await page.goto('/necromunda/collection');
   await expect(page.getByText('House Orlock · Fighter · ×2')).toBeVisible();

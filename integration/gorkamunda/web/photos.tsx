@@ -1,6 +1,6 @@
 import { MobPhoto, portraitFor } from './gork-photos';
 import { isMob } from './gork';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
 import catalogue from './catalogue.json';
@@ -27,6 +27,7 @@ function pictureFor(name: string, house?: string) {
 const sizes = {
   reference: 'h-20 w-24 sm:h-28 sm:w-36',
   portrait: 'size-16 sm:size-20',
+  thumbnail: 'size-11',
   item: 'size-10',
   cover: 'aspect-[4/3] w-full',
   gang: 'h-20 w-24 sm:w-32',
@@ -38,22 +39,32 @@ export function Picture({
   house,
   size = 'reference',
   interactive = true,
-  customPhoto
+  customPhoto,
+  fallback
 }: {
   name: string;
   house?: string;
   size?: keyof typeof sizes;
   interactive?: boolean;
   customPhoto?: Fighter['photo'];
+  fallback?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState('');
   const model = isMob(house ?? name) ? portraitFor(name) : undefined;
   if (model && !customPhoto)
-    return <MobPhoto model={model} name={name} className={sizes[size]} interactive={interactive} />;
+    return (
+      <MobPhoto
+        model={model}
+        name={name}
+        className={sizes[size]}
+        interactive={interactive}
+        fallback={fallback}
+      />
+    );
   const photo = pictureFor(name, house);
   const src = customPhoto ?? (photo && files['../unit-art/necromunda/photos/' + photo.file]);
-  if (!src || failed === src) return null;
+  if (!src || failed === src) return fallback ?? null;
   const frame =
     'unit-photo-frame relative block shrink-0 overflow-hidden rounded-sm ' + sizes[size];
   const thumb = (

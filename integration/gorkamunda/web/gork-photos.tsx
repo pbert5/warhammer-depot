@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
 import { orks, rebels } from './gork';
@@ -80,17 +80,19 @@ export function MobPhoto({
   className,
   onInspect,
   interactive = true,
-  series
+  series,
+  fallback
 }: Shot & {
   className: string;
   onInspect?: () => void;
   interactive?: boolean;
   series?: Shot[];
+  fallback?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState('');
   const url = source(model, false);
-  if (!url || failed === url) return null;
+  if (!url || failed === url) return <>{fallback}</>;
   const frame = 'unit-photo-frame relative block shrink-0 overflow-hidden rounded-sm ' + className;
   const alt = name + ' · ' + caption(model) + ' miniature example';
   const image = (

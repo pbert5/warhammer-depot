@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { itemCost, type Fighter, type NecromundaCollection } from './model';
 import { ownedFighterAvailability } from './collection-hints';
 import { availableFighters, requestCollection } from './collection-stock';
-import { ChevronDown, ExternalLink, Sparkles } from 'lucide-react';
+import { ChevronDown, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { CompactPresetPicker } from './compact-preset-picker';
 import { Picture } from './photos';
 import { Glyph } from './glyph';
 import { Profile } from './fighter-context';
@@ -13,7 +14,6 @@ import { ProfileNotes } from './fighter-detail';
 import { EquipmentCard, EquipmentIcon } from './equipment-card';
 import { equipmentFor } from './equipment-profile';
 import { ContextButton } from './context';
-import { guideFor } from './gang-guide-data';
 
 interface Props {
   profileId: string;
@@ -28,8 +28,7 @@ interface Props {
   preserveEquipment: boolean;
 }
 
-/** The first step of adding a fighter. Cards deliberately expose all of the
- * defaults before a player commits to editing the fighter. */
+/** Compare presets in the list and inspect one at a time before choosing. */
 export function PresetPicker({
   profileId,
   roster,
@@ -61,7 +60,6 @@ export function PresetPicker({
     [presets, edition, variant]
   );
   const hasSuggestions = [...suggestions.values()].some((options) => options.length > 0);
-  const guide = guideFor(house);
   const available = availableFighters(collection?.items ?? [], roster, house, presets);
   const otherModels = ownedFighterAvailability(collection?.items ?? [], roster, house).filter(
     (item) => !presets.some((preset) => preset.name === item.name)
@@ -69,53 +67,22 @@ export function PresetPicker({
   const loadoutKey = (preset: Preset) => `${edition}:${preset.house}:${preset.name}`;
   const optionsFor = (preset: Preset) =>
     includeLoadouts && !preserveEquipment ? (suggestions.get(preset) ?? []) : [];
+  const selectedIndex = (preset: Preset) => selectedLoadouts[loadoutKey(preset)] ?? 0;
   const pick = (preset: Preset) =>
-    onPick(preset, optionsFor(preset)[selectedLoadouts[loadoutKey(preset)] ?? 0]);
-  return (
-    <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-preset-picker">
-      <div className="flex flex-col gap-3 border-b border-border-subtle pb-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="type-label text-accent">Start with a profile</p>
-          {guide && edition === '2026' && <p className="type-label">Necromunda · N26 guide</p>}
-          <h2 className="mt-1 text-lg font-bold text-foreground">Choose a fighter preset</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted">
-            Review the profile, starting equipment and skills, then customize anything in the next
-            step.
-          </p>
-        </div>
-        <label
-          className="flex shrink-0 flex-col gap-1 sm:items-end"
-          htmlFor="fighter-preset-edition"
-        >
-          <span className="type-label">Rules edition</span>
-          <select
-            id="fighter-preset-edition"
-            aria-label="Preset edition"
-            className="input-base h-10 text-sm"
-            value={edition}
-            onChange={(event) => onEdition(event.target.value as Edition)}
-          >
-            <option value="2023">2023 presets</option>
-            <option value="2026">2026 presets</option>
-          </select>
-        </label>
-      </div>
-      {!preserveEquipment && hasSuggestions && (
-        <div className="flex flex-col gap-2 rounded-sm border border-border-accent bg-surface-accent p-3 sm:flex-row sm:items-center sm:justify-between">
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-foreground">
-            <input
-              type="checkbox"
-              className="size-4 accent-[var(--color-accent)]"
-              checked={includeLoadouts}
-              onChange={(event) => onIncludeLoadouts(event.target.checked)}
-            />
-            Include loadouts
-          </label>
-          <p className="max-w-xl text-xs text-muted">
-            Choose a suggested style where available. Switch off for starting equipment only.
-          </p>
-        </div>
-      )}
+    onPick(preset, optionsFor(preset)[selectedIndex(preset)]);
+  const loadoutToggle = !preserveEquipment && hasSuggestions && (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
+      <input
+        type="checkbox"
+        className="size-4 accent-[var(--color-accent)]"
+        checked={includeLoadouts}
+        onChange={(event) => onIncludeLoadouts(event.target.checked)}
+      />
+      Include loadouts
+    </label>
+  );
+  const hints = (
+    <>
       {preserveEquipment && (
         <p className="rounded-sm border border-border-subtle bg-surface-muted p-3 text-xs text-muted">
           Your current equipment will be kept when you switch presets.
@@ -128,17 +95,18 @@ export function PresetPicker({
         </p>
       )}
       {(available.length > 0 || otherModels.length > 0) && (
-        <section
+        <details
           data-testid="collection-fighter-hints"
-          aria-label="From your collection"
-          className="grid min-w-0 gap-2 rounded-sm border border-border-accent p-3"
+          className="min-w-0 rounded-sm border border-border-subtle px-2"
         >
-          <h3 className="type-label text-accent">From your collection</h3>
-          <p className="text-xs text-muted">
+          <summary className="focus-ring-primary min-h-11 cursor-pointer content-center text-sm font-semibold text-accent">
+            From your collection
+          </summary>
+          <p className="mb-2 text-xs text-muted">
             Matching models left after counting this gang’s fighters, excluding dead and retired
             fighters. Picking a profile leaves your collection unchanged.
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 pb-2">
             {available.map(({ preset, available, owned, used }) => (
               <div key={preset.name}>
                 <Button type="button" size="sm" variant="ghost" onClick={() => pick(preset)}>
@@ -152,7 +120,7 @@ export function PresetPicker({
             ))}
           </div>
           {otherModels.length > 0 && (
-            <details>
+            <details className="pb-2">
               <summary className="cursor-pointer text-sm text-accent">
                 Other owned fighters · no matching preset in this list
               </summary>
@@ -165,55 +133,84 @@ export function PresetPicker({
               </ul>
             </details>
           )}
-        </section>
+        </details>
       )}
-      <button
-        type="button"
-        aria-label="Add custom"
-        className="group flex min-h-24 items-center gap-3 rounded-sm border border-dashed border-border-accent bg-surface-accent p-3 text-left transition-colors hover:bg-surface-soft focus-ring-primary"
-        onClick={() => onPick()}
-      >
-        <span className="grid size-14 shrink-0 place-items-center rounded-sm border border-border-accent bg-surface-card text-accent">
-          <Sparkles size={23} aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold text-foreground">Add custom</span>
-          <span className="mt-0.5 block text-sm text-muted">
-            Create a blank fighter and enter every profile detail yourself.
-          </span>
-        </span>
-        <span
-          className="text-xl text-accent transition-transform group-hover:translate-x-0.5"
-          aria-hidden="true"
-        >
-          →
-        </span>
-      </button>
+    </>
+  );
+  return (
+    <CompactPresetPicker
+      presets={presets}
+      edition={edition}
+      onEdition={onEdition}
+      onPick={(preset) => (preset ? pick(preset) : onPick())}
+      controls={loadoutToggle}
+      hints={hints}
+      thumbnail={(preset) => (
+        <Picture
+          name={preset.name}
+          house={preset.house}
+          size="thumbnail"
+          fallback={
+            <span className="grid size-11 shrink-0 place-items-center rounded-sm bg-surface-muted text-accent">
+              <Glyph kind="fighter" name={preset.name} role={preset.role} className="size-5" />
+            </span>
+          }
+        />
+      )}
+      cost={(preset) => (
+        <PresetCost preset={preset} loadout={optionsFor(preset)[selectedIndex(preset)]} compact />
+      )}
+      detail={(preset, choose) => (
+        <PresetCard
+          preset={preset}
+          house={house}
+          edition={edition}
+          onPick={choose}
+          loadouts={optionsFor(preset)}
+          selectedLoadout={selectedIndex(preset)}
+          onLoadout={(index) =>
+            setSelectedLoadouts((current) => ({ ...current, [loadoutKey(preset)]: index }))
+          }
+        />
+      )}
+    />
+  );
+}
 
-      {presets.length ? (
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-          {presets.map((preset) => (
-            <PresetCard
-              key={`${edition}-${preset.house}-${preset.name}`}
-              preset={preset}
-              house={house}
-              edition={edition}
-              onPick={pick}
-              loadouts={optionsFor(preset)}
-              selectedLoadout={selectedLoadouts[loadoutKey(preset)] ?? 0}
-              onLoadout={(index) =>
-                setSelectedLoadouts((current) => ({ ...current, [loadoutKey(preset)]: index }))
-              }
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-sm border border-border-subtle bg-surface-muted p-4 text-sm text-muted">
-          No presets are available for this house in the {edition} edition yet. Choose Add custom to
-          continue.
-        </div>
+function PresetCost({
+  preset,
+  loadout,
+  compact
+}: {
+  preset: Preset;
+  loadout?: Loadout;
+  compact?: boolean;
+}) {
+  const optionalCost = loadout ? itemCost(loadout.items) : 0;
+  const totalCost = preset.cost + optionalCost;
+  return (
+    <ContextButton
+      className="min-h-11 shrink-0 text-right"
+      info={{
+        title: loadout ? 'Fighter cost' : 'Base cost',
+        subject: preset.name,
+        value: totalCost + ' cr',
+        details: loadout
+          ? `${preset.cost} cr base + ${optionalCost} cr for ${loadout.style}. Starting equipment is included in the base cost.`
+          : 'This is the recruitment cost before optional gear. Included equipment adds no extra credits.',
+        source: preset.url
+      }}
+    >
+      <span className="type-label">{loadout ? 'Total' : 'Base'}</span>
+      <span
+        className={`block whitespace-nowrap font-bold tabular-nums text-accent ${compact ? 'text-sm' : 'text-lg'}`}
+      >
+        {totalCost} cr
+      </span>
+      {loadout && !compact && (
+        <span className="block text-xs tabular-nums text-muted">+{optionalCost} cr gear</span>
       )}
-    </div>
+    </ContextButton>
   );
 }
 
@@ -237,14 +234,12 @@ export function PresetCard({
   onLoadout?: (index: number) => void;
 }) {
   const chosenLoadout = loadouts[selectedLoadout];
-  const optionalCost = chosenLoadout ? itemCost(chosenLoadout.items) : 0;
-  const totalCost = preset.cost + optionalCost;
   return (
     <article className="flex min-w-0 flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface-card shadow-sm transition-shadow hover:shadow-md">
       <div className="flex min-w-0 gap-3 p-3">
         <Picture
           name={preset.name}
-          house={house}
+          house={preset.house}
           size={onPick ? 'portrait' : 'reference'}
           onInspect={onInspect}
         />
@@ -281,7 +276,7 @@ export function PresetCard({
                     target="_blank"
                     rel="noreferrer"
                   >
-                    {preset.name}
+                    Full fighter reference
                   </a>
                 ) : (
                   preset.name
@@ -292,24 +287,7 @@ export function PresetCard({
           {preset.variant && <p className="text-xs text-muted">{preset.variant}</p>}
           {preset.xp != null && <p className="mt-1 text-sm text-muted">{preset.xp} starting XP</p>}
         </div>
-        <ContextButton
-          className="shrink-0 text-right"
-          info={{
-            title: chosenLoadout ? 'Fighter cost' : 'Base cost',
-            subject: preset.name,
-            value: totalCost + ' cr',
-            details: chosenLoadout
-              ? `${preset.cost} cr base + ${optionalCost} cr for ${chosenLoadout.style}. Starting equipment is included in the base cost.`
-              : 'This is the recruitment cost before optional gear. Included equipment adds no extra credits.',
-            source: preset.url
-          }}
-        >
-          <span className="type-label">{chosenLoadout ? 'Total' : 'Base'}</span>
-          <span className="block text-lg font-bold tabular-nums text-accent">{totalCost} cr</span>
-          {chosenLoadout && (
-            <span className="block text-xs tabular-nums text-muted">+{optionalCost} cr gear</span>
-          )}
-        </ContextButton>
+        <PresetCost preset={preset} loadout={chosenLoadout} />
       </div>
       <div className="grid gap-3 border-t border-border-subtle bg-surface-muted p-3 text-sm">
         <div>

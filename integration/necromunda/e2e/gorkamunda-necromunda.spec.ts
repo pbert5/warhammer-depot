@@ -45,7 +45,16 @@ test('preset inspection controls stay usable and changing a draft requires confi
   await button('Create gang').click();
   await button('Add fighter').click();
 
-  const boss = page.locator('article').filter({ has: button('Choose Dakkaboss') });
+  const picker = page.getByTestId('fighter-preset-picker');
+  const rows = picker.getByRole('list', { name: 'Fighter presets' }).getByRole('listitem');
+  await expect(rows.nth(5)).toBeInViewport({ ratio: 1 });
+  await picker.getByRole('searchbox').fill('dakka');
+  await expect(rows).toHaveCount(1);
+  await rows.first().getByRole('button', { name: /Base.*Teef/ }).click();
+  await expect(page.getByTestId('necromunda-context')).toContainText('recruitment cost');
+  await page.keyboard.press('Escape');
+  await button('View Dakkaboss details').press('Enter');
+  const boss = page.getByTestId('fighter-preset-detail');
   await boss.locator('dt button').first().click();
   await expect(page.getByText('Movement', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');

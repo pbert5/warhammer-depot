@@ -1,11 +1,13 @@
 import { currency, isMob } from './gork';
-import { ExternalLink, Plus } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { Picture } from './photos';
 import { Profile } from './reference';
 import { presetsFor, type Preset } from './presets';
 import { FighterDetail } from './fighter-detail';
 import { Glyph } from './glyph';
 import { GearDetail } from './gork-library';
+import { CompactPresetPicker } from '../necromunda/compact-preset-picker';
+import { ContextButton, ContextProvider } from '../necromunda/context';
 
 type Edition = '2023' | '2026';
 
@@ -19,79 +21,53 @@ interface Props {
 
 const list = (items: string[] | undefined) => items?.filter(Boolean) ?? [];
 
-/** The first step of adding a fighter. Cards deliberately expose all of the
- * defaults before a player commits to editing the fighter. */
 export function PresetPicker({ house, variant, edition, onEdition, onPick }: Props) {
-  const presets = presetsFor(house, edition, variant);
   return (
-    <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-preset-picker">
-      <div className="flex min-w-0 items-start gap-3 border-b border-border-subtle pb-3">
-        <div className="min-w-0 flex-1">
-          <p className="type-label text-accent">
-            <Glyph kind="gang" name={house} className="mr-1 size-4" />
-            {house}
-          </p>
-          <h2 className="mt-1 text-lg font-bold text-foreground">Choose a fighter</h2>
-        </div>
-        {isMob(house) ? (
-          <span className="type-label">Gorkamunda · N26</span>
-        ) : (
-          <label className="flex w-32 shrink-0 flex-col gap-1" htmlFor="fighter-preset-edition">
-            <span className="type-label">Edition</span>
-            <select
-              id="fighter-preset-edition"
-              aria-label="Preset edition"
-              className="input-base h-10 text-sm"
-              value={edition}
-              onChange={(event) => onEdition(event.target.value as Edition)}
-            >
-              <option value="2023">2023 presets</option>
-              <option value="2026">2026 presets</option>
-            </select>
-          </label>
+    <ContextProvider>
+      <CompactPresetPicker
+        presets={presetsFor(house, edition, variant)}
+        edition={edition}
+        onEdition={isMob(house) ? undefined : onEdition}
+        onPick={onPick}
+        thumbnail={(preset) => (
+          <Picture
+            name={preset.name}
+            house={house}
+            size="thumbnail"
+            fallback={
+              <span className="grid size-11 shrink-0 place-items-center rounded-sm bg-surface-muted text-accent">
+                <Glyph kind="fighter" name={preset.name} role={preset.role} className="size-5" />
+              </span>
+            }
+          />
         )}
-      </div>
+        cost={(preset) => <PresetCost preset={preset} house={house} />}
+        detail={(preset, choose) => (
+          <PresetCard preset={preset} house={house} edition={edition} onPick={choose} />
+        )}
+      />
+    </ContextProvider>
+  );
+}
 
-      <button
-        type="button"
-        className="group flex min-h-24 items-center gap-3 rounded-sm border border-dashed border-border-accent bg-surface-accent p-3 text-left transition-colors hover:bg-surface-soft focus-ring-primary"
-        aria-label="Add custom"
-        onClick={() => onPick()}
-      >
-        <span className="grid size-14 shrink-0 place-items-center rounded-sm border border-border-accent bg-surface-card text-accent">
-          <Plus size={23} aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold text-foreground">Add custom</span>
-          <span className="mt-0.5 block text-sm text-muted">Start with a blank profile.</span>
-        </span>
-        <span
-          className="text-xl text-accent transition-transform group-hover:translate-x-0.5"
-          aria-hidden="true"
-        >
-          →
-        </span>
-      </button>
-
-      {presets.length ? (
-        <div className="grid min-w-0 gap-3">
-          {presets.map((preset) => (
-            <PresetCard
-              key={`${edition}-${preset.house}-${preset.name}`}
-              preset={preset}
-              house={house}
-              edition={edition}
-              onPick={onPick}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-sm border border-border-subtle bg-surface-muted p-4 text-sm text-muted">
-          No presets are available for this house in the {edition} edition yet. Choose Add custom to
-          continue.
-        </div>
-      )}
-    </div>
+function PresetCost({ preset, house }: { preset: Preset; house: string }) {
+  const value = preset.cost + ' ' + currency(house);
+  return (
+    <ContextButton
+      className="min-h-11 shrink-0 text-right"
+      info={{
+        title: 'Base cost',
+        subject: preset.name,
+        value,
+        details: 'This is the profile’s recruitment cost. Check the draft for the total with equipment.',
+        source: preset.url
+      }}
+    >
+      <span className="type-label block">Base</span>
+      <span className="block whitespace-nowrap text-sm font-bold tabular-nums text-accent">
+        {value}
+      </span>
+    </ContextButton>
   );
 }
 
@@ -124,26 +100,15 @@ function PresetCard({
             {preset.role}
             {preset.hired ? ' · Hired gun' : ''}
           </p>
-          <h3 className="mt-1 break-words text-base font-bold text-foreground">{preset.name}</h3>
-          <p className="mt-1 text-sm text-muted">{preset.guidance ?? flavorFor(preset)}</p>
+          <p className="mt-1 break-words text-sm text-muted">{preset.guidance ?? flavorFor(preset)}</p>
         </div>
-        <div className="shrink-0 text-right">
-          <span className="type-label">Base</span>
-          <p className="text-lg font-bold tabular-nums text-foreground">
-            <Glyph
-              kind="cost"
-              name={currency(house)}
-              className="mr-1 size-4"
-            />
-            {preset.cost} {currency(house)}
-          </p>
-        </div>
+        <PresetCost preset={preset} house={house} />
       </div>
       <div className="relative z-10 grid gap-3 border-t border-border-subtle bg-surface-muted p-3 text-sm">
         <div>
-          <h4 className="type-label mb-1">
+          <h3 className="type-label mb-1">
             Profile · {preset.xp ?? 0} {isMob(house) ? 'Skars' : 'XP'}
-          </h4>
+          </h3>
           <Profile stats={preset.stats} edition={edition} save={preset.save} />
         </div>
         <DetailList
@@ -215,7 +180,7 @@ function DetailList({
 }) {
   return (
     <div>
-      <h4 className="type-label mb-1">{title}</h4>
+      <h3 className="type-label mb-1">{title}</h3>
       {values.length ? (
         <ul className="flex flex-wrap gap-1.5">
           {values.map((value) => (
