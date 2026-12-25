@@ -6,10 +6,12 @@ when changing a parser, a profile, an icon or a rule. Counts describe the data
 available to Depot. A listed profile can still lack a photograph or rule text.
 
 The [browser sweep](../integration/battle/e2e/faction-coverage.spec.ts) opens
-a representative entry for each published faction or house at desktop, 390 px
-and 360 px. It checks the route, a contextual explanation, page width and
-same-origin request failures. It samples interactions within each faction.
-It does not check every loadout, model pose or possible rules combination.
+a representative entry for every 40K, Age of Sigmar, Epic and Necromunda
+2026 faction on desktop and at widths of 390 and 360 px. It checks the route, a contextual
+explanation, page width and same-origin request failures. It also exercises
+both recruitment editions for the five classic houses. Separate suites cover
+the gang guides and both Gorkamunda factions below. These are samples within
+each faction. Individual loadouts, poses and rule combinations need their own checks.
 
 ## Warhammer 40,000
 
@@ -119,29 +121,47 @@ source accessible. Some choices describe groups or upgrades.
 
 ## Necromunda
 
-Recruitment offers **26 house profiles and one hired gun** from the classic
-seed. The [2026 directory](../integration/necromunda/web/gang-guide-data.ts)
-adds 148 standard profiles and 12 profiles exclusive to Escher and Orlock
-journal lists. The [Goliath lists](../integration/necromunda/web/goliath-fighters.ts)
-provide 12 more standard profiles plus Furnace Brutes and Unborn. The table
-below covers the five classic houses and their market offers.
+The 2023 starter catalogue has **26 house profiles and one hired gun**.
+The 2026 reference has **177 profiles across 17 factions**. The
+[16 gang guides](../integration/necromunda/web/gang-guide-data.ts) supply
+148 standard profiles plus 12 exclusive to Escher and Orlock journal lists.
+The [Goliath lists](../integration/necromunda/web/goliath-fighters.ts)
+supply 12 standard profiles, two Furnace Brutes and three Unborn specialists.
 
-| House | 2023 fighters | 2026 fighters | 2023 offers | 2026 offers |
-| --- | ---: | ---: | ---: | ---: |
-| House Cawdor | 6 | 11 | 63 | 41 |
-| House Delaque | 5 | 9 | 68 | 37 |
-| House Escher | 5 | 13 | 77 | 58 |
-| House Goliath | 5 | 12 | 94 | 55 |
-| House Orlock | 5 | 12 | 86 | 55 |
+The table counts a profile once per faction across all of its lists. Each of the 25
+recruitment lists can offer fewer choices. Offer counts refer to the five
+classic houses’ market entries in each edition, including separate prices and
+variants. A dash means that the corresponding starter or market data is
+outside this table.
 
-The directory also covers House Van Saar (8 profiles), Ash Waste Nomads (10),
-Chaos Helot Cult (7), Corpse Grinder Cult (5), Free Ogryns (4), Genestealer
-Cults (8), Ironhead Squat Prospectors (10), Outcasts (6), Palanite Enforcers
-(10), Spyrer Hunting Party (6), the Malstrain (5) and Venators (24).
+| Faction | 2023 fighters | 2023 equipment offers | 2026 fighters | 2026 lists | 2026 market offers |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ash Waste Nomads | — | — | 10 | 1 | — |
+| Chaos Helot Cult | — | — | 7 | 1 | — |
+| Corpse Grinder Cult | — | — | 5 | 1 | — |
+| Free Ogryns | — | — | 4 | 1 | — |
+| Genestealer Cults | — | — | 8 | 1 | — |
+| House Cawdor | 6 | 63 | 11 | 3 | 41 |
+| House Delaque | 5 | 68 | 9 | 1 | 37 |
+| House Escher | 5 | 77 | 19 | 3 | 58 |
+| House Goliath | 5 | 94 | 17 | 3 | 55 |
+| House Orlock | 5 | 86 | 18 | 3 | 55 |
+| House Van Saar | — | — | 8 | 1 | — |
+| Ironhead Squat Prospectors | — | — | 10 | 1 | — |
+| Outcasts | — | — | 6 | 1 | — |
+| Palanite Enforcers | — | — | 10 | 1 | — |
+| Spyrer Hunting Party | — | — | 6 | 1 | — |
+| The Malstrain | — | — | 5 | 1 | — |
+| Venators | — | — | 24 | 1 | — |
 
-The [guide checks](../integration/necromunda/e2e/gang-guides.spec.ts) open
-all 16 additional guides. Their six sections cover fighters, gang rules,
-armouries, skills and tactics, campaigns and lore. Use the list selector
+Use the edition, gang, list and fighter together when checking eligibility.
+A house price alone cannot establish who may buy an item. The
+[guide checks](../integration/necromunda/web/gang-guide.test.ts) cover list
+membership, prices, profiles, photo availability and topics. The
+[guide browser tests](../integration/necromunda/e2e/gang-guides.spec.ts)
+open each journal and check its gang rules and armoury. The six sections cover
+fighters, gang rules, armouries, skills and tactics, campaigns and lore.
+Use the list selector
 to compare Cawdor paths, Escher Wyld Hunts and Chymist Cults, or Orlock
 Wrecking Crews and Outrider Gangs. Venators use individual Gang Legacies.
 The [recruitment prices](../integration/necromunda/web/guide-stock.json)
@@ -149,11 +169,8 @@ include separate entries for different lists. The profile links point to
 the [N26 gang lists](https://www.necroraw.com.ru/docs/n26/gangs/gang-lists/).
 Each guide links its reference material and names the applicable book.
 
-The classic seed names eligible fighters on offers. For N26,
-a house price alone cannot establish fighter eligibility. Check the fighter's
-list. Use a representative house
-image with a label when the exact variant lacks a portrait. Arbelesta's
-weapon image is unsuitable as a fighter portrait.
+Label a representative house image when the exact variant lacks a portrait.
+Arbelesta’s weapon image is unsuitable as a fighter portrait.
 
 [Recruitment checks](../integration/necromunda/e2e/necromunda.spec.ts)
 exercise switching templates, explaining skill sets and suggesting owned models.
