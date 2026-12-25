@@ -3,6 +3,9 @@ WORKDIR /app
 COPY vendor/mundamanager/package.json vendor/mundamanager/package-lock.json ./
 RUN npm ci
 COPY vendor/mundamanager/ ./
+COPY --from=node:22-bookworm /usr/bin/patch /usr/bin/patch
+COPY integration/necromunda/munda-edition-order.patch /tmp/munda-edition-order.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/munda-edition-order.patch
 ARG MUNDA_BUILD_SUPABASE_URL=http://localhost:54321
 ARG MUNDA_BUILD_SUPABASE_ANON_KEY=local-build-anon-key
 ENV NEXT_PUBLIC_SUPABASE_URL=$MUNDA_BUILD_SUPABASE_URL
@@ -16,6 +19,8 @@ ARG WARHAMMER_PARENT_REVISION=unknown
 ARG MUNDA_SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.source.revision=$WARHAMMER_PARENT_REVISION \
       com.warhammer.munda.revision=$MUNDA_SOURCE_REVISION
-COPY --from=build /app ./
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
 EXPOSE 3000
-CMD ["node", ".next/standalone/server.js"]
+CMD ["node", "server.js"]

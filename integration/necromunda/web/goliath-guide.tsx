@@ -1,3 +1,4 @@
+import { GuideSwitcher } from './guide-picker';
 import { useInspectFighter } from './fighter-reference';
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
@@ -469,6 +470,7 @@ export function GoliathGuide() {
           <ArrowLeft size={15} aria-hidden />
           Necromunda reference
         </Link>
+        <GuideSwitcher current="goliath" />
         <div className="relative isolate overflow-hidden rounded-md bg-stone-950 [color-scheme:dark] text-white">
           <Picture name={book} size="banner" />
           <div className={gradient} />

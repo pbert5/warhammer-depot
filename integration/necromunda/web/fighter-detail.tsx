@@ -7,12 +7,14 @@ export function FighterDetail({
   name,
   kind = 'rule',
   url,
-  edition
+  edition,
+  house
 }: {
   name: string;
   kind?: 'equipment' | 'skill' | 'rule' | 'vehicle';
   url?: string;
   edition?: Edition;
+  house?: string;
 }) {
   const supplement = url?.includes('gorkamunda-26.pdf');
   const modern = supplement || edition === '2026' || url?.includes('/n26/');
@@ -29,7 +31,7 @@ export function FighterDetail({
         {name}
       </a>
     );
-  if (!source) return <Detail kind={kind} name={name} url={url} edition={edition} />;
+  if (!source) return <Detail kind={kind} name={name} url={url} edition={edition} house={house} />;
   return (
     <details className="min-w-0 text-sm [overflow-wrap:anywhere]">
       <summary className="focus-ring-primary cursor-pointer py-1 font-semibold text-accent">

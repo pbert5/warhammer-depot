@@ -2,8 +2,8 @@ import { goliathFor } from './goliath-fighters';
 import { gorkFighters } from './gork-fighters';
 import { isMob, orks } from './gork';
 import catalogue from './catalogue.json';
-import { presets2026 } from './presets-2026';
 import type { Fighter } from './gang-model';
+import { guideFor, guidePresets } from './gang-guide-data';
 
 export type Edition = NonNullable<Fighter['edition']>;
 export type Preset = Pick<Fighter, 'role' | 'stats' | 'name' | 'cost' | 'skills' | 'save'> & {
@@ -30,6 +30,9 @@ const classic: Preset[] = catalogue.fighters.map((f) =>
 
 export function presetsFor(house: string, edition: Edition, variant = ''): Preset[] {
   if (house === 'House Goliath' && edition === '2026') return goliathFor(variant);
+  const guide = edition === '2026' ? guideFor(house) : undefined;
+  if (guide)
+    return guidePresets(guide, variant).map((fighter) => ({ ...fighter, house, hired: false }));
   if (isMob(house))
     return gorkFighters
       .filter((f) => f.house === house)
@@ -38,8 +41,8 @@ export function presetsFor(house: string, edition: Edition, variant = ''): Prese
           ? { ...f, primary: ['Brawn', 'Cunning'], secondary: ['Agility'] }
           : f
       );
-  const fighters = edition === '2026' ? presets2026 : classic;
-  return fighters.filter((f) => f.house === house || f.hired);
+  if (edition === '2026') return [];
+  return classic.filter((f) => f.house === house || f.hired);
 }
 
 const given = [

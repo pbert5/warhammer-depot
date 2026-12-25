@@ -7,7 +7,7 @@ import catalogue from './catalogue.json';
 import { goliathFighters } from './goliath-fighters';
 import { gorkFighters } from './gork-fighters';
 import { gorkGear, gorkGearHouses } from './gork-gear';
-import { presets2026 } from './presets-2026';
+import { guides } from './gang-guide-data';
 import { statuses, statLabels } from './gang-model';
 import { skillSets } from './skills-2026';
 
@@ -18,7 +18,7 @@ describe('Necromunda symbols', () => {
         kind: 'gang' as const,
         name
       })),
-      ...[...catalogue.fighters, ...presets2026, ...goliathFighters, ...gorkFighters].map(
+      ...[...catalogue.fighters, ...guides.flatMap((guide) => guide.fighters), ...goliathFighters, ...gorkFighters].map(
         ({ name, role }) => ({ kind: 'fighter' as const, name, role })
       ),
       ...catalogue.vehicles.map(({ name }) => ({ kind: 'vehicle' as const, name })),

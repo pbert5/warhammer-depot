@@ -118,7 +118,11 @@ const skills = (fighter: RecordValue): string[] => {
   return [...new Set(values)].filter(Boolean);
 };
 
-const fighterFromMunda = (input: unknown, warnings: string[]): Fighter | null => {
+const fighterFromMunda = (
+  input: unknown,
+  warnings: string[],
+  edition: Fighter['edition']
+): Fighter | null => {
   const source = record(input);
   if (!source) {
     warnings.push('Skipped a fighter row that was not an object.');
@@ -141,6 +145,7 @@ const fighterFromMunda = (input: unknown, warnings: string[]): Fighter | null =>
   if (cost < 0) {
     warnings.push(`Equipment exceeds the reported cost for ${name}. Check the imported prices.`);
   }
+  const save = edition === '2026' ? stat(source, warnings, 'save') : null;
   const fighter: Fighter = {
     id: newId(),
     name,
@@ -152,7 +157,9 @@ const fighterFromMunda = (input: unknown, warnings: string[]): Fighter | null =>
     stats: stats(source, warnings),
     equipment: gear,
     skills: skills(source),
-    notes: text(source.note) || text(source.notes)
+    notes: text(source.note) || text(source.notes),
+    ...(edition && { edition }),
+    ...(save !== null && { save })
   };
   if (
     source.effects &&
@@ -205,12 +212,14 @@ export const importGang = (input: unknown): { gang: Gang; warnings: string[] } =
   if (!name) throw new Error('The imported gang has no name.');
   if (!house) throw new Error('The imported gang has no gang or house type.');
 
-  if (source.edition_slug && source.edition_slug !== 'n23') {
-    warnings.push('This gang uses another edition. The built-in presets are from 2023.');
+  const slug = text(source.edition_slug);
+  const edition = slug === 'n26' ? '2026' : slug === 'n23' ? '2023' : undefined;
+  if (slug && !edition) {
+    warnings.push('The source edition is unavailable. Check the imported profiles against its rules.');
   }
   const rawFighters = requiredArray(source, 'fighters');
   const fighters = rawFighters
-    .map((fighter) => fighterFromMunda(fighter, warnings))
+    .map((fighter) => fighterFromMunda(fighter, warnings, edition))
     .filter((fighter): fighter is Fighter => fighter !== null);
   if (rawFighters.length && fighters.length === 0)
     warnings.push('No usable fighters were found in the source export.');

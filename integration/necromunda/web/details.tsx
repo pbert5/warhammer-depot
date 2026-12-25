@@ -3,6 +3,8 @@ import { ArrowUp, Swords } from 'lucide-react';
 import { Glyph, type GlyphKind } from './glyph';
 import catalogue from './catalogue.json';
 import { statLabels } from './model';
+import { tradingPostUrl, tradingPostWeapons, guideWeapons } from './guide-armoury';
+import { guideFor } from './gang-guide-data';
 
 const skills: Record<string, [string, string]> = {
   'Nerves of Steel': [
@@ -136,6 +138,19 @@ export function WeaponProfileFields({
   );
 }
 
+export function N26WeaponFields({ profile }: { profile: (typeof tradingPostWeapons)[number] }) {
+  const melee = profile.short === 'E' || profile.traits.includes('Melee');
+  return (
+    <>
+      <p className="tabular-nums">
+        <WeaponRangeMark melee={melee} /> {profile.short} / {profile.long} · S {profile.strength} ·
+        AP {profile.ap} · Lethality {profile.lethality}
+      </p>
+      <p className="text-xs text-muted">{profile.traits}</p>
+    </>
+  );
+}
+
 export function RelatedNames({
   names,
   kind,
@@ -155,6 +170,34 @@ export function RelatedNames({
 
 function Details({ name, kind, house, url, edition }: Props) {
   if (kind === 'stat') return <strong>{statNames[[...statLabels, 'Sv'].indexOf(name)]}</strong>;
+  if (edition === '2026' || (!edition && url?.includes('/n26/'))) {
+    const guide = house ? guideFor(house) : undefined;
+    const matches = (profile: (typeof tradingPostWeapons)[number]) =>
+      profile.name.toLowerCase().replace(/\*$/, '') === name.toLowerCase();
+    const local = guide ? guideWeapons(guide).filter(matches) : [];
+    const profiles =
+      kind === 'equipment' || kind === 'weapon'
+        ? (local.length ? local : tradingPostWeapons.filter(matches))
+        : [];
+    const source =
+      url ??
+      (kind === 'skill'
+        ? 'https://www.necroraw.com.ru/docs/n26/skills/'
+        : kind === 'rule'
+          ? 'https://www.necroraw.com.ru/docs/n26/intro'
+          : tradingPostUrl);
+    return (
+      <div className="grid gap-2">
+        {profiles.map((profile) => (
+          <N26WeaponFields key={profile.name} profile={profile} />
+        ))}
+        {profiles.length === 0 && <p>No local N26 profile for this entry.</p>}
+        <a className="text-accent underline" href={source} target="_blank" rel="noreferrer">
+          Open N26 source ↗
+        </a>
+      </div>
+    );
+  }
   if (kind === 'gang') {
     const fighters = catalogue.fighters.filter((f) => f.house === name);
     const stock = catalogue.equipment.filter((item) => item.houses.includes(name));
@@ -221,18 +264,13 @@ function Details({ name, kind, house, url, edition }: Props) {
         <p>Front / side / rear · {vehicle.armour.join(' / ')}</p>
       </>
     );
-  const modern = edition === '2026' || url?.includes('/n26/');
   const gear = kind === 'equipment' && catalogue.equipment.find((e) => e.name === name);
   const skill = kind === 'skill' && Object.hasOwn(skills, name) && skills[name];
   const users = catalogue.fighters.filter((f) => [...f.rules, ...f.skills].includes(name));
   const weapons = catalogue.equipment.filter((e) =>
     e.profiles.some((p) => p.traits.split(', ').includes(name))
   );
-  const source = modern
-    ? skill
-      ? 'https://www.necroraw.com.ru/docs/n26/skills/'
-      : url
-    : skill
+  const source = skill
       ? rulesRoot + 'skills/#' + skill[0]
       : kind === 'trait'
         ? rulesRoot + 'weapon-traits/'
@@ -258,8 +296,8 @@ function Details({ name, kind, house, url, edition }: Props) {
           </p>
         </>
       )}
-      {skill && !modern && <p>{skill[1]}</p>}
-      {!modern && users.length > 0 && (
+      {skill && <p>{skill[1]}</p>}
+      {users.length > 0 && (
         <p>
           Fighters · <RelatedNames kind="fighter" names={users.map((f) => f.name)} />
         </p>

@@ -4,7 +4,7 @@ import { Card } from '@/components/ui';
 import { gorkGear, type GorkGear, type GorkGearCategory } from './gork-gear';
 import { gorkFighters } from './gork-fighters';
 import { supplement } from './gork';
-import { MobPhoto } from './gork-photos';
+import { MobPhoto, portraitFor } from './gork-photos';
 import { Glyph } from './glyph';
 import { WeaponRangeMark } from './details';
 import { weaponType } from './glyphs';
@@ -35,35 +35,39 @@ export function GorkProfile({ item }: { item: Pick<GorkGear, 'category' | 'detai
 
 const models: Record<string, string> = {
   'Shokk Attackgun': 'big-mek-with-shokk-attack-gun.jpg',
-  'Kustom Forcefield': 'big-mek.jpg',
-  'Grot Whip': 'runtherd.jpg',
-  'Grot Zappa': 'runtherd.jpg',
+  'Kustom Forcefield': 'big-mek-with-kustom-force-field.webp',
+  'Grot Whip': 'runtherd-with-whip.webp',
+  'Grot Zappa': 'runtherd-with-zappa.webp',
   'Weirdboy Stave': 'weirdboy.jpg',
-  'Pet Squig': 'runtherd.jpg',
-  'Loyal Attack Squig': 'warboss.jpg',
-  'Squig Hog': 'squighog-boyz.jpg',
-  'War Squig': 'squighog-boyz/02-squighog-boy-caef7b7419.webp',
-  Warbike: 'warbikers.jpg',
-  Powerklaw: 'warboss.jpg',
-  Killsaw: 'meganobz.jpg',
+  'Bomb Squig': 'bomb-squig.webp',
+  'Grappling Hook': 'grot-kommando.webp',
+  'Squig Hog': 'squighog-boyz/02-squighog-boy-caef7b7419.webp',
+  'War Squig': 'squig-hopper.webp',
+  Warbike: 'warbiker.webp',
+  Powerklaw: 'nob-with-power-klaw.webp',
+  Killsaw: 'meganob-with-killsaws.jpg',
   'Mega Armour': 'warboss-in-mega-armour.jpg',
-  'Rokkit Pack': 'stormboyz.jpg',
+  'Rokkit Pack': 'stormboy-with-rokkit-pack.webp',
   'Tank Hammer': 'breaka-boyz/04-breaka-boy-tankhammer-31c8b4d635.webp',
   'Rokkit Launcha': 'tankbustas/02-tankbusta-busta-rokkit-launcha-639ce205b2.webp',
-  Burna: 'burna-boyz/02-burna-boyz-burna-84be2181c7.webp',
-  Banna: 'bannernob.webp',
-  'Big Choppa': 'nobz.jpg',
-  Choppa: 'boyz.jpg',
-  Slugga: 'boyz.jpg',
-  Shoota: 'boyz.jpg',
+  Burna: 'burna-boy.webp',
+  Banna: 'nob-with-banna.webp',
+  'Big Shoota': 'ork-boy-with-big-shoota.webp',
+  'Kustom Mega-Blasta': 'mek-with-kustom-mega-blasta.webp',
+  'Auxiliary Kombi Rokkit': 'nob-with-kombi-rokkit.webp',
+  Chainchoppa: 'ork-boy-with-chainchoppa.webp',
+  'Big Choppa': 'nob-with-big-choppa.webp',
+  Choppa: 'ork-boy-with-slugga-and-choppa.webp',
+  Slugga: 'ork-boy-with-slugga-and-choppa.webp',
+  Shoota: 'ork-boy-with-shoota.webp',
   'Grot Blasta': 'gretchin/05-gretchin-b29b4f9b96.webp',
   'Grot Slugga': 'gretchin/03-gretchin-44ac061b65.webp',
   'Grot Shoota': 'gretchin/02-gretchin-c96c721285.webp',
   'Grot Shiv': 'gretchin/07-gretchin-cc12842ca1.webp',
   Shiv: 'gretchin/03-gretchin-44ac061b65.webp',
   Stikkbomb: 'gretchin/04-gretchin-2c0b96e417.webp',
-  'Ammo Runt': 'gretchin.webp',
-  'Squig Prod': 'runtherd.jpg'
+  'Ammo Runt': 'ammo-runt.webp',
+  'Squig Prod': 'goblin-with-squig-prod.webp'
 };
 
 function GearCard({ item, house }: { item: GorkGear; house: string }) {
@@ -71,7 +75,7 @@ function GearCard({ item, house }: { item: GorkGear; house: string }) {
   const users = gorkFighters.filter(
     (f) => f.house === house && gorkGear(house, f.name).some((i) => i.name === item.name)
   );
-  const model = models[item.name];
+  const model = item.category === 'pet' ? portraitFor(item.name) : models[item.name];
   return (
     <Card
       className="group grid min-w-0 overflow-hidden border-border-subtle transition-shadow hover:shadow-md"

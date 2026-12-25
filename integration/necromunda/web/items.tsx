@@ -38,7 +38,7 @@ export function Items({
     isMob(house) && kind === 'equipment' ? (
       <GearDetail house={house} name={value} />
     ) : (
-      <FighterDetail kind={kind} name={value} edition={edition} url={url} />
+      <FighterDetail kind={kind} name={value} edition={edition} url={url} house={house} />
     );
   const add = () => {
     const cost = options.find((entry) => entry.name === selected)?.cost ?? 0;

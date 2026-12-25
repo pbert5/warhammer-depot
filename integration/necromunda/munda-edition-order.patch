@@ -1,0 +1,22 @@
+diff --git a/components/home/edition-toggle.tsx b/components/home/edition-toggle.tsx
+--- a/components/home/edition-toggle.tsx
++++ b/components/home/edition-toggle.tsx
+@@ -10,6 +10,6 @@
+ 
+ const OPTIONS: { slug: EditionSlug; label: string }[] = [
+-  { slug: EDITION_N23, label: 'N23' },
+   { slug: EDITION_N26, label: 'N26' },
++  { slug: EDITION_N23, label: 'N23' },
+ ]
+ 
+diff --git a/utils/editions.ts b/utils/editions.ts
+--- a/utils/editions.ts
++++ b/utils/editions.ts
+@@ -17,6 +17,7 @@
+     const { data, error } = await supabase
+       .from('editions')
+       .select('id, name, slug, is_current, released_at')
++      .order('is_current', { ascending: false })
+       .order('released_at', { ascending: false, nullsFirst: false })
+       .order('name');
+ 

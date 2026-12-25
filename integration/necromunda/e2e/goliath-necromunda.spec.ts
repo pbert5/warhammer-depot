@@ -20,7 +20,7 @@ test('recruits and persists a House Goliath N26 Forge Patcher', async ({ page })
   await page.getByRole('button', { name: 'Create gang', exact: true }).click();
   await page.getByRole('button', { name: 'Add fighter', exact: true }).click();
 
-  await page.getByRole('combobox', { name: 'Preset edition', exact: true }).selectOption('2026');
+  await expect(page.getByRole('combobox', { name: 'Preset edition', exact: true })).toHaveValue('2026');
   await page.getByRole('button', { name: 'Choose Goliath Forge Patcher', exact: true }).click();
   await page.getByLabel('Fighter name').fill('Patch');
   await expect(page.getByLabel('Experience')).toHaveValue('19');
@@ -54,7 +54,7 @@ test('limits N26 recruits and their equipment to the Unborn list', async ({ page
   await page.locator('[name="variant"]').fill('Unborn');
   await button('Create gang').click();
   await button('Add fighter').click();
-  await page.getByRole('combobox', { name: 'Preset edition', exact: true }).selectOption('2026');
+  await expect(page.getByRole('combobox', { name: 'Preset edition', exact: true })).toHaveValue('2026');
   await expect(button('Choose Goliath Forge Despot')).toHaveCount(0);
   await button('Choose Goliath Unborn Doc').click();
   const gear = page.getByRole('combobox', { name: 'Equipment', exact: true });

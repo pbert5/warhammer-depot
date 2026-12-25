@@ -124,7 +124,7 @@
  
    // Legality issues carry an optional unitId — surface those on the unit itself
    // rather than only in the roster-level summary.
-@@ -45,17 +63,45 @@
+@@ -45,17 +63,48 @@
      return <RosterEmptyState title="No units in this roster" dataTestId="empty-roster-message" />;
    }
  
@@ -154,6 +154,9 @@
 +          key={selected.unit.id}
 +          squad={selected}
 +          update={(dead) => update(selected, dead)}
++          editPath={roster._sharing?.access !== 'view'
++            ? `/rosters/${roster.id}/units/${selected.unit.id}/edit?from=unit-sheet`
++            : undefined}
 +          {...metadata(selected.unit)}
 +        />
 +      )}

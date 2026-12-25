@@ -1,3 +1,4 @@
+import { GuideDirectory, GuideSwitcher } from './guide-picker';
 import { GoliathLink } from './goliath-guide';
 import { currency, doctrine, isMob } from './gork';
 import { MobLibrary, MobLaunch, GearDetail } from './gork-library';
@@ -7,10 +8,11 @@ import { presetsFor } from './presets';
 import { Detail } from './details';
 import { Glyph } from './glyph';
 import { Picture } from './photos';
-import catalogue from './catalogue.json';
+import { guideFor } from './gang-guide-data';
+import { GuideLink } from './gang-guide';
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { ArrowRight, BookOpen, Download, Factory, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, BookOpen, Download, Pencil, Plus, Trash2 } from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Alert, Button, Card, Loader, SectionHeader, Sheet, Tag } from '@/components/ui';
 import ImportButton from '@/components/shared/import-button';
@@ -18,6 +20,7 @@ import { useProfileContext } from '@/contexts/profile/context';
 import { Link, useNavigate } from '@/lib/navigation';
 import { downloadFile } from '@/utils/file';
 import { FighterEditor } from './fighter-editor';
+import { CollectionFighterHints } from './collection-hints';
 import { GangEditor } from './gang-editor';
 import { importGang } from './import-gang';
 import { fighterCost, rosterCost, validateGang, type Fighter, type Gang } from './model';
@@ -197,51 +200,13 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
         {!gangs && !error && <Loader className="mx-auto my-8" />}
         {!gangId && gangs && (
           <>
-            <MobLaunch start={(house) => show({ title: 'New gang', house })} />
             {gangs.length === 0 ? (
-              <div className="relative overflow-hidden rounded-sm bg-slate-950 [color-scheme:dark] px-5 py-6 text-white">
-                <Factory
-                  size={116}
-                  strokeWidth={1}
-                  className="absolute top-3 right-6 hidden text-amber-400/20 sm:block"
-                  aria-hidden="true"
-                />
-                <div className="relative grid max-w-md gap-2">
-                  <p className="font-mono text-[10px] font-bold tracking-widest text-amber-400 uppercase">
-                    Underhive
-                  </p>
-                  <h2 className="text-xl font-bold">Build your first gang</h2>
-                  <p className="max-w-[40ch] text-sm leading-relaxed text-slate-200">
-                    Choose a house or create your own. Recruit fighters, equip them and track their
-                    progress between battles.
-                  </p>
-                </div>
-                <div className="relative mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                  {catalogue.houses.map((h) => (
-                    <button
-                      type="button"
-                      key={h}
-                      onClick={() => show({ title: 'New gang', house: h })}
-                      aria-label={'Start a gang with ' + h}
-                      className="focus-ring-primary grid cursor-pointer gap-2 rounded-sm border border-slate-700 bg-slate-800 p-1.5 pb-2 text-xs font-bold hover:border-amber-400"
-                    >
-                      <Picture name={h} size="cover" interactive={false} />
-                      <span className="flex items-center justify-center gap-1">
-                        <Glyph kind="gang" name={h} />
-                        {h}
-                      </span>
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => show({ title: 'New gang', house: 'custom' })}
-                    className="focus-ring-primary flex min-h-12 cursor-pointer items-center justify-center gap-1 rounded-sm border border-dashed border-slate-500 text-xs font-bold hover:border-amber-400 lg:col-span-5"
-                  >
-                    <Glyph kind="gang" name="Custom gang" /> Custom gang
-                  </button>
-                </div>
-              </div>
+              <GuideDirectory start={(house) => show({ title: 'New gang', house })} />
             ) : (
+              <GuideSwitcher />
+            )}
+            <MobLaunch start={(house) => show({ title: 'New gang', house })} />
+            {gangs.length > 0 && (
               <div className="grid gap-2 sm:grid-cols-2">
                 {gangs.map((g) => (
                   <Link key={g.id} to={detail(g.id)} className="min-w-0 focus-ring-primary">
@@ -361,6 +326,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
               </Card>
             )}
             {gang.house === 'House Goliath' && <GoliathLink />}
+            {guideFor(gang.house) && <GuideLink guide={guideFor(gang.house)!} />}
             <div className="flex items-center justify-between gap-2">
               <SectionHeader title="Fighters" count={gang.fighters.length} />
               <Button onClick={() => show({ title: 'Add fighter' })}>
@@ -370,7 +336,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             </div>
             {!mob && gang.fighters.length === 0 && (
               <p className="text-sm text-muted">
-                Choose a 2023 or 2026 preset or enter a custom fighter. Check rules and prices
+                Choose a 2026 or 2023 preset or enter a custom fighter. Check rules and prices
                 against your edition.
               </p>
             )}
@@ -434,7 +400,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                       mob ? (
                         <GearDetail key={i} house={gang.house} name={e.name} />
                       ) : (
-                        <Detail key={i} kind="equipment" name={e.name} edition={f.edition} />
+                        <Detail key={i} kind="equipment" name={e.name} edition={f.edition} house={gang.house} />
                       )
                     )}
                   </div>
@@ -546,7 +512,15 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             <GangEditor initial={gang} defaultHouse={panel.house} onSave={save} busy={busy} />
           )}
           {gang && (panel.title === 'Add fighter' || panel.title === 'Edit fighter') && (
-            <FighterEditor
+            <>
+              {panel.title === 'Add fighter' && (
+                <CollectionFighterHints
+                  profileId={profileId}
+                  house={gang.house}
+                  roster={gang.fighters}
+                />
+              )}
+              <FighterEditor
               house={gang.house}
               roster={gang.fighters}
               variant={gang.variant}
@@ -561,7 +535,8 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                     : [...gang.fighters, fighter]
                 })
               }
-            />
+              />
+            </>
           )}
           {gang && (panel.title === 'Delete gang' || panel.title === 'Remove fighter') && (
             <div className="grid gap-3">

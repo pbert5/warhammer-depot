@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Crown, ExternalLink, Skull, X } from 'lucide-react';
+import { ArrowLeft, Crown, ExternalLink, Pencil, Skull, X } from 'lucide-react';
 import type { depot } from '@depot/core';
 import { Link } from '@/lib/navigation';
 import { Button, Tag } from '@/components/ui';
@@ -19,6 +19,7 @@ import './unit-sheet.css';
 export interface UnitSheetProps {
   squad: BattleUnit;
   update: (dead: Set<string>) => void;
+  editPath?: string;
   isWarlord?: boolean;
   enhancement?: depot.Enhancement;
   attachedToUnitName?: string;
@@ -52,6 +53,7 @@ function groupModels(squad: BattleUnit) {
 export default function UnitSheet({
   squad,
   update,
+  editPath,
   isWarlord = false,
   enhancement,
   attachedToUnitName,
@@ -126,6 +128,15 @@ export default function UnitSheet({
               {unit.modelCost.cost} pts
             </p>
           </div>
+          {editPath && (
+            <Link
+              to={editPath}
+              state={{ fromUnitSheet: true }}
+              className="unit-sheet-edit focus-ring-primary"
+            >
+              <Pencil size={16} aria-hidden /> Edit unit
+            </Link>
+          )}
           <button
             type="button"
             className="unit-sheet-close focus-ring-primary"

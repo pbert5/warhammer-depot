@@ -29,8 +29,10 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await button('Add fighter').click();
   await expect(page.getByRole('button', { name: 'Add custom', exact: true })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Preset edition', exact: true })).toHaveValue('2023');
-  await expect(page.getByRole('button', { name: 'Choose Road Boss', exact: true })).toBeVisible();
+  const edition = page.getByRole('combobox', { name: 'Preset edition', exact: true });
+  await expect(edition).toHaveValue('2026');
+  await expect(edition.locator('option').first()).toHaveValue('2026');
+  await expect(button('Choose Orlock Wrecker')).toBeVisible();
   const picker = page.getByTestId('fighter-preset-picker');
   await expect(picker.locator('[data-munda-glyph="fighter"][data-glyph="boss"]').first()).toBeVisible();
   await picker.locator('dt button').first().click();
@@ -42,12 +44,13 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
   await button('Add custom').click();
   await expect(page.getByLabel('Fighter type')).toHaveValue('');
   await expect(page.getByLabel('Base cost')).toHaveValue('0');
+  await expect(page.getByLabel('Armour save (Sv)')).toBeVisible();
   await button('Back to presets').click();
+  await edition.selectOption('2023');
   await button('Choose Arbelesta Raen Catallus').click();
   await expect(page.getByLabel('Needle long rifle cost')).toHaveValue('0');
   await expect(button('Remove Infiltrate')).toBeVisible();
   await button('Back to presets').click();
-  const edition = page.getByRole('combobox', { name: 'Preset edition', exact: true });
   await edition.selectOption('2026');
   await expect(button('Choose Road Boss')).toHaveCount(0);
   const wrecker = page.locator('article').filter({has: button('Choose Orlock Wrecker')});
@@ -93,6 +96,7 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
   await button('Save fighter').click();
   await expect(page.getByText('865 cr remaining')).toBeVisible();
   await button('Edit Rivet').click();
+  await expect(page.getByLabel('Armour save (Sv)')).toHaveCount(0);
   await page.getByLabel('Experience').fill('6');
   await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('Recovery');
   await button('Save fighter').click();
@@ -107,6 +111,10 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
   await noOverflow(page);
   await button('Edit gang').click();
   await page.getByLabel('Reputation').fill('3');
+  const catalogueEdition = page.getByLabel('Stash and vehicle catalogue');
+  await expect(catalogueEdition).toHaveValue('2026');
+  await expect(page.getByRole('option', { name: /Orlock Outrider Quad/ })).toHaveCount(0);
+  await catalogueEdition.selectOption('2023');
   await page.getByLabel('Vehicle', { exact: true }).selectOption('Orlock Outrider Quad');
   await button('Add vehicle').click();
   await button('Save gang').click();
@@ -134,6 +142,22 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
 
 test('search reference and review Munda Manager details before importing', async ({ page }) => {
   await page.goto('/necromunda/reference');
+  const edition = page.getByLabel('Reference edition');
+  await expect(edition).toHaveValue('2026');
+  await page.getByLabel('Find a gang guide').fill('Orlock Wrecker');
+  await expect(page.getByRole('link', { name: /House Orlock/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Trading Post' }).click();
+  await page.getByLabel('Search reference').fill('Autogun');
+  await expect(page.getByRole('heading', { name: 'Autogun', exact: true })).toBeVisible();
+  await expect(page.getByText(/Lethality 1/).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Vehicles' }).click();
+  await page.getByLabel('Search vehicles').fill('Tauros');
+  await page.getByRole('link', { name: 'Enforcer Tauros Venator' }).click();
+  await expect(page.getByRole('dialog', { name: 'Enforcer Tauros Venator' })).toContainText('N26');
+  await page.goBack();
+  await noOverflow(page);
+  await page.getByRole('button', { name: 'Fighters' }).click();
+  await edition.selectOption('2023');
   const search = page.getByLabel('Search reference');
   await search.fill('Road Boss');
   await expect(page.getByText('Road Boss', { exact: true })).toBeVisible();
@@ -182,8 +206,8 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   });
   await page.goto('/necromunda');
   const houses = page.getByRole('button', { name: /^Start a gang with House/ });
-  await expect(houses).toHaveCount(5);
-  await expect(houses.locator('img')).toHaveCount(5);
+  await expect(houses).toHaveCount(6);
+  await expect(page.getByRole('region', { name: 'N26 gang guides' }).getByRole('link', { name: /^House / }).locator('img')).toHaveCount(6);
   await noOverflow(page);
   await page.getByRole('button', { name: 'Start a gang with House Goliath' }).click();
   await expect(page.getByRole('combobox', { name: 'Gang type', exact: true })).toHaveValue('House Goliath');
@@ -192,6 +216,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   await expect(page.locator('dialog[open] img')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Browse reference' }).click();
+  await page.getByLabel('Reference edition').selectOption('2023');
   const photos = page.locator('main button[aria-label^="Enlarge photo for "] img, main button[aria-label^="View "][aria-label$=" details"] img');
   for (const [tab, count] of [['Fighters', 27], ['Trading Post', 14], ['Vehicles', 3]] as const) {
     await page.getByRole('button', { name: tab, exact: true }).click();
@@ -219,7 +244,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
 });
 
 test('gang scope follows the Trading Post and interactive glyphs', async ({ page }) => {
-  await page.goto('/necromunda/reference');
+  await page.goto('/necromunda/reference?edition=2023');
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const gang = (name: string) => page.getByRole('group', { name: 'Gang', exact: true })
     .getByRole('button', { name, exact: true });
@@ -261,7 +286,7 @@ test('gang scope follows the Trading Post and interactive glyphs', async ({ page
 });
 
 test('gang details link to stock and vehicle glyphs show profiles', async ({ page }) => {
-  await page.goto('/necromunda/reference');
+  await page.goto('/necromunda/reference?edition=2023');
   const button = (name: string) => page.getByRole('button', {name, exact: true});
   await button('Orlock').click();
   await button('House Orlock').click();

@@ -1,3 +1,4 @@
+import { guidePhotos } from './guide-photos';
 import { goliathPhotos, type Plate } from './goliath-art';
 import { MobPhoto, portraitFor } from './gork-photos';
 import { isMob } from './gork';
@@ -27,7 +28,7 @@ function pictureFor(name: string, house?: string) {
 }
 
 export function pictureSeries(name: string, house?: string) {
-  const plates = goliathPhotos(name, house);
+  const plates = goliathPhotos(name, house) ?? guidePhotos(name, house);
   if (plates) return plates;
   const photo = pictureFor(name, house);
   return photo ? [photo] : [];

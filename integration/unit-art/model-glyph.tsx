@@ -235,6 +235,7 @@ export function ModelPortrait({
   role,
   roles,
   hideFallback = false,
+  fallback,
   interactive = false,
   alt
 }: {
@@ -243,6 +244,7 @@ export function ModelPortrait({
   role: string;
   roles?: string[];
   hideFallback?: boolean;
+  fallback?: ReactNode;
   interactive?: boolean;
   alt?: string;
 }) {
@@ -253,6 +255,7 @@ export function ModelPortrait({
   const choices = frames[sheet.slug + '/' + role];
   if (!src || failed === src || !choices) {
     if (hideFallback) return null;
+    if (fallback !== undefined) return fallback;
     return <ModelGlyph faction={sheet.factionSlug} role={role} unitName={sheet.name} roles={roles} size="80%" />;
   }
   const number = Number(modelKey.match(/ (\d+)$/)?.[1]) || 1;

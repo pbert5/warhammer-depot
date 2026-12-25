@@ -1,5 +1,37 @@
 import { test, expect } from './fixtures';
 
+test('Gorkamunda mob launcher starts collapsed and keeps its reference accessible', async ({
+  page
+}) => {
+  await page.goto('/necromunda');
+  const launcher = page.getByRole('button', { name: 'Gorkamunda', exact: true });
+  const reference = page.getByRole('link', { name: 'Gorkamunda reference' });
+  const orks = page.getByRole('button', { name: /Ork Mobs.*Start mob/ });
+  const grots = page.getByRole('button', { name: /Gretchin Revolutionary Committee.*Start mob/ });
+
+  await expect(launcher).toHaveAttribute('aria-expanded', 'false');
+  await expect(orks).toBeHidden();
+  await expect(grots).toBeHidden();
+  await expect(reference).toBeVisible();
+
+  await launcher.press('Enter');
+  await expect(launcher).toBeFocused();
+  await expect(launcher).toHaveAttribute('aria-expanded', 'true');
+  await expect(orks).toBeVisible();
+  await expect(grots).toBeVisible();
+  await launcher.press('Space');
+  await expect(launcher).toHaveAttribute('aria-expanded', 'false');
+  await expect(orks).toBeHidden();
+  await expect(grots).toBeHidden();
+
+  await launcher.click();
+  await page.reload();
+  await expect(launcher).toHaveAttribute('aria-expanded', 'false');
+  await reference.click();
+  await expect(page).toHaveURL(/\/necromunda\/reference\?section=gorkamunda$/);
+  await expect(page.getByRole('heading', { name: 'Gorkamunda', exact: true })).toBeVisible();
+});
+
 test('Gorkamunda mob recruitment, vehicle exchange and portable roster', async ({ page }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const errors: string[] = [];
@@ -14,6 +46,7 @@ test('Gorkamunda mob recruitment, vehicle exchange and portable roster', async (
     ).toEqual([]);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/necromunda');
+  await button('Gorkamunda').click();
   await page.getByRole('button', { name: /Ork Mobs.*Start mob/ }).click();
   await page.getByLabel('Gang name').fill('Mektown test ' + Date.now());
   await page.getByLabel('Allegiance').selectOption('Mork');
@@ -53,6 +86,7 @@ test('Gorkamunda mob recruitment, vehicle exchange and portable roster', async (
   await expect(page.getByText('Mork · Red')).toBeVisible();
   await fits();
   await page.goto('/necromunda');
+  await button('Gorkamunda').click();
   await page.getByRole('button', { name: /Gretchin Revolutionary Committee.*Start mob/ }).click();
   await page.getByLabel('Gang name').fill('Grot test ' + Date.now());
   await page.getByLabel('Revolutionary philosophy').selectOption('Kollectivists');
@@ -73,6 +107,7 @@ test('Squig ownership survives a copy and promoted prospects keep their card', a
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/necromunda');
+  await button('Gorkamunda').click();
   await page.getByRole('button', { name: /Ork Mobs.*Start mob/ }).click();
   await page.getByLabel('Gang name').fill('Squig test ' + Date.now());
   await page.getByLabel('Allegiance').selectOption('Gork');
@@ -139,6 +174,99 @@ test('Gorkamunda field guide separates equipment, chassis and campaign rules', a
   );
 });
 
+test('Gorkamunda portraits match the fighter in the gallery, sheet and enlarged view', async ({
+  page
+}) => {
+  await page.goto('/necromunda/reference?section=gorkamunda');
+  const gallery = page.getByRole('region', { name: 'Fighter gallery' });
+  const portrait = (name: string) => gallery.locator(`img[alt^="${name} · "]`);
+  const checkProfile = async (name: string, asset: RegExp, caption: string) => {
+    await expect(portrait(name)).toHaveAttribute('src', asset);
+    await gallery.getByRole('button', { name: 'View profile for ' + name, exact: true }).click();
+    const sheet = page.getByRole('dialog', { name, exact: true });
+    const enlarge = sheet.getByRole('button', { name: 'Enlarge photo for ' + name });
+    await expect(enlarge.locator('img')).toHaveAttribute('src', asset);
+    await enlarge.click();
+    const photo = page.getByTestId('necromunda-photo-dialog');
+    await expect(photo).toHaveAccessibleName(name);
+    await expect(photo.locator('img')).toHaveAttribute('src', asset);
+    await photo.locator('img').evaluate((img: HTMLImageElement) => img.decode());
+    await expect(photo.locator('figcaption')).toContainText(caption);
+    await page.keyboard.press('Escape');
+    await expect(enlarge).toBeFocused();
+    await page.keyboard.press('Escape');
+  };
+
+  await checkProfile('Boy', /\/ork-boy-with-slugga-and-choppa-/, 'Ork Boy with slugga and choppa');
+  await expect(portrait('Yoof')).toHaveAttribute('src', /\/ork-boy-with-stikkbomb-/);
+  await page
+    .getByRole('combobox', { name: 'Mob', exact: true })
+    .selectOption('Gretchin Revolutionary Committee');
+  await checkProfile('Banna Wava', /\/makari-with-banner-/, 'Makari carrying the Waaagh! banner');
+  await expect(portrait('Squigherder')).toHaveAttribute('src', /\/goblin-with-leashed-squig-/);
+  await expect(portrait('Snotling Swarm')).toHaveAttribute('src', /\/snotling-swarm-/);
+  await expect(portrait('Sneaky Git')).toHaveAttribute('src', /\/grot-kommando-/);
+  await expect(portrait('Noizy Git')).toHaveAttribute('src', /\/goblin-with-horn-/);
+  await expect(portrait('Pet Squig')).toHaveAttribute('src', /\/cave-squig-/);
+  await expect(portrait('Loyal Attack Squig')).toHaveAttribute('src', /\/armoured-cave-squig-/);
+});
+
+test('Gorkamunda equipment and chassis show each mob’s gear and vehicle types', async ({
+  page
+}) => {
+  await page.goto('/necromunda/reference?section=gorkamunda');
+  const tabs = page.getByRole('group', { name: 'Gorkamunda reference' });
+  const photo = (name: string) =>
+    page.getByRole('button', { name: 'Enlarge photo for ' + name, exact: true }).locator('img');
+  for (const mob of ['Ork Mobs', 'Gretchin Revolutionary Committee']) {
+    await page.getByRole('combobox', { name: 'Mob', exact: true }).selectOption(mob);
+    await tabs.getByRole('button', { name: 'Equipment' }).click();
+    const armoury = page.getByRole('region', { name: mob + ' armoury' });
+    await expect(photo('Pet Squig')).toHaveAttribute('src', /\/cave-squig-/);
+    await expect(photo('Loyal Attack Squig')).toHaveAttribute('src', /\/armoured-cave-squig-/);
+    await expect(photo('Ammo Runt')).toHaveAttribute('src', /\/ammo-runt-/);
+    if (mob === 'Ork Mobs') {
+      await expect(photo('Banna')).toHaveAttribute('src', /\/nob-with-banna-/);
+      await expect(photo('Grot Whip')).toHaveAttribute('src', /\/runtherd-with-whip-/);
+      await expect(photo('Grot Zappa')).toHaveAttribute('src', /\/runtherd-with-zappa-/);
+      await expect(photo('Killsaw')).toHaveAttribute('src', /\/meganob-with-killsaws-/);
+    } else {
+      await expect(photo('Squig Prod')).toHaveAttribute('src', /\/goblin-with-squig-prod-/);
+      await expect(photo('War Squig')).toHaveAttribute('src', /\/squig-hopper-/);
+    }
+    await armoury
+      .locator('button[aria-label^="Enlarge photo for "] img')
+      .evaluateAll((images: HTMLImageElement[]) =>
+        Promise.all(
+          images.map((image) => {
+            image.loading = 'eager';
+            return image.decode();
+          })
+        )
+      );
+    await tabs.getByRole('button', { name: 'Vehicles' }).click();
+    await expect(photo('Medium chassis')).toHaveAttribute('src', /\/trukk-/);
+    if (mob === 'Ork Mobs') {
+      await expect(photo('Heavy chassis')).toHaveAttribute('src', /\/gunwagon-/);
+    } else {
+      await expect(photo('Light chassis')).toHaveAttribute('src', /\/grot-tanks\//);
+    }
+  }
+});
+
+test('Banna Wava keeps its profile and banner rules when the portrait fails', async ({ page }) => {
+  await page.route('**/makari-with-banner-*.webp', (route) => route.abort());
+  await page.goto('/necromunda/reference?section=gorkamunda');
+  await page
+    .getByRole('combobox', { name: 'Mob', exact: true })
+    .selectOption('Gretchin Revolutionary Committee');
+  await page.getByRole('button', { name: 'View profile for Banna Wava' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Banna Wava', exact: true });
+  await expect(sheet.getByText('Banner (included)', { exact: true })).toBeVisible();
+  await expect(sheet.getByText(/Multiple banners do not stack/)).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Enlarge photo for Banna Wava' })).toHaveCount(0);
+});
+
 test('Illustrated Gorkamunda reference opens from Necromunda and covers both mobs', async ({
   page
 }) => {
@@ -161,14 +289,14 @@ test('Illustrated Gorkamunda reference opens from Necromunda and covers both mob
   await page.goto('/necromunda/reference');
   const nav = page.getByRole('navigation', { name: 'Reference sections' });
   const gork = nav.getByRole('button', { name: 'Gorkamunda' });
-  await page.getByLabel('Search reference').fill('Orlock');
+  await page.getByLabel('Find a gang guide').fill('Orlock');
   await gork.click();
   await expect(gork).toHaveAttribute('aria-current', 'page');
   await expect(page).toHaveURL(/section=gorkamunda/);
-  await expect(page.getByLabel('Search reference')).toHaveCount(0);
+  await expect(page.getByLabel('Find a gang guide')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Gorkamunda', exact: true })).toBeVisible();
   await page.goBack();
-  await expect(page.getByLabel('Search reference')).toHaveValue('Orlock');
+  await expect(page.getByLabel('Find a gang guide')).toHaveValue('Orlock');
   await page.goForward();
   await expect(gork).toHaveAttribute('aria-current', 'page');
   await page.reload();
@@ -208,7 +336,7 @@ test('Illustrated Gorkamunda reference opens from Necromunda and covers both mob
     .toBe(true);
   await nav.getByRole('button', { name: 'Vehicles' }).click();
   await expect(page.getByRole('region', { name: 'Gorkamunda' })).toHaveCount(0);
-  await expect(page.getByLabel('Search reference')).toBeVisible();
+  await expect(page.getByLabel('Search vehicles')).toBeVisible();
 });
 
 test('Gorkamunda rules PDF opens on demand inside the reference', async ({ page }) => {

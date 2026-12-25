@@ -3,7 +3,7 @@ import { test, expect } from './fixtures';
 test('inspect a Forge Boss and all illustrated loadouts without losing the reference search', async ({
   page
 }) => {
-  await page.goto('/necromunda/reference');
+  await page.goto('/necromunda/reference?edition=2023');
   const search = page.getByLabel('Search reference');
   await search.fill('Forge Boss');
   const trigger = page.getByRole('button', { name: 'Forge Boss', exact: true });
@@ -49,7 +49,7 @@ test('inspect a Forge Boss and all illustrated loadouts without losing the refer
 test('Forge Tyrant portrait links to variant leaders and direct profiles keep their edition', async ({
   page
 }) => {
-  await page.goto('/necromunda/reference');
+  await page.goto('/necromunda/reference?edition=2023');
   await page.getByRole('button', { name: 'View Forge Tyrant details' }).click();
   const sheet = page.getByTestId('fighter-reference');
   await expect(sheet).toContainText('Brawn · Ferocity · Leadership');
@@ -80,6 +80,7 @@ test('starter profiles show specialist alternatives and included kit without gue
   await expect(sheet.getByRole('heading', { name: 'Sister (Specialist)' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/\/necromunda\/reference$/);
+  await page.getByLabel('Reference edition').selectOption('2023');
   await page.getByRole('button', { name: 'Arbelesta Raen Catallus', exact: true }).click();
   await expect(sheet).toContainText('Needle long rifle');
   await expect(sheet.locator('[data-munda-glyph="fighter"]').first()).toBeVisible();

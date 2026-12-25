@@ -17,6 +17,9 @@ import { Items } from './items';
 import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { fighterCost, newId, statLabels, statuses, type Fighter } from './model';
+import { guideFor } from './gang-guide-data';
+import { guideGear } from './guide-armoury';
+import { defaultEdition } from './gang-model';
 
 type Equipment = Fighter['equipment'][number];
 
@@ -82,7 +85,8 @@ export const FighterEditor = ({
   const [starting, chooseSkill] = useState('');
   const [fighter, setFighter] = useState<Fighter>(() => initial ?? blankFighter());
   const [error, setError] = useState('');
-  const [edition, setEdition] = useState<Edition>(mob ? '2026' : (initial?.edition ?? '2023'));
+  const edition = mob ? defaultEdition : (fighter.edition ?? (initial ? '2023' : defaultEdition));
+  const [presetEdition, setPresetEdition] = useState<Edition>(edition);
   const [choosing, setChoosing] = useState(!initial);
   const [pendingPreset, setPendingPreset] = useState<Preset>();
   const [processing, setProcessing] = useState(false);
@@ -95,6 +99,8 @@ export const FighterEditor = ({
   });
   const choices = mob && !initial ? startingChoices(preset) : [];
   const goliath = edition === '2026' && house === 'House Goliath' && !!preset;
+  const guide = edition === '2026' ? guideFor(house) : undefined;
+  const guided = !!guide && !!preset;
   const target = initial && promotion(house, fighter);
   const promotionCard =
     target && presetsFor(house, edition, variant).find((p) => p.name === target);
@@ -154,7 +160,7 @@ export const FighterEditor = ({
     chooseSkill('');
     setFighter({
       ...blankFighter(),
-      edition,
+      edition: presetEdition,
       name: fighter.name,
       photo: fighter.photo,
       ...(next && {
@@ -184,10 +190,10 @@ export const FighterEditor = ({
       <PresetPicker
         variant={variant}
         house={house}
-        edition={edition}
-        onEdition={setEdition}
+        edition={presetEdition}
+        onEdition={setPresetEdition}
         onPick={(next?: Preset) => {
-          if (next && next.name !== preset?.name && draftHasChanges()) {
+          if (next && (next.name !== preset?.name || presetEdition !== edition) && draftHasChanges()) {
             setPendingPreset(next);
             setChoosing(false);
             return;
@@ -246,7 +252,7 @@ export const FighterEditor = ({
               </p>
               <Profile
                 stats={pendingPreset.stats}
-                edition={isMob(house) || pendingPreset.url?.includes('/n26/') ? '2026' : '2023'}
+                edition={presetEdition}
                 save={pendingPreset.save}
               />
             </div>
@@ -494,18 +500,19 @@ export const FighterEditor = ({
 
       <section className="grid gap-2">
         <h3 className={labelClass}>Equipment</h3>
-        {!mob && !goliath && edition === '2026' && (
+        {!mob && !goliath && !guided && edition === '2026' && (
           <p className="text-xs text-muted">
-            Optional gear uses 2023 sample prices. Check the 2026 list and edit costs as needed.
+            Add custom equipment using prices from the N26 Trading Post.
           </p>
         )}
+        {guided && <p className="text-xs text-muted">N26 · Check specialist restrictions and record campaign upgrades manually. Add pets as separate fighters.</p>}
         {goliath && (
           <p className="text-xs text-muted">
             N26 · {goliathVariant(variant) ?? house} recruitment prices. Recruit Sumpkrocs as
             separate fighters.
           </p>
         )}
-        {(mob || goliath) && preset?.guidance && (
+        {(mob || goliath || guided) && preset?.guidance && (
           <p className="text-sm text-muted">{preset.guidance}</p>
         )}
         {kan ? (
@@ -559,7 +566,11 @@ export const FighterEditor = ({
                 ? gorkGear(house, preset?.name ?? fighter.type)
                 : goliath
                   ? recruitmentGear(fighter.type, goliathVariant(variant), fighter.equipment)
-                  : catalogue.equipment
+                  : guided
+                    ? guideGear(guide, variant, fighter.type)
+                    : edition === '2023'
+                      ? catalogue.equipment
+                      : []
             }
             items={fighter.equipment}
             onChange={(items) =>

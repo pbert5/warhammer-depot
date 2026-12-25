@@ -1,8 +1,12 @@
-import { useLocation } from 'react-router-dom';
-import { GoliathGuide, GoliathLink } from './goliath-guide';
+import { GuideDirectory, GuideSwitcher } from './guide-picker';
+import { findGuide, guides } from './gang-guide-data';
+import { tradingPostUrl, tradingPostWeapons } from './guide-armoury';
+import { GangGuidePage } from './gang-guide';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import { GoliathGuide } from './goliath-guide';
 import { MobSection } from './gork-library';
 import { useReferenceSection } from './reference-sections';
-import { Credits, Detail, WeaponKey, WeaponProfileFields } from './details';
+import { Credits, Detail, N26WeaponFields, WeaponKey, WeaponProfileFields } from './details';
 import { Glyph } from './glyph';
 import { Picture } from './photos';
 import { useState } from 'react';
@@ -12,6 +16,8 @@ import { Card, Search, SectionHeader } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { Profile } from './fighter-facts';
 import { FighterReference, useInspectFighter } from './fighter-reference';
+import { Link } from '@/lib/navigation';
+import { defaultEdition } from './gang-model';
 export { Profile } from './fighter-facts';
 
 export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
@@ -33,6 +39,8 @@ export function Resource({ url, title, detail }: { url: string; title: string; d
 
 export function Reference() {
   const { search } = useLocation();
+  const selected = findGuide(new URLSearchParams(search).get('guide'));
+  if (selected) return <GangGuidePage key={selected.slug} guide={selected} />;
   return (
     <FighterReference>
       {new URLSearchParams(search).get('guide') === 'goliath' ? (
@@ -46,6 +54,13 @@ export function Reference() {
 
 function UnderhiveReference() {
   const inspect = useInspectFighter();
+  const [params, setParams] = useSearchParams();
+  const profile = params.get('fighter');
+  const profileHouse = params.get('house');
+  const directClassicProfile = profile && catalogue.fighters.some(
+    (fighter) => fighter.name === profile && (!profileHouse || fighter.house === profileHouse)
+  );
+  const edition = params.get('edition') === '2023' || directClassicProfile ? '2023' : defaultEdition;
   const { section, navigation } = useReferenceSection([
     'Fighters',
     'Trading Post',
@@ -86,12 +101,34 @@ function UnderhiveReference() {
       heading={{ title: 'Reference', subtitle: 'Necromunda' }}
     >
       <div className="grid gap-4">
-        {navigation()}
+        {section === "Fighters" && edition === defaultEdition ? <GuideDirectory /> : <GuideSwitcher />}
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          {navigation()}
+          {section !== 'Gorkamunda' && (
+            <label className="grid gap-1 text-sm">
+              Reference edition
+              <select
+                className="input-base text-sm"
+                value={edition}
+                onChange={(event) => {
+                  const next = new URLSearchParams(params);
+                  if (event.target.value === defaultEdition) next.delete('edition');
+                  else next.set('edition', event.target.value);
+                  setParams(next, { preventScrollReset: true });
+                }}
+              >
+                <option value="2026">Necromunda 2026 (N26)</option>
+                <option value="2023">Necromunda 2023 (N23)</option>
+              </select>
+            </label>
+          )}
+        </div>
         {section === 'Gorkamunda' ? (
           <MobSection />
+        ) : edition === defaultEdition ? (
+          <N26Reference key={section} section={section} />
         ) : (
           <>
-            {section === 'Fighters' && <GoliathLink />}
             <div className="grid min-w-0 gap-3">
               <div
                 role="group"
@@ -273,5 +310,63 @@ function UnderhiveReference() {
         )}
       </div>
     </AppLayout>
+  );
+}
+
+function N26Reference({ section }: { section: 'Fighters' | 'Trading Post' | 'Vehicles' }) {
+  const [query, setQuery] = useState('');
+  if (section === "Fighters") return null;
+
+  const matches = (...values: string[]) =>
+    values.join(' ').toLowerCase().includes(query.trim().toLowerCase());
+  if (section === 'Vehicles') {
+    const vehicles = guides.flatMap((guide) =>
+      guide.fighters
+        .filter((fighter) => fighter.role.startsWith('Vehicle') && matches(fighter.name, guide.house))
+        .map((fighter) => ({ guide, fighter }))
+    );
+    return (
+      <section className="grid gap-3" aria-label="N26 vehicles">
+        <p className="text-sm text-muted">N26 vehicle profiles are listed as fighters in their gang guides.</p>
+        <Search clearable label="Search vehicles" value={query} onChange={setQuery} />
+        {vehicles.map(({ guide, fighter }) => (
+          <Card key={fighter.name} padding="sm" className="grid gap-2">
+            <Link
+              className="focus-ring-primary font-semibold text-accent hover:underline"
+              to={`/necromunda/reference?guide=${guide.slug}&${new URLSearchParams({ profile: fighter.name })}`}
+            >
+              <Glyph kind="vehicle" name={fighter.name} /> {fighter.name}
+            </Link>
+            <p className="text-xs text-muted">{guide.house} · <Credits value={fighter.cost} /></p>
+            <Profile stats={fighter.stats} save={fighter.save} edition="2026" />
+          </Card>
+        ))}
+        {vehicles.length === 0 && <p role="status">No matching vehicle profiles.</p>}
+      </section>
+    );
+  }
+
+  const weapons = tradingPostWeapons.filter((weapon) => matches(weapon.name, weapon.traits));
+  return (
+    <section className="grid gap-3" aria-label="N26 Trading Post">
+      <Resource
+        url={tradingPostUrl}
+        title="N26 Trading Post"
+        detail="Prices, rarity and purchasing rules"
+      />
+      <Search clearable label="Search reference" value={query} onChange={setQuery} />
+      <WeaponKey />
+      <div className="grid gap-2 sm:grid-cols-2">
+        {weapons.map((weapon, index) => (
+          <Card key={weapon.name + index} padding="sm" className="grid gap-1">
+            <h3 className="font-bold text-foreground">
+              <Glyph kind="equipment" name={weapon.name} /> {weapon.name}
+            </h3>
+            <N26WeaponFields profile={weapon} />
+          </Card>
+        ))}
+      </div>
+      {weapons.length === 0 && <p role="status">No matching weapon profiles.</p>}
+    </section>
   );
 }

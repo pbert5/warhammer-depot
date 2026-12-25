@@ -2,12 +2,11 @@ import { currency, isMob } from './gork';
 import { ExternalLink, Plus } from 'lucide-react';
 import { Picture } from './photos';
 import { Profile } from './reference';
-import { presetsFor, type Preset } from './presets';
+import { presetsFor, type Edition, type Preset } from './presets';
 import { FighterDetail } from './fighter-detail';
 import { Glyph } from './glyph';
 import { GearDetail } from './gork-library';
-
-type Edition = '2023' | '2026';
+import catalogue from './catalogue.json';
 
 interface Props {
   house: string;
@@ -23,6 +22,7 @@ const list = (items: string[] | undefined) => items?.filter(Boolean) ?? [];
  * defaults before a player commits to editing the fighter. */
 export function PresetPicker({ house, variant, edition, onEdition, onPick }: Props) {
   const presets = presetsFor(house, edition, variant);
+  const modernOnly = !catalogue.houses.includes(house) && presets.length > 0;
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-preset-picker">
       <div className="flex min-w-0 items-start gap-3 border-b border-border-subtle pb-3">
@@ -35,6 +35,8 @@ export function PresetPicker({ house, variant, edition, onEdition, onPick }: Pro
         </div>
         {isMob(house) ? (
           <span className="type-label">Gorkamunda · N26</span>
+        ) : modernOnly ? (
+          <span className="type-label">Necromunda · N26</span>
         ) : (
           <label className="flex w-32 shrink-0 flex-col gap-1" htmlFor="fighter-preset-edition">
             <span className="type-label">Edition</span>
@@ -45,8 +47,8 @@ export function PresetPicker({ house, variant, edition, onEdition, onPick }: Pro
               value={edition}
               onChange={(event) => onEdition(event.target.value as Edition)}
             >
-              <option value="2023">2023 presets</option>
               <option value="2026">2026 presets</option>
+              <option value="2023">2023 presets</option>
             </select>
           </label>
         )}

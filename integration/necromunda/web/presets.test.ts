@@ -1,19 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { presetsFor, randomName } from './presets';
-import { presets2026 } from './presets-2026';
+import { guides, guidePresets } from './gang-guide-data';
 import { skillUrl } from './skills-2026';
 import { importGang } from './import-gang';
 import { validateGang } from './gang-model';
 
 describe('fighter recruitment', () => {
   it('keeps editions distinct and links every 2026 skill and profile', () => {
-    expect(presets2026).toHaveLength(57);
-    expect(new Set(presets2026.map((p) => p.url)).size).toBe(57);
-    for (const p of presets2026) {
+    const modern = guides.flatMap((guide) => guidePresets(guide));
+    expect(modern).toHaveLength(148);
+    for (const p of modern) {
       expect(p.stats).toHaveLength(12);
-      expect(p.stats.every(Number.isInteger)).toBe(true);
-      expect(p.url).toMatch(/\/n26\/gangs\/gang-lists\/house-.*\/#.+/);
-      for (const name of [...p.skills, ...(p.primary ?? [])]) expect(skillUrl(name)).toBeTruthy();
+      expect(p.stats.every((value) => value === null || Number.isInteger(value))).toBe(true);
+      expect(p.url).toMatch(/\/n26\/gangs\/gang-lists\/.+\/#.+/);
+      for (const name of [
+        ...p.skills,
+        ...p.primary.filter((n) => !/^(Rank|Choose)|Wyrd Powers$/.test(n))
+      ])
+        expect(skillUrl(name)).toBeTruthy();
     }
     expect(
       presetsFor('House Orlock', '2026').find((p) => p.name === 'Orlock Road Captain')

@@ -1,5 +1,5 @@
 import './unit-art.css';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PhotoDialog } from './photo-dialog';
 import { Maximize2 } from 'lucide-react';
 
@@ -14,6 +14,7 @@ type Props = {
   variant?: 'catalogue' | 'detail' | 'compact' | 'editor' | 'summary' | 'bookmark' | 'cover';
   interactive?: boolean;
   expandOnPhotoClick?: boolean;
+  fallback?: ReactNode;
 };
 
 const sizes = {
@@ -63,13 +64,13 @@ function UnitPhotoDialog({ name, path, thumbnail, dismiss }: {
   );
 }
 
-export default function UnitArt({ sheet, variant = 'compact', interactive = true, expandOnPhotoClick = false }: Props) {
+export default function UnitArt({ sheet, variant = 'compact', interactive = true, expandOnPhotoClick = false, fallback = null }: Props) {
   const path = `${sheet.factionSlug}/${sheet.slug}`;
   const src = portraits[`./${path}.webp`] ?? portraits[`./${path}.jpg`];
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState<string>();
-  if (!src || failed === src) return null;
+  if (!src || failed === src) return fallback;
 
   const fullPhotoTrigger = interactive && expandOnPhotoClick;
   const photo = (

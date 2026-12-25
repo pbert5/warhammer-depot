@@ -24,11 +24,11 @@ Use **Game system** in the desktop sidebar or at the top of a mobile tab. The de
 
 In **Reference**, select **All** to browse every fighter and Trading Post entry. Choose a house or **Hired Guns** to see its fighters and the equipment linked to their profiles or starting kits. Search and sort by name or credits, or filter the Trading Post by category. Tap a glyph or name for details. Vehicles stay visible across gangs because the sample has no vehicle eligibility lists.
 
-Choose **New gang**, select a house or a custom gang type, then use **Add fighter**. Choose **Add custom** for a blank profile or switch between **2023 presets** and **2026 presets**. Tap a photo, stat, skill or rule for details. Choose a fighter to edit its profile, roll the die beside its name, or upload a portrait. Included equipment starts at zero extra credits. Switching to a different preset keeps the name and photo and resets the rest of the draft.
+Choose **New gang**, select a house or a custom gang type, then use **Add fighter**. The picker starts with **2026 presets**. Choose **2023 presets** for legacy profiles or **Add custom** for a blank profile. Tap a photo, stat, skill or rule for details. Choose a fighter to edit its profile, roll the die beside its name, or upload a portrait. Included equipment starts at zero extra credits. Switching to a different preset keeps the name and photo and resets the rest of the draft.
 
 Open **Reference → The House of Chains** or bookmark `/necromunda/reference?guide=goliath`. Search all 17 House Goliath fighter profiles, compare the three gang lists, or browse the armoury, gene-smithing, skills, tactics, campaign tables and heraldry. Tap a portrait to see the model and use the arrows to compare alternate builds.
 
-For House Goliath, leave **Gang variant** blank for the standard list or choose **Furnace Brutes** or **Unborn**. In **Add fighter**, select **2026 presets**. The N26 equipment choices and recruitment prices follow the selected list and fighter. Changing the gang variant leaves saved fighters and costs intact. Check gang composition and apply campaign effects and gene-smithing changes manually.
+For House Goliath, leave **Gang variant** blank for the standard list or choose **Furnace Brutes** or **Unborn**. The N26 equipment choices and recruitment prices follow the selected list and fighter. Changing the gang variant leaves saved fighters and costs intact. Check gang composition and apply campaign effects and gene-smithing changes manually.
 
 Portraits accept JPEG, PNG and WebP files up to 10 MB. Depot resizes them to fit within 440 pixels and stores the compressed image in the gang, including exports and backups. Each gang JSON file has a 1 MB limit.
 
@@ -36,7 +36,7 @@ Track XP, status, skills and equipment on each fighter. **Manage gang, stash & v
 
 Select a house photo in an empty library to start a gang with that house. Tap a photo in the reference or editor for a larger view. Photos show examples, including shared gang kits and representative equipment. Arbelesta Raen Catallus is illustrated by her weapon. The [photo guide](docs/unit-photos.md#necromunda) covers local storage and verification.
 
-The web build reads the pinned Munda Manager reference seed at `vendor/mundamanager/supabase/seed.sql`. Its 2023 sample covers Cawdor, Delaque, Escher, Goliath and Orlock, with a hired gun, a selection of weapons, gear, skills and vehicles. Verify house rules, costs and restrictions for your edition. The 2026 picker uses 57 profiles from the five [NecroRAW house lists](https://www.necroraw.com.ru/docs/n26/gangs/), with source links on each card. Optional equipment for the other four houses uses editable 2023 sample prices. The reference page links to official downloads. No rulebooks are mirrored. When changing the pinned seed, review the edition, source columns and counts in `integration/necromunda/reference/`. Both the web and test image builds run the extraction tests.
+**Reference** opens on the N26 gang guides, Trading Post weapon profiles and available vehicles. The Trading Post source lists prices and availability. Switch **Reference edition** to N23 for the 2023 sample from the pinned Munda Manager seed at `vendor/mundamanager/supabase/seed.sql`. It includes Cawdor, Delaque, Escher, Goliath and Orlock, a hired gun, and a selection of gear, skills and vehicles. When changing the pinned seed, review the edition, source columns and counts in `integration/necromunda/reference/`. Both the web and test image builds run the extraction tests.
 
 **Import gang** previews one Depot gang JSON file or one Munda Manager gang-detail object, including the single-row JSON array returned by its local `get_gang_details` function. It creates a separate copy with fresh IDs. This is a partial conversion. Keep your original for effects, alternate loadouts, vehicle stats and full campaign history. It does not sign into Munda Manager or sync live records. The standalone Munda Manager app remains separate.
 
@@ -190,6 +190,7 @@ refuses non-`warhammer-e2e*` project names.
 Munda Manager is pinned as `vendor/mundamanager` and remains on its own
 Supabase/Postgres schema. `./scripts/up.sh` downloads the pinned Supabase CLI
 release (with a checksum), starts the checked-in local project and seed files,
+sets N26 as the current edition for new catalogue entries,
 generates an ignored runtime credential file, builds Munda with the current
 public anon key, and starts the application. The browser uses the restricted
 `http://localhost:54321` gateway; container-side server calls use Docker's

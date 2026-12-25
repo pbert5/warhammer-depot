@@ -44,6 +44,13 @@ status_env() {
     (cd "$PROJECT_DIR" && "$CLI" status -o env)
 }
 
+set_current_edition() {
+    project_id=$(sed -n 's/^project_id = "\([^"]*\)"$/\1/p' "$PROJECT_DIR/supabase/config.toml")
+    [ -n "$project_id" ] || die "Supabase config has no project_id"
+    docker exec -i "supabase_db_$project_id" psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+        < "$ROOT/integration/necromunda/munda-current-edition.sql"
+}
+
 write_env() {
     mkdir -p "$RUNTIME_DIR"
     umask 077
@@ -92,6 +99,7 @@ case "${1:-start}" in
         fi
         install_cli
         (cd "$PROJECT_DIR" && "$CLI" start)
+        set_current_edition
         write_env
         set -a
         . "$ENV_FILE"
@@ -112,6 +120,7 @@ case "${1:-start}" in
     reset)
         install_cli
         (cd "$PROJECT_DIR" && "$CLI" db reset)
+        set_current_edition
         write_env
         ;;
     *) die "usage: $0 {start|status|stop|reset}" ;;

@@ -16,6 +16,7 @@ import { useToast } from '@/contexts/toast/context';
 import useAsync from '@/hooks/use-async';
 import UnitArt from '@/unit-art/unit-art';
 import { ModelGlyph, ModelPortrait } from '@/unit-art/model-glyph';
+import { PublishedReferencePortrait } from '@/unit-art/model-photo-gallery';
 import { COLLECTION_STATE_META } from '@/utils/collection';
 
 import { matchesModel, modelName } from './model-identity';
@@ -440,6 +441,10 @@ export default function Stock({ filter, ...props }: InventoryProps & { filter: S
       {!groups.length && <p>{query ? 'No matching models.' : 'No models in this state.'}</p>}
       {groups.map(([name, group]) => {
         const { datasheet: sheet, role } = group[0];
+        const glyph = <ModelGlyph faction={sheet.factionSlug} role={role} unitName={sheet.name} size="80%" />;
+        const fallback = role.trim().toLowerCase() === sheet.name.trim().toLowerCase()
+          ? <UnitArt sheet={sheet} variant="cover" fallback={glyph} />
+          : glyph;
         return (
           <article
             key={name}
@@ -449,7 +454,15 @@ export default function Stock({ filter, ...props }: InventoryProps & { filter: S
             <div className="flex items-center gap-3">
               {role ? (
                 <span className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-muted">
-                  <ModelPortrait sheet={sheet} modelKey={role} role={role} roles={[role]} />
+                  <ModelPortrait
+                    sheet={sheet}
+                    modelKey={role}
+                    role={role}
+                    roles={[role]}
+                    fallback={
+                      <PublishedReferencePortrait sheet={sheet} reference={{ role, weapons: [] }} fallback={fallback} />
+                    }
+                  />
                 </span>
               ) : <UnitArt sheet={sheet} variant="editor" />}
               <div className="min-w-0">

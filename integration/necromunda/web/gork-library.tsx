@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, ChevronDown } from 'lucide-react';
 import { Button, Sheet } from '@/components/ui';
 import { mobs, orks, supplement } from './gork';
 import { gorkGear, type GorkGear } from './gork-gear';
@@ -76,42 +76,62 @@ export function GearDetail({ house, name, url }: { house: string; name: string; 
 }
 
 export function MobLaunch({ start }: { start: (house: string) => void }) {
+  const [expanded, setExpanded] = useState(false);
+
   return (
-    <section className="grid gap-3 rounded-sm border border-slate-700 bg-slate-950 [color-scheme:dark] p-4 text-white">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="font-mono text-xs font-bold uppercase tracking-widest text-amber-400">
-            Mektown / N26
-          </p>
-          <h2 className="text-xl font-bold"><Glyph kind="gang" name="Gorkamunda" /> Gorkamunda</h2>
-        </div>
+    <section className="rounded-sm border border-slate-700 bg-slate-950 [color-scheme:dark] px-4 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <h2 className="text-lg font-bold">
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls="gorkamunda-mob-options"
+            onClick={() => setExpanded((current) => !current)}
+            className="focus-ring-primary flex min-h-11 cursor-pointer items-center gap-2"
+          >
+            <Glyph kind="gang" name="Gorkamunda" /> Gorkamunda
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className={expanded ? 'rotate-180' : undefined}
+            />
+          </button>
+        </h2>
         <a
           href="/necromunda/reference?section=gorkamunda"
-          className="focus-ring-primary flex items-center gap-2 text-sm font-bold text-amber-300 hover:underline"
+          aria-label="Gorkamunda reference"
+          className="focus-ring-primary flex min-h-11 items-center gap-2 text-sm font-bold text-amber-300 hover:underline"
         >
-          <BookOpen size={16} /> Gorkamunda reference →
+          <BookOpen size={16} aria-hidden="true" /> Reference
         </a>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {mobs.map((h) => (
-          <button
-            key={h}
-            type="button"
-            onClick={() => start(h)}
-            className="focus-ring-primary flex cursor-pointer items-start gap-3 rounded-sm border border-slate-600 bg-slate-800 p-3 text-left hover:border-amber-400"
-          >
-            <MobPhoto name={h} model={portraitFor(h)!} interactive={false} className="size-20" />
-            <span>
-              <strong className="block"><Glyph kind="gang" name={h} /> {h}</strong>
-              <span className="text-sm text-slate-300">
-                {h === orks
-                  ? 'Choose Gork or Mork, pick your warpaint and recruit a Bossnob.'
-                  : 'Choose a philosophy and rally Rebel Grots behind a Head Honcho.'}
+      <div id="gorkamunda-mob-options" hidden={!expanded} className="space-y-3 pb-4 pt-1">
+        <p className="font-mono text-xs font-bold uppercase tracking-widest text-amber-400">
+          Mektown / N26
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {mobs.map((h) => (
+            <button
+              key={h}
+              type="button"
+              onClick={() => start(h)}
+              className="focus-ring-primary flex cursor-pointer items-start gap-3 rounded-sm border border-slate-600 bg-slate-800 p-3 text-left hover:border-amber-400"
+            >
+              <MobPhoto name={h} model={portraitFor(h)!} interactive={false} className="size-20" />
+              <span>
+                <strong className="block">
+                  <Glyph kind="gang" name={h} /> {h}
+                </strong>
+                <span className="text-sm text-slate-300">
+                  {h === orks
+                    ? 'Choose Gork or Mork, pick your warpaint and recruit a Bossnob.'
+                    : 'Choose a philosophy and rally Rebel Grots behind a Head Honcho.'}
+                </span>
+                <span className="mt-2 block text-xs font-bold text-amber-300">Start mob →</span>
               </span>
-              <span className="mt-2 block text-xs font-bold text-amber-300">Start mob →</span>
-            </span>
-          </button>
-        ))}
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   );

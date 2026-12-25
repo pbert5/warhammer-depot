@@ -9,6 +9,10 @@ import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { newId, type Gang } from './model';
 import { Items } from './items';
+import { guides, guideFor } from './gang-guide-data';
+import { defaultEdition } from './gang-model';
+import { tradingPostUrl } from './guide-armoury';
+import type { Edition } from './presets';
 
 interface EditorProps {
   initial?: Gang;
@@ -20,12 +24,15 @@ interface EditorProps {
 export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorProps) {
   const [house, setHouse] = useState(
     initial
-      ? isMob(initial.house) || catalogue.houses.includes(initial.house)
+      ? isMob(initial.house) ||
+        catalogue.houses.includes(initial.house) ||
+        !!guideFor(initial.house)
         ? initial.house
         : 'custom'
       : defaultHouse
   );
   const mob = isMob(house);
+  const [catalogueEdition, setCatalogueEdition] = useState<Edition>(defaultEdition);
   const [stash, setStash] = useState(initial?.stash ?? []);
   const [vehicles, setVehicles] = useState(initial?.vehicles ?? []);
   return (
@@ -80,7 +87,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
           <option value="" disabled>
             Choose a house
           </option>
-          {catalogue.houses.map((h) => (
+          {Array.from(new Set([...catalogue.houses, ...guides.map((g) => g.house)])).map((h) => (
             <option key={h}>{h}</option>
           ))}
           <optgroup label="Gorkamunda · 2026">
@@ -99,27 +106,36 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
         />
       )}
       <Picture name={house} size="preview" />
-      {house === 'House Goliath' && (
+      {(house === 'House Goliath' || guideFor(house)) && (
         <label className="grid gap-1 font-medium">
           Gang variant
           <input
             className="input-base"
             name="variant"
-            list="goliath-variants"
+            list={house === 'House Goliath' ? 'goliath-variants' : 'gang-guide-variants'}
             maxLength={100}
-            defaultValue={initial?.variant}
-            placeholder="Standard House Goliath"
+            key={house}
+            defaultValue={initial?.house === house ? initial.variant : undefined}
+            placeholder={
+              house === 'House Goliath' ? 'Standard House Goliath' : 'Standard gang list'
+            }
           />
           <datalist id="goliath-variants">
             <option value="Furnace Brutes" />
             <option value="Unborn" />
           </datalist>
           <span className="text-xs font-normal text-muted">
-            Leave blank for the standard list or choose Furnace Brutes or Unborn for the N26 variant
-            fighters.
+            Leave blank for the standard list or choose a listed N26 variant.
           </span>
         </label>
       )}
+      <datalist id="gang-guide-variants">
+        {guideFor(house)
+          ?.lists.slice(1)
+          .map((entry) => (
+            <option value={entry.name} key={entry.name} />
+          ))}
+      </datalist>
       {house === 'custom' && (
         <input
           name="custom"
@@ -188,7 +204,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
             Campaign
             <input
               className="input-base"
-              list="campaigns"
+              list={!mob && catalogueEdition === '2023' ? 'campaigns' : undefined}
               name="campaign"
               maxLength={100}
               defaultValue={initial?.campaign}
@@ -199,16 +215,17 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
               <option key={c} value={c} />
             ))}
           </datalist>
-          {!mob && house !== 'House Goliath' && (
+          {!mob && house !== 'House Goliath' && !guideFor(house) && (
             <>
               <label className="col-span-2">
                 Gang variant
                 <input
                   className="input-base"
-                  list="variants"
+                  list={catalogueEdition === '2023' ? 'variants' : undefined}
                   name="variant"
                   maxLength={100}
-                  defaultValue={initial?.variant}
+                  key={house}
+                  defaultValue={initial?.house === house ? initial.variant : undefined}
                 />
               </label>
               <datalist id="variants">
@@ -232,17 +249,43 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
       </details>
       {initial && (
         <>
+          {!mob && (
+            <label className="grid gap-1">
+              Stash and vehicle catalogue
+              <select
+                className="input-base"
+                value={catalogueEdition}
+                onChange={(event) => setCatalogueEdition(event.target.value as Edition)}
+              >
+                <option value="2026">Necromunda 2026 (N26)</option>
+                <option value="2023">Necromunda 2023 (N23)</option>
+              </select>
+            </label>
+          )}
           <h3 className="flex items-center gap-1 font-bold text-foreground">
             <Glyph kind="equipment" name="Stash" />
             Stash
           </h3>
+          {!mob && catalogueEdition === '2026' && (
+            <p className="text-xs text-muted">
+              Add custom stash items using prices from the{' '}
+              <a className="text-accent underline" href={tradingPostUrl} target="_blank" rel="noreferrer">
+                N26 Trading Post
+              </a>.
+            </p>
+          )}
           <Items
             label="Stash item"
             items={stash}
-            key={house}
+            key={house + catalogueEdition}
             house={house}
+            edition={catalogueEdition}
             options={
-              mob ? gorkGear(house).filter((i) => i.category !== 'pet') : catalogue.equipment
+              mob
+                ? gorkGear(house).filter((i) => i.category !== 'pet')
+                : catalogueEdition === '2023'
+                  ? catalogue.equipment
+                  : []
             }
             onChange={setStash}
           />
@@ -250,14 +293,21 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
             <Glyph kind="vehicle" name="Vehicles" />
             Vehicles
           </h3>
+          {!mob && catalogueEdition === '2026' && (
+            <p className="text-xs text-muted">
+              Use Add fighter on the roster for N26 vehicle profiles.
+            </p>
+          )}
           {mob ? (
             <GorkVehicles key={house} house={house} items={vehicles} onChange={setVehicles} />
           ) : (
             <Items
+              key={catalogueEdition}
               label="Vehicle"
               items={vehicles}
               kind="vehicle"
-              options={catalogue.vehicles}
+              edition={catalogueEdition}
+              options={catalogueEdition === '2023' ? catalogue.vehicles : []}
               onChange={setVehicles}
             />
           )}
