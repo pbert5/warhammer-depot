@@ -15,7 +15,9 @@ export function UnitArtFallback({
   className?: string;
   children?: ReactNode;
 }) {
-  const ork = /^(?:ork|orks)$/i.test(faction);
+  // Keep the explicit faction/type identity while recognizing the common
+  // singular and plural labels used by the Epic and 40K catalogues.
+  const ork = /\borks?\b/i.test(faction);
   return (
     <span className={className} aria-hidden="true">
       <ModelGlyph faction={ork ? 'orks' : faction} role={role} unitName={name} size="70%" />
