@@ -237,7 +237,6 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   await expect(page.locator('dialog[open] img')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Browse reference' }).click();
-  const photos = page.locator('main button[aria-label^="Enlarge photo for "] img');
   for (const [tab, count] of [
     ['Fighters', 26],
     ['Trading Post', 14],
@@ -248,6 +247,9 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
       await page.getByLabel('Edition', { exact: true }).selectOption('2023');
       await page.getByLabel('Market', { exact: true }).selectOption('General');
     }
+    const photos = page.locator(tab === 'Fighters'
+      ? 'main button[aria-label^="View "][aria-label$=" details"] img'
+      : 'main button[aria-label^="Enlarge photo for "] img');
     if (tab === 'Fighters') {
       // The catalogue supplies a needle rifle image for Arbelesta, not a portrait.
       const hiredGun = page.getByRole('heading', { name: 'Arbelesta Raen Catallus' }).locator('../..');
@@ -269,7 +271,9 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
     });
     expect(decoded).toBe(true);
     await noOverflow(page);
-    const button = photos.first().locator('..');
+    const button = tab === 'Fighters'
+      ? photos.first().locator('../..').getByRole('button', { name: /^Enlarge photo for / })
+      : photos.first().locator('..');
     await button.focus();
     await page.keyboard.press('Enter');
     const viewer = page.getByTestId('necromunda-photo-dialog');
