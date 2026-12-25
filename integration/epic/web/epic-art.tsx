@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Layers, Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
+import { UnitArtFallback } from '@/unit-art/art-fallback';
 import catalogue from './catalogue.json';
 
 type EpicPhoto = {
@@ -41,7 +42,7 @@ export function epicPhotoFor(
     thumbnail: `${base}/thumbs/${id}.${index + 1}.webp`,
     full: `${base}/large/${id}.${index + 1}.webp`
   }));
-  return { photo, views };
+  return { photo, views, faction };
 }
 
 export const epicFactionForTemplate = (template: string) =>
@@ -55,16 +56,21 @@ export function epicFactionPhoto(faction: string) {
 export function EpicPortrait({
   asset,
   name,
-  className
+  className,
+  fallback
 }: {
   asset?: ReturnType<typeof epicPhotoFor>;
   name: string;
   className: string;
+  fallback?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [failedThumbnail, setFailedThumbnail] = useState<string>();
   const trigger = useRef<HTMLButtonElement>(null);
-  if (!asset) return null;
+  const fallbackArt = fallback === undefined ? (
+    <UnitArtFallback faction={asset?.faction ?? 'epic'} name={name} className={`grid ${className} shrink-0 place-items-center rounded-md border border-border-subtle bg-surface-muted`} />
+  ) : fallback;
+  if (!asset) return fallbackArt;
   const { photo, views } = asset;
   const { thumbnail } = views[0];
   const kindLabel = { proxy: 'Proxy miniature', representative: 'Representative photo' };
@@ -93,6 +99,7 @@ export function EpicPortrait({
             onError={() => setFailedThumbnail(thumbnail)}
           />
         )}
+        {failedThumbnail === thumbnail && fallbackArt}
         <span className="absolute bottom-0.5 right-0.5 rounded-xs bg-black/70 p-0.5 text-white opacity-80 group-hover/epic-photo:opacity-100 group-focus-visible/epic-photo:opacity-100">
           {views.length > 1 ? (
             <Layers size={12} aria-hidden />
