@@ -217,7 +217,7 @@ test('Gorkamunda portraits match the fighter in the gallery, sheet and enlarged 
   await page.goto('/necromunda/reference?section=gorkamunda');
   const gallery = page.getByRole('region', { name: 'Fighter gallery' });
   const portrait = (name: string) =>
-    gallery.getByRole('button', { name: 'Enlarge photo for ' + name, exact: true }).locator('img');
+    gallery.getByRole('button', { name: 'View ' + name + ' details', exact: true }).locator('img');
   const checkProfile = async (name: string, asset: RegExp, caption: string) => {
     await expect(portrait(name)).toHaveAttribute('src', asset);
     await gallery.getByRole('button', { name: 'View profile for ' + name, exact: true }).click();
