@@ -117,6 +117,10 @@ COPY integration/mobile-back/use-swipe-back.ts packages/web/src/components/layou
 COPY integration/mobile-back/layout.patch /tmp/mobile-back.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/mobile-back.patch
 
+COPY integration/battle/transports.patch integration/battle/transport-ui.patch /tmp/transport/
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/transport/transports.patch \
+    && patch --batch --forward --fuzz=0 -p1 -i /tmp/transport/transport-ui.patch
+
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/

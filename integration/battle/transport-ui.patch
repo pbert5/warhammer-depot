@@ -1,0 +1,67 @@
+--- a/packages/web/playwright.config.ts
++++ b/packages/web/playwright.config.ts
+@@ -30,1 +30,1 @@
+-      testMatch: /.*(roster-add-units|roster-warlord-mobile|collections|loadout|inventory|casualties|necromunda|epic|aos|mobile-back)\.spec\.ts/,
++      testMatch: /.*(roster-add-units|roster-warlord-mobile|collections|loadout|inventory|casualties|necromunda|epic|aos|mobile-back|transports)\.spec\.ts/,
+@@ -35,1 +35,1 @@
+-      testMatch: /.*(roster-add-units|roster-warlord-mobile|loadout|inventory|casualties|necromunda|epic|aos|mobile-back)\.spec\.ts/,
++      testMatch: /.*(roster-add-units|roster-warlord-mobile|loadout|inventory|casualties|necromunda|epic|aos|mobile-back|transports)\.spec\.ts/,
+--- a/packages/web/src/contexts/roster/context.tsx
++++ b/packages/web/src/contexts/roster/context.tsx
+@@ -286,2 +286,4 @@
+       persistChanges: () => persistRoster(latestStateRef.current),
++      saveTransports: (transports) =>
++        persistRoster({ ...latestStateRef.current, transports }, { keepLocalDraft: false }),
+       createRoster: async (payload) => {
+--- a/packages/web/src/contexts/roster/types.ts
++++ b/packages/web/src/contexts/roster/types.ts
+@@ -66,1 +66,2 @@
+-  persistChanges: () => Promise<void>;
++  persistChanges: () => Promise<void>;
++  saveTransports: (transports: depot.TransportAssignment[]) => Promise<void>;
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
+@@ -10,2 +10,3 @@
+ import { useBattle, type BattleUnit } from '@/battle/battle';
++import { useTransports } from '@/battle/transports';
+ import ViewRosterUnitCard from './view-roster-unit-card';
+@@ -26,2 +27,3 @@
+   const { current, destroyed, controls, edit, update } = useBattle(storageKey, units);
++  const transport = useTransports(roster, current);
+   const { search } = useLocation();
+@@ -66,2 +68,3 @@
+   const metadata = (unit: depot.RosterUnit) => ({
++    transport: transport.badges(unit.id),
+     editPath: roster._sharing?.access !== 'view'
+@@ -85,2 +88,3 @@
+       {controls}
++      {transport.dialog}
+       {/* Keep the open sheet mounted when its card moves into or out of Destroyed. */}
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
+@@ -11,2 +11,3 @@
+ interface ViewRosterUnitCardProps {
++  transport?: React.ReactNode;
+   squad: BattleUnit;
+@@ -22,1 +23,1 @@
+-const ViewRosterUnitCard = ({ squad, edit, editPath, heroicIntervention, detachmentStratagems, ...metadata }: ViewRosterUnitCardProps) => {
++const ViewRosterUnitCard = ({ squad, edit, editPath, heroicIntervention, detachmentStratagems, transport, ...metadata }: ViewRosterUnitCardProps) => {
+@@ -77,2 +78,3 @@
++      {transport}
+       <AttackSummary squad={squad} showModelWounds />
+     </RosterUnitCardCompact>
+--- a/packages/web/src/battle/unit-sheet.tsx
++++ b/packages/web/src/battle/unit-sheet.tsx
+@@ -19,2 +19,3 @@
+ export interface UnitSheetProps {
++  transport?: React.ReactNode;
+   squad: BattleUnit;
+@@ -55,3 +56,4 @@
+ export default function UnitSheet({
++  transport,
+   squad,
+   update,
+@@ -165,2 +167,3 @@
++            {transport}
+             {enhancementName || attachedToUnitName || issues.length ? (
+               <div className="unit-sheet-meta">
