@@ -1,10 +1,10 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import AppLayout from '@/components/layout';
-import { Sheet } from '@/components/ui';
 import { Link } from '@/lib/navigation';
 import { Picture, pictureSeries } from './photos';
-import { FighterGallery } from './fighter-gallery';
+import { useInspectFighter } from './fighter-reference';
+import { Glyph } from './glyph';
 import { Profile, SkillButton } from './fighter-context';
 import { ContextButton } from './context';
 import { ProfileLine } from './equipment-card';
@@ -93,20 +93,28 @@ const gearNotes: Record<string, string> = {
 };
 
 function FighterCard({ fighter: f, variant }: { fighter: GoliathFighter; variant?: Variant }) {
-  const variantSheetId = useId();
-  const [inspecting, setInspecting] = useState(false);
+  const inspect = useInspectFighter();
   const type = shortName(f.name);
   const limit = variant && variantLists[variant][type];
   return (
     <article className="surface-card grid min-w-0 content-start gap-3 p-3 sm:p-4">
       <div className="flex min-w-0 gap-3">
-        <Picture name={f.name} house={f.house} size="fighter" onInspect={() => setInspecting(true)} />
+        <Picture name={f.name} house={f.house} size="fighter" onInspect={() => inspect(f, variant)} />
         <div className="flex min-w-0 flex-col justify-center gap-1.5">
           <p className={labelStyle}>
             {f.role}
             {limit && ' · ' + limit}
           </p>
-          <h3 className="text-xl font-extrabold leading-tight text-foreground">{type}</h3>
+          <h3 className="text-xl font-extrabold leading-tight text-foreground">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              className="focus-ring-primary min-h-10 cursor-pointer text-left hover:text-accent"
+              onClick={() => inspect(f, variant)}
+            >
+              <Glyph kind="fighter" name={f.name} role={f.role} /> {type}
+            </button>
+          </h3>
           <ContextButton
             className="min-h-7 text-left text-sm font-bold tabular-nums text-foreground"
             info={{
@@ -155,15 +163,6 @@ function FighterCard({ fighter: f, variant }: { fighter: GoliathFighter; variant
       <a className={'w-fit text-xs ' + linkStyle} target="_blank" rel="noreferrer" href={f.url}>
         {f.page < 49 ? 'The House of Chains' : 'Gangs of the Underhive'} · p. {f.page}
       </a>
-      <Sheet
-        open={inspecting}
-        title={f.name + ' variants'}
-        subtitle={<p className="text-sm text-muted">House Goliath · N26</p>}
-        data-testid={`goliath-variants-${variantSheetId}`}
-        onClose={() => setInspecting(false)}
-      >
-        {inspecting && <FighterGallery name={f.name} house={f.house} />}
-      </Sheet>
     </article>
   );
 }

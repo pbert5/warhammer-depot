@@ -19,8 +19,9 @@ export function FighterGallery({ name, house }: { name: string; house?: string }
     .filter((photo): photo is GalleryPhoto => Boolean(photo.src))
     .filter((photo) => !failed.has(photo.src));
 
-  if (!photos.length) return null;
-  const examples = photos.length === 1 ? '1 illustrated example' : `${photos.length} illustrated examples`;
+  if (!photos.length)
+    return <p className="text-muted">No illustrated variants available for {name}.</p>;
+  const examples = photos.length === 1 ? 'Representative image' : `${photos.length} examples`;
   const markFailed = (src: string) =>
     setFailed((current) => {
       const next = new Set(current);
@@ -39,12 +40,19 @@ export function FighterGallery({ name, house }: { name: string; house?: string }
           These examples show possible builds. Check the fighter profile for starting equipment.
         </p>
       </div>
-      <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+      <div
+        className={
+          photos.length === 1 ? 'max-w-xs' : 'grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3'
+        }
+      >
         {photos.map((photo, index) => (
-          <figure key={photo.src} className="min-w-0 overflow-hidden rounded-sm border border-border-subtle bg-surface-card">
+          <figure
+            key={photo.src}
+            className="min-w-0 overflow-hidden rounded-sm border border-border-subtle bg-surface-card"
+          >
             <button
               type="button"
-              className="focus-ring-primary relative block aspect-[4/3] w-full cursor-zoom-in bg-stone-950"
+              className="focus-ring-primary unit-photo-frame relative block aspect-[4/3] w-full cursor-zoom-in"
               aria-label={`Enlarge illustrated variant ${index + 1} for ${name}`}
               onClick={() => setSelected(index)}
             >
@@ -63,7 +71,7 @@ export function FighterGallery({ name, house }: { name: string; house?: string }
           </figure>
         ))}
       </div>
-      {selected !== null && (
+      {selected !== null && photos[selected] && (
         <PhotoDialog
           testId="necromunda-photo-dialog"
           closeLabel="Close photo"
@@ -72,7 +80,7 @@ export function FighterGallery({ name, house }: { name: string; house?: string }
           photos={photos.map(({ caption, src }) => ({
             name: caption,
             image: (
-              <div className="bg-stone-950">
+              <div className="unit-photo-frame">
                 <img src={src} alt={caption} className="max-h-[70dvh] w-full object-contain" />
               </div>
             )

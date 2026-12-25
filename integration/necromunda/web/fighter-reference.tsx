@@ -1,0 +1,308 @@
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Sheet } from '@/components/ui';
+import catalogue from './catalogue.json';
+import { Profile, SkillButton } from './fighter-facts';
+import { FighterGallery } from './fighter-gallery';
+import { Picture } from './photos';
+import {
+  classicPrimary,
+  primarySkills,
+  listOptions,
+  modernCard,
+  specialistFor,
+  type ReferenceFighter
+} from './fighter-reference-model';
+import {
+  fighterRules,
+  goliathFighters,
+  goliathVariant,
+  shortName,
+  type GoliathFighter,
+  type Variant
+} from './goliath-fighters';
+import { recruitmentGear } from './goliath-equipment';
+
+const link = 'focus-ring-primary cursor-pointer font-semibold text-accent hover:underline';
+const heading = 'text-sm font-bold text-foreground';
+
+export function useInspectFighter() {
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  return (fighter: ReferenceFighter, variant?: Variant) => {
+    const next = new URLSearchParams(params);
+    next.set('fighter', fighter.name);
+    next.set('house', fighter.house);
+    if (variant) next.set('list', variant);
+    else next.delete('list');
+    const replacing = params.has('fighter');
+    setParams(next, {
+      replace: replacing,
+      preventScrollReset: true,
+      state: replacing ? location.state : { fromFighters: true }
+    });
+  };
+}
+
+export function FighterReference({ children }: { children: ReactNode }) {
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const name = params.get('fighter');
+  const house = params.get('house');
+  const fighter = [...catalogue.fighters, ...goliathFighters].find(
+    (f) => f.name === name && (!house || f.house === house)
+  );
+  const close = () => {
+    if (!fighter) return;
+    if (location.state?.fromFighters) {
+      navigate(-1);
+      return;
+    }
+    const next = new URLSearchParams(params);
+    for (const key of ['fighter', 'house', 'list']) next.delete(key);
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
+  return (
+    <>
+      {children}
+      <Sheet
+        open={!!fighter}
+        onClose={close}
+        title={fighter ? shortName(fighter.name) : ''}
+        data-testid="fighter-reference"
+        subtitle={
+          fighter && (
+            <span className="text-sm text-muted">
+              {'primary' in fighter ? '2026' : '2023'} · {fighter.house} · {fighter.role}
+              <strong className="ml-2 whitespace-nowrap tabular-nums text-accent">
+                {fighter.cost} cr
+              </strong>
+              {'xp' in fighter && ' · ' + fighter.xp + ' XP'}
+            </span>
+          )
+        }
+      >
+        {fighter && (
+          <FighterBody
+            key={fighter.name}
+            fighter={fighter}
+            list={goliathVariant(params.get('list') ?? '')}
+          />
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: Variant }) {
+  const inspect = useInspectFighter();
+  const modern = 'primary' in f;
+  const edition = modern ? '2026' : '2023';
+  const classic = !modern && classicPrimary(f);
+  const body = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // A related fighter may be opened from the bottom of a long sheet.
+    body.current?.parentElement?.scrollTo(0, 0);
+  }, []);
+  const card = modernCard(f);
+  const sibling = !modern && specialistFor(f);
+  const optional =
+    !modern &&
+    catalogue.equipment.filter(
+      (item) => item.fighterTypes.includes(f.name) && item.houses.includes(f.house)
+    );
+  return (
+    <div ref={body} className="grid min-w-0 gap-4 text-sm text-body [overflow-wrap:anywhere]">
+      <Profile {...f} edition={edition} />
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <div>
+          <h3 className={heading}>Starting loadout</h3>
+          <p>{f.equipment.join(' · ') || 'No equipment listed.'}</p>
+        </div>
+        <div>
+          <h3 className={heading}>Starting skills</h3>
+          {f.skills.length > 0 ? (
+            <div className="flex flex-wrap gap-1">
+              {f.skills.map((name) => (
+                <SkillButton key={name} name={name} edition={edition} />
+              ))}
+            </div>
+          ) : (
+            !f.freeSkill && <p>No starting skills listed.</p>
+          )}
+          {f.freeSkill && (
+            <p>Choose one free skill{modern || classic ? ' from a primary set' : ''}.</p>
+          )}
+        </div>
+        <div className="sm:col-span-2">
+          <h3 className={heading}>Primary skill sets</h3>
+          {modern ? (
+            <div className="flex flex-wrap gap-2">
+              {f.primary.map((name) => (
+                <SkillButton key={name} name={name} edition="2026" />
+              ))}
+            </div>
+          ) : classic ? (
+            <details>
+              <summary className={link + ' py-2'}>{classic.join(' · ')}</summary>
+              {classic.map((set) => (
+                <p className="mb-1" key={set}>
+                  <strong>{set}</strong> · {primarySkills[set].join(', ')}
+                </p>
+              ))}
+              <p className="text-xs text-muted">
+                House of Chains · Skill Access · 2023 skill tables
+              </p>
+            </details>
+          ) : (
+            <p className="text-muted">Not listed in the 2023 starter catalogue.</p>
+          )}
+        </div>
+        {f.rules.length > 0 && (
+          <div className="sm:col-span-2">
+            <h3 className={heading}>Special rules</h3>
+            {f.rules.map((rule) => (
+              <p key={rule}>
+                <strong>{rule}</strong>
+                {modern && ' · ' + fighterRules[rule]}
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
+      <FighterGallery name={card?.name ?? f.name} house={f.house} />
+      {sibling && (
+        <button
+          type="button"
+          className={link + ' flex items-center gap-3 text-left'}
+          onClick={() => inspect(sibling)}
+        >
+          <Picture name={sibling.name} house={sibling.house} size="portrait" interactive={false} />
+          View {sibling.name} · {sibling.cost} cr →
+        </button>
+      )}
+      {optional && optional.length > 0 && (
+        <Equipment title="2023 equipment options" items={optional} />
+      )}
+      {!modern && (
+        <p className="text-xs text-muted">
+          Munda Manager · 2023 starter profile. Check the full house list for additional equipment
+          and restrictions.
+        </p>
+      )}
+      {card && <GangVariants card={card} list={list} fromStarter={!modern} />}
+    </div>
+  );
+}
+
+function Equipment({ title, items }: { title: string; items: { name: string; cost: number }[] }) {
+  return (
+    <details className="rounded-sm border border-border-subtle px-3">
+      <summary className={link + ' py-3'}>
+        {title} · {items.length}
+      </summary>
+      <ul className="divide-y divide-border-subtle pb-2">
+        {items.map((item) => (
+          <li key={item.name} className="flex justify-between gap-3 py-1.5">
+            {item.name}
+            <span className="shrink-0 font-semibold tabular-nums">{item.cost} cr</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function GangVariants({
+  card,
+  list,
+  fromStarter
+}: {
+  card: GoliathFighter;
+  list?: Variant;
+  fromStarter: boolean;
+}) {
+  const inspect = useInspectFighter();
+  const options = listOptions(card);
+  const active =
+    options.find((o) => o.member && o.variant === list) ?? options.find((o) => o.member)!;
+  const gear = recruitmentGear(card.name, active.variant, []);
+  return (
+    <section
+      className="grid min-w-0 gap-2 border-t border-border-subtle pt-3"
+      aria-label="2026 gang variants"
+    >
+      <h3 className="font-bold text-foreground">2026 · Gang variants</h3>
+      {fromStarter && (
+        <div className="grid gap-1">
+          <button
+            type="button"
+            onClick={() => inspect(card)}
+            className={link + ' min-h-9 text-left'}
+          >
+            Open 2026 {shortName(card.name)} · {card.cost} cr · {card.xp} XP →
+          </button>
+          <p>2026 primary sets · {card.primary.join(' · ')}</p>
+        </div>
+      )}
+      {options.map((option) => (
+        <div
+          key={option.name}
+          className="grid min-w-0 gap-2 rounded-sm border border-border-subtle p-2"
+        >
+          {option.member ? (
+            <button
+              type="button"
+              aria-pressed={active === option}
+              className={
+                link +
+                ' flex min-h-9 flex-wrap items-center justify-between gap-1 rounded-sm px-2 text-left aria-pressed:bg-surface-accent'
+              }
+              onClick={() => inspect(card, option.variant)}
+            >
+              {option.name}
+              <span className="text-xs">
+                {option.limit || 'Available'}
+                {active === option ? ' ✓' : ''}
+              </span>
+            </button>
+          ) : (
+            <p className="px-2 text-muted">
+              {option.name} · {shortName(card.name)} unavailable
+            </p>
+          )}
+          {option.alternatives.map((other) => (
+            <button
+              type="button"
+              key={other.name}
+              onClick={() => inspect(other, option.variant)}
+              className={link + ' flex items-center gap-3 text-left'}
+            >
+              <Picture name={other.name} house={other.house} size="portrait" interactive={false} />
+              <span>
+                {shortName(other.name)} · {other.cost} cr →
+                <span className="block text-xs text-muted">
+                  {other.role} · {option.name}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      ))}
+      {active.variant === 'Unborn' && !card.role.includes('Beast') && (
+        <p>Choose one additional secondary skill set when recruiting this Unborn fighter.</p>
+      )}
+      {card.name === "Goliath 'Zerker" && (
+        <p>Mutated fists and bone spurs replace open fists at recruitment.</p>
+      )}
+      {card.name === 'Sumpkroc' && <p>Cannot carry additional equipment.</p>}
+      {gear.length > 0 && (
+        <Equipment title={active.name + ' · 2026 equipment options'} items={gear} />
+      )}
+      <a className={link + ' py-1 text-xs'} href={card.url} target="_blank" rel="noreferrer">
+        {card.page < 49 ? 'The House of Chains' : 'Gangs of the Underhive'} · p. {card.page} ↗
+      </a>
+    </section>
+  );
+}

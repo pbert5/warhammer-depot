@@ -195,6 +195,8 @@ function extract(source) {
       house: required(row.gang_type, 'fighter missing gang'),
       name: required(row.fighter_type, 'fighter missing name'),
       role: subtypes[0] ?? 'Fighter',
+      freeSkill: row.free_skill === true,
+      rules: [...String(row.special_rules ?? '').matchAll(/"([^"]+)"/g)].map((match) => match[1]),
       cost: Number(row.cost),
       stats: [
         'movement',

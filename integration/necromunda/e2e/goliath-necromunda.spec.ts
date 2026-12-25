@@ -107,18 +107,6 @@ test('reviews the House Goliath guide at desktop and narrow widths', async ({ pa
   await expect(dialog).toHaveCount(0);
   await expect(photoButton).toBeFocused();
 
-  const variants = page.getByRole('button', { name: 'View Goliath Forge Boss details' }).first();
-  await variants.click();
-  const gallery = page.getByRole('dialog', { name: 'Goliath Forge Boss variants' });
-  await expect(gallery.getByRole('region', { name: /Illustrated variants/ })).toBeVisible();
-  await gallery.getByRole('button', { name: 'Enlarge illustrated variant 2 for Goliath Forge Boss' }).click();
-  await expect(dialog).toHaveAccessibleName('Forge Boss with heavy flamer');
-  await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-  await expect(gallery).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(gallery).toBeHidden();
-  await expect(variants).toBeFocused();
 
   const decoded = await fighters.locator('img').evaluateAll(async (images) => {
     const loaded = images as HTMLImageElement[];

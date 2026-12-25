@@ -5,23 +5,15 @@ import { MobSection } from '../gorkamunda/gork-library';
 import { isMob } from '../gorkamunda/gork';
 import { Profile, SkillButton } from './fighter-context';
 import { ContextButton } from './context';
+import { FighterReference, useInspectFighter } from './fighter-reference';
+import { Glyph } from './glyph';
 import { EquipmentCard } from './equipment-card';
 import { Picture } from './photos';
 import { ReferenceStock } from './reference-stock';
 import { TradingPost } from './trading-post';
 import { Link } from '@/lib/navigation';
 import { useState, useEffect, useRef } from 'react';
-import {
-  Crosshair,
-  Dumbbell,
-  ExternalLink,
-  Eye,
-  Flame,
-  FlaskConical,
-  Hammer,
-  LayoutGrid,
-  Shield
-} from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Button, Card, SectionHeader, Sheet } from '@/components/ui';
 import catalogue from './catalogue.json';
@@ -44,15 +36,6 @@ export function Resource({ url, title, detail }: { url: string; title: string; d
   );
 }
 
-const houseIcons: Record<string, typeof Shield> = {
-  'House Cawdor': Flame,
-  'House Delaque': Eye,
-  'House Escher': FlaskConical,
-  'House Goliath': Dumbbell,
-  'House Orlock': Hammer,
-  'Hired Guns': Crosshair
-};
-
 const factions = [
   '',
   ...catalogue.houses,
@@ -70,10 +53,19 @@ interface ReferenceProps {
 
 export function Reference(props: ReferenceProps) {
   const { search } = useLocation();
-  return new URLSearchParams(search).get('guide') === 'goliath' ? <GoliathGuide /> : <StarterReference {...props} />;
+  return (
+    <FighterReference>
+      {new URLSearchParams(search).get('guide') === 'goliath' ? (
+        <GoliathGuide />
+      ) : (
+        <StarterReference {...props} />
+      )}
+    </FighterReference>
+  );
 }
 
 function StarterReference({ profileId, request }: ReferenceProps) {
+  const inspect = useInspectFighter();
   const {section, setSection, navigation} = useReferenceSection(sections);
   const [fighterType, setFighterType] = useState('');
   const [gangs, setGangs] = useState<Gang[]>();
@@ -215,7 +207,6 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                 className="flex flex-wrap gap-2 py-1"
               >
                 {factions.map((name) => {
-                  const Icon = name ? (houseIcons[name] ?? Shield) : LayoutGrid;
                   const selected = house === name;
                   return (
                     <button
@@ -230,7 +221,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                           : 'border-border-strong bg-surface-card text-body hover:border-border-accent hover:text-accent'
                       }`}
                     >
-                      <Icon size={16} aria-hidden="true" />
+                      <Glyph kind={name ? 'gang' : 'all'} name={name} />
                       {name.replace(/^House /, '') || 'All'}
                     </button>
                   );
@@ -240,9 +231,18 @@ function StarterReference({ profileId, request }: ReferenceProps) {
               {fighters.map((f) => (
                 <Card key={f.house + f.name} padding="sm" className="grid gap-2">
                   <div className="flex items-center gap-3">
-                    <Picture name={f.name} house={f.house} />
+                    <Picture name={f.name} house={f.house} onInspect={() => inspect(f)} />
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-bold text-foreground">{f.name}</h3>
+                      <h3 className="font-bold text-foreground">
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          className="focus-ring-primary min-h-10 cursor-pointer text-left hover:text-accent"
+                          onClick={() => inspect(f)}
+                        >
+                          <Glyph kind="fighter" name={f.name} role={f.role} /> {f.name}
+                        </button>
+                      </h3>
                       <p className="text-xs text-muted">
                         {f.house} · {f.role}
                       </p>
