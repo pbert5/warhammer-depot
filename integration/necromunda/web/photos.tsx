@@ -44,7 +44,7 @@ export function pictureSeries(name: string, house?: string) {
   return photo ? [photo] : [];
 }
 
-function asset(plate: Plate) {
+export function pictureAsset(plate: Plate) {
   return files['../unit-art/necromunda/photos/' + plate.file];
 }
 
@@ -67,7 +67,8 @@ export function Picture({
   size = 'reference',
   interactive = true,
   customPhoto,
-  fallback
+  fallback,
+  onInspect
 }: {
   name: string;
   house?: string;
@@ -75,6 +76,8 @@ export function Picture({
   interactive?: boolean;
   customPhoto?: string;
   fallback?: ReactNode;
+  /** Opens the owning fighter or item detail while leaving photo enlargement separate. */
+  onInspect?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState('');
@@ -83,7 +86,7 @@ export function Picture({
     : pictureSeries(name, house)
         .map((p) => ({
           caption: p.caption,
-          src: asset(p),
+          src: pictureAsset(p),
           representative: 'representative' in p && Boolean(p.representative)
         }))
         .filter((p) => p.src);
@@ -108,6 +111,47 @@ export function Picture({
     />
   );
   if (!interactive) return <span className={frame}>{thumb}</span>;
+  const viewer = open && (
+    <PhotoDialog
+      testId="necromunda-photo-dialog"
+      closeLabel="Close photo"
+      dismiss={() => setOpen(false)}
+      photos={photos.map(({ caption, src, representative }) => ({
+        name: caption,
+        image: (
+          <figure className={art ? 'bg-stone-950' : 'unit-photo-frame'}>
+            <img src={src} alt={caption} className="max-h-[70dvh] w-full object-contain" />
+            {representative && (
+              <figcaption className="p-2 text-xs font-semibold text-muted">Representative photo · {caption}</figcaption>
+            )}
+          </figure>
+        )
+      }))}
+    />
+  );
+  if (onInspect)
+    return (
+      <span className="relative block min-w-0">
+        <button
+          type="button"
+          className={frame + ' focus-ring-primary cursor-pointer'}
+          aria-label={'View ' + name + ' details'}
+          aria-haspopup="dialog"
+          onClick={onInspect}
+        >
+          {thumb}
+        </button>
+        <button
+          type="button"
+          className="focus-ring-primary absolute right-1 bottom-1 grid size-9 cursor-zoom-in place-items-center rounded-xs bg-black/75 text-white"
+          aria-label={'Enlarge photo for ' + name}
+          onClick={() => setOpen(true)}
+        >
+          <Maximize2 aria-hidden="true" size={15} />
+        </button>
+        {viewer}
+      </span>
+    );
   return (
     <>
       <button
@@ -124,24 +168,7 @@ export function Picture({
           </span>
         )}
       </button>
-      {open && (
-        <PhotoDialog
-          testId="necromunda-photo-dialog"
-          closeLabel="Close photo"
-          dismiss={() => setOpen(false)}
-          photos={photos.map(({ caption, src }) => ({
-            name: caption,
-            image: (
-              <figure className={art ? 'bg-stone-950' : 'unit-photo-frame'}>
-                <img src={src} alt={caption} className="max-h-[70dvh] w-full object-contain" />
-                {photos.find((photo) => photo.src === src)?.representative && (
-                  <figcaption className="p-2 text-xs font-semibold text-muted">Representative photo · {caption}</figcaption>
-                )}
-              </figure>
-            )
-          }))}
-        />
-      )}
+      {viewer}
     </>
   );
 }
