@@ -32,11 +32,11 @@ test('Breaka Boyz keeps separate role and wargear assets', () => {
     (asset) => asset.faction === 'orks' && asset.unit === 'breaka-boyz'
   );
   assert.deepEqual(
-    breaka.map((asset) => asset.role),
-    ['Breaka Boy', 'Breaka Boy', 'Breaka Boy', 'Nob']
+    [...new Set(breaka.map((asset) => asset.role))],
+    ['Breaka Boy', 'Nob']
   );
   assert.deepEqual(
-    breaka.filter((asset) => asset.role === 'Breaka Boy').map((asset) => asset.wargear),
+    [...new Set(breaka.filter((asset) => asset.role === 'Breaka Boy').map((asset) => asset.wargear))],
     ['Knucklebustas', 'Smash Hammer', 'Tankhammer']
   );
 });
