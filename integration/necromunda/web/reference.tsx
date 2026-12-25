@@ -1,3 +1,6 @@
+import { findGuide, guides, guideFor } from './gang-guide-data';
+import { GangGuidePage, GuideDirectory } from './gang-guide';
+import type { Preset } from './presets';
 import { useLocation } from 'react-router-dom';
 import { GoliathGuide, GoliathLink } from './goliath-guide';
 import { useReferenceSection } from './reference-sections';
@@ -47,10 +50,13 @@ const factions = [
   )
 ];
 
-const modernProfiles = [
-  ...presets2026,
+const modernProfiles: Preset[] = [
+  ...guides.flatMap(({ house, fighters }) => fighters.map((fighter) => ({ ...fighter, house, hired: false }))),
+  ...presets2026.filter(({ house }) => !guideFor(house)),
   ...goliathFighters.filter((fighter) => fighter.variant)
 ];
+
+const modernHouses = ['', ...new Set(modernProfiles.map((profile) => profile.house))];
 
 const sections = ['Fighters', 'Trading Post', 'Vehicles', 'Skills', 'Campaigns', 'Gorkamunda'] as const;
 
@@ -61,9 +67,12 @@ interface ReferenceProps {
 
 export function Reference(props: ReferenceProps) {
   const { search } = useLocation();
+  const selected = findGuide(new URLSearchParams(search).get('guide'));
   return (
     <FighterReference>
-      {new URLSearchParams(search).get('guide') === 'goliath' ? (
+      {selected ? (
+        <GangGuidePage key={selected.slug} guide={selected} />
+      ) : new URLSearchParams(search).get('guide') === 'goliath' ? (
         <GoliathGuide />
       ) : (
         <StarterReference {...props} />
@@ -131,7 +140,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
   const params = new URLSearchParams(window.location.search);
   const [query, setQuery] = useState(() => params.get('fighter') ?? '');
   const [house, setHouse] = useState(
-    () => factions.find((item) => item === params.get('house')) ?? ''
+    () => (params.get('edition') === '2026' ? modernHouses : factions).find((item) => item === params.get('house')) ?? ''
   );
   const [modern, setModern] = useState(() => params.get('edition') === '2026');
   const matches = (...fields: string[]) =>
@@ -186,7 +195,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
       <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
         {navigation(stockTab)}
         {section === 'Gorkamunda' ? <MobSection /> : <>
-        {section === 'Fighters' && <GoliathLink />}
+        {section === 'Fighters' && <><GoliathLink /><GuideDirectory /></>}
         <div className="grid gap-2 sm:grid-cols-2">
           <Resource
             url="https://www.warhammer-community.com/en-gb/downloads/necromunda/"
@@ -237,7 +246,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                   value={modern ? '2026' : '2023'}
                   onChange={(event) => {
                     setModern(event.target.value === '2026');
-                    if (house === 'Hired Guns') setHouse('');
+                    if (!(event.target.value === '2026' ? modernHouses : factions).includes(house)) setHouse('');
                   }}
                 >
                   <option value="2023">2023 · Munda Manager</option>
@@ -249,7 +258,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                 aria-label="Filter by faction"
                 className="flex flex-wrap gap-2 py-1"
               >
-                {factions.filter((name) => !modern || name !== 'Hired Guns').map((name) => {
+                {(modern ? modernHouses : factions).map((name) => {
                   const selected = house === name;
                   return (
                     <button
@@ -275,7 +284,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                 <div className="grid min-w-0 gap-3 md:grid-cols-2">
                   {modernFighters.map((preset) => (
                     <PresetCard
-                      key={preset.url}
+                      key={[preset.house, preset.name, preset.variant].join(":")}
                       preset={preset}
                       house={preset.house}
                       edition="2026"

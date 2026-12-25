@@ -1,3 +1,4 @@
+import { guides } from './gang-guide-data';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Glyph } from './glyph';
@@ -18,7 +19,7 @@ describe('Necromunda symbols', () => {
         kind: 'gang' as const,
         name
       })),
-      ...[...catalogue.fighters, ...presets2026, ...goliathFighters, ...gorkFighters].map(
+      ...[...catalogue.fighters, ...presets2026, ...guides.flatMap((guide) => guide.fighters), ...goliathFighters, ...gorkFighters].map(
         ({ name, role }) => ({ kind: 'fighter' as const, name, role })
       ),
       ...catalogue.vehicles.map(({ name }) => ({ kind: 'vehicle' as const, name })),

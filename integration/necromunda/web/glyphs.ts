@@ -1,3 +1,4 @@
+import { guides } from './gang-guide-data';
 import catalogue from './catalogue.json';
 import { gorkFighters } from '../gorkamunda/gork-fighters';
 import { gorkGear, gorkGearHouses } from '../gorkamunda/gork-gear';
@@ -28,7 +29,7 @@ export interface GlyphSubject {
 }
 
 const roles = new Map(
-  [...catalogue.fighters, ...presets2026, ...goliathFighters, ...gorkFighters].map((f) => [
+  [...catalogue.fighters, ...presets2026, ...guides.flatMap((guide) => guide.fighters), ...goliathFighters, ...gorkFighters].map((f) => [
     f.name,
     f.role
   ])

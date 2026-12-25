@@ -1,3 +1,5 @@
+import { guides, guideFor } from './gang-guide-data';
+import { GuideLink } from './gang-guide';
 import { GoliathLink } from './goliath-guide';
 import { MobPhoto, portraitFor } from '../gorkamunda/gork-photos';
 import { Library as MobRoster } from '../gorkamunda';
@@ -407,7 +409,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                   </p>
                 </div>
                 <div className="relative mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                  {catalogue.houses.map((h) => (
+                  {Array.from(new Set([...catalogue.houses, ...guides.map((g) => g.house)])).map((h) => (
                     <button
                       type="button"
                       key={h}
@@ -559,6 +561,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
               {gang.notes && <p className="whitespace-pre-wrap text-sm text-body">{gang.notes}</p>}
             </Card>
             {gang.house === 'House Goliath' && <GoliathLink />}
+            {guideFor(gang.house) && <GuideLink guide={guideFor(gang.house)!} />}
             <div className="flex items-center justify-between gap-2">
               <SectionHeader title="Fighters" count={gang.fighters.length} />
               <Button onClick={() => show({ title: 'Add fighter' })}>
@@ -568,7 +571,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             </div>
             {gang.fighters.length === 0 && (
               <p className="text-sm text-muted">
-                Start with an editable {gang.house === 'House Goliath' ? 'N26 or 2023' : '2023'}{' '}
+                Start with an editable {gang.house === 'House Goliath' || guideFor(gang.house) ? 'N26 or 2023' : '2023'}{' '}
                 preset or enter a custom fighter. Check rules and prices against your edition.
               </p>
             )}
