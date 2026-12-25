@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import AppLayout from '@/components/layout';
+import { Sheet } from '@/components/ui';
 import { Link } from '@/lib/navigation';
 import { Picture, pictureSeries } from './photos';
+import { FighterGallery } from './fighter-gallery';
 import { Profile, SkillButton } from './fighter-context';
 import { ContextButton } from './context';
 import { ProfileLine } from './equipment-card';
@@ -91,12 +93,14 @@ const gearNotes: Record<string, string> = {
 };
 
 function FighterCard({ fighter: f, variant }: { fighter: GoliathFighter; variant?: Variant }) {
+  const variantSheetId = useId();
+  const [inspecting, setInspecting] = useState(false);
   const type = shortName(f.name);
   const limit = variant && variantLists[variant][type];
   return (
     <article className="surface-card grid min-w-0 content-start gap-3 p-3 sm:p-4">
       <div className="flex min-w-0 gap-3">
-        <Picture name={f.name} house={f.house} size="fighter" />
+        <Picture name={f.name} house={f.house} size="fighter" onInspect={() => setInspecting(true)} />
         <div className="flex min-w-0 flex-col justify-center gap-1.5">
           <p className={labelStyle}>
             {f.role}
@@ -151,6 +155,15 @@ function FighterCard({ fighter: f, variant }: { fighter: GoliathFighter; variant
       <a className={'w-fit text-xs ' + linkStyle} target="_blank" rel="noreferrer" href={f.url}>
         {f.page < 49 ? 'The House of Chains' : 'Gangs of the Underhive'} · p. {f.page}
       </a>
+      <Sheet
+        open={inspecting}
+        title={f.name + ' variants'}
+        subtitle={<p className="text-sm text-muted">House Goliath · N26</p>}
+        data-testid={`goliath-variants-${variantSheetId}`}
+        onClose={() => setInspecting(false)}
+      >
+        {inspecting && <FighterGallery name={f.name} house={f.house} />}
+      </Sheet>
     </article>
   );
 }

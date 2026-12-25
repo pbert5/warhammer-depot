@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { PhotoDialog } from '@/unit-art/photo-dialog';
 import { pictureAsset, pictureSeries } from './photos';
@@ -10,6 +10,7 @@ type GalleryPhoto = { caption: string; src: string };
  * reference art and do not imply that the pictured weapons are included.
  */
 export function FighterGallery({ name, house }: { name: string; house?: string }) {
+  const headingId = useId();
   const [selected, setSelected] = useState<number | null>(null);
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const plates = pictureSeries(name, house);
@@ -28,15 +29,14 @@ export function FighterGallery({ name, house }: { name: string; house?: string }
     });
 
   return (
-    <section aria-labelledby="illustrated-variants" className="grid min-w-0 gap-2">
+    <section aria-labelledby={headingId} className="grid min-w-0 gap-2">
       <div>
-        <h3 id="illustrated-variants" className="font-bold text-foreground">
+        <h3 id={headingId} className="font-bold text-foreground">
           Illustrated variants
           <span className="ml-1 text-sm font-normal text-muted">· {examples}</span>
         </h3>
         <p className="mt-1 text-xs text-muted">
-          Example builds shown for reference. Weapons visible in a picture are not automatic
-          equipment or a default loadout.
+          These examples show possible builds. Check the fighter profile for starting equipment.
         </p>
       </div>
       <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
