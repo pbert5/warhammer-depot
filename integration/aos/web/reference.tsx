@@ -33,8 +33,9 @@ const pill = (text: string, variant: 'default' | 'primary' | 'warning' = 'defaul
 
 export default function Reference() {
   const location = useLocation();
-  const [query, setQuery] = useState('');
-  const requestedFaction = new URLSearchParams(location.search).get('faction') ?? '';
+  const requested = new URLSearchParams(location.search);
+  const requestedFaction = requested.get('faction') ?? '';
+  const [query, setQuery] = useState(requested.get('unit') ?? '');
   const [faction, setFaction] = useState(() =>
     factions.some((entry) => entry.name === requestedFaction) ? requestedFaction : ''
   );
@@ -248,7 +249,7 @@ export default function Reference() {
                       <AosFactChip
                         title="Hero"
                         subtitle={unit.name}
-                        details="This catalogue entry is marked as a Hero. Hero status is presented as source data; regiment eligibility and command abilities come from the applicable warscroll and battlepack."
+                        details="This catalogue entry is marked as a Hero. Hero status is source data. Regiment options and command abilities come from the faction rules, warscroll and battlepack, not from the keyword string shown on this card."
                         variant="primary"
                       >
                         <span className="inline-flex items-center gap-1"><AosTypeGlyph type="hero" />Hero</span>
@@ -259,7 +260,7 @@ export default function Reference() {
                       <AosFactChip
                         title="Legends"
                         subtitle={unit.name}
-                        details="This entry is marked Legends in the catalogue. Legends availability and restrictions depend on the battlepack or event; check the current official rules before including it."
+                        details="This entry is marked Legends in the catalogue. Legends availability and restrictions depend on the battlepack or event. Check the current official rules before including it."
                         variant="warning"
                       >
                         Legends
@@ -269,7 +270,7 @@ export default function Reference() {
                       <AosFactChip
                         title="Reinforceable"
                         subtitle={unit.name}
-                        details="The battle-profile data marks this unit as reinforceable. Reinforcing doubles its listed model count and points in the army editor; confirm the current battlepack limits before use."
+                        details="The battle-profile data marks this unit as reinforceable. Reinforcing doubles its listed model count and points in the army editor. Confirm the current battlepack limits before use."
                       >
                         Reinforceable
                       </AosFactChip>
