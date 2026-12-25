@@ -35,6 +35,7 @@ import { useProfileContext } from '@/contexts/profile/context';
 import { Link, useNavigate } from '@/lib/navigation';
 import { downloadFile } from '@/utils/file';
 import { FighterEditor } from './fighter-editor';
+import { ExperienceAward } from './experience-award';
 import { TradingPost } from './trading-post';
 import Collection from './collection';
 import { GangEditor } from './gang-editor';
@@ -76,6 +77,7 @@ type Panel =
   | { title: 'Trading Post' }
   | { title: 'Add fighter' }
   | { title: 'Fighter details'; fighterId: string }
+  | { title: 'Add XP'; fighter: Fighter; fromDetails?: boolean }
   | { title: 'Edit fighter'; fighter: Fighter; fromDetails?: boolean; equip?: boolean }
   | { title: 'Remove fighter'; fighter: Fighter }
   | { title: 'Import gang'; preview: ReturnType<typeof importGang> };
@@ -146,12 +148,14 @@ function FighterSummary({
   fighter,
   house,
   equip,
+  award,
   actions,
   children
 }: {
   fighter: Fighter;
   house: string;
   equip: () => void;
+  award: () => void;
   actions?: ReactNode;
   children: ReactNode;
 }) {
@@ -212,7 +216,7 @@ function FighterSummary({
           {fighter.notes && (
             <p className="whitespace-pre-wrap text-sm text-body">{fighter.notes}</p>
           )}
-          <div className="mt-auto flex items-center gap-2 border-t border-border-subtle pt-1.5">
+          <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border-subtle pt-1.5">
             <ContextButton
               className="min-h-8"
               info={{
@@ -238,6 +242,14 @@ function FighterSummary({
             >
               {fighter.xp} XP
             </ContextButton>
+            <Button
+              size="sm"
+              variant="secondary"
+              aria-label={'Add XP to ' + fighter.name}
+              onClick={award}
+            >
+              <Plus size={14} aria-hidden="true" /> XP
+            </Button>
             {actions}
           </div>
         </div>
@@ -258,7 +270,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
       ? gang?.fighters.find((fighter) => fighter.id === panel.fighterId)
       : undefined;
   const returnPanel: Panel | undefined =
-    panel?.title === 'Edit fighter' && panel.fromDetails
+    (panel?.title === 'Edit fighter' || panel?.title === 'Add XP') && panel.fromDetails
       ? { title: 'Fighter details', fighterId: panel.fighter.id }
       : undefined;
 
@@ -543,6 +555,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                     fighter={f}
                     house={gang.house}
                     equip={() => show({ title: 'Edit fighter', fighter: f, equip: true })}
+                    award={() => show({ title: 'Add XP', fighter: f })}
                     actions={
                       <Button
                         size="sm"
@@ -660,6 +673,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
               <FighterSummary
                 fighter={viewedFighter}
                 house={gang.house}
+                award={() => show({ title: 'Add XP', fighter: viewedFighter, fromDetails: true })}
                 equip={() =>
                   show({
                     title: 'Edit fighter',
@@ -693,6 +707,22 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                 </div>
               </FighterSummary>
             </div>
+          )}
+          {gang && panel.title === 'Add XP' && (
+            <ExperienceAward
+              fighter={panel.fighter}
+              busy={busy}
+              onCancel={() => show(returnPanel)}
+              onSave={(xp) =>
+                save(
+                  {
+                    ...gang,
+                    fighters: gang.fighters.map((f) => f.id === panel.fighter.id ? { ...f, xp } : f)
+                  },
+                  returnPanel
+                )
+              }
+            />
           )}
           {gang && panel.title === 'Trading Post' && (
             <fieldset disabled={busy} className="min-w-0">
