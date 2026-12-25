@@ -10,28 +10,28 @@ const portraits: Record<string, string> = {
   Dakkaboss: 'flash-gitz/01-kaptin-e3b068ce82.webp',
   Ardboss: 'warboss-in-mega-armour.jpg',
   Rukkboss: 'warboss.jpg',
-  'Shooty Nob': 'flash-gitz/02-flash-git-a9e0af01d6.webp',
-  'Hitty Nob': 'breaka-boyz/01-nob-ed94bf6902.webp',
+  'Shooty Nob': 'nob-with-big-shoota.webp',
+  'Hitty Nob': 'nob-with-big-choppa.webp',
   Weirdboy: 'weirdboy.jpg',
   Bigmek: 'big-mek-with-shokk-attack-gun.jpg',
-  Boy: 'boyz.jpg',
-  Yoof: 'beast-snagga-boyz/02-beast-snagga-boy-08daad5db9.webp',
+  Boy: 'ork-boy-with-slugga-and-choppa.webp',
+  Yoof: 'ork-boy-with-stikkbomb.webp',
   Runtherd: 'runtherd.jpg',
   'Slave Grot': 'gretchin/08-gretchin-205c745840.webp',
-  'Pet Squig': 'runtherd.jpg',
-  'Loyal Attack Squig': 'warboss.jpg',
-  Scrapper: 'gretchin/04-gretchin-2c0b96e417.webp',
+  'Pet Squig': 'cave-squig.webp',
+  'Loyal Attack Squig': 'armoured-cave-squig.webp',
+  Scrapper: 'red-gobbo.webp',
   Runtwhisperer: 'gretchin/10-gretchin-99db568bae.webp',
   Unsquishable: 'gretchin/01-gretchin-4660cefff3.webp',
   'Stabby Git': 'gretchin/03-gretchin-44ac061b65.webp',
-  'Sneaky Git': 'gretchin/07-gretchin-cc12842ca1.webp',
-  'Banna Wava': 'gretchin/09-gretchin-246ee02886.webp',
-  'Noizy Git': 'gretchin/05-gretchin-b29b4f9b96.webp',
+  'Sneaky Git': 'grot-kommando.webp',
+  'Banna Wava': 'makari-with-banner.webp',
+  'Noizy Git': 'goblin-with-horn.webp',
   Aktivist: 'gretchin/06-gretchin-f319832cb3.webp',
-  Squigherder: 'runtherd.jpg',
+  Squigherder: 'goblin-with-leashed-squig.webp',
   Recruit: 'gretchin/02-gretchin-c96c721285.webp',
   'Killa Kan': 'killa-kans/02-killa-kan-016f5d9214.webp',
-  'Snotling Swarm': 'gretchin.webp'
+  'Snotling Swarm': 'snotling-swarm.webp'
 };
 export function portraitFor(name: string) {
   return Object.hasOwn(portraits, name) ? portraits[name] : undefined;
@@ -50,7 +50,23 @@ function source(model: string, large: boolean) {
     files['../unit-art/orks/' + model]
   );
 }
+const examples: Record<string, string> = {
+  'makari-with-banner.webp': 'Makari carrying the Waaagh! banner',
+  'red-gobbo.webp': 'Da Red Gobbo with pistol and club',
+  'grot-kommando.webp': 'Kommando Grot with grappling hook',
+  'goblin-with-horn.webp': 'Night Goblin with a horn (Blood Bowl)',
+  'goblin-with-leashed-squig.webp': 'Night Goblin leading a Squig (Blood Bowl)',
+  'goblin-with-squig-prod.webp': 'Night Goblin with a prodding stick (Blood Bowl)',
+  'cave-squig.webp': 'Cave Squig with collar (Blood Bowl)',
+  'armoured-cave-squig.webp': 'Cave Squig with armoured headgear (Blood Bowl)',
+  'snotling-swarm.webp': 'Snotling swarm (The Old World)',
+  'squig-hopper.webp': 'Grot riding a Cave Squig (Age of Sigmar)',
+  'ork-boy-with-slugga-and-choppa.webp': 'Ork Boy with slugga and choppa',
+  'ork-boy-with-stikkbomb.webp': 'Ork Boy with stikkbomb'
+};
+
 function caption(model: string) {
+  if (examples[model]) return examples[model];
   const kit = model
     .split('/')[0]
     .replace(/\.(jpg|webp|png)$/, '')
