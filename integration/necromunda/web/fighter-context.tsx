@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import { ContextButton, StatCell } from './context';
+import { Glyph } from './glyph';
 import { muscle } from './goliath-rules';
 import { statLabels, type Fighter } from './model';
 import { modernSkillNotes, legacySkillNotes } from './skill-notes';
@@ -132,6 +133,7 @@ export function SkillButton({ name, edition }: { name: string; edition?: Fighter
         source: modern ? skillUrl(name) : undefined
       }}
     >
+      <Glyph kind="skill" name={name} className="size-3" />
       {name}
       <ChevronRight size={13} aria-hidden="true" className="shrink-0" />
     </ContextButton>

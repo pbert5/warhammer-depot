@@ -9,6 +9,7 @@ import { Profile, SkillButton } from './fighter-context';
 import { EquipmentCard } from './equipment-card';
 import { ContextProvider, ContextButton, StatCell } from './context';
 import { Picture } from './photos';
+import { Glyph } from './glyph';
 import catalogue from './catalogue.json';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
@@ -135,6 +136,7 @@ function FighterType({ fighter, house }: { fighter: Fighter; house: string }) {
         source: preset?.url
       }}
     >
+      <Glyph kind="fighter" name={fighter.type} role={fighter.role} className="mr-1 size-3" />
       {[fighter.type, fighter.role].filter(Boolean).join(' · ') || 'Fighter'}
     </ContextButton>
   );
@@ -220,6 +222,7 @@ function FighterSummary({
               }}
             >
               <Tag variant={fighter.status === 'Active' ? 'success' : 'default'} size="sm">
+                <Glyph kind="status" name={fighter.status} className="mr-1 size-3" />
                 {fighter.status}
               </Tag>
             </ContextButton>
@@ -338,7 +341,16 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
   return (
     <AppLayout
       title={title + ' · Necromunda'}
-      heading={{ title, subtitle: gang?.house ?? 'Necromunda' }}
+      heading={{
+        title,
+        subtitle: gang ? undefined : 'Necromunda',
+        meta: gang && (
+          <p className="flex min-w-0 items-center gap-1 text-xs text-muted">
+            <Glyph kind="gang" name={gang.house} className="size-3" />
+            <span className="truncate">{gang.house}</span>
+          </p>
+        )
+      }}
       back={gangId ? { to: home, label: 'Gangs' } : undefined}
       toolbar={
         !gangId && gangs ? (
@@ -378,7 +390,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
           <>
             <MobLaunch start={house => show({ title: 'New gang', house })} />
             {gangs.length === 0 ? (
-              <div className="relative overflow-hidden rounded-sm bg-slate-950 px-5 py-6 text-white">
+              <div className="relative overflow-hidden rounded-sm bg-slate-950 [color-scheme:dark] px-5 py-6 text-white">
                 <Factory
                   size={116}
                   strokeWidth={1}
@@ -405,7 +417,10 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                       className="focus-ring-primary grid cursor-pointer gap-2 rounded-sm border border-slate-700 bg-slate-800 p-1.5 pb-2 text-xs font-bold hover:border-amber-400"
                     >
                       <Picture name={h} size="cover" interactive={false} />
-                      {h}
+                      <span className="flex items-center justify-center gap-1">
+                        <Glyph kind="gang" name={h} />
+                        {h}
+                      </span>
                     </button>
                   ))}
                   <button
@@ -424,7 +439,10 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                     <Card interactive className="flex h-full items-center justify-between gap-3">
                       {isMob(g.house) ? <MobPhoto name={g.house} model={portraitFor(g.house)!} className="size-16" interactive={false}/> : <Picture name={g.house} size="gang" interactive={false} />}
                       <div className="grid min-w-0 flex-1 gap-1">
-                        <span className="type-label">{g.house}</span>
+                        <span className="type-label flex items-center gap-1">
+                          <Glyph kind="gang" name={g.house} />
+                          {g.house}
+                        </span>
                         <h2 className="font-bold text-foreground">{g.name}</h2>
                         <span className="text-sm text-muted">
                           {g.fighters.length} fighters · {rosterCost(g)} {currency(g.house)}

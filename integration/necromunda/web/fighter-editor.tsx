@@ -1,4 +1,5 @@
 import { Picture } from './photos';
+import { Glyph } from './glyph';
 import { FighterPhotoEditor } from './fighter-photo-editor';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -201,6 +202,7 @@ export const FighterEditor = ({
         <Picture name={fighter.type} house={house} size="portrait" customPhoto={fighter.photo} />
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
+            <Glyph kind="gang" name={house} className="mr-1 size-3" />
             {house} ·{' '}
             {fighter.edition === '2026'
               ? 'N26'
@@ -223,7 +225,9 @@ export const FighterEditor = ({
               ' cr equipped gear. Saving this fighter updates the roster cost.'
           }}
         >
-          <span className={labelClass}>Fighter cost</span>
+          <span className={labelClass}>
+            <Glyph kind="cost" name="Credits" className="mr-1 size-3" /> Fighter cost
+          </span>
           <span className="text-xl font-bold tabular-nums text-foreground">{total} cr</span>
         </ContextButton>
       </div>

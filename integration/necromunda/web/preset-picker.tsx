@@ -1,6 +1,7 @@
 import { ExternalLink, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { Picture } from './photos';
+import { Glyph } from './glyph';
 import { Profile } from './fighter-context';
 import { presetsFor, type Preset } from './presets';
 import { ProfileNotes } from './fighter-detail';
@@ -115,7 +116,9 @@ function PresetCard({
             {preset.role}
             {preset.hired ? ' · Hired gun' : ''}
           </p>
-          <h3 className="mt-1 break-words text-base font-bold text-foreground">{preset.name}</h3>
+          <h3 className="mt-1 break-words text-base font-bold text-foreground">
+            <Glyph kind="fighter" name={preset.name} role={preset.role} /> {preset.name}
+          </h3>
           {preset.xp != null && <p className="mt-1 text-sm text-muted">{preset.xp} starting XP</p>}
         </div>
         <ContextButton

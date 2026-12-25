@@ -1,16 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  Backpack,
-  Bomb,
-  Check,
-  ChevronRight,
-  Crosshair,
-  ExternalLink,
-  Hammer,
-  Shield,
-  Swords,
-  Truck
-} from 'lucide-react';
+import { Check, ChevronRight, ExternalLink } from 'lucide-react';
 import { Tag } from '@/components/ui';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { RangeArrow } from '@/battle/range-arrow';
@@ -38,6 +27,7 @@ import { availabilityLabel } from './equipment-search';
 import { personal } from './goliath-rules';
 import type { Fighter, Item } from './model';
 import { Picture } from './photos';
+import { Glyph } from './glyph';
 
 interface IconProps {
   name: string;
@@ -45,44 +35,14 @@ interface IconProps {
   vehicle?: boolean;
 }
 
-function categoryIcon({ name, entry, vehicle }: IconProps) {
-  const category = entry?.category ?? '';
-  if (vehicle || category === 'Mounts') return Truck;
-  if (/armour|field/i.test(category)) return Shield;
-  if (/sight|accessories/i.test(category)) return Crosshair;
-  if (entry?.itemClass !== 'Weapons') return Backpack;
-  if (/hammer|maul|spud-jacker/i.test(name)) return Hammer;
-  if (/grenades|explosives/i.test(category)) return Bomb;
-  if (
-    entry.profiles.some((p) => /\bmelee\b/i.test(p.traits)) ||
-    /melee|combat weapons|primitive/i.test(category) ||
-    /\b(hooks|saw|axe|servo arm)\b/i.test(name)
-  )
-    return Swords;
-  return null;
-}
-
-// Side views stay legible even at search-result size. Only catalogue weapons get a firearm icon.
-export function EquipmentIcon(props: IconProps) {
-  const Icon = categoryIcon(props);
-  if (Icon) return <Icon aria-hidden="true" className="size-[1em] shrink-0 text-accent" />;
-  const pistol = /pistol|stub gun/i.test(props.name);
+export function EquipmentIcon({ name, entry, vehicle }: IconProps) {
   return (
-    <svg
-      viewBox="0 0 48 36"
-      className="h-[1em] w-[1.2em] shrink-0 text-accent"
-      aria-hidden="true"
-      fill="currentColor"
-      fillRule="evenodd"
-    >
-      <path
-        d={
-          pistol
-            ? 'M5 7h3V4h5v3h21V5h4v4h2v12H26l-2 5h-8l-1 6H5l3-13H4V9h1z M17 20l-1 4h6l2-4h-3l-1 2h-2l1-2z M8 11v2h7v-2z M27 11v5h2v-5z M32 11v5h2v-5z M41 11h4v7h-4z M28 22h8l1 7h-8z'
-            : 'M1 12h12V9h3V6h9v3h-4v2h14l2 2h8v-2h2v9h-2v-2h-8v3h-7l1 7-7 1-1-8h-4l-3 8h-5l2-9-3-1-9 6z M25 14v2h8v-2z M15 14v2h4v-2z'
-        }
-      />
-    </svg>
+    <Glyph
+      kind={vehicle ? 'vehicle' : entry?.itemClass === 'Weapons' ? 'weapon' : 'equipment'}
+      name={name}
+      category={entry?.category}
+      className="size-[1em]"
+    />
   );
 }
 
