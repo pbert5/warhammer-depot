@@ -30,6 +30,14 @@ docker compose --profile test run --rm --no-deps -T \
   depot-test node check-loadouts.mjs
 ```
 
+## Planning transport passengers
+
+On the roster’s **Units** tab, choose **Add passengers** on a transport card or its unit sheet. Check a unit to take the whole squad, or expand its model count to pick individuals by name and equipment. **Save passengers** updates both cards. If two vehicles share a name, their labels include a number.
+
+Select **Riding in** or **Passengers** to review the assignment or clear a selection. Choosing a model in another transport moves it when you save. Attached leaders have their own rows. Check the transport’s datasheet text for eligibility, space costs and exceptions before splitting a unit.
+
+These notes stay with the roster across games. The count includes all assigned models, regardless of casualties, and does not calculate spaces used. View-only players can inspect the notes.
+
 ## During a game
 
 Open the roster’s **Units** tab. Tap the skull beside a unit’s alive count, then tap each miniature removed from play. Tap it again to restore it. The tiles reuse the unit photo, with the model’s role, number and assigned equipment to distinguish it. **All dead** and **All alive** affect only that unit. **Done** and Escape close the grid. Changes take effect immediately.

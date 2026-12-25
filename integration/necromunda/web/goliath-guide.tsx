@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Link } from '@/lib/navigation';
+import { Credits, Detail, WeaponKey, WeaponRangeMark } from './details';
+import { Glyph, type GlyphKind } from './glyph';
 import { Picture, pictureSeries } from './photos';
 import { statLabels, type Fighter } from './model';
 import {
@@ -40,6 +42,14 @@ const sections = [
   'Heraldry'
 ] as const;
 type Section = (typeof sections)[number];
+const sectionIcons: Record<Section, GlyphKind> = {
+  Fighters: 'fighter',
+  Armoury: 'equipment',
+  'Gene-smithing': 'equipment',
+  'Skills & tactics': 'skill',
+  Campaign: 'rule',
+  Heraldry: 'gang'
+};
 
 const titleStyle = 'text-lg font-bold leading-tight text-foreground';
 const labelStyle = 'text-[11px] font-bold uppercase tracking-wider text-accent';
@@ -52,12 +62,13 @@ export function GoliathLink() {
   return (
     <Link
       to="/necromunda/reference?guide=goliath"
-      className="focus-ring-primary relative isolate flex min-h-24 items-center justify-between gap-3 overflow-hidden rounded-md bg-stone-950 px-4 py-3 text-white sm:px-5"
+      className="focus-ring-primary relative isolate flex min-h-24 items-center justify-between gap-3 overflow-hidden rounded-md bg-stone-950 [color-scheme:dark] px-4 py-3 text-white sm:px-5"
     >
       <Picture name={book} size="banner" interactive={false} />
       <span className={gradient} />
       <span className="relative grid gap-1">
-        <span className="font-mono text-[11px] font-bold tracking-widest text-amber-400 uppercase">
+        <span className="flex items-center gap-1.5 font-mono text-[11px] font-bold tracking-widest text-amber-400 uppercase">
+          <Glyph kind="gang" name="House Goliath" />
           N26 · House Goliath
         </span>
         <strong className="text-xl leading-tight">{book}</strong>
@@ -90,7 +101,9 @@ export function GoliathStats({ stats, save }: Pick<Fighter, 'stats' | 'save'>) {
               (i === 12 ? ' col-span-3 sm:col-span-1' : i > 8 ? ' col-span-2 sm:col-span-1' : '')
             }
           >
-            <dt className="text-[10px] font-semibold text-muted">{key}</dt>
+            <dt className="text-[10px] font-semibold text-muted">
+              <Detail kind="stat" name={key} />
+            </dt>
             <dd className="text-[13px] font-bold tabular-nums">
               {values[i] == null ? '–' : values[i] + suffix}
             </dd>
@@ -142,16 +155,21 @@ function FighterCard({ fighter: f, variant }: { fighter: GoliathFighter; variant
               className="focus-ring-primary min-h-10 cursor-pointer text-left hover:text-accent"
               onClick={() => inspect(f, variant)}
             >
-              {type}{' '}
+              <Glyph kind="fighter" name={f.name} role={f.role} /> {type}{' '}
               <span aria-hidden="true" className="text-accent">
                 →
               </span>
             </button>
           </h3>
           <p className="text-sm font-bold tabular-nums text-foreground">
-            {f.cost} cr <span className="text-muted">· {f.xp} XP</span>
+            <Credits value={f.cost} /> <span className="text-muted">· {f.xp} XP</span>
           </p>
-          {f.variant && <p className="text-xs font-semibold text-muted">{f.variant}</p>}
+          {f.variant && (
+            <p className="flex items-center gap-1 text-xs font-semibold text-muted">
+              <Glyph kind="gang" name={f.variant} className="size-3 shrink-0" />
+              {f.variant}
+            </p>
+          )}
         </div>
       </div>
       <GoliathStats {...f} />
@@ -159,22 +177,39 @@ function FighterCard({ fighter: f, variant }: { fighter: GoliathFighter; variant
       <div className="grid gap-1 text-sm leading-relaxed text-body">
         {f.skills.length > 0 && (
           <p>
-            <strong>Starts with</strong> {f.skills.join(' and ')}
+            <strong>Starts with</strong>{' '}
+            {f.skills.map((skill, i) => (
+              <span key={skill}>
+                {i > 0 && ' and '}
+                <Glyph kind="skill" name={skill} /> {skill}
+              </span>
+            ))}
           </p>
         )}
         <p>
           <strong>{f.freeSkill ? 'Choose a skill from' : 'Primary sets'}</strong>{' '}
-          {f.primary.join(' · ')}
+          {f.primary.map((set, i) => (
+            <span key={set}>
+              {i > 0 && ' · '}
+              <Glyph kind="skill" name={set} /> {set}
+            </span>
+          ))}
         </p>
         {f.equipment.length > 0 && (
           <p>
-            <strong>Equipment</strong> · {f.equipment.join(', ')}
+            <strong>Equipment</strong> ·{' '}
+            {f.equipment.map((name, i) => (
+              <span key={name}>
+                {i > 0 && ', '}
+                <Glyph kind="equipment" name={name} /> {name}
+              </span>
+            ))}
           </p>
         )}
         {gearNotes[f.name] && <p>{gearNotes[f.name]}</p>}
         {f.rules.map((rule) => (
           <p key={rule}>
-            <strong>{rule}</strong> · {fighterRules[rule]}
+            <Glyph kind="rule" name={rule} /> <strong>{rule}</strong> · {fighterRules[rule]}
           </p>
         ))}
       </div>
@@ -317,6 +352,14 @@ function Entries({ group, query }: { group: Group; query: string }) {
       match(query, group.section, group.title, group.intro, Object.values(entry))
     );
   if (!rows.length) return null;
+  const entryKind =
+    group.entries === forgeWeapons || group.entries === tools
+      ? 'weapon'
+      : group.entries === muscle
+        ? 'skill'
+        : group.entries === tactics || group.entries === enhancement
+          ? 'rule'
+          : sectionIcons[group.section];
   return (
     <section className="grid min-w-0 gap-3">
       <div className="flex items-center gap-3">
@@ -330,6 +373,7 @@ function Entries({ group, query }: { group: Group; query: string }) {
         </div>
         {group.illustration && <Picture name={group.title} size="portrait" />}
       </div>
+      {group.entries === tools && <WeaponKey />}
       <div
         className={
           'grid min-w-0 gap-3 ' + (group.entries === gangs ? 'md:grid-cols-3' : 'md:grid-cols-2')
@@ -347,19 +391,28 @@ function Entries({ group, query }: { group: Group; query: string }) {
                   {number}
                 </span>
               )}
-              <h3 className="flex-1 font-bold leading-tight text-foreground">{e.name}</h3>
+              <h3 className="flex min-w-0 flex-1 items-center gap-1.5 font-bold leading-tight text-foreground">
+                <Glyph kind={entryKind} name={e.name} />
+                {e.name}
+              </h3>
               {e.cost != null && (
                 <strong className="font-mono text-sm text-accent">
-                  {e.cost > 0 ? '+' : ''}
-                  {e.cost} cr
+                  <Credits value={e.cost} signed />
                 </strong>
               )}
               {e.income != null && (
-                <strong className="text-xs text-muted">{e.income} cr income</strong>
+                <strong className="text-xs text-muted">
+                  <Credits value={e.income} income />
+                </strong>
               )}
             </div>
             {e.flavor && <p className="text-sm leading-relaxed text-muted italic">{e.flavor}</p>}
-            {e.profile && <p className="font-mono text-sm font-bold text-accent">{e.profile}</p>}
+            {e.profile && (
+              <div className="font-mono text-sm font-bold text-accent">
+                <WeaponRangeMark melee={e.profile.startsWith('E /')} />{' '}
+                {e.profile}
+              </div>
+            )}
             {e.boon && (
               <p className={bodyStyle}>
                 <strong>Goliath control</strong> · {e.boon}
@@ -416,14 +469,17 @@ export function GoliathGuide() {
           <ArrowLeft size={15} aria-hidden />
           Necromunda reference
         </Link>
-        <div className="relative isolate overflow-hidden rounded-md bg-stone-950 text-white">
+        <div className="relative isolate overflow-hidden rounded-md bg-stone-950 [color-scheme:dark] text-white">
           <Picture name={book} size="banner" />
           <div className={gradient} />
           <div className="pointer-events-none relative grid gap-2 p-4 sm:gap-3 sm:px-7 sm:py-8">
             <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-amber-400">
               Underhive Journal · N26
             </p>
-            <h2 className="text-2xl font-black leading-tight tracking-tight sm:text-4xl">{book}</h2>
+            <h2 className="flex items-center gap-2 text-2xl font-black leading-tight tracking-tight sm:text-4xl">
+              <Glyph kind="gang" name="House Goliath" className="size-6 shrink-0 sm:size-8" />
+              {book}
+            </h2>
             <blockquote className="max-w-[23ch] text-sm leading-snug text-stone-100 sm:max-w-[29ch] sm:text-base">
               “We’re Goliaths. Strong as plasteel and twice as tough.”
             </blockquote>
@@ -471,13 +527,14 @@ export function GoliathGuide() {
                   setSearch('');
                 }}
                 className={
-                  'focus-ring-primary min-h-11 cursor-pointer rounded-sm border px-1 text-xs font-semibold leading-tight sm:text-sm ' +
+                  'focus-ring-primary flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-sm border px-1 text-xs font-semibold leading-tight sm:text-sm ' +
                   (!query && key === section
                     ? 'border-border-accent bg-surface-muted text-accent'
                     : 'border-border-subtle text-body hover:border-border-accent')
                 }
               >
-                {key}
+                <Glyph kind={sectionIcons[key]} name={key === 'Heraldry' ? 'House Goliath' : key} />
+                <span>{key}</span>
               </button>
             ))}
           </div>

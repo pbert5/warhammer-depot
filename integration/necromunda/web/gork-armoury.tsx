@@ -1,20 +1,13 @@
 import { useMemo, useState } from 'react';
-import {
-  Bomb,
-  CircleDot,
-  Crosshair,
-  ExternalLink,
-  Search,
-  Shield,
-  Sparkles,
-  Sword,
-  Wrench
-} from 'lucide-react';
+import { ExternalLink, Search } from 'lucide-react';
 import { Card } from '@/components/ui';
 import { gorkGear, type GorkGear, type GorkGearCategory } from './gork-gear';
 import { gorkFighters } from './gork-fighters';
 import { supplement } from './gork';
 import { MobPhoto } from './gork-photos';
+import { Glyph } from './glyph';
+import { WeaponRangeMark } from './details';
+import { weaponType } from './glyphs';
 
 type Props = { house: string; stock: GorkGear[] };
 
@@ -31,18 +24,14 @@ const categoryLabels: Record<GorkGearCategory, string> = {
   pet: 'Pets'
 };
 
-const categoryIcon: Record<GorkGearCategory, typeof Sword> = {
-  melee: Sword,
-  pistol: Crosshair,
-  basic: Crosshair,
-  special: Sparkles,
-  heavy: Wrench,
-  grenade: Bomb,
-  wargear: Wrench,
-  armour: Shield,
-  mount: CircleDot,
-  pet: CircleDot
-};
+export function GorkProfile({ item }: { item: Pick<GorkGear, 'category' | 'detail'> }) {
+  const type = weaponType({ kind: 'equipment', name: '', category: item.category });
+  return (
+    <>
+      {type && <WeaponRangeMark melee={type === 'melee'} />} {item.detail}
+    </>
+  );
+}
 
 const models: Record<string, string> = {
   'Shokk Attackgun': 'big-mek-with-shokk-attack-gun.jpg',
@@ -78,7 +67,6 @@ const models: Record<string, string> = {
 };
 
 function GearCard({ item, house }: { item: GorkGear; house: string }) {
-  const Icon = categoryIcon[item.category];
   const [expanded, setExpanded] = useState(false);
   const users = gorkFighters.filter(
     (f) => f.house === house && gorkGear(house, f.name).some((i) => i.name === item.name)
@@ -101,7 +89,7 @@ function GearCard({ item, house }: { item: GorkGear; house: string }) {
             className="grid h-24 w-24 shrink-0 place-items-center rounded-sm border border-border-subtle bg-surface-card text-accent"
             aria-hidden="true"
           >
-            <Icon size={34} strokeWidth={1.5} />
+            <Glyph kind="equipment" name={item.name} category={item.category} className="size-8" />
           </span>
         )}
         <div className="min-w-0 flex-1">
@@ -113,10 +101,18 @@ function GearCard({ item, house }: { item: GorkGear; house: string }) {
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}
             >
+              {model && (
+                <>
+                  <Glyph kind="equipment" name={item.name} category={item.category} />{' '}
+                </>
+              )}
               {item.name}
             </button>
           </h3>
-          <p className="mt-1 text-lg font-bold tabular-nums text-foreground">{item.cost} Teef</p>
+          <p className="mt-1 flex items-center gap-1 text-lg font-bold tabular-nums text-foreground">
+            <Glyph kind="cost" name="Teef" />
+            <span>{item.cost} Teef</span>
+          </p>
         </div>
       </div>
       <details
@@ -134,13 +130,21 @@ function GearCard({ item, house }: { item: GorkGear; house: string }) {
           </span>
         </summary>
         <div className="mt-3 grid gap-2 text-sm">
-          <p className="font-mono text-xs leading-relaxed text-body">{item.detail}</p>
+          <div className="font-mono text-xs leading-relaxed text-body"><GorkProfile item={item} /></div>
           {item.restriction && <strong className="text-accent">{item.restriction}</strong>}
-          <p className="text-xs text-muted">
-            {item.category === 'pet'
-              ? 'Recruit this pet as a fighter and assign its owner.'
-              : 'Available to ' + users.map((f) => f.name).join(', ')}
-          </p>
+          {item.category === 'pet' ? (
+            <p className="text-xs text-muted">Recruit this pet as a fighter and assign its owner.</p>
+          ) : (
+            <p className="text-xs leading-relaxed text-muted">
+              Available to{' '}
+              {users.map((fighter, index) => (
+                <span key={fighter.name}>
+                  {index > 0 && ', '}
+                  <Glyph kind="fighter" name={fighter.name} role={fighter.role} /> {fighter.name}
+                </span>
+              ))}
+            </p>
+          )}
           <a
             className="focus-ring-primary inline-flex w-fit items-center gap-1 text-xs font-bold text-accent underline"
             href={`${supplement}#page=${item.page}`}
@@ -176,7 +180,9 @@ export function Armoury({ house, stock }: Props) {
       <Card className="grid gap-3 border-border-accent bg-surface-accent/30" padding="md">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="type-label text-accent">Gorkamorkamunda ’26 · {house}</p>
+            <p className="type-label text-accent">
+              Gorkamorkamunda ’26 · <Glyph kind="gang" name={house} /> {house}
+            </p>
             <h2 className="mt-1 text-xl font-bold text-foreground">Mob armoury</h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
               Select an item for its profile and eligible fighters. Photos show representative

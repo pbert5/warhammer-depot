@@ -2,9 +2,10 @@ import { GoliathLink } from './goliath-guide';
 import { currency, doctrine, isMob } from './gork';
 import { MobLibrary, MobLaunch, GearDetail } from './gork-library';
 import { gorkChecks } from './gork-checks';
-import { vehicleLabel } from './gork-vehicles';
+import { VehicleLoadout } from './gork-vehicles';
 import { presetsFor } from './presets';
-import { RuleDetail } from './rule-detail';
+import { Detail } from './details';
+import { Glyph } from './glyph';
 import { Picture } from './photos';
 import catalogue from './catalogue.json';
 import { useEffect, useState } from 'react';
@@ -149,7 +150,16 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
   return (
     <AppLayout
       title={title + ' · Necromunda'}
-      heading={{ title, subtitle: gang?.house ?? 'Necromunda' }}
+      heading={{
+        title,
+        subtitle: gang ? undefined : 'Necromunda',
+        meta: gang && (
+          <p className="flex min-w-0 items-center gap-1 font-mono text-[9px] leading-tight font-medium text-muted uppercase">
+            <Glyph kind="gang" name={gang.house} className="size-3 shrink-0" />
+            <span className="truncate">{gang.house}</span>
+          </p>
+        )
+      }}
       back={gangId ? { to: home, label: 'Gangs' } : undefined}
       toolbar={
         !gangId && gangs ? (
@@ -189,7 +199,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
           <>
             <MobLaunch start={(house) => show({ title: 'New gang', house })} />
             {gangs.length === 0 ? (
-              <div className="relative overflow-hidden rounded-sm bg-slate-950 px-5 py-6 text-white">
+              <div className="relative overflow-hidden rounded-sm bg-slate-950 [color-scheme:dark] px-5 py-6 text-white">
                 <Factory
                   size={116}
                   strokeWidth={1}
@@ -216,7 +226,10 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                       className="focus-ring-primary grid cursor-pointer gap-2 rounded-sm border border-slate-700 bg-slate-800 p-1.5 pb-2 text-xs font-bold hover:border-amber-400"
                     >
                       <Picture name={h} size="cover" interactive={false} />
-                      {h}
+                      <span className="flex items-center justify-center gap-1">
+                        <Glyph kind="gang" name={h} />
+                        {h}
+                      </span>
                     </button>
                   ))}
                   <button
@@ -224,7 +237,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                     onClick={() => show({ title: 'New gang', house: 'custom' })}
                     className="focus-ring-primary flex min-h-12 cursor-pointer items-center justify-center gap-1 rounded-sm border border-dashed border-slate-500 text-xs font-bold hover:border-amber-400 lg:col-span-5"
                   >
-                    <Plus size={14} /> Custom gang
+                    <Glyph kind="gang" name="Custom gang" /> Custom gang
                   </button>
                 </div>
               </div>
@@ -235,10 +248,20 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                     <Card interactive className="flex h-full items-center justify-between gap-3">
                       <Picture name={g.house} size="gang" interactive={false} />
                       <div className="grid min-w-0 flex-1 gap-1">
-                        <span className="type-label">{g.house}</span>
+                        <span className="type-label flex items-center gap-1">
+                          <Glyph kind="gang" name={g.house} />
+                          {g.house}
+                        </span>
                         <h2 className="font-bold text-foreground">{g.name}</h2>
                         <span className="text-sm text-muted">
-                          {g.fighters.length} fighters · {rosterCost(g)} {currency(g.house)}
+                          <Glyph kind="fighter" name="Fighters" className="mr-1 size-3" />
+                          {g.fighters.length} fighters ·{' '}
+                          <Glyph
+                            kind="cost"
+                            name={currency(g.house)}
+                            className="mr-1 size-3"
+                          />
+                          {rosterCost(g)} {currency(g.house)}
                           {g.campaign ? ' · ' + g.campaign : ''}
                         </span>
                       </div>
@@ -273,13 +296,16 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
           <>
             <Card className="grid gap-3" padding="sm">
               <dl className="grid grid-cols-3 gap-2">
-                {[
-                  ['Roster cost', total + ' ' + unit],
-                  ['On hand', gang.credits + ' ' + unit],
-                  ['Reputation', gang.reputation]
-                ].map(([label, value]) => (
+                {([
+                  { label: 'Roster cost', value: total + ' ' + unit, kind: 'cost', name: unit },
+                  { label: 'On hand', value: gang.credits + ' ' + unit, kind: 'cost', name: unit },
+                  { label: 'Reputation', value: gang.reputation, kind: 'stat', name: 'Reputation' }
+                ] as const).map(({ label, value, kind, name }) => (
                   <div key={label}>
-                    <dt className="type-label">{label}</dt>
+                    <dt className="type-label flex items-center gap-1">
+                      <Glyph kind={kind} name={name} className="size-3 shrink-0" />
+                      {label}
+                    </dt>
                     <dd className="text-lg font-bold text-foreground">{value}</dd>
                   </div>
                 ))}
@@ -354,12 +380,14 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                   <Picture name={f.type} customPhoto={f.photo} house={gang.house} size="portrait" />
                   <div className="grid min-w-0 flex-1 gap-1">
                     <h3 className="font-bold text-foreground">{f.name}</h3>
-                    <p className="text-xs text-muted">
+                    <p className="flex items-center gap-1 text-xs text-muted">
+                      <Glyph kind="fighter" name={f.type} role={f.role} />
                       {[f.type, f.role].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="font-mono text-sm font-bold text-accent">
+                    <span className="flex items-center gap-1 font-mono text-sm font-bold text-accent">
+                      <Glyph kind="cost" name={unit} className="size-3 shrink-0" />
                       {fighterCost(f)} {unit}
                     </span>
                     <Button
@@ -374,7 +402,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                 </div>
                 {mob && f.ownerId && (
                   <p className="text-sm">
-                    Owner ·{' '}
+                    <Glyph kind="fighter" name="Owner" /> Owner ·{' '}
                     {gang.fighters.find((owner) => owner.id === f.ownerId)?.name ?? 'Unassigned'}
                   </p>
                 )}
@@ -385,11 +413,18 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                     .map((p) => (
                       <details key={p.name} className="text-sm">
                         <summary className="cursor-pointer font-bold text-accent">
+                          <Glyph
+                            kind="rule"
+                            name="Fighter rules"
+                            className="mr-1 size-4"
+                          />
                           Fighter rules
                         </summary>
                         <p>{p.guidance}</p>
                         <a href={p.url} target="_blank" rel="noreferrer" className="underline">
-                          {p.rules?.join(' · ')}
+                          {p.rules?.map((rule, i) => (
+                            <span key={rule}>{i > 0 && ' · '}<Glyph kind="rule" name={rule} /> {rule}</span>
+                          ))}
                         </a>
                       </details>
                     ))}
@@ -399,7 +434,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                       mob ? (
                         <GearDetail key={i} house={gang.house} name={e.name} />
                       ) : (
-                        <RuleDetail key={i} name={e.name} edition={f.edition} />
+                        <Detail key={i} kind="equipment" name={e.name} edition={f.edition} />
                       )
                     )}
                   </div>
@@ -407,16 +442,22 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                 {f.skills.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {f.skills.map((name, i) => (
-                      <RuleDetail key={i} name={name} edition={f.edition} />
+                      <Detail key={i} kind="skill" name={name} edition={f.edition} />
                     ))}
                   </div>
                 )}
                 {f.notes && <p className="whitespace-pre-wrap text-sm text-body">{f.notes}</p>}
-                <div className="flex items-center gap-2">
-                  <Tag variant={f.status === 'Active' ? 'success' : 'default'} size="sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Tag
+                    variant={f.status === 'Active' ? 'success' : 'default'}
+                    size="sm"
+                    className="gap-1"
+                  >
+                    <Glyph kind="status" name={f.status} className="size-3 shrink-0" />
                     {f.status}
                   </Tag>
-                  <span className="type-label">
+                  <span className="type-label flex items-center gap-1">
+                    <Glyph kind="stat" name={mob ? 'Skars' : 'XP'} className="size-3 shrink-0" />
                     {f.xp} {mob ? 'Skars' : 'XP'}
                   </span>
                   <Button
@@ -433,25 +474,30 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             ))}
             <SectionHeader title="Stash & vehicles" />
             <div className="grid gap-2 text-sm text-body">
-              {[...gang.stash, ...gang.vehicles].map((v, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  {!mob && <Picture name={v.name} size="item" />}
-                  <div className="flex-1">
-                    {mob ? (
-                      i < gang.stash.length ? (
-                        <GearDetail house={gang.house} name={v.name} />
+              {[...gang.stash, ...gang.vehicles].map((v, i) => {
+                const isVehicle = i >= gang.stash.length;
+                const name = v.name;
+                return (
+                  <div key={i} className="flex items-center gap-2">
+                    {!mob && <Picture name={name} size="item" />}
+                    <div className="min-w-0 flex-1">
+                      {mob ? (
+                        isVehicle ? (
+                          <VehicleLoadout name={name} />
+                        ) : (
+                          <GearDetail house={gang.house} name={name} />
+                        )
                       ) : (
-                        vehicleLabel(v.name)
-                      )
-                    ) : (
-                      <RuleDetail name={v.name} />
-                    )}
+                        <Detail kind={isVehicle ? 'vehicle' : 'equipment'} name={name} />
+                      )}
+                    </div>
+                    <span className="flex items-center gap-1">
+                      <Glyph kind="cost" name={unit} className="size-3 shrink-0" />
+                      {v.cost} {unit}
+                    </span>
                   </div>
-                  <span>
-                    {v.cost} {unit}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
               <Button variant="secondary" onClick={() => show({ title: 'Edit gang' })}>
                 Manage gang, stash &amp; vehicles
               </Button>
@@ -469,7 +515,8 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
         >
           {panel.title === 'Import gang' && (
             <div className="grid gap-3 text-sm [overflow-wrap:anywhere]">
-              <h3 className="font-bold">
+              <h3 className="flex items-center gap-1 font-bold">
+                <Glyph kind="gang" name={panel.preview.gang.house} />
                 {panel.preview.gang.name} · {panel.preview.gang.house}
               </h3>
               <p>
@@ -478,12 +525,14 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                 {currency(panel.preview.gang.house)} on hand
               </p>
               {panel.preview.gang.fighters.map((f) => (
-                <p key={f.id}>
+                <p key={f.id} className="flex items-center gap-1">
+                  <Glyph kind="fighter" name={f.type} role={f.role} />
                   {f.name} · {f.type} · {fighterCost(f)} {currency(panel.preview.gang.house)}
                 </p>
               ))}
               {panel.preview.warnings.map((w, i) => (
                 <p className="text-warning-fg" key={i}>
+                  <Glyph kind="status" name="Warning" className="mr-1 size-4" />
                   {w}
                 </p>
               ))}

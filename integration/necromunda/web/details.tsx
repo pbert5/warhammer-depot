@@ -1,4 +1,5 @@
 import InfoChip from '@/components/shared/info-chip';
+import { ArrowUp, Swords } from 'lucide-react';
 import { Glyph, type GlyphKind } from './glyph';
 import catalogue from './catalogue.json';
 import { statLabels } from './model';
@@ -41,7 +42,97 @@ const statNames = [
   'Save'
 ];
 const rulesRoot = 'https://www.necroraw.com.ru/docs/n17-n23/gang-fighters-and-their-weaponry/';
-type Props = { name: string; kind: GlyphKind; house?: string; url?: string; edition?: string };
+type Props = {
+  name: string;
+  kind: GlyphKind;
+  house?: string;
+  role?: string;
+  url?: string;
+  edition?: string;
+};
+
+export function Credits({
+  value,
+  signed,
+  income
+}: {
+  value: number;
+  signed?: boolean;
+  income?: boolean;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
+      <Glyph kind="cost" name="Credits" className="size-3 shrink-0" />
+      <span>
+        {signed && value > 0 ? '+' : ''}
+        {value} cr{income && ' income'}
+      </span>
+    </span>
+  );
+}
+
+export function WeaponRangeMark({ melee }: { melee: boolean }) {
+  const Icon = melee ? Swords : ArrowUp;
+  return (
+    <InfoChip
+      title={melee ? 'Melee profile' : 'Ranged profile'}
+      subtitle="Weapon key"
+      tagClassName="border-0 bg-transparent p-0"
+      details={melee
+        ? 'Crossed blades identify a close combat attack. E indicates engagement range. Use any reach listed on the profile.'
+        : 'The arrow identifies a ranged attack. Read the short and long ranges in order and use the matching accuracy modifier when listed.'}
+    >
+      <Icon aria-hidden="true" data-symbol-color={melee ? 'red' : 'blue'} className="size-4 shrink-0" />
+      <span className="sr-only">{melee ? 'Melee profile' : 'Ranged profile'}</span>
+    </InfoChip>
+  );
+}
+
+export function WeaponKey() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+      <strong>Weapon key</strong>
+      <div><WeaponRangeMark melee={false} /> Ranged · short / long
+      </div>
+      <div><WeaponRangeMark melee /> Melee · E means engagement
+      </div>
+    </div>
+  );
+}
+
+export function WeaponProfileFields({
+  profile: p,
+  accuracyLabel = 'Accuracy'
+}: {
+  profile: (typeof catalogue.equipment)[number]['profiles'][number];
+  accuracyLabel?: string;
+}) {
+  const melee = p.short === 'E' || p.long === 'E';
+  return (
+    <>
+      <div>
+        <WeaponRangeMark melee={melee} /> {melee ? 'Melee' : 'Range'} {p.short} / {p.long} ·{' '}
+        {accuracyLabel} {p.accuracyShort} / {p.accuracyLong}
+      </div>
+      <p>
+        S {p.strength} · AP {p.ap} · D {p.damage} · Ammo {p.ammo}
+      </p>
+      {p.traits && p.traits !== '-' && (
+        <div className="flex flex-wrap gap-1">
+          {p.traits.split(', ').map((trait) => (
+            <Detail key={trait} name={trait} kind="trait" />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function RelatedNames({ names, kind }: { names: string[]; kind: GlyphKind }) {
+  return names.map((name, i) => (
+    <span key={name}>{i > 0 && ' · '}<Glyph kind={kind} name={name} /> {name}</span>
+  ));
+}
 
 function Details({ name, kind, house, url, edition }: Props) {
   if (kind === 'stat') return <strong>{statNames[[...statLabels, 'Sv'].indexOf(name)]}</strong>;
@@ -53,7 +144,7 @@ function Details({ name, kind, house, url, edition }: Props) {
         <p className="type-label">Fighters · {fighters.length}</p>
         <div className="flex flex-wrap gap-1">
           {fighters.map((f) => (
-            <Detail key={f.name} name={f.name} house={f.house} kind="fighter" />
+            <Detail key={f.name} name={f.name} house={f.house} kind="fighter" role={f.role} />
           ))}
         </div>
         <p className="type-label mt-3">Trading Post · {stock.length}</p>
@@ -70,12 +161,15 @@ function Details({ name, kind, house, url, edition }: Props) {
     return (
       <>
         <p>
-          {fighter.house} · {fighter.role} · {fighter.cost} cr
+          <Glyph kind="gang" name={fighter.house} /> {fighter.house} · {fighter.role} · <Credits value={fighter.cost} />
         </p>
         <dl className="mt-2 grid grid-cols-2 gap-x-3">
           {fighter.stats.map((value, i) => (
-            <div key={i} className="flex justify-between border-b border-border-subtle py-1">
-              <dt>{statNames[i]}</dt>
+            <div key={i} className="flex justify-between gap-1 border-b border-border-subtle py-1">
+              <dt className="flex items-center gap-1">
+                <Glyph kind="stat" name={statLabels[i]} className="size-3 shrink-0" />
+                {statNames[i]}
+              </dt>
               <dd className="font-bold">{value}</dd>
             </div>
           ))}
@@ -99,7 +193,7 @@ function Details({ name, kind, house, url, edition }: Props) {
     return (
       <>
         <p>
-          {vehicle.cost} cr · {vehicle.hull} hull points
+          <Credits value={vehicle.cost} /> · {vehicle.hull} hull points
         </p>
         <p>
           Movement {vehicle.movement}″ · Handling {vehicle.handling}+ · Save {vehicle.save}+
@@ -128,32 +222,20 @@ function Details({ name, kind, house, url, edition }: Props) {
       {gear && (
         <>
           <p>
-            2023 catalogue · {gear.category} · {gear.cost} cr · {gear.availability}
+            2023 catalogue · {gear.category} · <Credits value={gear.cost} /> · {gear.availability}
           </p>
           {gear.profiles.map((p) => (
             <div key={p.name} className="rounded-sm bg-surface-muted p-2">
-              <strong>{p.name}</strong>
-              <p>
-                Range {p.short} / {p.long} · Hit {p.accuracyShort} / {p.accuracyLong}
-              </p>
-              <p>
-                S {p.strength} · AP {p.ap} · D {p.damage} · Ammo {p.ammo}
-              </p>
-              {p.traits && p.traits !== '-' && (
-                <div className="flex flex-wrap gap-1">
-                  {p.traits.split(', ').map((trait) => (
-                    <Detail key={trait} name={trait} kind="trait" />
-                  ))}
-                </div>
-              )}
+              <strong><Glyph kind="equipment" name={name} /> {p.name}</strong>
+              <WeaponProfileFields profile={p} accuracyLabel="Hit" />
             </div>
           ))}
-          <p>Linked gangs · {gear.houses.join(' · ') || 'None listed'}</p>
+          <p>Linked gangs · {gear.houses.length ? <RelatedNames kind="gang" names={gear.houses} /> : 'None listed'}</p>
         </>
       )}
       {skill && !modern && <p>{skill[1]}</p>}
-      {!modern && users.length > 0 && <p>Fighters · {users.map((f) => f.name).join(' · ')}</p>}
-      {kind === 'trait' && <p>Weapons · {weapons.map((e) => e.name).join(' · ')}</p>}
+      {!modern && users.length > 0 && <p>Fighters · <RelatedNames kind="fighter" names={users.map(f => f.name)} /></p>}
+      {kind === 'trait' && <p>Weapons · <RelatedNames kind="weapon" names={weapons.map(e => e.name)} /></p>}
       {!url && !gear && !skill && !users.length && !weapons.length && (
         <p>No profile in the starter catalogue.</p>
       )}
@@ -167,7 +249,7 @@ function Details({ name, kind, house, url, edition }: Props) {
 }
 
 export function Detail(props: Props) {
-  const { kind, name } = props;
+  const { kind, name, role } = props;
   const compact = kind === 'stat';
   const primary = ['fighter', 'gang', 'equipment', 'vehicle'].includes(kind);
   return (
@@ -178,12 +260,17 @@ export function Detail(props: Props) {
       className="pointer-events-auto max-w-full"
       tagClassName={
         compact
-          ? 'border-0 bg-transparent p-0 text-[10px]'
+          ? 'gap-px border-0 bg-transparent p-0 text-[10px]'
           : 'min-h-7 gap-1 [overflow-wrap:anywhere]'
       }
       variant={primary ? 'primary' : 'default'}
     >
-      <Glyph name={name} kind={kind} className={compact ? 'size-3 shrink-0' : 'size-4 shrink-0'} />
+      <Glyph
+        name={name}
+        kind={kind}
+        role={role}
+        className={compact ? 'size-3 shrink-0' : undefined}
+      />
       {name}
     </InfoChip>
   );

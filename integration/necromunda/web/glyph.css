@@ -1,0 +1,24 @@
+/* Fit the shared single or paired weapon art inside the same square as house and role marks. */
+.munda-weapon > .weapon-glyph,
+.munda-weapon .weapon-glyph-pair {
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  vertical-align: top;
+}
+.munda-weapon .weapon-glyph-pair > .weapon-glyph {
+  inline-size: 50%;
+  block-size: 50%;
+  align-self: center;
+  margin: 0;
+}
+
+/* Forced colors can otherwise replace the sprite's background ink with Canvas. */
+@media (forced-colors: active) {
+  span[data-munda-glyph][data-glyph],
+  [data-munda-glyph] span[data-symbol-color] {
+    forced-color-adjust: none;
+    color: CanvasText;
+    background-color: currentColor;
+  }
+}

@@ -1,0 +1,191 @@
+import { test, expect, type Page } from './fixtures';
+import { createRoster, resetClientState } from './utils';
+
+const addUnit = async (page: Page, datasheet: string, label: string) => {
+  await page.getByTestId('add-units-button').click();
+  await expect(page.getByTestId('datasheet-search')).toBeVisible({ timeout: 60000 });
+  await page.getByTestId('datasheet-search').fill(label);
+  await page.getByTestId(`add-datasheet-${datasheet}`).click();
+  await page.getByRole('button', { name: /Review Selection/i }).click();
+  await page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Confirm' }).click();
+  await expect(page).toHaveURL(/\/rosters\/[a-z0-9-]+\/edit(?:#.*)?$/i);
+};
+
+const addOrkTransportRoster = async (page: Page) => {
+  const roster = await createRoster(page, { factionLabel: 'Orks' });
+  await addUnit(page, 'boyz', 'Boyz');
+  await addUnit(page, 'trukk', 'Trukk');
+  await addUnit(page, 'stompa', 'Stompa');
+  await page.goto(roster.rosterBaseUrl);
+  await expect(page).toHaveURL(roster.rosterBaseUrl);
+  await expect(page.getByTestId('roster-unit-card-boyz')).toBeVisible();
+  await expect(page.getByTestId('roster-unit-card-trukk')).toBeVisible();
+  await expect(page.getByTestId('roster-unit-card-stompa')).toBeVisible();
+  return roster;
+};
+
+const savePassengers = async (page: Page, carrier: string, passenger?: string) => {
+  const card = page.getByTestId(`roster-unit-card-${carrier}`);
+  await card.getByTestId('transport-passengers').click();
+  const dialog = page.getByRole('dialog', {
+    name: `Passengers · ${carrier === 'trukk' ? 'Trukk' : 'Stompa'}`
+  });
+  await expect(dialog).toBeVisible();
+  if (passenger) await dialog.getByRole('checkbox', { name: passenger, exact: true }).check();
+  await dialog.getByRole('button', { name: 'Save passengers' }).click();
+  await expect(dialog).toBeHidden();
+};
+
+test.describe('Roster transports', () => {
+  test.beforeEach(async ({ page }) => {
+    await resetClientState(page);
+  });
+
+  test('assigns a Boyz unit to a Trukk and persists the passenger state', async ({ page }) => {
+    const roster = await addOrkTransportRoster(page);
+    const trukk = page.getByTestId('roster-unit-card-trukk');
+
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/rosters/') &&
+        response.request().method() === 'PUT' &&
+        response.ok()
+    );
+    await trukk.getByTestId('transport-passengers').click();
+    const dialog = page.getByRole('dialog', { name: 'Passengers · Trukk' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('checkbox', { name: 'Boyz', exact: true })).toBeVisible();
+    await dialog.getByRole('checkbox', { name: 'Boyz', exact: true }).check();
+    await dialog.getByRole('button', { name: 'Save passengers' }).click();
+    const body = (await saved).request().postDataJSON();
+    const idOf = (slug: string) =>
+      body.units.find((unit: { datasheet: { slug: string } }) => unit.datasheet.slug === slug).id;
+    expect(body.transports).toEqual([{ unitId: idOf('boyz'), transportId: idOf('trukk') }]);
+    await expect(dialog).toBeHidden();
+
+    await expect(
+      page.getByTestId('roster-unit-card-boyz').getByTestId('transport-ride')
+    ).toHaveText('Riding in Trukk');
+    await expect(trukk.getByTestId('transport-passengers')).toContainText('Boyz');
+
+    await page.reload();
+    await expect(
+      page.getByTestId('roster-unit-card-boyz').getByTestId('transport-ride')
+    ).toHaveText('Riding in Trukk');
+    await expect(
+      page.getByTestId('roster-unit-card-trukk').getByTestId('transport-passengers')
+    ).toContainText('Boyz');
+
+    // The transport sheet remains usable at the narrow player-view width.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page
+      .getByTestId('roster-unit-card-boyz')
+      .getByRole('button', { name: /Unit sheet for/ })
+      .click();
+    const sheet = page.getByTestId('unit-sheet');
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByTestId('transport-ride')).toHaveText('Riding in Trukk');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390
+    );
+    const ride = sheet.getByTestId('transport-ride');
+    await ride.focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(ride).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(roster.rosterBaseUrl);
+  });
+
+  test('cancels passenger changes and moves one Boy from a Trukk to a Stompa', async ({ page }) => {
+    await addOrkTransportRoster(page);
+    await page.setViewportSize({ width: 360, height: 844 });
+    await savePassengers(page, 'trukk', 'Boyz');
+
+    const trukk = page.getByTestId('roster-unit-card-trukk');
+    await trukk.getByTestId('transport-passengers').click();
+    const trukkDialog = page.getByRole('dialog', { name: 'Passengers · Trukk' });
+    await expect(trukkDialog.getByRole('checkbox', { name: 'Boyz', exact: true })).toBeChecked();
+    await trukkDialog.getByRole('checkbox', { name: 'Boyz', exact: true }).uncheck();
+    await trukkDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(trukkDialog).toBeHidden();
+    await expect(
+      page.getByTestId('roster-unit-card-boyz').getByTestId('transport-ride')
+    ).toHaveText('Riding in Trukk');
+
+    // Clear the whole-unit assignment before exercising model-level movement.
+    await trukk.getByTestId('transport-passengers').click();
+    await expect(trukkDialog).toBeVisible();
+    await trukkDialog.getByRole('checkbox', { name: 'Boyz', exact: true }).uncheck();
+    await trukkDialog.getByRole('button', { name: 'Save passengers' }).click();
+    await expect(trukkDialog).toBeHidden();
+    await page.reload();
+    await expect(trukk.getByTestId('transport-passengers')).toBeVisible();
+    await expect(
+      page.getByTestId('roster-unit-card-boyz').getByTestId('transport-ride')
+    ).toHaveCount(0);
+    await savePassengers(page, 'trukk', 'Boyz');
+
+    const stompa = page.getByTestId('roster-unit-card-stompa');
+    await stompa.getByTestId('transport-passengers').click();
+    const stompaDialog = page.getByRole('dialog', { name: 'Passengers · Stompa' });
+    await expect(stompaDialog).toBeVisible();
+    await stompaDialog.getByRole('button', { name: 'Choose models for Boyz' }).click();
+    await stompaDialog.getByRole('checkbox', { name: 'Boy 1', exact: true }).check();
+    expect(await stompaDialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await page.route('**/api/rosters/*', (route) => route.fulfill({ status: 503 }), { times: 1 });
+    await stompaDialog.getByRole('button', { name: 'Save passengers' }).click();
+    await expect(stompaDialog.getByRole('alert')).toContainText('Couldn’t save');
+    await expect(stompaDialog.getByRole('checkbox', { name: 'Boy 1', exact: true })).toBeChecked();
+    await stompaDialog.getByRole('button', { name: 'Save passengers' }).click();
+    await expect(stompaDialog).toBeHidden();
+
+    await page.reload();
+    const rides = page.getByTestId('roster-unit-card-boyz').getByTestId('transport-ride');
+    await expect(rides).toHaveCount(2);
+    await expect(rides.filter({ hasText: 'Riding in Trukk · 9/10' })).toHaveCount(1);
+    await expect(rides.filter({ hasText: 'Riding in Stompa · 1/10' })).toHaveCount(1);
+    await expect(trukk.getByTestId('transport-passengers')).toContainText('Boyz');
+    await expect(stompa.getByTestId('transport-passengers')).toContainText('Boyz');
+  });
+});
+
+test('distinguishes duplicate Trukks and allows view-only inspection', async ({ page }) => {
+  await resetClientState(page);
+  const roster = await createRoster(page, { factionLabel: 'Orks' });
+  await addUnit(page, 'boyz', 'Boyz');
+  await addUnit(page, 'trukk', 'Trukk');
+  await addUnit(page, 'trukk', 'Trukk');
+  await page.goto(roster.rosterBaseUrl);
+  const second = page.getByTestId('transport-passengers').filter({ hasText: 'Trukk #2' });
+  await second.click();
+  const dialog = page.getByRole('dialog', { name: 'Passengers · Trukk #2' });
+  await dialog.getByRole('checkbox', { name: 'Boyz', exact: true }).check();
+  await dialog.getByRole('button', { name: 'Save passengers' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId('transport-ride')).toHaveText('Riding in Trukk #2');
+  await expect(
+    page.getByTestId('transport-passengers').filter({ hasText: 'Trukk #1' })
+  ).toContainText('Add passengers');
+
+  await page.route('**/api/rosters/*', async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...data,
+        _sharing: { ...data._sharing, ownerName: 'Roster owner', access: 'view' }
+      }
+    });
+  });
+  await page.reload();
+  await second.click();
+  await expect(dialog).toContainText('Boyz');
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Save passengers' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(second).toBeFocused();
+});
