@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ExternalLink, Filter, Plus, Search as SearchIcon, Shield, Sparkles } from 'lucide-react';
 import AppLayout from '@/components/layout';
-import { Button, Card, SectionHeader, Tag } from '@/components/ui';
+import { Button, Card, SectionHeader } from '@/components/ui';
 import { Link } from '@/lib/navigation';
 import { useLocation } from 'react-router-dom';
 import { date, edition, factions, source, normalize } from './catalogue';
@@ -25,25 +25,11 @@ export function Resource({ url, title, detail }: { url: string; title: string; d
   );
 }
 
-const pill = (text: string, variant: 'default' | 'primary' | 'warning' = 'default') => (
-  <Tag size="sm" variant={variant}>
-    {text}
-  </Tag>
-);
-
 export default function Reference() {
   const location = useLocation();
   const requested = new URLSearchParams(location.search);
   const requestedFaction = requested.get('faction') ?? '';
-  const [query, setQuery] = useState(requested.get('unit') ?? '');
-  const [faction, setFaction] = useState(() =>
-    factions.some((entry) => entry.name === requestedFaction) ? requestedFaction : ''
-  );
-  const [category, setCategory] = useState('all');
-  const [includeLegends, setIncludeLegends] = useState(
-    () => factions.find((f) => f.name === faction)?.units.every((u) => u.legends) ?? false
-  );
-  const [sort, setSort] = useState<'name' | 'points'>('name');
+  const requestedUnit = requested.get('unit') ?? '';
   const all = useMemo(
     () =>
       factions.flatMap((entry) =>
@@ -51,18 +37,41 @@ export default function Reference() {
       ),
     []
   );
+  const directUnit = all.find(
+    (unit) => unit.faction === requestedFaction && unit.name === requestedUnit
+  );
+  const directUnitRequest = Boolean(requestedUnit);
+  const [exactLink, setExactLink] = useState(directUnitRequest);
+  const [query, setQuery] = useState(requestedUnit);
+  const [faction, setFaction] = useState(() =>
+    factions.some((entry) => entry.name === requestedFaction) ? requestedFaction : ''
+  );
+  const [category, setCategory] = useState('all');
+  const [includeLegends, setIncludeLegends] = useState(
+    () =>
+      Boolean(directUnit?.legends) ||
+      (factions.find((f) => f.name === faction)?.units.every((u) => u.legends) ?? false)
+  );
+  const [sort, setSort] = useState<'name' | 'points'>('name');
   const factionNames = factions.map((entry) => entry.name);
   const matches = query.trim().toLowerCase();
   const filteredUnits = all
     .filter((unit) => !faction || unit.faction === faction)
-    .filter((unit) => includeLegends || !unit.legends)
+    .filter(
+      (unit) =>
+        !exactLink ||
+        (directUnit && unit.name === directUnit.name && unit.faction === directUnit.faction)
+    )
+    .filter((unit) => !exactLink || includeLegends || !unit.legends)
     .filter((unit) => category === 'all' || (category === 'heroes' ? unit.hero : !unit.hero))
     .filter(
       (unit) =>
-        !matches ||
-        normalize(`${unit.name} ${unit.faction} ${unit.alliance} ${unit.keywords}`).includes(
-          normalize(matches)
-        )
+        exactLink
+          ? Boolean(directUnit && unit.name === directUnit.name)
+          : !matches ||
+            normalize(`${unit.name} ${unit.faction} ${unit.alliance} ${unit.keywords}`).includes(
+              normalize(matches)
+            )
     )
     .sort((a, b) =>
       sort === 'points'
@@ -127,6 +136,7 @@ export default function Reference() {
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
+                setExactLink(false);
                 setVisibleCount(80);
               }}
             />
@@ -140,6 +150,8 @@ export default function Reference() {
                 value={faction}
                 onChange={(event) => {
                   setFaction(event.target.value);
+                  setQuery('');
+                  setExactLink(false);
                   if (
                     factions
                       .find((f) => f.name === event.target.value)
@@ -163,6 +175,7 @@ export default function Reference() {
                 value={category}
                 onChange={(event) => {
                   setCategory(event.target.value);
+                  setExactLink(false);
                   setVisibleCount(80);
                 }}
               >
@@ -179,6 +192,7 @@ export default function Reference() {
                 value={sort}
                 onChange={(event) => {
                   setSort(event.target.value as 'name' | 'points');
+                  setExactLink(false);
                   setVisibleCount(80);
                 }}
               >
@@ -194,6 +208,7 @@ export default function Reference() {
               checked={includeLegends}
               onChange={(event) => {
                 setIncludeLegends(event.target.checked);
+                setExactLink(false);
                 setVisibleCount(80);
               }}
             />{' '}
@@ -255,7 +270,15 @@ export default function Reference() {
                         <span className="inline-flex items-center gap-1"><AosTypeGlyph type="hero" />Hero</span>
                       </AosFactChip>
                     )}
-                    {unit.unique && pill('Unique')}
+                    {unit.unique && (
+                      <AosFactChip
+                        title="Unique"
+                        subtitle={unit.name}
+                        details="This entry is marked Unique in the source catalogue. It is a source flag, not an inferred keyword rule. Check the current battlepack for duplicate limits and exceptions."
+                      >
+                        Unique
+                      </AosFactChip>
+                    )}
                     {unit.legends && (
                       <AosFactChip
                         title="Legends"
@@ -282,7 +305,11 @@ export default function Reference() {
                     </AosFactChip>
                     {unit.base && <span>· Base {unit.base}</span>}
                     {unit.keywords && (
-                      <AosFactChip {...aosFact.keywords(unit.keywords, unit.name)}>
+                      <AosFactChip
+                        {...(unit.hero
+                          ? aosFact.regimentOptions(unit.keywords, unit.name)
+                          : aosFact.keywords(unit.keywords, unit.name))}
+                      >
                         <span className="max-w-full [overflow-wrap:anywhere]">{unit.keywords}</span>
                       </AosFactChip>
                     )}
