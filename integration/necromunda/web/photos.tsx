@@ -67,7 +67,7 @@ export function Picture({
   size = 'reference',
   interactive = true,
   customPhoto,
-  fallback = null
+  fallback
 }: {
   name: string;
   house?: string;
