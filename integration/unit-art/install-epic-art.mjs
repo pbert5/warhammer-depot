@@ -115,7 +115,7 @@ export async function installEpicArt() {
       const [width, height] = webpSize(detail);
       const [thumbWidth, thumbHeight] = webpSize(thumbnail);
       const fullEdge = Math.max(width, height);
-      if (width !== photo.width || height !== photo.height || fullEdge <= 256 || fullEdge > 1600 ||
+      if (width !== photo.width || height !== photo.height || fullEdge <= 256 || fullEdge > 4096 ||
           thumbWidth < 1 || thumbHeight < 1 ||
           thumbWidth > Math.min(256, width) || thumbHeight > Math.min(256, height))
         throw Error(`Invalid Epic photo dimensions: ${slug}/${id}`);
@@ -124,7 +124,7 @@ export async function installEpicArt() {
       const source = sharp(readFileSync(detail));
       for (const [index, frame] of frames[id].entries()) {
         const filename = `${id}.${index + 1}.webp`;
-        const edge = Math.max(320, Math.min(960, Math.ceil(Math.max(frame[2], frame[3]) * 1.1)));
+        const edge = Math.max(320, Math.min(1440, Math.ceil(Math.max(frame[2], frame[3]) * 1.1)));
         await Promise.all([
           renderView(source, frame, new URL(filename, thumbs), 224),
           renderView(source, frame, new URL(filename, large), edge)
