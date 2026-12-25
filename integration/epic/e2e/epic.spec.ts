@@ -126,8 +126,12 @@ test('shows Epic range and melee marks and links roster choices to reference', a
   await page.goto('/epic-40k/reference/imperium');
   await page.getByLabel('Search Epic reference').fill('Land Raider');
   await page.getByRole('link', { name: 'Land Raider', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Range 45cm', exact: true })).toContainText('45cm');
-  await expect(page.getByRole('button', { name: 'Assault 2', exact: true })).toContainText('2');
+  const range = page.getByRole('button', { name: 'Range 45cm', exact: true });
+  const assault = page.getByRole('button', { name: 'Assault 2', exact: true });
+  await expect(range).toContainText('45cm');
+  await expect(range.locator('svg')).toHaveCount(1);
+  await expect(assault).toContainText('2');
+  await expect(assault.locator('svg')).toHaveCount(1);
   await page.goto('/epic-40k/reference/imperium/detachments/E40K_Imperium_SM_Detachment');
   await page.getByRole('link', { name: 'Start an army', exact: true }).click();
   await page.getByLabel('Army name').fill('Epic linked profile ' + Date.now());
