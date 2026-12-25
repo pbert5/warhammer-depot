@@ -128,7 +128,7 @@ export function PresetPicker({ profileId, roster, house, variant, edition, onEdi
   );
 }
 
-function PresetCard({
+export function PresetCard({
   preset,
   house,
   edition,
@@ -137,7 +137,7 @@ function PresetCard({
   preset: Preset;
   house: string;
   edition: Edition;
-  onPick: (preset: Preset) => void;
+  onPick?: (preset: Preset) => void;
 }) {
   return (
     <article className="flex min-w-0 flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface-card shadow-sm transition-shadow hover:shadow-md">
@@ -148,7 +148,21 @@ function PresetCard({
             {preset.role}
             {preset.hired ? ' · Hired gun' : ''}
           </p>
-          <h3 className="mt-1 break-words text-base font-bold text-foreground">{preset.name}</h3>
+          <h3 className="mt-1 break-words text-base font-bold text-foreground">
+            {onPick ? (
+              <a
+                className="focus-ring-primary text-accent hover:underline"
+                href={'/necromunda/reference?' + new URLSearchParams({
+                  edition, house: preset.house, fighter: preset.name
+                })}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {preset.name}
+              </a>
+            ) : preset.name}
+          </h3>
+          {preset.variant && <p className="text-xs text-muted">{preset.variant}</p>}
           {preset.xp != null && <p className="mt-1 text-sm text-muted">{preset.xp} starting XP</p>}
         </div>
         <ContextButton
@@ -200,7 +214,7 @@ function PresetCard({
             Source <ExternalLink size={13} aria-hidden="true" />
           </a>
         ) : null}
-        <Button
+        {onPick && <Button
           type="button"
           size="sm"
           className="ml-auto"
@@ -208,7 +222,7 @@ function PresetCard({
           aria-label={`Choose ${preset.name}`}
         >
           Choose {preset.name}
-        </Button>
+        </Button>}
       </div>
     </article>
   );

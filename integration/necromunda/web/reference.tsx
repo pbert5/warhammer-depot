@@ -4,6 +4,9 @@ import { Profile, SkillButton } from './fighter-context';
 import { ContextButton } from './context';
 import { EquipmentCard } from './equipment-card';
 import { Picture } from './photos';
+import { PresetCard } from './preset-picker';
+import { presets2026 } from './presets-2026';
+import { goliathFighters } from './goliath-fighters';
 import { ReferenceStock } from './reference-stock';
 import { TradingPost } from './trading-post';
 import { Link } from '@/lib/navigation';
@@ -56,6 +59,11 @@ const factions = [
   ...new Set(
     catalogue.fighters.map((f) => f.house).filter((name) => !catalogue.houses.includes(name))
   )
+];
+
+const modernProfiles = [
+  ...presets2026,
+  ...goliathFighters.filter((fighter) => fighter.variant)
 ];
 
 const sections = ['Fighters', 'Trading Post', 'Vehicles', 'Skills', 'Campaigns'] as const;
@@ -134,11 +142,17 @@ function StarterReference({ profileId, request }: ReferenceProps) {
     setReceipt('');
     setTrade(name);
   };
-  const [query, setQuery] = useState('');
-  const [house, setHouse] = useState('');
+  const params = new URLSearchParams(window.location.search);
+  const [query, setQuery] = useState(() => params.get('fighter') ?? '');
+  const [house, setHouse] = useState(() => factions.find((item) => item === params.get('house')) ?? '');
+  const [modern, setModern] = useState(() => params.get('edition') === '2026');
   const matches = (...fields: string[]) =>
     fields.join(' ').toLowerCase().includes(query.trim().toLowerCase());
-  const fighters = catalogue.fighters.filter(
+  const modernFighters = modern ? modernProfiles.filter((f) =>
+    (!house || f.house === house) &&
+    matches(f.name, f.house, f.role, f.variant ?? '', ...f.skills, ...f.equipment, ...(f.rules ?? []), ...(f.primary ?? []))
+  ) : [];
+  const fighters = modern ? [] : catalogue.fighters.filter(
     (f) =>
       (!house || f.house === house) && matches(f.name, f.house, f.role, ...f.skills, ...f.equipment)
   );
@@ -184,7 +198,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
           />
         </div>
         <div className="grid gap-2">
-          <SectionHeader title="Munda Manager presets" count="2023" />
+          <SectionHeader title="Fighters and equipment" count="2023 · 2026" />
           <p className="text-sm text-muted">
             Browse {catalogue.houses.length} preset houses and {catalogue.equipment.length}{' '}
             equipment listings across editions. Open the Trading Post to compare equipment or trade
@@ -234,12 +248,26 @@ function StarterReference({ profileId, request }: ReferenceProps) {
           </nav>
           {section === 'Fighters' && (
             <div className="grid gap-2">
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                Fighter edition
+                <select
+                  className="input-base min-w-0 flex-1"
+                  value={modern ? '2026' : '2023'}
+                  onChange={(event) => {
+                    setModern(event.target.value === '2026');
+                    if (house === 'Hired Guns') setHouse('');
+                  }}
+                >
+                  <option value="2023">2023 · Munda Manager</option>
+                  <option value="2026">2026 · House lists</option>
+                </select>
+              </label>
               <div
                 role="group"
                 aria-label="Filter by faction"
                 className="flex flex-wrap gap-2 py-1"
               >
-                {factions.map((name) => {
+                {factions.filter((name) => !modern || name !== 'Hired Guns').map((name) => {
                   const Icon = name ? (houseIcons[name] ?? Shield) : LayoutGrid;
                   const selected = house === name;
                   return (
@@ -261,7 +289,14 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                   );
                 })}
               </div>
-              {fighters.length === 0 && none}
+              {!fighters.length && !modernFighters.length && none}
+              {modernFighters.length > 0 && (
+                <div className="grid min-w-0 gap-3 md:grid-cols-2">
+                  {modernFighters.map((preset) => (
+                    <PresetCard key={preset.url} preset={preset} house={preset.house} edition="2026" />
+                  ))}
+                </div>
+              )}
               {fighters.map((f) => (
                 <Card key={f.house + f.name} padding="sm" className="grid gap-2">
                   <div className="flex items-center gap-3">
