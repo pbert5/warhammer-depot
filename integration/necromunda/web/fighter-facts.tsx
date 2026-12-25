@@ -4,7 +4,7 @@ import { statLabels, type Fighter } from './model';
 
 export function SkillButton({ name, edition }: { name: string; edition?: Fighter['edition'] }) {
   return edition === '2026' ? (
-    <FighterDetail name={name} edition={edition} />
+    <FighterDetail kind="skill" name={name} edition={edition} />
   ) : (
     <Detail name={name} kind="skill" />
   );

@@ -236,11 +236,13 @@ export const FighterEditor = ({
             <div>
               <p className="type-label">New preset preview</p>
               <p className="font-bold text-foreground">
+                <Glyph kind="fighter" name={pendingPreset.name} role={pendingPreset.role} />{' '}
                 {pendingPreset.name} · {pendingPreset.role}
               </p>
               <p className="text-sm text-muted">
-                {pendingPreset.cost} {currency(house)} · {pendingPreset.equipment.length || 'No'}{' '}
-                starting gear
+                <Glyph kind="cost" name={currency(house)} /> {pendingPreset.cost} {currency(house)} ·{' '}
+                <Glyph kind="equipment" name="Starting gear" />{' '}
+                {pendingPreset.equipment.length || 'No'} starting gear
               </p>
               <Profile
                 stats={pendingPreset.stats}
