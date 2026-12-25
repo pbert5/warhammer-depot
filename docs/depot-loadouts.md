@@ -40,10 +40,14 @@ These notes stay with the roster across games. The count includes all assigned m
 
 ## During a game
 
-Open the roster’s **Units** tab. Tap the skull beside a unit’s alive count, then tap each miniature removed from play. Tap it again to restore it. The tiles reuse the unit photo, with the model’s role, number and assigned equipment to distinguish it. **All dead** and **All alive** affect only that unit. **Done** and Escape close the grid. Changes take effect immediately.
+In a 40K roster, tap the **Quick nav** stopwatch beside **List** and **Grid** on the **Units** tab. Each chip shows the unit symbol, name and surviving models out of the starting number when known. Copies such as **Boyz #1** and **Boyz #2** keep their numbers and positions as models fall.
+
+Tap a chip to scroll through that unit’s roster card. Tap **Unit sheet** for the full details. **Back** takes you from the sheet to the card, then back to the same chip. Tap the stopwatch again to resume your previous layout, or choose **List** or **Grid**.
+
+To track casualties, tap the skull beside a unit’s alive count, then tap each miniature removed from play. Tap it again to restore it. The tiles reuse the unit photo, with the model’s role, number and assigned equipment to distinguish it. **All dead** and **All alive** affect only that unit. **Done** and Escape close the grid. Changes take effect immediately.
 
 On a **Unit sheet**, tap a name under **Models and equipment** to switch between a shield for alive and a skull for dead. The sheet and roster share the same counts and attacks. **All dead** leaves the sheet open so you can restore any model without going back.
 
 The collapsed card shows each ranged and melee profile’s base attacks and hit roll for surviving models. Choose the applicable weapons and profiles and apply situational modifiers separately. Variable attacks keep their dice expression. When the roster has only a manual quantity, the card flags per-weapon values wherever the surviving total is uncertain.
 
-Wiped-out units move to **Destroyed** at the bottom. Use their skull button to bring models back. **Reset game** restores the whole roster after confirmation. Casualties are saved in this browser for the current profile and roster. They stay out of army exports and do not sync to other devices.
+In **List** and **Grid**, wiped-out units move to **Destroyed** at the bottom. In **Quick nav**, they stay in place with a skull and zero survivors. Open their card and use the skull button to bring models back. **Reset game** restores the whole roster after confirmation. Casualties are saved in this browser for the current profile and roster. They stay out of army exports and do not sync to other devices.
