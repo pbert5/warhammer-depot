@@ -1,4 +1,5 @@
-import { useSettingsContext } from '@/contexts/settings/context';
+import { useContext } from 'react';
+import SettingsContext from '@/contexts/settings/context';
 import type { AttackRow } from './attacks';
 
 type ArrowProps = Pick<AttackRow, 'range' | 'blast' | 'torrent' | 'rapidFire'>;
@@ -25,11 +26,11 @@ export function RangeArrow({
   preview,
   iconOnly = false
 }: ArrowProps & { preview?: 'bars' | 'inches'; iconOnly?: boolean }) {
-  const { settings } = useSettingsContext();
+  const settings = useContext(SettingsContext)?.settings;
   const numericRange = range.match(/^(\d+(?:\.\d+)?)\s*["″]?$/)?.[1];
   const inches = Number(numericRange);
   const showBars =
-    (preview ?? settings.weaponRange) !== 'inches' &&
+    (preview ?? settings?.weaponRange) !== 'inches' &&
     inches > 0 &&
     inches <= MAX_BAR_RANGE &&
     inches % HALF_BAR_INCHES === 0;
@@ -60,10 +61,8 @@ export function RangeArrow({
       aria-label={iconOnly ? undefined : label}
       title={iconOnly ? undefined : label}
     >
-      {/* Keep the directional mark visible when the inches preference or an unusual
-          numeric value disables the 40K bar treatment. */}
-      {(iconOnly || numericRange || showBars || blast || torrent || rapidFireCount > 0) && (
-        <svg
+      <svg
+          data-profile-mark="ranged"
           width="24"
           height={34 + extraHeight}
           viewBox={`0 0 24 ${36 + extraHeight}`}
@@ -97,8 +96,7 @@ export function RangeArrow({
             </g>
             {blast ? <circle cx="12" cy={tailY + 3} r="3" /> : <path d={`M12 ${tailY}v5`} />}
           </g>
-        </svg>
-      )}
+      </svg>
       {!iconOnly && !showBars && (numericRange ? `${numericRange}″` : range)}
       {!iconOnly && rapidFire && !rapidFireCount && <b>+{rapidFire}</b>}
     </span>

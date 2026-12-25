@@ -135,12 +135,10 @@ function WeaponStats({
   openReference: OpenReference;
 }) {
   const range = row.range.match(/^(\d+(?:\.\d+)?)\s*["″]?$/)?.[1];
-  const rangeLabel = range ? `${range} inches` : row.range;
   const melee = row.type === 'Melee';
-  const showRange = row.type === 'Ranged' && (row.range || row.blast || row.torrent || row.rapidFire);
+  const rangeLabel = melee ? 'Melee' : range ? `${range} inches` : row.range || 'Range not listed';
   const ap = /^(?:[+−-]?0|N\/A|[-—])$/i.test(row.ap) ? '' : row.ap.replace(/^-/, '−');
   const damage = /^(?:[01]|N\/A|[-—])$/i.test(row.damage) ? '' : row.damage;
-  if (!showRange && !melee && !ap && !damage) return null;
 
   const rangeEffects = row.keywords.filter((keyword) =>
     /^\[?(?:BLAST\b|TORRENT\b|RAPID FIRE\b)/i.test(keyword)
@@ -155,20 +153,9 @@ function WeaponStats({
   rangeReference.value = [rangeLabel, ...rangeEffects].filter(Boolean).join(' · ');
   return (
     <span className="weapon-profile-stats">
-      {melee && (
-        <ReferenceButton
-          className="weapon-melee-mark"
-          details={weaponIconReference({ ...row, name: row.weaponName })}
-          openReference={openReference}
-        >
-          <ProfileMark kind="melee" size={18} />
-        </ReferenceButton>
-      )}
-      {showRange && (
-        <ReferenceButton details={rangeReference} openReference={openReference}>
-          <RangeArrow {...row} />
-        </ReferenceButton>
-      )}
+      <ReferenceButton details={rangeReference} openReference={openReference}>
+        {melee ? <ProfileMark kind="melee" /> : <RangeArrow {...row} />}
+      </ReferenceButton>
       {(ap || damage) && (
         <span className="weapon-stat-pair">
           {ap && (
@@ -266,12 +253,8 @@ function WeaponRows({
         openReference={openReference}
         details={weaponIconReference({ ...row, name: row.weaponName })}
       >
-        {row.type === 'Melee' ? (
-          <ProfileMark kind="melee" size={18} />
-        ) : (
-          <WeaponIcon name={row.weaponName} faction={faction} keywords={row.keywords}
-            kind="ranged" grouped={multipleContributors} />
-        )}
+        <WeaponIcon name={row.weaponName} faction={faction} keywords={row.keywords}
+          kind={row.type === 'Melee' ? 'melee' : 'ranged'} grouped={multipleContributors} />
       </ReferenceButton>{' '}
       {row.alternate ? row.weaponName : row.name}
     </span>

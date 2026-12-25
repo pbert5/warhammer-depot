@@ -60,7 +60,9 @@ describe('WargearTable rule reference', () => {
     expect(rapidFireSheet).toHaveTextContent('1 extra attack die');
     expect(rapidFireSheet).toHaveTextContent('Shoota reaches half range at 9″.');
     expect(screen.getByText('Conversion')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Conversion' })).not.toBeInTheDocument();
+    fireEvent.click(within(rapidFireSheet).getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Conversion, Shoota' }));
+    expect(screen.getByRole('dialog', { name: 'Conversion' })).toHaveTextContent('no matching rule');
   });
 
   it('provides the stat key using the same compact table heading', () => {
@@ -75,13 +77,15 @@ describe('WargearTable rule reference', () => {
 
   it('keeps the ranged arrow and melee mark in table range cells', () => {
     const { rerender } = render(<WargearTable title="Ranged Wargear" type="Ranged" wargear={wargear} />);
-    const ranged = screen.getByRole('button', { name: /Range, 18, Shoota/ });
+    const ranged = screen.getByRole('button', { name: /Range, 18", Shoota/ });
     expect(ranged).toHaveTextContent('18');
-    expect(ranged.querySelector('svg')).toBeInTheDocument();
+    expect(ranged.querySelectorAll('.range-effects path')).toHaveLength(1);
 
     rerender(<WargearTable title="Melee Wargear" type="Melee" wargear={meleeWargear} />);
     const melee = screen.getByRole('button', { name: /Range, –, Close combat weapon/ });
-    expect(melee.querySelector('svg')).toBeInTheDocument();
+    expect(melee.querySelector('[data-profile-mark="melee"]')).toBeInTheDocument();
+    fireEvent.click(melee);
+    expect(screen.getByRole('dialog', { name: 'Range' })).toHaveTextContent('engaged');
   });
 
   it('uses the datasheet’s own rule text for a profile-specific keyword', () => {
