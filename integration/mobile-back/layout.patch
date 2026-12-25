@@ -1,0 +1,15 @@
+--- a/packages/web/src/components/layout/index.tsx
++++ b/packages/web/src/components/layout/index.tsx
+@@ -17,2 +17,3 @@
+ import { resolveAncestors, type AppCrumb } from './crumbs';
++import useSwipeBack from './use-swipe-back';
+ import GameSwitcher, { gameForPath, games } from '@/necromunda/game-switcher';
+@@ -164,1 +165,2 @@
+-  const isDesktop = useMediaQuery('(min-width: 1024px)');
++  const isDesktop = useMediaQuery('(min-width: 1024px)');
++  const swipeBackRef = useSwipeBack(isDesktop ? undefined : back?.to);
+@@ -175,3 +177,3 @@
+   return (
+-    <div className="fixed inset-0 flex overflow-hidden bg-surface-base">
++    <div ref={swipeBackRef} className="fixed inset-0 flex overflow-hidden bg-surface-base">
+       {/* Desktop nav rail */}

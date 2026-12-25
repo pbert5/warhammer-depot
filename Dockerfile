@@ -98,6 +98,10 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/aos/backup-util.patch \
     && patch --batch --forward --fuzz=0 -p1 -i /tmp/aos/backup-panel.patch
 COPY integration/aos/web/ packages/web/src/aos/
 
+COPY integration/mobile-back/use-swipe-back.ts packages/web/src/components/layout/
+COPY integration/mobile-back/layout.patch /tmp/mobile-back.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/mobile-back.patch
+
 FROM depot-source AS test
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/
 COPY integration/profile-sharing/api/*.patch /tmp/profile-sharing-api/
@@ -130,6 +134,7 @@ COPY integration/collection-edit/*.spec.ts packages/web/e2e/
 COPY integration/necromunda/e2e/ packages/web/e2e/
 COPY integration/epic/e2e/ packages/web/e2e/
 COPY integration/aos/e2e/ packages/web/e2e/
+COPY integration/mobile-back/mobile-back.spec.ts packages/web/e2e/
 # Use the same optional art checkout as the web build without embedding photos in the test image.
 RUN --mount=type=bind,source=data/unit-art,target=/art \
     if [ -f /art/aos/catalogue.json ]; then ls -1 /art/aos/large > packages/web/e2e/aos-art-files.txt; fi
