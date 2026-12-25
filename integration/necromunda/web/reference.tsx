@@ -138,11 +138,12 @@ function StarterReference({ profileId, request }: ReferenceProps) {
     setTrade(name);
   };
   const params = new URLSearchParams(window.location.search);
-  const [query, setQuery] = useState(() => params.get('fighter') ?? '');
-  const [house, setHouse] = useState(
-    () => (params.get('edition') === '2026' ? modernHouses : factions).find((item) => item === params.get('house')) ?? ''
-  );
+  // Classic fighter links open a sheet. Only N26 catalogue links prefill the search.
   const [modern, setModern] = useState(() => params.get('edition') === '2026');
+  const [query, setQuery] = useState(() => modern ? params.get('fighter') ?? '' : '');
+  const [house, setHouse] = useState(() =>
+    modern ? modernHouses.find((item) => item === params.get('house')) ?? '' : ''
+  );
   const matches = (...fields: string[]) =>
     fields.join(' ').toLowerCase().includes(query.trim().toLowerCase());
   const modernFighters = modern
