@@ -425,7 +425,6 @@ function StarterReference({ profileId, request }: ReferenceProps) {
               {vehicles.length === 0 && none}
               {vehicles.map((v) => (
                 <Card key={v.name} padding="sm" className="grid gap-2">
-                  <SubjectReference name={v.name} kind="vehicle" />
                   <EquipmentCard item={v} vehicle />
                 </Card>
               ))}

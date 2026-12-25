@@ -1,3 +1,4 @@
+import { SubjectReference } from './subject-reference';
 import type { ReactNode } from 'react';
 import { Check, ChevronRight, ExternalLink } from 'lucide-react';
 import { Tag } from '@/components/ui';
@@ -333,9 +334,9 @@ export function EquipmentCard({
                 )}
               </button>
             ) : (
-              <ContextButton info={info} className="text-left hover:underline">
+              <SubjectReference name={base} entry={entry} vehicle={chassis || undefined} house={house}>
                 {item.name}
-              </ContextButton>
+              </SubjectReference>
             )}
           </h3>
           <ContextButton
