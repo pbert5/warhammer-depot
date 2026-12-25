@@ -1,7 +1,7 @@
 import { useEquipment, availabilityLabel, autoExpandLimit, type Source } from './equipment-search';
 import { useState } from 'react';
 import { Button, Search } from '@/components/ui';
-import type { Item } from './model';
+import type { Fighter, Item } from './model';
 import catalogue from './catalogue.json';
 import { EquipmentCard } from './equipment-card';
 import { StockCategory } from './reference-stock';
@@ -14,6 +14,7 @@ interface Props {
   action?: string;
   tradingPost?: boolean;
   fighterType?: string;
+  defaultEdition?: Fighter['edition'];
   house?: string;
   capacity: number;
   initialItem?: string;
@@ -26,6 +27,7 @@ export function EquipmentBrowser({
   action = 'Add',
   tradingPost,
   fighterType,
+  defaultEdition = '2023',
   house,
   capacity,
   initialItem
@@ -43,18 +45,20 @@ export function EquipmentBrowser({
   const [customCost, setCustomCost] = useState('0');
   const [selectedPrice, setSelectedPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
-  const [edition, setEdition] = useState(initialEntry?.edition ?? '2023');
+  const [edition, setEdition] = useState(initialEntry?.edition ?? defaultEdition);
   const [market, setMarket] = useState(initialEntry?.market ?? (fighterType ? '' : 'General'));
   const [source, setSource] = useState<Source>(fighterType && !initialItem ? 'fighter' : 'all');
+  // N26 stock is sourced by house. Only 2023 offers list eligible fighter types.
+  const houseList = source === 'fighter' && edition === '2026';
   const { filtered, groups } = useEquipment(
     query,
-    source,
+    houseList ? 'all' : source,
     fighterType,
     availability,
     maxPrice,
     edition,
     market,
-    fighterType ? house : ''
+    source === 'fighter' ? house : ''
   );
   const cost = custom
     ? Number(customCost)
@@ -125,7 +129,7 @@ export function EquipmentBrowser({
               setMarket('');
             }}
           >
-            {fighterType && <option value="fighter">Fighter's list</option>}
+            {fighterType && <option value="fighter">{edition === '2026' ? 'House list' : "Fighter's list"}</option>}
             <option value="trading">Trading Post</option>
             <option value="all">Unrestricted</option>
           </select>
@@ -192,7 +196,7 @@ export function EquipmentBrowser({
             setQuery('');
             setAvailability('');
             setMaxPrice('');
-            setEdition('2023');
+            setEdition(defaultEdition);
             setMarket(fighterType ? '' : 'General');
             setSelected(null);
           }}
@@ -200,6 +204,11 @@ export function EquipmentBrowser({
           Reset filters
         </button>
       </div>
+      {houseList && (
+        <p className="text-xs text-muted">
+          {house} offers · Check the fighter’s profile for eligibility before adding gear.
+        </p>
+      )}
       <div className="max-h-[min(48dvh,24rem)] min-w-0 overflow-y-auto rounded-sm border border-border-subtle p-1">
         {[...groups.entries()].map(([kind, categories]) => (
           <details
