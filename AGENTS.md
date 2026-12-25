@@ -1,19 +1,20 @@
 # Project guidance
 
-## Commits and recovery
+## Main branch, commits and recovery
 
-- Land all work on `main` unless the user explicitly specifies another destination. Use isolated branches for parallel work and integrate verified changes into `main` before declaring the task complete.
-- Commit small, coherent changes as you work. Always commit unfinished work as a clearly labeled checkpoint before pausing, handing off, switching tasks or stopping, even if tests fail. Record what remains and keep failing checkpoints on a work branch until fixed. Follow the secret exclusions below.
+- Keep the parent checkout on `main` and commit work directly to `main`. Create or switch branches, detach the checkout, or set up an alternate worktree for edits only when the user explicitly requests it. Use `git log`, `git show` and `git diff` to inspect other branches from `main`.
+- If work starts in this checkout on another branch, check for existing changes and preserve them before returning to `main`. This branch rule applies to the parent repository. Submodules follow the parent’s recorded commits.
+- Commit small, coherent changes as you work. Always commit unfinished work as a clearly labeled checkpoint before pausing, handing off, switching tasks or stopping, even if tests fail. Record what remains and follow the secret exclusions below.
 - Push each checkpoint promptly to the appropriate remote and verify the remote commit ID. Preserve a separate backup ref before rewriting history or removing a worktree. Never discard uncommitted changes or overwrite concurrent work.
 - If a push is blocked, retain the worktree and commits, create and verify a local Git bundle outside the worktree, and report the backup location and pending push. Retry when access returns.
-## Repository boundaries
 
+## Repository boundaries
 
 - `vendor/depot` is the upstream Depot repository as a Git submodule. Keep it clean and do not casually advance its gitlink.
 - The parent repository owns Docker, Compose, networking, scripts, and integration glue; do not fork or casually modify upstream Depot.
 - `data/lists` is an independently versioned private submodule for Ash's durable/exportable rosters and collections. Do not invent army data.
 - At the start of substantial work, inspect/fetch the parent and both submodules. Treat submodules as independent repositories.
-- Use isolated worktrees for mutating workers and Luna sub-agents first when delegation is requested.
+- Use Luna sub-agents first when delegation is requested. A lead can delegate edits on `main` by assigning disjoint files and coordinating staging and commits.
 - Never commit credentials, tokens, private keys, or `.env.local`.
 - Do not broaden network exposure without explicit intent; avoid wildcard host bindings.
 
@@ -26,9 +27,8 @@ to check the affected views and identify remaining gaps.
 
 ## Shared agent and Compose contract
 
-- Sub-agent delegation is the default for substantial work. The lead schedules an explicit dependency DAG, dispatches READY work continuously, integrates green checkpoints, and uses isolated worktrees for mutating workers.
-- Use `main` as the integration and push target. Assemble and verify changes in isolated worktrees before landing them.
-- Blockers do not halt unrelated READY work. Prefer a bounded repair or review worker before the lead takes over. Keep checkpoints pushed frequently and preserve concurrent branches.
+- Sub-agent delegation is the default for substantial work. The lead schedules an explicit dependency DAG, dispatches READY work continuously, and coordinates verification and commits on `main`.
+- Blockers do not halt unrelated READY work. Prefer a bounded repair or review worker before the lead takes over. Keep checkpoints pushed frequently and preserve existing work in other checkouts.
 - `docker compose` is the development, runtime, build, test, and acceptance authority. Do not require host Node, pnpm, browsers, PostgreSQL clients, local servers, or DevTools installations.
 - Browser-visible work uses the disposable Compose-hosted Chrome DevTools MCP. Bring up the relevant deployed topology, inspect DOM/styles/console/network and interactions at desktop and narrow widths, run deterministic tests through Compose, then perform final front-door acceptance.
 - The browser service uses stdio MCP and container-local CDP only; never publish port 9222 or attach to a personal browser. Do not put secrets in screenshots or logs.

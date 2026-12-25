@@ -28,11 +28,13 @@ the handoff between implementation and acceptance.
 The lead is scheduler and integrator. A typical DAG is scout -> shared
 contract -> provider/runtime adapters -> acceptance and regression -> final
 integration review. Dispatch independent READY nodes continuously; a blocked
-node does not stop unrelated work. Mutating workers use isolated worktrees.
-Workers return changed files, exact commands, evidence, classification, and
-bounded handoffs. Repository-owned failures enter a repair wave: capture,
-classify, create a READY repair task, assign the owner, rerun the focused
-check, reintegrate, and repeat final acceptance.
+node does not stop unrelated work. Keep the parent checkout on `main`. The
+lead assigns disjoint files to mutating workers and coordinates staging and
+commits. Follow the branch rules in [AGENTS.md](../AGENTS.md) for any work
+outside `main`. Workers return changed files, exact commands, evidence,
+classification, and bounded handoffs. Repository-owned failures enter a repair
+wave: capture, classify, create a READY repair task, assign the owner, rerun
+the focused check, reintegrate, and repeat final acceptance.
 
 Only the compose-runtime owner restarts or destructively resets the canonical
 parent Compose environment during acceptance. Browser workers use disposable
