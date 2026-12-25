@@ -98,7 +98,7 @@ export const FighterEditor = ({
   const [confirmSwitch, setConfirmSwitch] = useState(false);
   const legacyHouse = catalogue.houses.includes(house);
   const [edition, setEdition] = useState<Edition>(
-    initial?.edition ?? (guideFor(house) && !legacyHouse ? '2026' : '2023')
+    initial?.edition ?? (guideFor(house) && (!legacyHouse || variant) ? '2026' : '2023')
   );
   const list = goliathVariant(variant);
   const modern = useMemo(() => {
@@ -117,6 +117,7 @@ export const FighterEditor = ({
   const selectedGoliath = isGoliath(house) && fighter.edition === '2026' && selectedPreset;
   const guide = fighter.edition === '2026' ? guideFor(house) : undefined;
   const guided = !!guide && !!selectedPreset;
+  const [showMarket, setShowMarket] = useState(!variant && legacyHouse);
   const total = fighterCost(fighter);
 
   const choosePreset = (preset?: Preset, nextEdition = edition) => {
@@ -418,9 +419,19 @@ export const FighterEditor = ({
       <section ref={equipment} className="grid min-w-0 scroll-mt-2 gap-2">
         <h3 className={labelClass}>Equipment</h3>
         {guided && (
-          <p className="text-xs text-muted">
-            N26 · Check specialist restrictions and record campaign upgrades manually. Add pets as separate fighters.
-          </p>
+          <>
+            <p className="text-xs text-muted">
+              {selectedPreset?.guidance} Check specialist restrictions and record campaign upgrades manually.
+              Add pets as separate fighters.
+            </p>
+            <button
+              type="button"
+              className="focus-ring-primary min-h-11 text-left text-sm font-bold text-accent underline"
+              onClick={() => setShowMarket((current) => !current)}
+            >
+              {showMarket ? 'Use N26 recruitment prices' : 'Browse all equipment and Trading Post'}
+            </button>
+          </>
         )}
         {selectedGoliath && (
           <p className="text-xs text-muted">
@@ -431,11 +442,11 @@ export const FighterEditor = ({
           </p>
         )}
         <Items
-          key={fighter.type}
+          key={fighter.type + String(showMarket)}
           label="Equipment"
           edition={fighter.edition}
           house={house}
-          browser={!selectedGoliath}
+          browser={!selectedGoliath && (!guided || showMarket)}
           fighterType={selectedPreset?.name}
           options={
             selectedGoliath
