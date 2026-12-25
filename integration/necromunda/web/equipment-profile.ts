@@ -52,6 +52,11 @@ for (const entry of catalogue.equipment) {
   baseEntries.set(key, entries);
 }
 
+/** Keep edition and market prices distinct while comparing equivalent listings. */
+export function offersFor(entry: EquipmentEntry) {
+  return baseEntries.get(normalise(unqualifiedName(entry))) ?? [entry];
+}
+
 const isQualified = (name: string) => /\s+\[[^\]]+\]\s*$/.test(name.trim());
 const forHouse = (entry: EquipmentEntry, house: string | undefined) =>
   !!house && entry.houses.some((candidate) => normalise(candidate) === normalise(house));

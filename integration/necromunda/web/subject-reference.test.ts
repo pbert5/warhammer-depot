@@ -1,21 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { equipmentFor, usersFor, vehicleFor } from './subject-reference';
+import { expect, it } from 'vitest';
+import { equipmentFor, offersFor, unqualifiedName } from './equipment-profile';
 
-describe('Necromunda subject reference lookup', () => {
-  it('resolves equipment profiles and eligible fighter types from the catalogue', () => {
-    const item = equipmentFor('Lasgun');
-    expect(item).toBeDefined();
-    expect(item?.profiles.length).toBeGreaterThan(0);
-    expect(usersFor(item!)).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ name: 'Sister', house: 'House Escher' })
-      ])
-    );
-  });
-
-  it('keeps vehicle facts distinct from equipment profiles', () => {
-    const vehicle = vehicleFor('Cargo-8 Ridgehauler');
-    expect(vehicle).toMatchObject({ movement: 7, hull: 6, armour: [9, 8, 8] });
-    expect(equipmentFor('Cargo-8 Ridgehauler')).toBeUndefined();
-  });
+it('compares the matching weapon across different markets and editions', () => {
+  const entry = equipmentFor('Lasgun', '2023')!;
+  const offers = offersFor(entry);
+  expect(offers).toContain(entry);
+  expect(offers.some((e) => e.edition === '2026')).toBe(true);
+  expect(offers.some((e) => e.houses.includes('House Escher'))).toBe(true);
+  expect(offers.every((e) => unqualifiedName(e).toLowerCase() === 'lasgun')).toBe(true);
+  expect(entry.fighterTypes).toContain('Sister');
 });

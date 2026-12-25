@@ -241,7 +241,9 @@ function extract(source) {
     armour: [row.front, row.side, row.rear],
     cost: Number(row.cost)
   }));
-  const campaigns = rows(source, 'campaign_types').map((row) =>
+  const resources = rows(source, 'campaign_type_resources');
+  const campaignRows = rows(source, 'campaign_types');
+  const campaigns = campaignRows.map((row) =>
     required(row.campaign_type_name, 'campaign missing name')
   );
   const variants = rows(source, 'gang_variant_types').map((row) =>
@@ -264,6 +266,11 @@ function extract(source) {
     skills: skillRows.map((row) => required(row.name, 'skill missing name')),
     vehicles,
     campaigns,
+    campaignDetails: campaignRows.map((row) => ({
+      name: row.campaign_type_name,
+      description: row.description,
+      resources: resources.filter((r) => r.campaign_type_id === row.id).map((r) => r.resource_name)
+    })),
     variants
   };
 }

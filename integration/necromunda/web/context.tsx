@@ -64,6 +64,15 @@ export function ContextProvider({ children }: { children: ReactNode }) {
   );
 }
 
+export function useExplain() {
+  const show = useContext(ShowContext);
+  if (!show) throw Error('Necromunda context requires a ContextProvider');
+  return (info: Explanation, event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    show({ ...info, anchor: getPopupAnchor(event) });
+  };
+}
+
 export function ContextButton({
   info,
   children,
@@ -75,8 +84,7 @@ export function ContextButton({
   label?: string;
   className?: string;
 }) {
-  const show = useContext(ShowContext);
-  if (!show) throw Error('Necromunda context requires a ContextProvider');
+  const explain = useExplain();
   return (
     <button
       type="button"
@@ -85,10 +93,7 @@ export function ContextButton({
       className={
         'focus-ring-primary min-w-0 cursor-pointer rounded-xs hover:text-accent ' + className
       }
-      onClick={(event) => {
-        event.stopPropagation();
-        show({ ...info, anchor: getPopupAnchor(event) });
-      }}
+      onClick={(event) => explain(info, event)}
     >
       {children}
     </button>

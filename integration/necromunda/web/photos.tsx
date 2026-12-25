@@ -27,8 +27,9 @@ function pictureFor(name: string, house?: string): PictureEntry | undefined {
   if (name === 'Arbelesta Raen Catallus') return undefined;
   const exact = entries.get(house + '/' + name);
   if (exact) return exact;
-  const preset =
-    catalogue.fighters.find((f: { name: string; house: string }) => f.name === name && f.house === house);
+  const preset = catalogue.fighters.find(
+    (f: { name: string; house: string }) => f.name === name && f.house === house
+  );
   // The N26 catalogue is merged at runtime in the parent app. Keep unknown
   // house fighter names representative rather than borrowing another fighter's
   // exact image; equipment still resolves through its own unqualified path.
@@ -78,7 +79,7 @@ export function Picture({
   customPhoto?: string;
   fallback?: ReactNode;
   /** Opens the owning fighter or item detail while leaving photo enlargement separate. */
-  onInspect?: () => void;
+  onInspect?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState('');
@@ -92,10 +93,30 @@ export function Picture({
         }))
         .filter((p) => p.src);
   const photo = photos[0];
-  const fallbackArt = fallback === undefined ? (
-    <UnitArtFallback faction="necromunda" name={name} className={`grid ${sizes[size]} shrink-0 place-items-center rounded-sm border border-border-subtle bg-surface-muted`} />
-  ) : fallback;
-  if (!photo || failed === photo.src) return <>{fallbackArt}</>;
+  const fallbackArt =
+    fallback === undefined ? (
+      <UnitArtFallback
+        faction="necromunda"
+        name={name}
+        className={`grid ${sizes[size]} shrink-0 place-items-center rounded-sm border border-border-subtle bg-surface-muted`}
+      />
+    ) : (
+      fallback
+    );
+  if (!photo || failed === photo.src)
+    return onInspect && fallback === undefined ? (
+      <button
+        type="button"
+        className="focus-ring-primary shrink-0"
+        aria-label={'View ' + name + ' details'}
+        aria-haspopup="dialog"
+        onClick={onInspect}
+      >
+        {fallbackArt}
+      </button>
+    ) : (
+      <>{fallbackArt}</>
+    );
   const art = size === 'scene' || size === 'banner';
   const frame =
     (art ? 'bg-stone-950 ' : 'unit-photo-frame ') +
@@ -104,18 +125,18 @@ export function Picture({
     sizes[size];
   const thumb = (
     <>
-    <img
-      src={photo.src}
-      alt={interactive ? photo.caption : ''}
-      className={art ? 'size-full object-cover object-[50%_71%]' : 'size-full object-contain'}
-      loading={size === 'banner' ? 'eager' : 'lazy'}
-      onError={() => setFailed(photo.src)}
-    />
-    {photo.representative && size !== 'item' && (
-      <span className="absolute left-0 top-0 rounded-br-sm bg-black/75 px-1 text-[10px] font-semibold text-white">
-        House photo
-      </span>
-    )}
+      <img
+        src={photo.src}
+        alt={interactive ? photo.caption : ''}
+        className={art ? 'size-full object-cover object-[50%_71%]' : 'size-full object-contain'}
+        loading={size === 'banner' ? 'eager' : 'lazy'}
+        onError={() => setFailed(photo.src)}
+      />
+      {photo.representative && size !== 'item' && (
+        <span className="absolute left-0 top-0 rounded-br-sm bg-black/75 px-1 text-[10px] font-semibold text-white">
+          House photo
+        </span>
+      )}
     </>
   );
   if (!interactive) return <span className={frame}>{thumb}</span>;
@@ -130,7 +151,9 @@ export function Picture({
           <figure className={art ? 'bg-stone-950' : 'unit-photo-frame'}>
             <img src={src} alt={caption} className="max-h-[70dvh] w-full object-contain" />
             {representative && (
-              <figcaption className="p-2 text-xs font-semibold text-muted">Representative photo · {caption}</figcaption>
+              <figcaption className="p-2 text-xs font-semibold text-muted">
+                Representative photo · {caption}
+              </figcaption>
             )}
           </figure>
         )
@@ -139,7 +162,7 @@ export function Picture({
   );
   if (onInspect)
     return (
-      <span className="relative block min-w-0">
+      <span className="relative block shrink-0">
         <button
           type="button"
           className={frame + ' focus-ring-primary cursor-pointer'}
@@ -151,7 +174,10 @@ export function Picture({
         </button>
         <button
           type="button"
-          className="focus-ring-primary absolute right-1 bottom-1 grid size-9 cursor-zoom-in place-items-center rounded-xs bg-black/75 text-white"
+          className={
+            'focus-ring-primary absolute right-0 bottom-0 grid cursor-zoom-in place-items-center rounded-xs bg-black/75 text-white ' +
+            (size === 'item' ? 'size-5' : 'size-8')
+          }
           aria-label={'Enlarge photo for ' + name}
           onClick={() => setOpen(true)}
         >
