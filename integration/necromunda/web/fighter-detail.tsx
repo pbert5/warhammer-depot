@@ -1,28 +1,68 @@
 import { ContextButton } from './context';
-import { skillSets, skillUrl } from './skills-2026';
-import type { Edition } from './presets';
+import { SkillButton } from './fighter-context';
+import { fighterRules } from './goliath-fighters';
+import type { Edition, Preset } from './presets';
 
-export function FighterDetail({name,url,edition}: {name:string;url?:string;edition?:Edition}) {
-  const modern = edition === '2026' || url?.includes('/n26/');
-  const source = modern && skillUrl(name);
-  if (!source)
-    return (
-      <ContextButton
-        className="inline-flex min-h-7 border border-border-subtle bg-surface-base px-2 text-xs font-semibold text-accent"
-        info={{
-          title: name,
-          subject: edition ? `Necromunda ${edition}` : 'Necromunda reference',
-          details: url ? `Open the source reference for ${name}.` : `Inspect ${name} in the selected fighter list.`
-        }}
-      >
-        {name}
-      </ContextButton>
-    );
-  return <details className="min-w-0 text-sm [overflow-wrap:anywhere]">
-    <summary className="focus-ring-primary cursor-pointer py-1 font-semibold text-accent">{name}</summary>
-    <div className="grid gap-2 rounded-sm bg-surface-base p-2 text-xs text-body">
-      {Object.hasOwn(skillSets,name) && Object.keys(skillSets[name]).map(s => <a key={s} className="underline" href={skillUrl(s)} target="_blank" rel="noreferrer">{s}</a>)}
-      <a className="text-accent underline" href={source} target="_blank" rel="noreferrer">Read {name} rules ↗</a>
+export function ProfileNotes({ preset, edition }: { preset: Preset; edition: Edition }) {
+  const goliath = preset.house === 'House Goliath' && edition === '2026';
+  if (
+    !preset.guidance &&
+    !preset.rules?.length &&
+    !preset.skills.length &&
+    !preset.freeSkill &&
+    !goliath
+  )
+    return null;
+  return (
+    <div className="grid min-w-0 gap-1.5 rounded-sm border border-border-subtle bg-surface-raised px-3 py-2 text-xs text-muted">
+      {preset.guidance && <p>{preset.guidance}</p>}
+      {!!preset.rules?.length && (
+        <div className="flex flex-wrap items-center gap-1">
+          Rules ·{' '}
+          {preset.rules.map((name) => (
+            <ContextButton
+              key={name}
+              className="min-h-7 font-semibold text-accent underline decoration-dotted underline-offset-2"
+              info={{
+                title: name,
+                subject: preset.name,
+                details:
+                  (goliath && fighterRules[name]) ||
+                  'This rule is listed on the fighter profile. Its full effect is not yet available in the local catalogue.',
+                source: preset.url
+              }}
+            >
+              {name}
+            </ContextButton>
+          ))}
+        </div>
+      )}
+      {preset.skills.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1">
+          Starting skills ·{' '}
+          {preset.skills.map((name) => (
+            <SkillButton key={name} name={name} edition={edition} />
+          ))}
+        </div>
+      )}
+      {preset.freeSkill && (
+        <div className="flex flex-wrap items-center gap-1">
+          You may choose one additional skill from{' '}
+          {preset.primary?.map((name) => (
+            <SkillButton key={name} name={name} edition={edition} />
+          ))}
+        </div>
+      )}
+      {goliath && (
+        <a
+          className="mt-1 inline-block underline"
+          href="/necromunda/reference?guide=goliath"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Goliath reference guide
+        </a>
+      )}
     </div>
-  </details>
+  );
 }

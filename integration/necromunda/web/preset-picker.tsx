@@ -3,7 +3,9 @@ import { Button } from '@/components/ui';
 import { Picture } from './photos';
 import { Profile } from './fighter-context';
 import { presetsFor, type Preset } from './presets';
-import { FighterDetail } from './fighter-detail';
+import { ProfileNotes } from './fighter-detail';
+import { EquipmentCard } from './equipment-card';
+import { ContextButton } from './context';
 
 type Edition = '2023' | '2026';
 
@@ -14,8 +16,6 @@ interface Props {
   onEdition: (edition: Edition) => void;
   onPick: (preset?: Preset) => void;
 }
-
-const list = (items: string[] | undefined) => items?.filter(Boolean) ?? [];
 
 /** The first step of adding a fighter. Cards deliberately expose all of the
  * defaults before a player commits to editing the fighter. */
@@ -28,10 +28,14 @@ export function PresetPicker({ house, variant, edition, onEdition, onPick }: Pro
           <p className="type-label text-accent">Start with a profile</p>
           <h2 className="mt-1 text-lg font-bold text-foreground">Choose a fighter preset</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted">
-            Review the profile, starting equipment and skills, then customize anything in the next step.
+            Review the profile, starting equipment and skills, then customize anything in the next
+            step.
           </p>
         </div>
-        <label className="flex shrink-0 flex-col gap-1 sm:items-end" htmlFor="fighter-preset-edition">
+        <label
+          className="flex shrink-0 flex-col gap-1 sm:items-end"
+          htmlFor="fighter-preset-edition"
+        >
           <span className="type-label">Rules edition</span>
           <select
             id="fighter-preset-edition"
@@ -48,6 +52,7 @@ export function PresetPicker({ house, variant, edition, onEdition, onPick }: Pro
 
       <button
         type="button"
+        aria-label="Add custom"
         className="group flex min-h-24 items-center gap-3 rounded-sm border border-dashed border-border-accent bg-surface-accent p-3 text-left transition-colors hover:bg-surface-soft focus-ring-primary"
         onClick={() => onPick()}
       >
@@ -56,73 +61,122 @@ export function PresetPicker({ house, variant, edition, onEdition, onPick }: Pro
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-bold text-foreground">Add custom</span>
-          <span className="mt-0.5 block text-sm text-muted">Create a blank fighter and enter every profile detail yourself.</span>
+          <span className="mt-0.5 block text-sm text-muted">
+            Create a blank fighter and enter every profile detail yourself.
+          </span>
         </span>
-        <span className="text-xl text-accent transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
+        <span
+          className="text-xl text-accent transition-transform group-hover:translate-x-0.5"
+          aria-hidden="true"
+        >
+          →
+        </span>
       </button>
 
       {presets.length ? (
         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-          {presets.map((preset) => <PresetCard key={`${edition}-${preset.house}-${preset.name}`} preset={preset} house={house} onPick={onPick} />)}
+          {presets.map((preset) => (
+            <PresetCard
+              key={`${edition}-${preset.house}-${preset.name}`}
+              preset={preset}
+              house={house}
+              edition={edition}
+              onPick={onPick}
+            />
+          ))}
         </div>
       ) : (
         <div className="rounded-sm border border-border-subtle bg-surface-muted p-4 text-sm text-muted">
-          No presets are available for this house in the {edition} edition yet. Choose Add custom to continue.
+          No presets are available for this house in the {edition} edition yet. Choose Add custom to
+          continue.
         </div>
       )}
     </div>
   );
 }
 
-function PresetCard({ preset, house, onPick }: { preset: Preset; house: string; onPick: (preset: Preset) => void }) {
-  const details = preset as Preset & { flavor?: string; description?: string; rules?: string[]; url?: string };
-  const equipment = list(preset.equipment);
-  const skills = list(preset.skills);
+function PresetCard({
+  preset,
+  house,
+  edition,
+  onPick
+}: {
+  preset: Preset;
+  house: string;
+  edition: Edition;
+  onPick: (preset: Preset) => void;
+}) {
   return (
     <article className="flex min-w-0 flex-col overflow-hidden rounded-sm border border-border-subtle bg-surface-card shadow-sm transition-shadow hover:shadow-md">
       <div className="flex min-w-0 gap-3 p-3">
         <Picture name={preset.name} house={house} size="reference" />
         <div className="min-w-0 flex-1">
-          <p className="type-label text-accent">{preset.role}{preset.hired ? ' · Hired gun' : ''}</p>
+          <p className="type-label text-accent">
+            {preset.role}
+            {preset.hired ? ' · Hired gun' : ''}
+          </p>
           <h3 className="mt-1 break-words text-base font-bold text-foreground">{preset.name}</h3>
-          <p className="mt-1 text-sm text-muted">{details.flavor ?? details.description ?? `A ${preset.role.toLowerCase()} for ${preset.house}.`}</p>
+          {preset.xp != null && <p className="mt-1 text-sm text-muted">{preset.xp} starting XP</p>}
         </div>
-        <div className="shrink-0 text-right">
+        <ContextButton
+          className="shrink-0 text-right"
+          info={{
+            title: 'Base cost',
+            subject: preset.name,
+            value: preset.cost + ' cr',
+            details:
+              'This is the recruitment cost before optional gear. Included equipment adds no extra credits.',
+            source: preset.url
+          }}
+        >
           <span className="type-label">Base</span>
-          <p className="text-lg font-bold tabular-nums text-foreground">{preset.cost} cr</p>
-        </div>
+          <span className="block text-lg font-bold tabular-nums text-accent">{preset.cost} cr</span>
+        </ContextButton>
       </div>
       <div className="grid gap-3 border-t border-border-subtle bg-surface-muted p-3 text-sm">
         <div>
           <h4 className="type-label mb-1">Profile</h4>
-          <Profile
-            name={preset.name}
-            stats={preset.stats}
-            save={preset.save}
-            edition={preset.save == null ? '2023' : '2026'}
-          />
+          <Profile name={preset.name} stats={preset.stats} save={preset.save} edition={edition} />
         </div>
-        <DetailList title="Default weapons" values={equipment} />
-        <DetailList title="Skills" values={skills} />
-        {details.rules?.length ? <DetailList title="Rules" values={details.rules} links={details.url} /> : null}
+        <div className="grid min-w-0 gap-1.5">
+          <h4 className="type-label">Starting equipment</h4>
+          {preset.equipment.length ? (
+            preset.equipment.map((name, index) => (
+              <EquipmentCard
+                key={index}
+                item={{ name, cost: 0 }}
+                house={house}
+                edition={edition}
+                showCost={false}
+              />
+            ))
+          ) : (
+            <p className="text-xs text-muted">None included</p>
+          )}
+        </div>
+        <ProfileNotes preset={preset} edition={edition} />
       </div>
-      <div className="flex items-center gap-2 border-t border-border-subtle p-3">
-        {details.url ? <a className="focus-ring-primary inline-flex min-h-9 items-center gap-1 text-xs font-bold text-accent hover:underline" href={details.url} target="_blank" rel="noreferrer">Source <ExternalLink size={13} aria-hidden="true" /></a> : null}
-        <Button type="button" size="sm" className="ml-auto" onClick={() => onPick(preset)} aria-label={`Choose ${preset.name}`}>
+      <div className="mt-auto flex items-center gap-2 border-t border-border-subtle p-3">
+        {preset.url ? (
+          <a
+            className="focus-ring-primary inline-flex min-h-9 items-center gap-1 text-xs font-bold text-accent hover:underline"
+            href={preset.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Source <ExternalLink size={13} aria-hidden="true" />
+          </a>
+        ) : null}
+        <Button
+          type="button"
+          size="sm"
+          className="ml-auto"
+          onClick={() => onPick(preset)}
+          aria-label={`Choose ${preset.name}`}
+        >
           Choose {preset.name}
         </Button>
       </div>
     </article>
   );
 }
-
-function DetailList({ title, values, links }: { title: string; values: string[]; links?: string }) {
-  return (
-    <div>
-      <h4 className="type-label mb-1">{title}</h4>
-      {values.length ? <ul className="flex flex-wrap gap-1.5">{values.map((value) => <li key={value}><FighterDetail name={value} url={links} /></li>)}</ul> : <p className="text-xs text-muted">None</p>}
-    </div>
-  );
-}
-
-export default PresetPicker;
