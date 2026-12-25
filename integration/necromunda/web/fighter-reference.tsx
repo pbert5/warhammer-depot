@@ -123,19 +123,19 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <div>
           <h3 className={heading}>Starting loadout</h3>
-          <p>
+          <div>
             {f.equipment.length ? (
               <div className="flex flex-wrap gap-2">
                 {f.equipment.map((name) => (
                   <SubjectReference key={name} name={name} kind="equipment" house={f.house}>
-                    {name}
+                    <Glyph kind="equipment" name={name} /> {name}
                   </SubjectReference>
                 ))}
               </div>
             ) : (
               'No equipment listed.'
             )}
-          </p>
+          </div>
         </div>
         <div>
           <h3 className={heading}>Starting skills</h3>

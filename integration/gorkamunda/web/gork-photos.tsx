@@ -14,7 +14,7 @@ const portraits: Record<string, string> = {
   'Hitty Nob': 'breaka-boyz/01-nob-ed94bf6902.webp',
   Weirdboy: 'weirdboy.jpg',
   Bigmek: 'big-mek-with-shokk-attack-gun.jpg',
-  Boy: 'beast-snagga-boyz/04-beast-snagga-boy-f83059b47c.webp',
+  Boy: 'boyz.jpg',
   Yoof: 'beast-snagga-boyz/02-beast-snagga-boy-08daad5db9.webp',
   Runtherd: 'runtherd.jpg',
   'Slave Grot': 'gretchin/08-gretchin-205c745840.webp',

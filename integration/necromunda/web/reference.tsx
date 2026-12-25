@@ -1,4 +1,4 @@
-import { findGuide, guides, guideFor } from './gang-guide-data';
+import { findGuide } from './gang-guide-data';
 import { GangGuidePage, GuideDirectory } from './gang-guide';
 import type { Preset } from './presets';
 import { useLocation } from 'react-router-dom';
@@ -52,9 +52,8 @@ const factions = [
 ];
 
 const modernProfiles: Preset[] = [
-  ...guides.flatMap(({ house, fighters }) => fighters.map((fighter) => ({ ...fighter, house, hired: false }))),
-  ...presets2026.filter(({ house }) => !guideFor(house)),
-  ...goliathFighters.filter((fighter) => fighter.variant)
+  ...presets2026,
+  ...goliathFighters
 ];
 
 const modernHouses = ['', ...new Set(modernProfiles.map((profile) => profile.house))];
@@ -139,11 +138,12 @@ function StarterReference({ profileId, request }: ReferenceProps) {
     setTrade(name);
   };
   const params = new URLSearchParams(window.location.search);
-  const [query, setQuery] = useState(() => params.get('fighter') ?? '');
-  const [house, setHouse] = useState(
-    () => (params.get('edition') === '2026' ? modernHouses : factions).find((item) => item === params.get('house')) ?? ''
-  );
+  // Classic fighter links open a sheet. Only N26 catalogue links prefill the search.
   const [modern, setModern] = useState(() => params.get('edition') === '2026');
+  const [query, setQuery] = useState(() => modern ? params.get('fighter') ?? '' : '');
+  const [house, setHouse] = useState(() =>
+    modern ? modernHouses.find((item) => item === params.get('house')) ?? '' : ''
+  );
   const matches = (...fields: string[]) =>
     fields.join(' ').toLowerCase().includes(query.trim().toLowerCase());
   const modernFighters = modern
@@ -425,7 +425,6 @@ function StarterReference({ profileId, request }: ReferenceProps) {
               {vehicles.length === 0 && none}
               {vehicles.map((v) => (
                 <Card key={v.name} padding="sm" className="grid gap-2">
-                  <SubjectReference name={v.name} kind="vehicle" />
                   <EquipmentCard item={v} vehicle />
                 </Card>
               ))}

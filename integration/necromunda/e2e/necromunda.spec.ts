@@ -248,7 +248,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
       await page.getByLabel('Market', { exact: true }).selectOption('General');
     }
     const photos = page.locator(tab === 'Fighters'
-      ? 'main button[aria-label^="View "][aria-label$=" details"] img'
+      ? 'main div:has(> div > h3 > button[aria-haspopup="dialog"]) > span > button[aria-label^="View "][aria-label$=" details"] img'
       : 'main button[aria-label^="Enlarge photo for "] img');
     if (tab === 'Fighters') {
       // The catalogue supplies a needle rifle image for Arbelesta, not a portrait.
