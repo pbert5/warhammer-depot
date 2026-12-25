@@ -740,6 +740,8 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
           )}
           {gang && (panel.title === 'Add fighter' || panel.title === 'Edit fighter') && (
             <FighterEditor
+              profileId={profileId}
+              roster={gang.fighters}
               house={gang.house}
               variant={gang.variant}
               initial={panel.title === 'Edit fighter' ? panel.fighter : undefined}

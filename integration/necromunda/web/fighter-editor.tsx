@@ -16,6 +16,8 @@ import { goliathFighters, goliathVariant, variantLists, shortName } from './goli
 import { ProfileNotes } from './fighter-detail';
 
 interface Props {
+  profileId: string;
+  roster: Fighter[];
   house: string;
   variant?: string;
   initial?: Fighter;
@@ -64,6 +66,8 @@ const FieldTitle = ({ children }: { children: React.ReactNode }) => (
 const isGoliath = (house: string) => house === 'House Goliath';
 
 export const FighterEditor = ({
+  profileId,
+  roster,
   house,
   variant,
   initial,
@@ -124,6 +128,8 @@ export const FighterEditor = ({
   if (choosing)
     return (
       <PresetPicker
+        profileId={profileId}
+        roster={roster}
         house={house}
         variant={variant}
         edition={edition}

@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react';
+import type { Fighter, NecromundaCollection } from './model';
+import { availableFighters, requestCollection } from './collection-stock';
 import { ExternalLink, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { Picture } from './photos';
@@ -10,6 +13,8 @@ import { ContextButton } from './context';
 type Edition = '2023' | '2026';
 
 interface Props {
+  profileId: string;
+  roster: Fighter[];
   house: string;
   variant?: string;
   edition: Edition;
@@ -19,8 +24,17 @@ interface Props {
 
 /** The first step of adding a fighter. Cards deliberately expose all of the
  * defaults before a player commits to editing the fighter. */
-export function PresetPicker({ house, variant, edition, onEdition, onPick }: Props) {
+export function PresetPicker({ profileId, roster, house, variant, edition, onEdition, onPick }: Props) {
+  const [collection, setCollection] = useState<NecromundaCollection | null>();
+  useEffect(() => {
+    const controller = new AbortController();
+    requestCollection<NecromundaCollection>(profileId, { signal: controller.signal })
+      .then((result) => { if (!controller.signal.aborted) setCollection(result); })
+      .catch(() => { if (!controller.signal.aborted) setCollection(null); });
+    return () => controller.abort();
+  }, [profileId]);
   const presets = presetsFor(house, edition, variant);
+  const available = availableFighters(collection?.items ?? [], roster, house, presets);
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="fighter-preset-picker">
       <div className="flex flex-col gap-3 border-b border-border-subtle pb-3 sm:flex-row sm:items-end sm:justify-between">
@@ -50,6 +64,25 @@ export function PresetPicker({ house, variant, edition, onEdition, onPick }: Pro
         </label>
       </div>
 
+      {collection === null && (
+        <p className="text-xs text-muted">Collection unavailable. You can still choose any profile.</p>
+      )}
+      {available.length > 0 && (
+        <section aria-label="From your collection" className="grid min-w-0 gap-2 rounded-sm border border-border-accent p-3">
+          <h3 className="type-label text-accent">From your collection</h3>
+          <p className="text-xs text-muted">
+            Matching models left after counting this gang’s fighters, excluding dead and retired fighters.
+            Picking a profile leaves your collection unchanged.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {available.map(({ preset, available }) => (
+              <Button key={preset.name} type="button" size="sm" variant="ghost" onClick={() => onPick(preset)}>
+                {preset.name} · {available} available
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
       <button
         type="button"
         aria-label="Add custom"
