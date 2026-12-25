@@ -1,5 +1,5 @@
-import { useSearchParams } from 'react-router-dom';
 import { GuideSwitcher } from './guide-picker';
+import { useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import AppLayout from '@/components/layout';

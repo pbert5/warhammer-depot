@@ -1,5 +1,5 @@
-import { variantLists } from './goliath-fighters';
 import { GuideDirectory, GuideSwitcher } from './guide-picker';
+import { variantLists } from './goliath-fighters';
 import { findGuide, guides } from './gang-guide-data';
 import { GangGuidePage } from './gang-guide';
 import { profiles, searchProfiles } from './fighter-index';
