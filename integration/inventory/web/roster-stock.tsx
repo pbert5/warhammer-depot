@@ -6,7 +6,9 @@ import useCollection from '@/hooks/use-collection';
 import { collectionFit } from './collection-fit';
 
 export function DefineFromCollection({
-  checked, disabled, onChange
+  checked,
+  disabled,
+  onChange
 }: {
   checked: boolean;
   disabled?: boolean;
@@ -25,8 +27,8 @@ export function DefineFromCollection({
       <span>
         <span className="block font-bold">Define from collection</span>
         <span id="collection-limit-help" className="mt-1 block text-xs text-muted">
-          Each model can fill one place in this roster. Add or change units only when their
-          models and complete loadouts are available. Existing units stay in the list for review.
+          Each model can fill one place in this roster. Add or change units only when their models
+          and complete loadouts are available. Existing units stay in the list for review.
         </span>
       </span>
     </label>
@@ -35,41 +37,64 @@ export function DefineFromCollection({
 
 export function useRosterCollection(roster: depot.Roster) {
   const { collection, loading, error, refresh } = useCollection(roster.collectionId ?? undefined);
-  const source = !error && collection && collection.id === roster.collectionId &&
-    isRosterCollectionCompatible(roster, collection) ? collection : null;
+  const source =
+    !error &&
+    collection &&
+    collection.id === roster.collectionId &&
+    isRosterCollectionCompatible(roster, collection)
+      ? collection
+      : null;
   return { source, loading: Boolean(roster.collectionId && loading), refresh };
 }
 
-export const unavailable = 'Collection unavailable. Choose another collection in roster details or turn off Define from collection.';
+export const unavailable =
+  'Collection unavailable. Choose another collection in roster details or turn off Define from collection.';
 
 export function CollectionValidation({
-  roster, collection, loading, canEdit
+  roster,
+  collection,
+  loading,
+  canEdit
 }: {
   roster: depot.Roster;
   collection?: depot.Collection | null;
   loading: boolean;
   canEdit: boolean;
 }) {
-  const fit = useMemo(() => collection && isRosterCollectionCompatible(roster, collection)
-    ? collectionFit(collection, roster.units) : null, [collection, roster]);
+  const fit = useMemo(
+    () =>
+      collection && isRosterCollectionCompatible(roster, collection)
+        ? collectionFit(collection, roster.units)
+        : null,
+    [collection, roster]
+  );
   return (
     <div role="status" data-testid="collection-validation" className="min-w-0 break-words text-sm">
-      {loading ? 'Checking collection…' : !fit ? (
-        <p className="text-warning-fg">{canEdit ? unavailable : 'Collection unavailable for validation.'}</p>
+      {loading ? (
+        'Checking collection…'
+      ) : !fit ? (
+        <p className="text-warning-fg">
+          {canEdit ? unavailable : 'Collection unavailable for validation.'}
+        </p>
       ) : fit.valid ? (
         <p className="font-medium text-success-fg">
-          {roster.units.length ? 'All models accounted for' : 'No units to check yet'} · {collection?.name}
+          {roster.units.length ? 'All models accounted for' : 'No units to check yet'} ·{' '}
+          {collection?.name}
         </p>
       ) : (
         <>
-          <p className="font-bold text-warning-fg">Missing models or loadouts · {collection?.name}</p>
+          <p className="font-bold text-warning-fg">
+            Missing models or loadouts · {collection?.name}
+          </p>
           <ul className="mt-1 divide-y divide-border-subtle">
             {fit.issues.map(({ unitId, message }, i) => (
               <li key={i} className="flex items-center justify-between gap-2 py-1">
                 <span>{message}</span>
                 {canEdit && (
-                  <Link className="inline-flex min-h-11 items-center font-bold text-accent underline focus-ring-primary"
-                    to={'/rosters/' + roster.id + '/units/' + unitId + '/edit'}>
+                  <Link
+                    className="inline-flex min-h-11 items-center font-bold text-accent underline focus-ring-primary"
+                    to={'/rosters/' + roster.id + '/units/' + unitId + '/edit'}
+                  >
                     Edit
                   </Link>
                 )}
