@@ -3,7 +3,7 @@ import { presetsFor, randomName } from './presets';
 import { presets2026 } from './presets-2026';
 import { skillUrl } from './skills-2026';
 import { importGang } from './import-gang';
-import { validateGang } from './gang-model';
+import { validateGang } from './model';
 
 describe('fighter recruitment', () => {
   it('keeps editions distinct and links every 2026 skill and profile', () => {
@@ -19,6 +19,15 @@ describe('fighter recruitment', () => {
       cost:115, xp:61, save:5, primary:['Savant','Shooting','Bravado'],freeSkill:true
     });
     expect(presetsFor('House Orlock','2023').find(p=>p.name==='Road Captain')?.cost).toBe(95);
+  });
+  it('offers every classic house and hired gun without leaking another house', () => {
+    for (const house of ['House Cawdor', 'House Delaque', 'House Escher', 'House Goliath', 'House Orlock']) {
+      const list = presetsFor(house, '2023');
+      expect(list.length).toBeGreaterThan(0);
+      expect(list.some((fighter) => fighter.hired)).toBe(true);
+      expect(list.every((fighter) => fighter.house === house || fighter.hired)).toBe(true);
+    }
+    expect(presetsFor('House Cawdor', '2026').every((fighter) => fighter.house === 'House Cawdor')).toBe(true);
   });
   it('offers a different name on every roll', () => {
     const first=randomName('');

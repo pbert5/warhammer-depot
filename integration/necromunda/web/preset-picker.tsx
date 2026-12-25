@@ -1,9 +1,9 @@
 import { ExternalLink, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { Picture } from './photos';
-import { Profile } from './reference';
+import { Profile } from './fighter-context';
 import { presetsFor, type Preset } from './presets';
-import { RuleDetail } from './rule-detail';
+import { FighterDetail } from './fighter-detail';
 
 type Edition = '2023' | '2026';
 
@@ -94,7 +94,12 @@ function PresetCard({ preset, house, onPick }: { preset: Preset; house: string; 
       <div className="grid gap-3 border-t border-border-subtle bg-surface-muted p-3 text-sm">
         <div>
           <h4 className="type-label mb-1">Profile</h4>
-          <Profile stats={preset.stats} />
+          <Profile
+            name={preset.name}
+            stats={preset.stats}
+            save={preset.save}
+            edition={preset.save == null ? '2023' : '2026'}
+          />
         </div>
         <DetailList title="Default weapons" values={equipment} />
         <DetailList title="Skills" values={skills} />
@@ -114,7 +119,7 @@ function DetailList({ title, values, links }: { title: string; values: string[];
   return (
     <div>
       <h4 className="type-label mb-1">{title}</h4>
-      {values.length ? <ul className="flex flex-wrap gap-1.5">{values.map((value) => <li key={value}><RuleDetail name={value} url={links} /></li>)}</ul> : <p className="text-xs text-muted">None</p>}
+      {values.length ? <ul className="flex flex-wrap gap-1.5">{values.map((value) => <li key={value}><FighterDetail name={value} url={links} /></li>)}</ul> : <p className="text-xs text-muted">None</p>}
     </div>
   );
 }
