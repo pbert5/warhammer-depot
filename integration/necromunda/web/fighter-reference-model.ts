@@ -7,27 +7,11 @@ import {
   type GoliathFighter,
   type Variant
 } from './goliath-fighters';
+import { classicPrimary, primarySkills } from './starter-skills';
+export { primarySkills } from './starter-skills';
 
 export type Starter = (typeof catalogue.fighters)[number];
 export type ReferenceFighter = Starter | GoliathFighter;
-
-// Necromunda 2023 universal skill tables. Keep these separate from skills-2026.
-export const primarySkills = {
-  Brawn: ['Bull Charge', 'Bulging Biceps', 'Crushing Blow', 'Headbutt', 'Hurl', 'Iron Jaw'],
-  Ferocity: ['Berserker', 'Fearsome', 'Impetuous', 'Nerves of Steel', 'True Grit', 'Unstoppable'],
-  Leadership: ['Commanding Presence', 'Inspirational', 'Iron Will', 'Mentor', 'Overseer', 'Regroup']
-};
-
-// House of Chains, Skill Access tables for the Forge Tyrant and Forge Boss.
-// The starter seed records the free choice but has no skill access table.
-const chainsAccess = new Map<string, (keyof typeof primarySkills)[]>([
-  ['Forge Boss', ['Brawn', 'Ferocity']],
-  ['Forge Tyrant', ['Brawn', 'Ferocity', 'Leadership']]
-]);
-
-export function classicPrimary(f: Starter) {
-  return f.house === 'House Goliath' ? chainsAccess.get(f.name) : undefined;
-}
 
 export function modernCard(f: ReferenceFighter) {
   if ('primary' in f) return f;

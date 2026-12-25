@@ -24,6 +24,7 @@ import {
   type Variant
 } from './goliath-fighters';
 import { recruitmentGear } from './goliath-equipment';
+import { SubjectReference } from './subject-reference';
 
 const link = 'focus-ring-primary cursor-pointer font-semibold text-accent hover:underline';
 const heading = 'text-sm font-bold text-foreground';
@@ -124,7 +125,13 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
           <h3 className={heading}>Starting loadout</h3>
           <p>
             {f.equipment.length ? (
-              <RelatedNames names={f.equipment} kind="equipment" />
+              <div className="flex flex-wrap gap-2">
+                {f.equipment.map((name) => (
+                  <SubjectReference key={name} name={name} kind="equipment" house={f.house}>
+                    {name}
+                  </SubjectReference>
+                ))}
+              </div>
             ) : (
               'No equipment listed.'
             )}
