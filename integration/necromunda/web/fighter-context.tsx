@@ -68,14 +68,18 @@ export function characteristic(label: string, fighter: ProfileData) {
   };
 }
 
-export function Profile(fighter: ProfileData) {
+export function Profile({ compact, ...fighter }: ProfileData & { compact?: boolean }) {
   const modern = fighter.edition === '2026';
-  const labels = modern ? [...statLabels.slice(0, 8), 'Sv', ...statLabels.slice(8)] : statLabels;
+  const profile = modern ? [...statLabels.slice(0, 8), 'Sv', ...statLabels.slice(8)] : statLabels;
+  const labels = compact ? profile.slice(0, modern ? 9 : 8) : profile;
+  const columns = modern ? 'grid-cols-9 sm:grid-cols-13' : 'grid-cols-6 sm:grid-cols-12';
+  const layout = compact ? (modern ? 'grid-cols-9' : 'grid-cols-8') : columns;
   return (
     <dl
+      aria-label={compact ? 'Basic stats' : undefined}
       className={
-        'grid gap-px overflow-hidden rounded-sm border border-border-subtle bg-border-subtle ' +
-        (modern ? 'grid-cols-9 sm:grid-cols-13' : 'grid-cols-6 sm:grid-cols-12')
+        'grid min-w-0 gap-px overflow-hidden rounded-sm border border-border-subtle bg-border-subtle ' +
+        layout
       }
     >
       {labels.map((key, i) => (
@@ -84,7 +88,8 @@ export function Profile(fighter: ProfileData) {
           label={key}
           info={characteristic(key, fighter)}
           className={
-            'py-1 text-center ' +
+            (compact ? 'px-px py-0.5 ' : 'py-1 ') +
+            'text-center ' +
             (key === 'Sv'
               ? 'bg-surface-elevated text-accent'
               : 'bg-surface-muted text-foreground') +
@@ -100,7 +105,15 @@ export function Profile(fighter: ProfileData) {
   );
 }
 
-export function SkillButton({ name, edition }: { name: string; edition?: Fighter['edition'] }) {
+export function SkillButton({
+  name,
+  edition,
+  compact
+}: {
+  name: string;
+  edition?: Fighter['edition'];
+  compact?: boolean;
+}) {
   const modern = edition === '2026';
   const rule = modern ? muscle.find((skill) => skill.name === name) : undefined;
   const notes = modern ? modernSkillNotes : legacySkillNotes;
@@ -110,7 +123,12 @@ export function SkillButton({ name, edition }: { name: string; edition?: Fighter
     .join(' · ');
   return (
     <ContextButton
-      className="inline-flex min-h-7 max-w-full items-center gap-1 border border-border-subtle bg-surface-base px-2 text-left text-xs font-semibold text-accent [overflow-wrap:anywhere]"
+      className={
+        'inline-flex max-w-full items-center gap-1 text-left text-xs font-semibold text-accent [overflow-wrap:anywhere] ' +
+        (compact
+          ? 'min-h-6 underline decoration-dotted underline-offset-2'
+          : 'min-h-7 border border-border-subtle bg-surface-base px-2')
+      }
       info={{
         title: name,
         subject,
@@ -135,7 +153,7 @@ export function SkillButton({ name, edition }: { name: string; edition?: Fighter
     >
       <Glyph kind="skill" name={name} className="size-3" />
       {name}
-      <ChevronRight size={13} aria-hidden="true" className="shrink-0" />
+      {!compact && <ChevronRight size={13} aria-hidden="true" className="shrink-0" />}
     </ContextButton>
   );
 }

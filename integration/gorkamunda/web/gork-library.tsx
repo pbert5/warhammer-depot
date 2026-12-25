@@ -25,7 +25,17 @@ const included: Record<string, Omit<GorkGear, 'name' | 'cost'>> = {
   'Primitive Ranged Weapons': { detail: 'SR4 LR8 S2 AP– L1', category: 'basic', page: 26 }
 };
 
-export function GearDetail({ house, name, url }: { house: string; name: string; url?: string }) {
+export function GearDetail({
+  house,
+  name,
+  url,
+  compact
+}: {
+  house: string;
+  name: string;
+  url?: string;
+  compact?: boolean;
+}) {
   const gearName = name.replace(/ \(included\)$/, '');
   const item =
     gorkGear(house).find((i) => i.name === gearName) ??
@@ -42,10 +52,11 @@ export function GearDetail({ house, name, url }: { house: string; name: string; 
       <Glyph kind="equipment" name={gearName} category={category} /> {name}
     </>
   );
+  const size = compact ? 'text-xs' : 'text-sm';
   if (!item) {
     return url ? (
       <a
-        className="focus-ring-primary text-sm text-accent underline [overflow-wrap:anywhere]"
+        className={`focus-ring-primary text-accent underline [overflow-wrap:anywhere] ${size}`}
         href={url}
         target="_blank"
         rel="noreferrer"
@@ -53,11 +64,11 @@ export function GearDetail({ house, name, url }: { house: string; name: string; 
         {label}
       </a>
     ) : (
-      <span className="text-sm [overflow-wrap:anywhere]">{label}</span>
+      <span className={`[overflow-wrap:anywhere] ${size}`}>{label}</span>
     );
   }
   return (
-    <details className="min-w-0 text-sm [overflow-wrap:anywhere]">
+    <details className={`min-w-0 max-w-full [overflow-wrap:anywhere] ${size}`}>
       <summary className="focus-ring-primary cursor-pointer py-1 font-bold text-accent">
         {label}
       </summary>

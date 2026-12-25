@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { itemCost, type Fighter, type NecromundaCollection } from './model';
+import { itemCost, type Fighter, type Item, type NecromundaCollection } from './model';
 import { ownedFighterAvailability } from './collection-hints';
 import { availableFighters, requestCollection } from './collection-stock';
 import { ChevronDown, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui';
-import { CompactPresetPicker } from './compact-preset-picker';
+import { CompactPresetPicker, PresetGrant } from './compact-preset-picker';
 import { Picture } from './photos';
 import { Glyph } from './glyph';
-import { Profile } from './fighter-context';
+import { Profile, SkillButton } from './fighter-context';
 import { presetsFor, type Edition, type Preset } from './presets';
 import { loadoutsFor, type Loadout } from './preset-loadouts';
 import { ProfileNotes } from './fighter-detail';
@@ -160,6 +160,14 @@ export function PresetPicker({
       cost={(preset) => (
         <PresetCost preset={preset} loadout={optionsFor(preset)[selectedIndex(preset)]} compact />
       )}
+      summary={(preset) => (
+        <PresetSummary
+          preset={preset}
+          house={house}
+          edition={edition}
+          loadout={optionsFor(preset)[selectedIndex(preset)]}
+        />
+      )}
       detail={(preset, choose) => (
         <PresetCard
           preset={preset}
@@ -175,6 +183,111 @@ export function PresetPicker({
       )}
     />
   );
+}
+
+function PresetSummary({
+  preset,
+  house,
+  edition,
+  loadout
+}: {
+  preset: Preset;
+  house: string;
+  edition: Edition;
+  loadout?: Loadout;
+}) {
+  const kit = preset.equipment.map((name) => ({ name, cost: 0 }));
+  return (
+    <>
+      <Profile compact name={preset.name} stats={preset.stats} save={preset.save} edition={edition} />
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3">
+        <PresetGrant label="Included gear">
+          {kit.length ? (
+            <PresetGear items={kit} house={house} edition={edition} preset={preset} />
+          ) : (
+            <span className="text-muted">None</span>
+          )}
+        </PresetGrant>
+        {loadout && (
+          <PresetGrant label="Loadout">
+            <PresetGear items={loadout.items} house={house} edition={edition} preset={preset} paid />
+          </PresetGrant>
+        )}
+        {(preset.skills.length > 0 || preset.freeSkill) && (
+          <PresetGrant label="Skills">
+            {preset.skills.map((name) => (
+              <SkillButton key={name} name={name} edition={edition} compact />
+            ))}
+            {preset.freeSkill && (
+              <ContextButton
+                className="min-h-6 font-semibold text-accent underline decoration-dotted underline-offset-2"
+                info={{
+                  title: 'Free starting skill',
+                  subject: preset.name,
+                  details: (
+                    <>
+                      <p>Choose one additional starting skill from the fighter’s primary skill sets.</p>
+                      <div className="flex flex-wrap gap-1">
+                        {preset.primary?.map((name) => (
+                          <SkillButton key={name} name={name} edition={edition} />
+                        ))}
+                      </div>
+                    </>
+                  ),
+                  source: preset.url
+                }}
+              >
+                1 free choice
+              </ContextButton>
+            )}
+          </PresetGrant>
+        )}
+        {!!preset.xp && <span className="text-xs tabular-nums text-muted">{preset.xp} starting XP</span>}
+      </div>
+    </>
+  );
+}
+
+function PresetGear({
+  items,
+  house,
+  edition,
+  preset,
+  paid
+}: {
+  items: Item[];
+  house: string;
+  edition: Edition;
+  preset: Preset;
+  paid?: boolean;
+}) {
+  return items.map((item, index) => {
+    const entry = equipmentFor(item.name, edition, house);
+    return (
+      <ContextButton
+        key={index}
+        className="inline-flex min-h-6 max-w-full items-center gap-1 text-left font-semibold text-accent underline decoration-dotted underline-offset-2 [overflow-wrap:anywhere]"
+        info={{
+          title: item.name,
+          subject: preset.name,
+          value: paid ? item.cost + ' cr' : 'Included',
+          details: (
+            <EquipmentCard
+              item={item}
+              entry={entry}
+              house={house}
+              edition={edition}
+              showCost={false}
+              fighter={preset}
+            />
+          )
+        }}
+      >
+        <EquipmentIcon name={item.name} entry={entry} />
+        <span className="min-w-0">{item.name}</span>
+      </ContextButton>
+    );
+  });
 }
 
 function PresetCost({

@@ -10,10 +10,23 @@ import { Card, Search, SectionHeader } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { statLabels, type Fighter } from './model';
 
-export function Profile({ stats, edition, save }: Pick<Fighter, 'stats' | 'edition' | 'save'>) {
+export function Profile({
+  stats,
+  edition,
+  save,
+  compact = false
+}: Pick<Fighter, 'stats' | 'edition' | 'save'> & { compact?: boolean }) {
+  const modern = edition === '2026';
+  const labels = compact ? statLabels.slice(0, 8) : statLabels;
+  const displayed = modern ? [...labels, 'Sv'] : labels;
   return (
-    <dl className="grid grid-cols-6 gap-px overflow-hidden rounded-xs border border-border-subtle bg-border-subtle">
-      {(edition === '2026' ? [...statLabels, 'Sv'] : statLabels).map((key, i) => {
+    <dl
+      aria-label={compact ? 'Basic stats' : undefined}
+      className={`grid gap-px overflow-hidden rounded-xs border border-border-subtle bg-border-subtle ${
+        compact ? (modern ? 'grid-cols-9' : 'grid-cols-8') : 'grid-cols-6'
+      }`}
+    >
+      {displayed.map((key, i) => {
         const value = key === 'Sv' ? (save ?? null) : stats[i];
         const suffix =
           key === 'M'
@@ -29,7 +42,13 @@ export function Profile({ stats, edition, save }: Pick<Fighter, 'stats' | 'editi
             <dt>
               <Detail kind="stat" name={key} />
             </dt>
-            <dd className="text-sm font-bold text-foreground">
+            <dd
+              className={
+                compact
+                  ? 'text-[12px] font-bold leading-4 text-foreground'
+                  : 'text-sm font-bold text-foreground'
+              }
+            >
               {value === null ? '–' : value + suffix}
             </dd>
           </div>

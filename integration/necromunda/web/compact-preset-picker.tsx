@@ -18,9 +18,23 @@ interface Props<T extends FighterPreset> {
   onPick: (preset?: T) => void;
   thumbnail: (preset: T) => ReactNode;
   cost: (preset: T) => ReactNode;
+  summary: (preset: T) => ReactNode;
   detail: (preset: T, choose: (preset: T) => void) => ReactNode;
   controls?: ReactNode;
   hints?: ReactNode;
+}
+
+export function PresetGrant({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 text-xs leading-snug"
+    >
+      <span className="type-label">{label}</span>
+      {children}
+    </div>
+  );
 }
 
 export function CompactPresetPicker<T extends FighterPreset>({
@@ -30,6 +44,7 @@ export function CompactPresetPicker<T extends FighterPreset>({
   onPick,
   thumbnail,
   cost,
+  summary,
   detail,
   controls,
   hints
@@ -95,44 +110,47 @@ export function CompactPresetPicker<T extends FighterPreset>({
           className="divide-y divide-border-subtle rounded-sm border border-border-subtle bg-surface-card"
         >
           {matches.map((preset, index) => (
-            <li
-              key={`${edition}:${preset.house}:${preset.name}`}
-              className="min-w-0"
-            >
-              <article className="flex min-w-0 items-center gap-2 px-2 py-1">
-                {thumbnail(preset)}
-                <button
-                type="button"
-                aria-label={`View ${preset.name} details`}
-                aria-describedby={`${roleId}-${index}`}
-                aria-haspopup="dialog"
-                className="focus-ring-primary flex min-h-11 min-w-0 flex-1 items-center gap-1.5 text-left text-accent hover:underline"
-                onClick={(event) => {
-                  detailTrigger.current = event.currentTarget;
-                  setInspected(preset);
-                }}
-              >
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  <span className="block text-sm font-bold leading-tight">{preset.name}</span>
-                  <span id={`${roleId}-${index}`} className="block text-xs leading-tight text-muted">
-                    {[preset.role, preset.hired && 'Hired gun', preset.variant]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                </span>
-                <ChevronRight size={14} aria-hidden="true" className="shrink-0" />
-                </button>
-                {cost(preset)}
-                <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="min-h-11 shrink-0"
-                aria-label={`Choose ${preset.name}`}
-                onClick={() => onPick(preset)}
-              >
-                Choose
-                </Button>
+            <li key={`${edition}:${preset.house}:${preset.name}`} className="min-w-0">
+              <article className="grid min-w-0 gap-1 px-2 pt-1 pb-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  {thumbnail(preset)}
+                  <button
+                    type="button"
+                    aria-label={`View ${preset.name} details`}
+                    aria-describedby={`${roleId}-${index}`}
+                    aria-haspopup="dialog"
+                    className="focus-ring-primary flex min-h-11 min-w-0 flex-1 items-center gap-1.5 text-left text-accent hover:underline"
+                    onClick={(event) => {
+                      detailTrigger.current = event.currentTarget;
+                      setInspected(preset);
+                    }}
+                  >
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      <span className="block text-sm font-bold leading-tight">{preset.name}</span>
+                      <span
+                        id={`${roleId}-${index}`}
+                        className="block text-xs leading-tight text-muted"
+                      >
+                        {[preset.role, preset.hired && 'Hired gun', preset.variant]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </span>
+                    <ChevronRight size={14} aria-hidden="true" className="shrink-0" />
+                  </button>
+                  {cost(preset)}
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="min-h-11 shrink-0"
+                    aria-label={`Choose ${preset.name}`}
+                    onClick={() => onPick(preset)}
+                  >
+                    Choose
+                  </Button>
+                </div>
+                {summary(preset)}
               </article>
             </li>
           ))}

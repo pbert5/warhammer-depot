@@ -39,8 +39,13 @@ test('compare loadouts, choose a style from the collection and save editable gea
   const inspect = button(page, 'View Orlock Road Captain details');
   const row = picker.getByRole('listitem').filter({ has: inspect });
   const captain = page.getByTestId('fighter-preset-detail');
+  const rowLoadout = row.getByRole('group', { name: 'Loadout' });
   await expect(toggle).toBeChecked();
   await expect(row.getByText('135 cr', { exact: true })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Movement, 5″' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Armour save, 5+' })).toBeVisible();
+  await expect(row.getByRole('button', { name: '1 free choice' })).toBeVisible();
+  await expect(rowLoadout.getByRole('button', { name: 'Autogun', exact: true })).toBeVisible();
   await inspect.click();
   await captain.locator('summary').filter({ hasText: 'Autogun' }).click();
   await expect(captain.getByTestId('equipment-card')).toBeVisible();
@@ -59,8 +64,12 @@ test('compare loadouts, choose a style from the collection and save editable gea
   await captain.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(inspect).toBeFocused();
   await expect(row.getByText('140 cr', { exact: true })).toBeVisible();
+  await expect(rowLoadout.getByRole('button', { name: 'Chainsword', exact: true })).toBeVisible();
+  await expect(rowLoadout.getByRole('button', { name: 'Autogun', exact: true })).toHaveCount(0);
   await toggle.press('Space');
   await expect(row.getByText('115 cr', { exact: true })).toBeVisible();
+  await expect(rowLoadout).toHaveCount(0);
+  await expect(row.getByRole('group', { name: 'Included gear' })).toContainText('None');
   await inspect.click();
   await expect(style).toHaveCount(0);
   await expect(captain.getByTestId('equipment-card')).toHaveCount(0);
@@ -151,7 +160,7 @@ test('shows compact searchable fighter rows and keeps a custom fighter available
   const picker = page.getByTestId('fighter-preset-picker');
   const rows = picker.getByRole('list', { name: 'Fighter presets' }).getByRole('listitem');
   expect(await rows.count()).toBeGreaterThanOrEqual(6);
-  await expect(rows.nth(5)).toBeInViewport({ ratio: 1 });
+  await expect(rows.nth(2)).toBeInViewport({ ratio: 1 });
   await expect(picker.getByTestId('equipment-card')).toHaveCount(0);
   expect(
     await picker.locator('ul, li').evaluateAll((elements) =>
@@ -163,6 +172,14 @@ test('shows compact searchable fighter rows and keeps a custom fighter available
   await search.fill('  sUmPkRoC ');
   await expect(rows).toHaveCount(1);
   const inspect = button(page, 'View Sumpkroc details');
+  await expect(rows.first().getByRole('button', { name: 'Movement, 4″' })).toBeVisible();
+  const jaws = rows.first()
+    .getByRole('group', { name: 'Included gear' })
+    .getByRole('button', { name: 'Ferocious jaws', exact: true });
+  await jaws.click();
+  await expect(page.getByTestId('necromunda-context')).toContainText('Included');
+  await page.keyboard.press('Escape');
+  await expect(jaws).toBeFocused();
   await inspect.press('Enter');
   const detail = page.getByTestId('fighter-preset-detail');
   await expect(detail.getByRole('heading', { name: 'Sumpkroc', exact: true })).toBeVisible();

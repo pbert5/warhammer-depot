@@ -6,8 +6,9 @@ import { presetsFor, type Preset } from './presets';
 import { FighterDetail } from './fighter-detail';
 import { Glyph } from './glyph';
 import { GearDetail } from './gork-library';
-import { CompactPresetPicker } from '../necromunda/compact-preset-picker';
+import { CompactPresetPicker, PresetGrant } from '../necromunda/compact-preset-picker';
 import { ContextButton, ContextProvider } from '../necromunda/context';
+import { startingChoices } from './gork-recruit';
 
 type Edition = '2023' | '2026';
 
@@ -45,8 +46,84 @@ export function PresetPicker({ house, variant, edition, onEdition, onPick }: Pro
         detail={(preset, choose) => (
           <PresetCard preset={preset} house={house} edition={edition} onPick={choose} />
         )}
+        summary={(preset) => <PresetSummary preset={preset} house={house} edition={edition} />}
       />
     </ContextProvider>
+  );
+}
+
+function PresetSummary({
+  preset,
+  house,
+  edition
+}: {
+  preset: Preset;
+  house: string;
+  edition: Edition;
+}) {
+  const mob = isMob(house);
+  const choices = mob ? startingChoices(preset) : [];
+  const specialisation = preset.name === 'Boy' || preset.name === 'Aktivist';
+  return (
+    <>
+      <Profile stats={preset.stats} edition={edition} save={preset.save} compact />
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 text-xs text-muted">
+        <PresetGrant label="Included gear">
+          {preset.equipment.length ? (
+            preset.equipment.map((name) =>
+              mob ? (
+                <GearDetail
+                  key={name}
+                  house={house}
+                  name={name.replace(/ \(included\)$/, '')}
+                  url={preset.url}
+                  compact
+                />
+              ) : (
+                <FighterDetail
+                  key={name}
+                  kind="equipment"
+                  name={name}
+                  url={preset.url}
+                  edition={edition}
+                />
+              )
+            )
+          ) : (
+            <span>None</span>
+          )}
+        </PresetGrant>
+        {(preset.skills.length > 0 || choices.length > 0) && (
+          <PresetGrant label="Skills">
+            {preset.skills.map((name) => (
+              <FighterDetail key={name} kind="skill" name={name} url={preset.url} edition={edition} />
+            ))}
+            {choices.length > 0 && (
+              <ContextButton
+                className="min-h-6 text-xs font-semibold text-accent underline decoration-dotted underline-offset-2"
+                info={{
+                  title: specialisation ? 'Starting specialisation' : 'Free starting skill',
+                  subject: preset.name,
+                  details: (
+                    <ul className="list-disc ps-4">
+                      {choices.map(({ value, label }) => (
+                        <li key={value}>{label}</li>
+                      ))}
+                    </ul>
+                  ),
+                  source: preset.url
+                }}
+              >
+                {specialisation ? '1 specialisation choice' : '1 free skill choice'}
+              </ContextButton>
+            )}
+          </PresetGrant>
+        )}
+        {!!preset.xp && (
+          <span className="whitespace-nowrap tabular-nums">{preset.xp} {mob ? 'Skars' : 'XP'}</span>
+        )}
+      </div>
+    </>
   );
 }
 
