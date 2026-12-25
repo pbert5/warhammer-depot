@@ -48,46 +48,6 @@ index 4e276de8432a211330241431257f5630807682f5..95aa6745fb79c55864e013dc7383eacb
                </Button>
              </div>
            </div>
-diff --git a/packages/web/src/inventory/assembly-builder.tsx b/packages/web/src/inventory/assembly-builder.tsx
-index 61ef6903875ca7cde50417a260efbc7f35010b1e..a850ed41a35b13d8a669d24854a9a6048501266c 100644
---- a/packages/web/src/inventory/assembly-builder.tsx
-+++ b/packages/web/src/inventory/assembly-builder.tsx
-@@ -145,10 +145,14 @@ function BuildUnit({
- export default function AssemblyBuilder({
-   lots,
-   configured,
-+  existing = [],
-+  confirmLabel = 'Create roster',
-   onCreate
- }: {
-   lots: Lot[];
-   configured: depot.RosterUnit[];
-+  existing?: depot.RosterUnit[];
-+  confirmLabel?: string;
-   onCreate: (units: depot.RosterUnit[]) => void;
- }) {
-   const [sheetId, setSheetId] = useState('');
-@@ -168,7 +172,10 @@ export default function AssemblyBuilder({
-   const available = lots
-     .map((l) => ({ ...l, quantity: l.quantity - (used.get(l.id) ?? 0) }));
-   const ordinals = new Map<string, number>();
--  for (const u of configured) ordinals.set(u.datasheet.id, (ordinals.get(u.datasheet.id) ?? 0) + 1);
-+  for (const unit of [...existing, ...configured]) {
-+    const id = unit.datasheet.id;
-+    ordinals.set(id, (ordinals.get(id) ?? 0) + 1);
-+  }
-   const units = draft.map(({ unit }) => {
-     const id = unit.datasheet.id;
-     const ordinal = (ordinals.get(id) ?? 0) + 1;
-@@ -239,7 +246,7 @@ export default function AssemblyBuilder({
-             </div>
-           ))}
-           <Button data-testid="inventory-assembly-create" onClick={() => onCreate(units)}>
--            Create roster
-+            {confirmLabel}
-           </Button>
-         </div>
-       )}
 diff --git a/packages/web/src/routes/collections/[collectionId]/new-roster/index.tsx b/packages/web/src/routes/collections/[collectionId]/new-roster/index.tsx
 index 8fea8164c8b5731b40e39a3d087feed8a4e5d11a..8e64984165884a29967e8dd8cf9bca7b5f914149 100644
 --- a/packages/web/src/routes/collections/[collectionId]/new-roster/index.tsx

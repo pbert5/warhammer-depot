@@ -172,7 +172,6 @@ index 56fb6ea..35ee548 100644
    removeUnit: (rosterUnitId: string) => void;
    updateUnitWargear: (rosterUnitId: string, wargear: depot.Wargear[]) => void;
 diff --git a/packages/web/src/routes/rosters/[rosterId]/add-units/index.tsx b/packages/web/src/routes/rosters/[rosterId]/add-units/index.tsx
-index b51943b..8eb67bc 100644
 --- a/packages/web/src/routes/rosters/[rosterId]/add-units/index.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/add-units/index.tsx
 @@ -1,5 +1,6 @@
@@ -184,18 +183,28 @@ index b51943b..8eb67bc 100644
  import { useNavigate } from '@/lib/navigation';
  
  import { RosterProvider } from '@/contexts/roster/context';
-@@ -11,6 +12,7 @@ import AppLayout from '@/components/layout';
+@@ -9,8 +10,8 @@
+ 
+ import AppLayout from '@/components/layout';
  import { Loader } from '@/components/ui';
- import { RosterHeader } from '@/components/shared';
+-import { RosterHeader } from '@/components/shared';
  import AddUnitsView from '@/components/shared/add-units-view';
 +import { CollectionRosterPicker } from '@/routes/collections/[collectionId]/new-roster';
  import { getRosterDetachments, getRosterSubtitle } from '@depot/core/utils/roster';
  
  const AddRosterUnitsView: FC = () => {
-@@ -67,12 +69,65 @@ const AddRosterUnitsView: FC = () => {
-   );
- };
- 
+@@ -60,9 +61,59 @@
+       documentTitle={pageTitle}
+       title="Add units"
+       subtitle={`${roster.name} · ${getRosterSubtitle(roster)}`}
+-      headerStats={<RosterHeader roster={roster} />}
++      roster={roster}
+       effectiveKeywordAbilities={getRosterDetachments(roster).flatMap((detachment) => detachment.abilities)}
+       onConfirm={handleAddSelectedUnits}
++    />
++  );
++};
++
 +const AddRosterCollectionUnits: FC = () => {
 +  const { state: roster, addCollectionUnitsAndPersist } = useRoster();
 +  const { showToast } = useToast();
@@ -242,10 +251,10 @@ index b51943b..8eb67bc 100644
 +      roster={roster}
 +      saving={saving}
 +      onAdd={handleAdd}
-+    />
-+  );
-+};
-+
+     />
+   );
+ };
+@@ -70,9 +121,12 @@
  const AddRosterUnitsPage: FC = () => {
    const { rosterId } = useParams<{ rosterId: string }>();
  
@@ -260,3 +269,99 @@ index b51943b..8eb67bc 100644
      </RosterProvider>
    );
  };
+diff --git a/packages/web/src/components/shared/add-units-view.tsx b/packages/web/src/components/shared/add-units-view.tsx
+--- a/packages/web/src/components/shared/add-units-view.tsx
++++ b/packages/web/src/components/shared/add-units-view.tsx
+@@ -4,6 +4,8 @@
+ import AppLayout from '@/components/layout';
+ import { Alert } from '@/components/ui';
+ import { DatasheetBrowser, DatasheetSelectionCard, DatasheetBrowserSkeleton } from './datasheet';
++import InfoChip from './info-chip';
++import RosterHeader from './roster/roster-header';
+ import SelectionSummary from './selection-summary';
+ import type { SelectionGroup } from './selection-summary';
+ import useFaction from '@/hooks/use-faction';
+@@ -11,6 +13,7 @@
+ import { useRosterUnitSelection } from '@/hooks/use-roster-unit-selection';
+ import type { SelectedUnit } from '@/hooks/use-roster-unit-selection';
+ import { useSettingsContext } from '@/contexts/settings/context';
++import { rosterReducer } from '@/contexts/roster/reducer';
+ import { groupBy } from '@depot/core/utils/common';
+ import type { depot } from '@depot/core';
+ 
+@@ -27,6 +30,7 @@
+   subtitle?: string;
+   /** Budget context pinned above the list — e.g. the roster points bar. */
+   headerStats?: ReactNode;
++  roster?: depot.Roster;
+   reviewModels?: (groups: SelectionGroup[], selection: ReturnType<typeof useRosterUnitSelection>) => ReactNode;
+   renderModels?: (sheets: depot.Datasheet[]) => ReactNode;
+   effectiveKeywordAbilities?: EffectiveKeywordAbility[];
+@@ -42,6 +46,7 @@
+   title,
+   subtitle,
+   headerStats,
++  roster,
+   reviewModels,
+   renderModels,
+   onConfirm,
+@@ -90,6 +95,18 @@
+ 
+   const hasSelections = selectedUnits.length > 0;
+ 
++  const projectedRoster = useMemo(
++    () => roster && selectedUnits.reduce(
++      (draft, unit) => rosterReducer(draft, { type: 'ADD_UNIT', payload: unit }),
++      roster
++    ),
++    [roster, selectedUnits]
++  );
++  const projectedPoints = projectedRoster?.points.current ?? 0;
++  const max = projectedRoster?.points.max;
++  const hasCap = typeof max === 'number' && max > 0;
++  const pointsOver = hasCap ? projectedPoints - max : 0;
++
+   useEffect(() => {
+     if (selectedUnits.length === 0) {
+       setIsSummaryOpen(false);
+@@ -109,9 +126,39 @@
+       title={documentTitle}
+       back={{ to: backTo, label: backLabel }}
+       heading={{ title, subtitle }}
++      toolbar={
++        roster ? (
++          <InfoChip
++            title="Roster points"
++            variant={pointsOver > 0 ? 'danger' : 'default'}
++            className="min-h-11 items-center"
++            tagClassName="whitespace-nowrap font-mono tabular-nums"
++            data-testid="add-units-points"
++            details={
++              <div className="space-y-1 tabular-nums">
++                <p>{roster.points.current} pts in roster</p>
++                <p>{projectedPoints - roster.points.current} pts from pending selections</p>
++                {hasCap ? (
++                  <p>{pointsOver > 0 ? `${pointsOver} pts over the limit` : `${-pointsOver} pts left`}</p>
++                ) : (
++                  <p>No points limit set</p>
++                )}
++              </div>
++            }
++          >
++            <span role="status" aria-atomic="true">
++              {hasCap ? `${projectedPoints}/${max} pts` : `${projectedPoints} pts`}
++            </span>
++          </InfoChip>
++        ) : undefined
++      }
+     >
+       <div className="flex flex-col gap-3">
+-        {headerStats ? <div className="surface-card p-3">{headerStats}</div> : null}
++        {roster || headerStats ? (
++          <div className="surface-card p-3">
++            {projectedRoster ? <RosterHeader roster={projectedRoster} /> : headerStats}
++          </div>
++        ) : null}
+ 
+         {factionError || datasheetError ? (
+           <Alert variant="error" title="Unable to load datasheets">

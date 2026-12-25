@@ -2,16 +2,18 @@ import { useMemo, useState } from 'react';
 import type { depot } from '@depot/core';
 import { modelCostsForOrdinal, unitPoints } from '@depot/core/utils/model-costs';
 import { assembleModels, inventoryComposition, inventoryOptions } from '@depot/core/utils/collection';
-import { Button, Loader, QuantityStepper, SelectField } from '@/components/ui';
+import { Button, Loader, SelectField } from '@/components/ui';
 import { useFactionsContext } from '@/contexts/factions/context';
 import { COLLECTION_STATE_META } from '@/utils/collection';
 import useAsync from '@/hooks/use-async';
 import UnitArt from '@/unit-art/unit-art';
 import { ModelGlyph } from '@/unit-art/model-glyph';
 import { compatibleLotsForSheet } from './compatible-models';
+import { KitQuantity } from './collection-loadouts';
+import { modelName } from './model-identity';
 
 type Lot = depot.InventoryLot;
-type DraftUnit = { unit: depot.RosterUnit; models: Lot[] };
+export type DraftUnit = { unit: depot.RosterUnit; models: Lot[] };
 
 function BuildUnit({
   reference,
@@ -73,7 +75,7 @@ function BuildUnit({
               role={role}
               roles={composition.map((m) => m.role)}
             />{' '}
-            {role}
+            {modelName(sheet, role)}
           </span>
           <span>
             {quantity - needed} / {quantity}
@@ -83,26 +85,14 @@ function BuildUnit({
           const value = selected.find((s) => s.id === lot.id)?.quantity ?? 0;
           const set = (n: number) => setPicks(new Map(picks).set(lot.id, n));
           return (
-            <div className="flex items-center justify-between gap-2 py-2" key={lot.id}>
-              <div className="min-w-0 break-words text-sm font-medium">
-                {lot.loadout}
-                <div className="text-xs text-muted">
-                  {COLLECTION_STATE_META[lot.state].label} · {lot.quantity} available
-                </div>
-              </div>
-              {lot.loadout === 'Standard' ? (
-                <span className="text-sm text-muted">Auto · {value}</span>
-              ) : (
-                <QuantityStepper
-                  value={value}
-                  max={Math.min(lot.quantity, value + free)}
-                  onDecrease={() => set(value - 1)}
-                  onIncrease={() => set(value + 1)}
-                  increaseLabel={'Include ' + lot.loadout}
-                  decreaseLabel={'Exclude ' + lot.loadout}
-                />
-              )}
-            </div>
+            <KitQuantity
+              key={lot.id}
+              lot={lot}
+              chosen={value}
+              detail={COLLECTION_STATE_META[lot.state].label}
+              increase={free && value < lot.quantity ? () => set(value + 1) : undefined}
+              decrease={value ? () => set(value - 1) : undefined}
+            />
           );
         })}
       </div>
@@ -161,15 +151,24 @@ function BuildUnit({
 
 export default function AssemblyBuilder({
   lots,
+  draft,
+  setDraft,
+  shortage,
   configured,
+  existing = [],
+  confirmLabel = 'Create roster',
   onCreate
 }: {
   lots: Lot[];
+  draft: DraftUnit[];
+  setDraft: (draft: DraftUnit[]) => void;
+  shortage?: string;
   configured: depot.RosterUnit[];
+  existing?: depot.RosterUnit[];
+  confirmLabel?: string;
   onCreate: (units: depot.RosterUnit[]) => void;
 }) {
   const [sheetId, setSheetId] = useState('');
-  const [draft, setDraft] = useState<DraftUnit[]>([]);
   const sheets = useMemo(
     () =>
       [...new Map(lots.map((l) => [l.datasheet.id, l.datasheet])).values()].sort((a, b) =>
@@ -178,13 +177,11 @@ export default function AssemblyBuilder({
     [lots]
   );
   const ref = sheets.find((s) => s.id === sheetId) ?? sheets[0];
-  const used = new Map<string, number>();
-  for (const entry of draft)
-    for (const lot of entry.models) used.set(lot.id, (used.get(lot.id) ?? 0) + lot.quantity);
-  const available = lots
-    .map((l) => ({ ...l, quantity: l.quantity - (used.get(l.id) ?? 0) }));
   const ordinals = new Map<string, number>();
-  for (const u of configured) ordinals.set(u.datasheet.id, (ordinals.get(u.datasheet.id) ?? 0) + 1);
+  for (const unit of [...existing, ...configured]) {
+    const id = unit.datasheet.id;
+    ordinals.set(id, (ordinals.get(id) ?? 0) + 1);
+  }
   const units = draft.map(({ unit }) => {
     const id = unit.datasheet.id;
     const ordinal = (ordinals.get(id) ?? 0) + 1;
@@ -212,7 +209,7 @@ export default function AssemblyBuilder({
         <BuildUnit
           key={ref.id}
           reference={ref}
-          available={available}
+          available={lots}
           ordinal={(ordinals.get(ref.id) ?? 0) + 1}
           add={(entry) => setDraft([...draft, entry])}
         />
@@ -251,8 +248,9 @@ export default function AssemblyBuilder({
               </Button>
             </div>
           ))}
-          <Button data-testid="inventory-assembly-create" onClick={() => onCreate(units)}>
-            Create roster
+          {shortage && <p role="alert" className="text-sm text-warning-fg">{shortage}</p>}
+          <Button disabled={!!shortage} data-testid="inventory-assembly-create" onClick={() => onCreate(units)}>
+            {confirmLabel}
           </Button>
         </div>
       )}

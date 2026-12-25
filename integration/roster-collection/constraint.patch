@@ -1,0 +1,521 @@
+--- a/packages/core/src/types/depot.ts
++++ b/packages/core/src/types/depot.ts
+@@ -284,4 +284,6 @@
+    */
+   collectionId?: string | null;
++  /** When enabled, every roster unit must be explainable by the attached collection. */
++  defineFromCollection?: boolean;
+   /** ISO timestamp when the roster was first created (optional for legacy saves). */
+   createdAt?: string;
+--- a/packages/web/src/components/shared/add-units-view.tsx
++++ b/packages/web/src/components/shared/add-units-view.tsx
+@@ -32,4 +32,5 @@
+   headerStats?: ReactNode;
+   roster?: depot.Roster;
++  checkSelection?: (projected: depot.Roster) => string | undefined;
+   reviewModels?: (groups: SelectionGroup[], selection: ReturnType<typeof useRosterUnitSelection>) => ReactNode;
+   renderModels?: (sheets: depot.Datasheet[]) => ReactNode;
+@@ -48,4 +49,5 @@
+   headerStats,
+   roster,
++  checkSelection,
+   reviewModels,
+   renderModels,
+@@ -103,4 +105,8 @@
+     [roster, selectedUnits]
+   );
++  const shortage = useMemo(
++    () => projectedRoster && hasSelections ? checkSelection?.(projectedRoster) : undefined,
++    [projectedRoster, hasSelections, checkSelection]
++  );
+   const projectedPoints = projectedRoster?.points.current ?? 0;
+   const max = projectedRoster?.points.max;
+@@ -222,5 +228,6 @@
+             totalPoints={totalSelectedPoints}
+             onClear={clearSelection}
+-            onConfirm={() => void onConfirm(selectedUnits, clearSelection)}
++            shortage={shortage}
++            onConfirm={() => { if (!shortage) void onConfirm(selectedUnits, clearSelection); }}
+             onIncrement={addToSelection}
+             onDecrement={removeLatestUnit}
+--- a/packages/web/src/components/shared/selection-summary.tsx
++++ b/packages/web/src/components/shared/selection-summary.tsx
+@@ -19,4 +19,5 @@
+   onConfirm: () => void;
+   confirmLabel?: string;
++  shortage?: string;
+   onIncrement: (datasheet: depot.Datasheet, modelCost: depot.ModelCost) => void;
+   onDecrement: (datasheet: depot.Datasheet, modelCost: depot.ModelCost) => void;
+@@ -33,4 +34,5 @@
+   onConfirm,
+   confirmLabel = 'Confirm',
++  shortage,
+   onIncrement,
+   onDecrement,
+@@ -121,4 +123,9 @@
+           </div>
+ 
++          {shortage && (
++            <p role="status" className="text-sm text-warning-fg" data-testid="collection-shortage">
++              {shortage}
++            </p>
++          )}
+           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+             <span className="text-sm font-medium text-info-fg">Total: {totalPoints} pts</span>
+@@ -127,5 +134,5 @@
+                 Clear
+               </Button>
+-              <Button size="sm" onClick={onConfirm}>
++              <Button size="sm" disabled={!!shortage} onClick={onConfirm}>
+                 {confirmLabel}
+               </Button>
+--- a/packages/web/src/components/shared/unit-edit/unit-edit-shell.tsx
++++ b/packages/web/src/components/shared/unit-edit/unit-edit-shell.tsx
+@@ -6,4 +6,5 @@
+ import { Alert, Button, SectionHeader } from '@/components/ui';
+ import { DatasheetComposition } from '@/components/shared/datasheet';
++import { CollectionLoadouts, useUnitStock, type UnitStock } from '@/inventory/collection-loadouts';
+ import LoadoutEditor from './loadout-editor';
+ import { useLoadout } from './use-loadout';
+@@ -25,4 +26,5 @@
+   /** CollectionUnit is structurally assignable to RosterUnit, so both work here. Key the shell by unit id so a new unit gets fresh state. */
+   unit: depot.RosterUnit;
++  stock?: UnitStock;
+   testId: string;
+   backTo: string;
+@@ -44,4 +46,5 @@
+ const UnitEditShell: React.FC<UnitEditShellProps> = ({
+   unit,
++  stock,
+   testId,
+   backTo,
+@@ -63,4 +66,6 @@
+   const selectedWargearAbilities = loadout.abilities;
+   const selectedModelCost = loadout.draft.cost;
++  const draftUnit = { ...unit, modelCost: selectedModelCost, selectedWargear, selectedWargearAbilities };
++  const availability = useUnitStock(stock, draftUnit);
+   const [attachedToUnitId, setAttachedToUnitId] = useState<string | null>(
+     unit.attachedToUnitId ?? null
+@@ -74,5 +79,5 @@
+   const [saving, setSaving] = useState(false);
+   const handleSave = async () => {
+-    if (saving) return;
++    if (saving || availability?.blocked) return;
+     setSaving(true);
+     try {
+@@ -88,5 +93,5 @@
+   };
+ 
+-  const currentPoints = unitPoints({ ...unit, modelCost: selectedModelCost, selectedWargear, selectedWargearAbilities });
++  const currentPoints = unitPoints(draftUnit);
+   const startingPoints = unitPoints(unit);
+   const delta = currentPoints - startingPoints;
+@@ -110,5 +115,5 @@
+             Cancel
+           </Button>
+-          <Button disabled={saving} onClick={handleSave} data-testid="save-button">
++          <Button disabled={saving || availability?.blocked} onClick={handleSave} data-testid="save-button">
+             {saving ? 'Saving…' : 'Apply'}
+           </Button>
+@@ -154,4 +159,6 @@
+         ) : null}
+ 
++        {availability && <CollectionLoadouts unit={draftUnit} editor={loadout} stock={availability} />}
++
+         <section className="flex flex-col gap-1.5" data-testid="wargear-section">
+           <SectionHeader title="Wargear" />
+--- a/packages/web/src/contexts/roster/reducer.ts
++++ b/packages/web/src/contexts/roster/reducer.ts
+@@ -77,17 +77,23 @@
+         units: action.payload.units?.map(normalizeUnit) ?? [],
+         enhancements: [],
+-        collectionId: action.payload.collectionId ?? null
++        collectionId: action.payload.collectionId ?? null,
++        defineFromCollection: Boolean(action.payload.collectionId && action.payload.defineFromCollection)
+       });
+ 
+-    case 'UPDATE_DETAILS':
++    case 'UPDATE_DETAILS': {
++      const collectionId = action.payload.collectionId !== undefined
++        ? action.payload.collectionId
++        : state.collectionId;
+       return finalize({
+         ...state,
+         name: action.payload.name,
+         detachments: action.payload.detachments,
+-        ...(action.payload.collectionId !== undefined
+-          ? { collectionId: action.payload.collectionId }
+-          : {}),
++        collectionId,
++        defineFromCollection: Boolean(
++          collectionId && (action.payload.defineFromCollection ?? state.defineFromCollection)
++        ),
+         points: { ...state.points, max: action.payload.maxPoints }
+       });
++    }
+ 
+     case 'ADD_UNIT': {
+--- a/packages/web/src/contexts/roster/types.ts
++++ b/packages/web/src/contexts/roster/types.ts
+@@ -23,4 +23,5 @@
+         units?: depot.RosterUnit[];
+         collectionId?: string | null;
++        defineFromCollection?: boolean;
+       };
+     }
+@@ -32,4 +33,5 @@
+         maxPoints: number;
+         collectionId?: string | null;
++        defineFromCollection?: boolean;
+       };
+     }
+--- a/packages/web/src/routes/collections/[collectionId]/new-roster/index.tsx
++++ b/packages/web/src/routes/collections/[collectionId]/new-roster/index.tsx
+@@ -18,5 +18,6 @@
+ import { groupBy } from '@depot/core/utils/common';
+ import CollectionSelectionCard from './_components/collection-selection-card';
+-import AssemblyBuilder from '@/inventory/assembly-builder';
++import AssemblyBuilder, { type DraftUnit } from '@/inventory/assembly-builder';
++import { collectionFit } from '@/inventory/collection-fit';
+ import { getCollectionModelCount } from '@/inventory/collection-summary';
+ import { useSettingsContext } from '@/contexts/settings/context';
+@@ -51,7 +52,16 @@
+   const [isCreateOpen, setIsCreateOpen] = useState(false);
+   const [assembled, setAssembled] = useState<depot.RosterUnit[]>([]);
+-  const inventory = collection?.inventory;
+-  const hasInventory = Boolean(inventory?.length);
++  const [draft, setDraft] = useState<DraftUnit[]>([]);
+   const rosterUnits = roster?.units ?? NO_ROSTER_UNITS;
++  // A configured unit and the models inside it share a single reservation.
++  // Keep a selected card visible so it can be released.
++  const stock = useMemo(() => collection && collectionFit(
++    collection, [...rosterUnits, ...draft.map((entry) => entry.unit)], selection
++  ), [collection, rosterUnits, draft, selection]);
++  const inventory = stock?.remaining;
++  const hasInventory = Boolean(inventory?.length && (roster || collection?.inventory?.length));
++  const shortage = stock?.issues.find((issue) =>
++    roster?.defineFromCollection || draft.some((entry) => entry.unit.id === issue.unitId)
++  )?.message;
+   const rosterBack = roster ? { to: `/rosters/${roster.id}/edit`, label: roster.name } : undefined;
+   const addLabel = roster ? (saving ? 'Adding units…' : 'Add to list') : undefined;
+@@ -82,7 +92,7 @@
+ 
+   const collectionDatasheets = useMemo<CollectionDatasheetListItem[]>(() => {
+-    if (!collection) return [];
++    if (!stock) return [];
+ 
+-    return collection.items.map((item) => ({
++    return stock.availableItems.map((item) => ({
+       ...item.datasheet,
+       slug: `${item.datasheet.slug}-${item.id}`,
+@@ -90,5 +100,5 @@
+       unit: item
+     }));
+-  }, [collection]);
++  }, [stock]);
+ 
+   const selectedUnits = useMemo(
+@@ -146,5 +156,5 @@
+ 
+   const adjust = (datasheet: depot.Datasheet, modelCost: depot.ModelCost, delta: 1 | -1) => {
+-    const candidates = (collection?.items ?? []).filter(
++    const candidates = (stock?.availableItems ?? []).filter(
+       (item) =>
+         selection.has(item.id) === (delta < 0) &&
+@@ -158,5 +168,5 @@
+ 
+   const handleConfirm = (units: depot.RosterUnit[] = []) => {
+-    if (saving || selectedRosterUnits.length + units.length === 0) return;
++    if (shortage || saving || selectedRosterUnits.length + units.length === 0) return;
+     setIsSummaryOpen(false);
+     if (onAdd) {
+@@ -214,8 +224,17 @@
+     >
+       <fieldset className="flex min-w-0 flex-col gap-3" disabled={saving} aria-busy={saving}>
+-        {inventory && inventory.length > 0 && (
++        {stock && stock.availableItems.length < collection.items.length && (
++          <p className="text-sm text-muted">
++            {collection.items.length - stock.availableItems.length} configured unit(s) already in use.
++            Remove a unit to free its models.
++          </p>
++        )}
++        {inventory && hasInventory && (
+           <AssemblyBuilder
+             key={collection.id}
+             lots={inventory}
++            draft={draft}
++            setDraft={setDraft}
++            shortage={shortage}
+             configured={selectedRosterUnits}
+             existing={rosterUnits}
+@@ -235,5 +254,5 @@
+           />
+         )}
+-        {collection.items.length > 0 && (
++        {collectionDatasheets.length > 0 && (
+           <div className="flex flex-col gap-4">
+             {hasInventory && <h2 className="font-bold">Include configured units</h2>}
+@@ -265,4 +284,5 @@
+                 isOpen={isSummaryOpen}
+                 onOpenChange={setIsSummaryOpen}
++                shortage={shortage}
+                 confirmLabel={addLabel}
+               />
+--- a/packages/web/src/routes/rosters/[rosterId]/add-units/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/add-units/index.tsx
+@@ -11,4 +11,6 @@
+ import AppLayout from '@/components/layout';
+ import { Loader } from '@/components/ui';
++import { unavailable, useRosterCollection } from '@/inventory/roster-stock';
++import { collectionFit } from '@/inventory/collection-fit';
+ import AddUnitsView from '@/components/shared/add-units-view';
+ import { CollectionRosterPicker } from '@/routes/collections/[collectionId]/new-roster';
+@@ -19,4 +21,12 @@
+   const { showToast } = useToast();
+   const navigate = useNavigate();
++  const { source, loading } = useRosterCollection(roster);
++  const checkSelection = (projected: depot.Roster) => {
++    if (loading) return 'Checking collection…';
++    if (!source) return unavailable;
++    const issue = collectionFit(source, projected.units).issues[0];
++    if (issue) return 'Collection shortage · ' + issue.message +
++      ' Remove the selection or use Add from collection to choose different loadouts.';
++  };
+   const rosterFactionSlug = roster.faction?.slug ?? roster.factionSlug ?? undefined;
+ 
+@@ -67,4 +77,5 @@
+       subtitle={`${roster.name} · ${getRosterSubtitle(roster)}`}
+       roster={roster}
++      checkSelection={roster.defineFromCollection ? checkSelection : undefined}
+       effectiveKeywordAbilities={getRosterDetachments(roster).flatMap((detachment) => detachment.abilities)}
+       onConfirm={handleAddSelectedUnits}
+--- a/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
+@@ -20,4 +20,5 @@
+ import DetachmentPicker from '@/routes/rosters/_components/detachment-picker';
+ import { isRosterCollectionCompatible } from '@/routes/rosters/_components/roster-collection';
++import { DefineFromCollection } from '@/inventory/roster-stock';
+ import DetachmentInfoSheet from './detachment-info-sheet';
+ 
+@@ -36,4 +37,5 @@
+   const [maxPoints, setMaxPoints] = useState(2000);
+   const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>();
++  const [defineFromCollection, setDefineFromCollection] = useState(false);
+   const [saving, setSaving] = useState(false);
+   const [saveFailed, setSaveFailed] = useState(false);
+@@ -46,7 +48,8 @@
+       setSelectedDetachments(getRosterDetachments(roster).map((detachment) => detachment.slug));
+       setMaxPoints(roster.points.max);
++      setDefineFromCollection(Boolean(roster.defineFromCollection && roster.collectionId));
+     }
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, [roster.id, roster.name, roster.detachments, roster.points.max]);
++  }, [roster.id, roster.name, roster.detachments, roster.points.max, roster.defineFromCollection, roster.collectionId]);
+ 
+   const factionDetachments = faction?.detachments ?? [];
+@@ -71,4 +74,5 @@
+   const collectionId =
+     selectedCollectionId === undefined ? roster.collectionId : selectedCollectionId;
++  const effectiveDefineFromCollection = Boolean(collectionId) && defineFromCollection;
+   const compatibleCollections = collections.filter((collection) =>
+     isRosterCollectionCompatible(roster, collection)
+@@ -117,5 +121,6 @@
+         detachments,
+         maxPoints,
+-        collectionId: selectedCollectionId
++        collectionId: selectedCollectionId,
++        defineFromCollection: effectiveDefineFromCollection
+       });
+       showToast({
+@@ -182,7 +187,18 @@
+                 disabled={collectionsLoading || (sharing?.access === 'edit')}
+                 error={collectionFieldError}
+-                onChange={(event) => setSelectedCollectionId(event.target.value || null)}
++                onChange={(event) => {
++                  setSelectedCollectionId(event.target.value || null);
++                  if (!event.target.value) setDefineFromCollection(false);
++                }}
+               />
+ 
++              {collectionId && (
++                <DefineFromCollection
++                  checked={effectiveDefineFromCollection}
++                  disabled={collectionUnavailable && !effectiveDefineFromCollection}
++                  onChange={setDefineFromCollection}
++                />
++              )}
++
+               <MaxPointsField
+                 value={maxPoints}
+--- a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
+@@ -1,3 +1,3 @@
+-import { useMemo, type FC } from 'react';
++import { useMemo, useState, type FC } from 'react';
+ import { useParams } from 'react-router-dom';
+ import { Link, useNavigate } from '@/lib/navigation';
+@@ -7,6 +7,7 @@
+ import { RosterProvider } from '@/contexts/roster/context';
+ import { useRoster } from '@/contexts/roster/context';
+-import { offlineStorage } from '@/data/offline-storage';
+-import useAsync from '@/hooks/use-async';
++import { useToast } from '@/contexts/toast/context';
++import { CollectionValidation, unavailable, useRosterCollection } from '@/inventory/roster-stock';
++import { collectionFit } from '@/inventory/collection-fit';
+ import { useScrollToHash } from '@/hooks/use-scroll-to-hash';
+ 
+@@ -28,23 +29,27 @@
+ import { unitPoints } from '@depot/core/utils/model-costs';
+ import RosterIssues from '@/routes/rosters/_components/roster-issues';
+-import { isRosterCollectionCompatible } from '@/routes/rosters/_components/roster-collection';
+ 
+ const RosterEdit: FC = () => {
+   const { state: roster, loadError, duplicateUnit, removeUnit } = useRoster();
+   const navigate = useNavigate();
+-  const { collectionId } = roster;
+-  const { data: collectionResult, error: collectionError } = useAsync(
+-    async () => ({
+-      id: collectionId,
+-      collection: collectionId ? await offlineStorage.getCollection(collectionId) : null
+-    }),
+-    [collectionId]
+-  );
+-  const resolvingCollection = Boolean(
+-    collectionId && !collectionError && collectionResult?.id !== collectionId
+-  );
+-  const collection = collectionResult?.collection;
+-  const hasCollection =
+-    collection && collection.id === collectionId && isRosterCollectionCompatible(roster, collection);
++  const { source, loading: resolvingCollection, refresh } = useRosterCollection(roster);
++  const { showToast } = useToast();
++  const [checked, setChecked] = useState(false);
++  const hasCollection = !!source;
++  const validate = () => {
++    setChecked(true);
++    void refresh();
++  };
++  const duplicate = (unit: depot.RosterUnit) => {
++    if (roster.defineFromCollection) {
++      const problem = !source || resolvingCollection ? unavailable :
++        collectionFit(source, [...roster.units, unit]).issues[0]?.message;
++      if (problem) {
++        showToast({ type: 'warning', title: 'Cannot duplicate unit', message: problem });
++        return;
++      }
++    }
++    duplicateUnit(unit);
++  };
+ 
+   const sections = useMemo(() => {
+@@ -160,4 +165,20 @@
+         </div>
+ 
++        {(roster.collectionId || roster.defineFromCollection) && (
++          <section className="surface-card flex flex-wrap items-center justify-between gap-2 p-3">
++            <div className="min-w-0 flex-1 basis-52">
++              <h2 className="text-xs font-bold uppercase tracking-wide text-muted">
++                {roster.defineFromCollection ? 'Defined from collection' : 'Linked collection'}
++              </h2>
++              {checked || roster.defineFromCollection || !source ? (
++                <CollectionValidation roster={roster} collection={source} loading={resolvingCollection} canEdit />
++              ) : <p className="break-words text-sm font-medium">{source.name}</p>}
++            </div>
++            <Button variant="secondary" onClick={validate} disabled={resolvingCollection}>
++              Validate from collection
++            </Button>
++          </section>
++        )}
++
+         <RosterIssues roster={roster} />
+ 
+@@ -177,5 +198,5 @@
+                     rosterId={roster.id}
+                     onRemove={removeUnit}
+-                    onDuplicate={duplicateUnit}
++                    onDuplicate={duplicate}
+                     dataTestId={`roster-unit-card-${unit.datasheet.slug}`}
+                     isWarlord={roster.warlordUnitId === unit.id}
+@@ -192,5 +213,5 @@
+             dataTestId="empty-roster-state"
+             action={
+-              hasCollection || resolvingCollection
++              hasCollection || resolvingCollection || roster.defineFromCollection
+                 ? undefined
+                 : {
+--- a/packages/web/src/routes/rosters/[rosterId]/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/index.tsx
+@@ -26,4 +26,5 @@
+   getRosterSubtitle
+ } from '@depot/core/utils/roster';
++import { CollectionValidation } from '@/inventory/roster-stock';
+ import RosterIssues from '@/routes/rosters/_components/roster-issues';
+ import UnitsTab from './_components/units-tab';
+@@ -50,5 +51,5 @@
+     error: coreStratagemsError
+   } = useCoreStratagems();
+-  const { collections } = useCollections();
++  const { collections, loading: loadingCollections } = useCollections();
+   const [refreshingRoster, setRefreshingRoster] = useState(false);
+   const [exportOpen, setExportOpen] = useState(false);
+@@ -286,4 +287,7 @@
+         ) : null}
+ 
++        {roster.defineFromCollection && (
++          <CollectionValidation roster={roster} collection={linkedCollection} loading={loadingCollections} canEdit={canEdit} />
++        )}
+         <RosterIssues roster={roster} />
+ 
+--- a/packages/web/src/routes/rosters/[rosterId]/units/[unitId]/edit/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/units/[unitId]/edit/index.tsx
+@@ -10,4 +10,5 @@
+ import AppLayout from '@/components/layout';
+ import { ErrorState, PageHeaderSkeleton, SectionHeader, SkeletonCard } from '@/components/ui';
++import { useRosterCollection } from '@/inventory/roster-stock';
+ import UnitEditShell from '@/components/shared/unit-edit/unit-edit-shell';
+ import type { UnitAttachmentTarget, UnitEditSelection } from '@/components/shared/unit-edit/unit-edit-shell';
+@@ -37,4 +38,6 @@
+   const { search, state } = useLocation();
+   const unitId = unit.id;
++  const { source, loading } = useRosterCollection(roster);
++  const others = React.useMemo(() => roster.units.filter((other) => other.id !== unitId), [roster.units, unitId]);
+   const fromUnitSheet = new URLSearchParams(search).get('from') === 'unit-sheet';
+   const backTo = fromUnitSheet
+@@ -131,4 +134,7 @@
+     <UnitEditShell
+       unit={unit}
++      stock={roster.collectionId || roster.defineFromCollection ? {
++        collection: source, loading, others, required: !!roster.defineFromCollection
++      } : undefined}
+       testId="edit-unit-form"
+       backTo={backTo}
+--- a/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
++++ b/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
+@@ -14,4 +14,5 @@
+ import { Sheet, Field, SelectField, Button, Alert } from '@/components/ui';
+ import { FieldSkeleton } from '@/components/ui/skeleton';
++import { DefineFromCollection } from '@/inventory/roster-stock';
+ import MaxPointsField from './max-points-field';
+ import DetachmentPicker from './detachment-picker';
+@@ -50,4 +51,5 @@
+   const [maxPoints, setMaxPoints] = useState(2000);
+   const [errors, setErrors] = useState<Errors>({});
++  const [defineFromCollection, setDefineFromCollection] = useState(false);
+   const [creating, setCreating] = useState(false);
+ 
+@@ -124,5 +126,6 @@
+         detachments: selectedDetachments,
+         units,
+-        collectionId: prefill?.collectionId ?? null
++        collectionId: prefill?.collectionId ?? null,
++        defineFromCollection
+       });
+       onClose();
+@@ -189,4 +192,8 @@
+       )}
+ 
++      {prefill?.collectionId && (
++        <DefineFromCollection checked={defineFromCollection} onChange={setDefineFromCollection} />
++      )}
++
+       <MaxPointsField
+         data-testid="max-points-field"

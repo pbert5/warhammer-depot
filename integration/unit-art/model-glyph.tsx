@@ -338,6 +338,7 @@ export function ModelPortrait({
   role,
   roles,
   hideFallback = false,
+  fallback,
   interactive = false,
   alt
 }: {
@@ -346,6 +347,7 @@ export function ModelPortrait({
   role: string;
   roles?: string[];
   hideFallback?: boolean;
+  fallback?: ReactNode;
   interactive?: boolean;
   alt?: string;
 }) {
@@ -403,6 +405,7 @@ export function ModelPortrait({
       );
     }
     if (hideFallback) return null;
+    if (fallback !== undefined) return fallback;
     return (
       <ModelGlyph
         faction={sheet.factionSlug}

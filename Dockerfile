@@ -82,6 +82,7 @@ COPY integration/depot-detachment-info.patch /tmp/depot-detachment-info.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-detachment-info.patch
 COPY integration/collection-edit/ui.patch /tmp/collection-edit.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/collection-edit.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/roster-collection/constraint.patch
 
 # Derive editable presets only from the pinned reference seed, without a Supabase connection.
 COPY vendor/mundamanager/supabase/seed.sql /tmp/vendor/mundamanager/supabase/seed.sql
