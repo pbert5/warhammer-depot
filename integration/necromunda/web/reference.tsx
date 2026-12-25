@@ -1,5 +1,8 @@
 import { useLocation } from 'react-router-dom';
 import { GoliathGuide, GoliathLink } from './goliath-guide';
+import { useReferenceSection } from './reference-sections';
+import { MobSection } from '../gorkamunda/gork-library';
+import { isMob } from '../gorkamunda/gork';
 import { Profile, SkillButton } from './fighter-context';
 import { ContextButton } from './context';
 import { EquipmentCard } from './equipment-card';
@@ -58,8 +61,7 @@ const factions = [
   )
 ];
 
-const sections = ['Fighters', 'Trading Post', 'Vehicles', 'Skills', 'Campaigns'] as const;
-type Section = (typeof sections)[number];
+const sections = ['Fighters', 'Trading Post', 'Vehicles', 'Skills', 'Campaigns', 'Gorkamunda'] as const;
 
 interface ReferenceProps {
   profileId?: string;
@@ -68,19 +70,11 @@ interface ReferenceProps {
 
 export function Reference(props: ReferenceProps) {
   const { search } = useLocation();
-  return new URLSearchParams(search).get('guide') === 'goliath' ? (
-    <GoliathGuide />
-  ) : (
-    <StarterReference {...props} />
-  );
+  return new URLSearchParams(search).get('guide') === 'goliath' ? <GoliathGuide /> : <StarterReference {...props} />;
 }
 
 function StarterReference({ profileId, request }: ReferenceProps) {
-  const [section, setSection] = useState<Section>(() =>
-    new URLSearchParams(window.location.search).get('section') === 'trading-post'
-      ? 'Trading Post'
-      : 'Fighters'
-  );
+  const {section, setSection, navigation} = useReferenceSection(sections);
   const [fighterType, setFighterType] = useState('');
   const [gangs, setGangs] = useState<Gang[]>();
   const [gangId, setGangId] = useState('');
@@ -96,7 +90,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
     setError('');
     request<Gang[]>(profileId)
       .then((entries) => {
-        if (active) setGangs(entries);
+        if (active) setGangs(entries.filter((entry) => !isMob(entry.house)));
       })
       .catch(() => {
         if (active) setError('Could not load gangs. You can still browse every item.');
@@ -170,7 +164,9 @@ function StarterReference({ profileId, request }: ReferenceProps) {
       heading={{ title: 'Reference', subtitle: 'Necromunda' }}
     >
       <div className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
-        <GoliathLink />
+        {navigation(stockTab)}
+        {section === 'Gorkamunda' ? <MobSection /> : <>
+        {section === 'Fighters' && <GoliathLink />}
         <div className="grid gap-2 sm:grid-cols-2">
           <Resource
             url="https://www.warhammer-community.com/en-gb/downloads/necromunda/"
@@ -186,9 +182,9 @@ function StarterReference({ profileId, request }: ReferenceProps) {
         <div className="grid gap-2">
           <SectionHeader title="Munda Manager presets" count="2023" />
           <p className="text-sm text-muted">
-            Browse {catalogue.houses.length} preset houses and {catalogue.equipment.length}{' '}
-            equipment listings across editions. Open the Trading Post to compare equipment or trade
-            with a gang. Check prices and restrictions against your edition.
+            Browse {catalogue.houses.length} preset houses and {catalogue.equipment.length} equipment listings across editions.
+            Open the Trading Post to compare equipment or trade with a gang. Check prices and
+            restrictions against your edition.
           </p>
           <div className="flex items-center gap-2">
             <input
@@ -210,28 +206,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
               </Button>
             )}
           </div>
-          <nav
-            aria-label="Reference sections"
-            className="flex flex-wrap gap-1 border-b border-border-subtle pb-2"
-          >
-            {sections.map((name) => (
-              <button
-                key={name}
-                ref={name === 'Trading Post' ? stockTab : undefined}
-                type="button"
-                aria-current={section === name ? 'page' : undefined}
-                className={
-                  'focus-ring-primary min-h-10 cursor-pointer rounded-sm px-3 text-sm font-semibold ' +
-                  (section === name
-                    ? 'bg-surface-muted text-accent'
-                    : 'text-body hover:text-accent')
-                }
-                onClick={() => setSection(name)}
-              >
-                {name}
-              </button>
-            ))}
-          </nav>
+
           {section === 'Fighters' && (
             <div className="grid gap-2">
               <div
@@ -454,6 +429,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
             </Sheet>
           )}
         </div>
+        </>}
       </div>
     </AppLayout>
   );

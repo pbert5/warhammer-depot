@@ -92,9 +92,13 @@ COPY integration/necromunda/*.patch /tmp/necromunda/
 RUN for part in shell backup playwright; do \
       patch --batch --forward --fuzz=0 -p1 -i "/tmp/necromunda/$part.patch" || exit 1; \
     done \
-    && sed -i 's|"include": \["src",|"include": ["src", "src/necromunda/*.json", "src/aos/*.json",|' packages/web/tsconfig.json
+    && sed -i 's|"include": \["src",|"include": ["src", "src/necromunda/*.json", "src/gorkamunda/*.json", "src/aos/*.json",|' packages/web/tsconfig.json
 COPY integration/necromunda/web/ packages/web/src/necromunda/
 RUN mv /tmp/catalogue.json packages/web/src/necromunda/catalogue.json
+COPY integration/gorkamunda/web/ packages/web/src/gorkamunda/
+COPY integration/gorkamunda/reference/ /tmp/integration/gorkamunda/reference/
+RUN node --test /tmp/integration/gorkamunda/reference/extract.test.mjs \
+    && node /tmp/integration/gorkamunda/reference/extract.mjs /tmp/vendor/mundamanager/supabase/seed.sql packages/web/src/gorkamunda/catalogue.json
 COPY integration/epic/reference/validate.mjs /tmp/integration/epic/reference/validate.mjs
 COPY integration/epic/web/*.json /tmp/integration/epic/web/
 RUN node /tmp/integration/epic/reference/validate.mjs

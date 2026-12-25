@@ -1,0 +1,190 @@
+{
+  "Autogun": {
+    "caption": "Escher ganger with autogun",
+    "file": "escher-autogun.jpg"
+  },
+  "Boltgun": {
+    "caption": "Palanite weapon parts · boltguns and shotguns",
+    "file": "boltgun-bit.png"
+  },
+  "Cargo-8 Ridgehauler": {
+    "caption": "Cargo-8 Ridgehauler",
+    "file": "cargo-8-ridgehauler.jpg"
+  },
+  "Chem-synth": {
+    "caption": "Chem Dealer with vials · example",
+    "file": "chem-synth.jpg"
+  },
+  "Fighting Knife": {
+    "caption": "Orlock fighting knife",
+    "file": "fighting-knife.jpg"
+  },
+  "Flak Armour": {
+    "caption": "Palanite armour components · example",
+    "file": "flak-armour.jpg"
+  },
+  "Hired Guns/Arbelesta Raen Catallus": {
+    "caption": "Arbelesta Raen Catallus · example needle rifle",
+    "file": "needle-long-rifle.jpg"
+  },
+  "House Cawdor": {
+    "caption": "House Cawdor gang",
+    "file": "house-cawdor.jpg"
+  },
+  "House Cawdor/Bonepicker": {
+    "caption": "Cawdor Bonepickers",
+    "file": "bonepickers.jpg"
+  },
+  "House Cawdor/Brethren": {
+    "caption": "Cawdor gang · Ganger",
+    "file": "cawdor-4.jpg"
+  },
+  "House Cawdor/Firebrand": {
+    "caption": "Cawdor gang · Heavy crossbow",
+    "file": "cawdor-3.jpg"
+  },
+  "House Cawdor/Priest/Deacon": {
+    "caption": "Cawdor Redemptionist priest",
+    "file": "redemptionist.jpg"
+  },
+  "House Cawdor/Sheenbird": {
+    "caption": "Cawdor Sheen Birds",
+    "file": "sheenbird.jpg"
+  },
+  "House Cawdor/Word Keeper": {
+    "caption": "Cawdor gang · Standard bearer",
+    "file": "cawdor-2.jpg"
+  },
+  "House Delaque": {
+    "caption": "House Delaque gang",
+    "file": "house-delaque.jpg"
+  },
+  "House Delaque/Ghost": {
+    "caption": "Delaque gang · Twin blades",
+    "file": "delaque-6.jpg"
+  },
+  "House Delaque/Ghost (Specialist)": {
+    "caption": "Delaque gang · Long gun",
+    "file": "delaque-9.jpg"
+  },
+  "House Delaque/Master of Shadows": {
+    "caption": "Delaque gang · Gang leader",
+    "file": "delaque-5.jpg"
+  },
+  "House Delaque/Phantom": {
+    "caption": "Delaque gang · Long rifle",
+    "file": "delaque-8.jpg"
+  },
+  "House Delaque/Shadow": {
+    "caption": "Delaque gang · Pistol fighter",
+    "file": "delaque-7.jpg"
+  },
+  "House Escher": {
+    "caption": "House Escher gang",
+    "file": "house-escher.jpg"
+  },
+  "House Escher/Gang Queen": {
+    "caption": "Escher gang · Leader with whip",
+    "file": "escher-2.jpg"
+  },
+  "House Escher/Matriarch": {
+    "caption": "Escher Matriarch",
+    "file": "matriarch.jpg"
+  },
+  "House Escher/Sister": {
+    "caption": "Escher ganger with autogun",
+    "file": "escher-autogun.jpg"
+  },
+  "House Escher/Sister (Specialist)": {
+    "caption": "Escher gang · Specialist",
+    "file": "escher-3.jpg"
+  },
+  "House Goliath": {
+    "caption": "House Goliath gang",
+    "file": "house-goliath.jpg"
+  },
+  "House Goliath/Bully": {
+    "caption": "Goliath gang · Ganger",
+    "file": "goliath-2.jpg"
+  },
+  "House Goliath/Bully (Specialist)": {
+    "caption": "Goliath fighter with cleaver",
+    "file": "goliath-cleaver.jpg"
+  },
+  "House Goliath/Forge Boss": {
+    "caption": "Goliath Forge Boss",
+    "file": "forge-boss.jpg"
+  },
+  "House Goliath/Forge Tyrant": {
+    "caption": "Goliath gang · Gang leader",
+    "file": "goliath-3.jpg"
+  },
+  "House Orlock": {
+    "caption": "House Orlock gang",
+    "file": "house-orlock.jpg"
+  },
+  "House Orlock/Greenhorn": {
+    "caption": "Orlock gang · Pistol fighter",
+    "file": "orlock-8.jpg"
+  },
+  "House Orlock/Gunner": {
+    "caption": "Orlock gang · Gunner",
+    "file": "orlock-9.jpg"
+  },
+  "House Orlock/Road Boss": {
+    "caption": "Orlock gang · Gang leader",
+    "file": "orlock-5.jpg"
+  },
+  "House Orlock/Road Captain": {
+    "caption": "Orlock gang · Heavy weapon",
+    "file": "orlock-6.jpg"
+  },
+  "House Orlock/Wrecker": {
+    "caption": "Orlock Wrecker with jump booster",
+    "file": "orlock-wrecker.jpg"
+  },
+  "Infra-sight†": {
+    "caption": "Delaque fighter with optics · example",
+    "file": "infra-sight.png"
+  },
+  "Lasgun": {
+    "caption": "Van Saar lasgun components",
+    "file": "lasgun-bit.jpg"
+  },
+  "Medium Vehicle": {
+    "caption": "Custom Ash Wastes vehicle · example build",
+    "file": "medium-vehicle.jpg"
+  },
+  "Mesh Armour": {
+    "caption": "Van Saar mesh and flak armour",
+    "file": "mesh-armour-bit.jpg"
+  },
+  "Needle long rifle": {
+    "caption": "Escher needle rifle · example weapon",
+    "file": "needle-long-rifle.jpg"
+  },
+  "Needle pistol": {
+    "caption": "Escher needle pistol",
+    "file": "needle-pistol.jpg"
+  },
+  "Orlock Outrider Quad": {
+    "caption": "Orlock Outrider Quad",
+    "file": "orlock-outrider-quad.jpg"
+  },
+  "Photo-goggles": {
+    "caption": "Escher head with goggles · example",
+    "file": "goggles.jpg"
+  },
+  "Respirator": {
+    "caption": "Chem Dealer wearing a respirator · example",
+    "file": "respirator.jpg"
+  },
+  "Sheenbird (Exotic Beast)": {
+    "caption": "Cawdor Sheen Birds",
+    "file": "sheenbird.jpg"
+  },
+  "Stub Gun": {
+    "caption": "Escher stub gun",
+    "file": "stub-gun.jpg"
+  }
+}

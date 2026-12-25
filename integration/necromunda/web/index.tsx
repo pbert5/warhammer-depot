@@ -1,4 +1,9 @@
 import { GoliathLink } from './goliath-guide';
+import { MobPhoto, portraitFor } from '../gorkamunda/gork-photos';
+import { Library as MobRoster } from '../gorkamunda';
+import { MobLaunch } from '../gorkamunda/gork-library';
+import { GangEditor as NewGangEditor } from '../gorkamunda/gang-editor';
+import { currency, isMob } from '../gorkamunda/gork';
 import { fighterRules, goliathFighters } from './goliath-fighters';
 import { Profile, SkillButton } from './fighter-context';
 import { EquipmentCard } from './equipment-card';
@@ -325,6 +330,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
       )}
     </Alert>
   );
+  if (gang && isMob(gang.house)) return <MobRoster key={gang.id} initial={gang} profileId={profileId} gangId={gang.id} />;
   const title = gang?.name ?? (gangId ? 'Gang' : 'Gangs');
   const total = gang ? rosterCost(gang) : 0;
 
@@ -369,6 +375,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
         {!gangs && !error && <Loader className="mx-auto my-8" />}
         {!gangId && gangs && (
           <>
+            <MobLaunch start={house => show({ title: 'New gang', house })} />
             {gangs.length === 0 ? (
               <div className="relative overflow-hidden rounded-sm bg-slate-950 px-5 py-6 text-white">
                 <Factory
@@ -414,12 +421,12 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                 {gangs.map((g) => (
                   <Link key={g.id} to={detail(g.id)} className="min-w-0 focus-ring-primary">
                     <Card interactive className="flex h-full items-center justify-between gap-3">
-                      <Picture name={g.house} size="gang" interactive={false} />
+                      {isMob(g.house) ? <MobPhoto name={g.house} model={portraitFor(g.house)!} className="size-16" interactive={false}/> : <Picture name={g.house} size="gang" interactive={false} />}
                       <div className="grid min-w-0 flex-1 gap-1">
                         <span className="type-label">{g.house}</span>
                         <h2 className="font-bold text-foreground">{g.name}</h2>
                         <span className="text-sm text-muted">
-                          {g.fighters.length} fighters · {rosterCost(g)} cr
+                          {g.fighters.length} fighters · {rosterCost(g)} {currency(g.house)}
                           {g.campaign ? ' · ' + g.campaign : ''}
                         </span>
                       </div>
@@ -716,12 +723,12 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                 {panel.preview.gang.name} · {panel.preview.gang.house}
               </h3>
               <p>
-                {panel.preview.gang.fighters.length} fighters · {rosterCost(panel.preview.gang)} cr
-                · {panel.preview.gang.credits} cr on hand
+                {panel.preview.gang.fighters.length} fighters · {rosterCost(panel.preview.gang)} {currency(panel.preview.gang.house)}
+                · {panel.preview.gang.credits} {currency(panel.preview.gang.house)} on hand
               </p>
               {panel.preview.gang.fighters.map((f) => (
                 <p key={f.id}>
-                  {f.name} · {f.type} · {fighterCost(f)} cr
+                  {f.name} · {f.type} · {fighterCost(f)} {currency(panel.preview.gang.house)}
                 </p>
               ))}
               {panel.preview.warnings.map((w, i) => (
@@ -736,7 +743,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             </div>
           )}
           {(panel.title === 'New gang' || panel.title === 'Edit gang') && (
-            <GangEditor initial={gang} defaultHouse={panel.house} onSave={save} busy={busy} />
+            gang ? <GangEditor initial={gang} onSave={save} busy={busy} /> : <NewGangEditor defaultHouse={panel.house} onSave={save} busy={busy} />
           )}
           {gang && (panel.title === 'Add fighter' || panel.title === 'Edit fighter') && (
             <FighterEditor

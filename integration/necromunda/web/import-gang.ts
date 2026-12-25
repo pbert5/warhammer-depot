@@ -169,12 +169,17 @@ const fighterFromMunda = (input: unknown, warnings: string[]): Fighter | null =>
 
 const copyGang = (source: unknown): { gang: Gang; warnings: string[] } => {
   const gang = validateGang(source);
+  const ids = new Map(gang.fighters.map((f) => [f.id, newId()]));
   return {
     gang: {
       ...gang,
       id: newId(),
       revision: 0,
-      fighters: gang.fighters.map((fighter) => ({ ...fighter, id: newId() })),
+      fighters: gang.fighters.map((fighter) => ({
+        ...fighter,
+        id: ids.get(fighter.id)!,
+        ...(fighter.ownerId ? { ownerId: ids.get(fighter.ownerId) } : {})
+      })),
       vehicles: gang.vehicles.map((vehicle) => ({ ...vehicle })),
       stash: gang.stash.map((item) => ({ ...item }))
     },
