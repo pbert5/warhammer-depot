@@ -577,3 +577,9 @@
 +
        <MaxPointsField
          data-testid="max-points-field"
+@@ -225,4 +232,4 @@
+       <div className="flex justify-end gap-4">
+-        <Button data-testid="cancel-button" variant="secondary" onClick={onClose}>
++        <Button type="button" data-testid="cancel-button" variant="secondary" onClick={onClose}>
+           Cancel
+         </Button>
