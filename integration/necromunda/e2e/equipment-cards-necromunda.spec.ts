@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { equipFromList } from './recruitment-gear';
 
 const noOverflow = async (page: Page) => {
   expect(
@@ -36,14 +37,7 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
   await expect(page.getByLabel('Fighter type')).toHaveValue('Goliath Bully');
   await expect(page.getByText(/N26 .* recruitment prices/)).toBeVisible();
 
-  const equipment = page.getByRole('combobox', { name: 'Equipment', exact: true });
-  await equipment.selectOption('Bolt pistol');
-  const selectedWeapon = page
-    .getByTestId('equipment-card')
-    .filter({ hasText: 'Bolt pistol' })
-    .first();
-  await expect(selectedWeapon).toBeVisible();
-  await button('Add equipment').click();
+  await equipFromList(page, 'Bolt pistol');
   await expect(page.getByLabel('Bolt pistol cost')).toHaveValue('45');
   await button('Save fighter').click();
 
@@ -54,9 +48,15 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
   await expect(weapon.locator('img, svg').first()).toBeVisible();
   const boltProfile = weapon.getByTestId('weapon-profile');
   await expect(boltProfile).toHaveCount(1);
-  await expect(boltProfile.locator('dl, table')).toHaveCount(1);
-  await expect(boltProfile.locator('dt')).toHaveText(['Short', 'Long', 'S', 'AP', 'Lethality']);
-  await expect(boltProfile.locator('dd')).toHaveText(['6"', '12"', '4', '-1', '2']);
+  await expect(boltProfile.getByRole('button', { name: 'Ballistic Skill, 5+' })).toBeVisible();
+  await expect(boltProfile.getByRole('button', { name: /Weapon Skill/ })).toHaveCount(0);
+  // Bars carry the ordinary 6/12 range bands. The compact row keeps the
+  // attack values together and leaves exact range details in the key.
+  await expect(boltProfile.getByRole('button', { name: /Strength, 4/ })).toBeVisible();
+  await expect(boltProfile.getByRole('button', { name: /Armour penetration, -1/ })).toBeVisible();
+  await expect(boltProfile.getByRole('button', { name: /Lethality, 2/ })).toBeVisible();
+  await expect(boltProfile.getByRole('button', { name: /Short range/ })).toHaveCount(0);
+  await expect(boltProfile.getByRole('button', { name: /Long range/ })).toHaveCount(0);
   await expect(boltProfile.getByRole('listitem')).toHaveText([
     'Ammo (3+)',
     'Light',
@@ -65,16 +65,26 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
   await noOverflow(page);
 
   await button('Manage loadout for Bully').click();
-  await expect(equipment).toBeFocused();
-  const compare = page.getByRole('button', { name: /^Compare gear/ });
-  await compare.click();
+  await expect(page.getByLabel('Filter recruitment gear')).toBeFocused();
+  await expect(page.getByTestId('equipment-kind-weapons')).toBeVisible();
+  await expect(page.getByTestId('equipment-kind-wargear')).toBeVisible();
+  const weapons = page.getByTestId('equipment-kind-weapons');
+  const wargear = page.getByTestId('equipment-kind-wargear');
+  const weaponBox = await weapons.boundingBox();
+  const wargearBox = await wargear.boundingBox();
+  if (page.viewportSize()!.width >= 768) {
+    expect(weaponBox!.x + weaponBox!.width).toBeLessThanOrEqual(wargearBox!.x);
+    expect(weaponBox!.y).toBe(wargearBox!.y);
+  } else {
+    expect(weaponBox!.x).toBe(wargearBox!.x);
+    expect(weaponBox!.y + weaponBox!.height).toBeLessThanOrEqual(wargearBox!.y);
+  }
   await page.getByLabel('Filter recruitment gear').fill('salvo');
   const shotgun = page.getByTestId('equipment-card').filter({ hasText: 'Combat shotgun' });
   await expect(shotgun.getByTestId('weapon-profile')).toHaveCount(2);
   await expect(shotgun).toContainText('shredder ammo');
   await button('Equip Combat shotgun with salvo and shredder ammo').click();
   await expect(page.getByText('1 equipped', { exact: true })).toBeVisible();
-  await compare.click();
   await expect(page.getByLabel('Combat shotgun with salvo and shredder ammo cost')).toHaveValue(
     '35'
   );
@@ -137,8 +147,7 @@ test('opens local equipment art inside fighter details and keeps a traded profil
   await button('Choose Goliath Bully').click();
   await page.getByLabel('Fighter name').fill('Torch');
   await expect(page.getByLabel('Fighter type')).toHaveValue('Goliath Bully');
-  await page.getByRole('combobox', { name: 'Equipment', exact: true }).selectOption('Flamer');
-  await button('Add equipment').click();
+  await equipFromList(page, 'Flamer');
   await button('Save fighter').click();
   await button('Open details for Torch').click();
   const details = page.getByRole('dialog', { name: 'Torch', exact: true });
@@ -185,6 +194,8 @@ test('opens local equipment art inside fighter details and keeps a traded profil
   await page.getByTestId('import-input').setInputFiles(file!);
   await button('Import as new gang').click();
   await expect(owned).toContainText('17 cr');
-  await expect(owned.getByTestId('weapon-profile').first()).toContainText('Lethality');
+  await expect(
+    owned.getByTestId('weapon-profile').first().getByRole('button', { name: 'Lethality, 1' })
+  ).toBeVisible();
   await noOverflow(page);
 });

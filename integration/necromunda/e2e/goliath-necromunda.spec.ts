@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { equipFromList } from './recruitment-gear';
 
 const noOverflow = async (page: Page) => {
   expect(
@@ -28,10 +29,8 @@ test('recruits and persists a House Goliath N26 Forge Patcher', async ({ page })
   await expect(page.getByLabel('Experience')).toHaveValue('19');
   await expect(page.getByRole('spinbutton', { name: 'Armour save' })).toHaveValue('6');
   await expect(page.getByRole('button', { name: 'Remove Medicate' })).toBeVisible();
-  const equipment = page.getByRole('combobox', { name: 'Equipment', exact: true });
-  await equipment.selectOption('Chem slugger');
+  await equipFromList(page, 'Chem slugger');
   await expect(page.getByRole('button', { name: 'Enlarge photo for Chem slugger' })).toBeVisible();
-  await page.getByRole('button', { name: 'Add equipment', exact: true }).click();
   await expect(page.getByLabel('Chem slugger cost')).toHaveValue('45');
   await page.getByRole('button', { name: 'Save fighter', exact: true }).click();
   await expect(page.getByText('Patch', { exact: true })).toBeVisible();
@@ -60,11 +59,14 @@ test('offers the correct variant and starting equipment when recruiting', async 
   await expect(types.locator('optgroup[label^="N26"] option')).toHaveCount(12);
   await expect(types.locator('option[value="Goliath Forge Despot"]')).toHaveCount(0);
   await types.selectOption('Goliath Unborn Doc');
-  const gear = page.getByRole('combobox', { name: 'Equipment', exact: true });
-  await expect(gear.locator('option[value="Medi skull"]')).toHaveCount(1);
+  const gear = page.getByLabel('Filter recruitment gear', { exact: true });
+  await gear.fill('Medi skull');
+  await expect(page.getByTestId('equipment-card').filter({ hasText: 'Medi skull' })).toHaveCount(1);
   await types.selectOption('Goliath Malformed');
-  await expect(gear.locator('option[value="Medi skull"]')).toHaveCount(0);
-  await expect(gear.locator('option[value="Stub gun"]')).toHaveCount(0);
+  await gear.fill('Medi skull');
+  await expect(page.getByTestId('equipment-card').filter({ hasText: 'Medi skull' })).toHaveCount(0);
+  await gear.fill('Stub gun');
+  await expect(page.getByTestId('equipment-card').filter({ hasText: 'Stub gun' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Remove Ground Pound' })).toBeVisible();
   await types.selectOption('Forge Tyrant');
   await expect(page.getByRole('spinbutton', { name: 'Armour save' })).toHaveCount(0);

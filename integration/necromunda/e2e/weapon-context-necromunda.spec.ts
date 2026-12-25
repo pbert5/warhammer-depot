@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { equipFromList } from './recruitment-gear';
 
 const noOverflow = async (page: Page) => {
   expect(
@@ -24,8 +25,7 @@ const recruitBully = async (page: Page) => {
   await page
     .getByRole('combobox', { name: 'Fighter type', exact: true })
     .selectOption('Goliath Bully');
-  await page.getByRole('combobox', { name: 'Equipment', exact: true }).selectOption('Bolt pistol');
-  await page.getByRole('button', { name: 'Add equipment', exact: true }).click();
+  await equipFromList(page, 'Bolt pistol');
   await expect(page.getByLabel('Bolt pistol cost')).toHaveValue('45');
   await page.getByRole('button', { name: 'Save fighter', exact: true }).click();
   return page.getByTestId('equipment-card').filter({ hasText: 'Bolt pistol' }).first();
@@ -35,15 +35,16 @@ test('opens N26 Bolt pistol range and trait context from roster and fighter deta
   page
 }) => {
   const weapon = await recruitBully(page);
+  const gangUrl = page.url();
   const profile = weapon.getByTestId('weapon-profile');
   await expect(profile.locator('.weapon-range')).toHaveCount(1);
   await expect(profile.locator('.weapon-range .range-bars path')).toHaveCount(1);
   await expect(profile.locator('.weapon-range .range-effects path')).toHaveCount(1);
-  await expect(profile).toContainText('6"');
-  await expect(profile).toContainText('12"');
-  await expect(profile).toContainText('4');
-  await expect(profile).toContainText('-1');
-  await expect(profile).toContainText('2');
+  await expect(profile.getByRole('button', { name: /Strength, 4/ })).toBeVisible();
+  await expect(profile.getByRole('button', { name: /Armour penetration, -1/ })).toBeVisible();
+  await expect(profile.getByRole('button', { name: /Lethality, 2/ })).toBeVisible();
+  await expect(profile.getByRole('button', { name: /Short range/ })).toHaveCount(0);
+  await expect(profile.getByRole('button', { name: /Long range/ })).toHaveCount(0);
   const armourPenetration = profile.getByRole('button', { name: /Armour penetration/i });
   await expect(armourPenetration).toBeVisible();
   await armourPenetration.click();
@@ -61,6 +62,25 @@ test('opens N26 Bolt pistol range and trait context from roster and fighter deta
   await expect(context).toContainText('12″');
   await page.keyboard.press('Escape');
   await expect(key).toBeFocused();
+
+  await page.goto('/settings');
+  const bars = page.getByRole('radio', { name: 'Bars' });
+  const inches = page.getByRole('radio', { name: 'Inches' });
+  await expect(bars).toBeChecked();
+  await page.locator('label').filter({ has: inches }).click();
+  await expect(inches).toBeChecked();
+  await page.goto(gangUrl);
+  const inchesProfile = page
+    .getByTestId('equipment-card')
+    .filter({ hasText: 'Bolt pistol' })
+    .first()
+    .getByTestId('weapon-profile');
+  await expect(inchesProfile.getByRole('button', { name: /Short range, 6/ })).toBeVisible();
+  await expect(inchesProfile.getByRole('button', { name: /Long range, 12/ })).toBeVisible();
+  await page.goto('/settings');
+  await page.locator('label').filter({ has: bars }).click();
+  await expect(bars).toBeChecked();
+  await page.goto(gangUrl);
 
   for (const trait of ['Light', 'Rapid Fire (1)', 'Ammo (3+)']) {
     const traitButton = weapon.getByRole('button', { name: trait, exact: true });
@@ -98,10 +118,9 @@ test('opens N26 Bolt pistol range and trait context from roster and fighter deta
   await noOverflow(page);
 });
 
-test('keeps Compare gear salvo filter while opening Knockback context', async ({ page }) => {
+test('keeps the recruitment filter while opening Knockback context', async ({ page }) => {
   await recruitBully(page);
   await page.getByRole('button', { name: 'Manage loadout for Bully', exact: true }).click();
-  await page.getByRole('button', { name: /^Compare gear/ }).click();
   const filter = page.getByLabel('Filter recruitment gear', { exact: true });
   await filter.fill('salvo');
   const shotgun = page
@@ -177,6 +196,7 @@ test('explains roster totals and fighter characteristics without changing the dr
 }) => {
   await recruitBully(page);
   const context = page.getByTestId('necromunda-context');
+  await page.getByText('Mental stats', { exact: true }).click();
   for (const [name, expected] of [
     ['Roster cost, 70 cr', 'Fighters and gear · 70 cr'],
     ['Cool, 6', '6 or lower on 2D6'],

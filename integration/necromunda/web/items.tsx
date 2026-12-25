@@ -1,8 +1,8 @@
-import { EquipmentBrowser } from './equipment-browser';
+import { EquipmentBrowser, EquipmentGroupList } from './equipment-browser';
 import { EquipmentCard } from './equipment-card';
 import { SkillButton } from './fighter-context';
 import { useState } from 'react';
-import { ChevronDown, LayoutGrid, Plus, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { Button, Search } from '@/components/ui';
 import { equipmentFor, profilesFor } from './equipment-profile';
 import type { Fighter, Item } from './model';
@@ -22,7 +22,7 @@ interface Props {
 
 // Use the recruit's actual offers, including their prices and prerequisites.
 // The unrestricted Trading Post catalogue would offer a different set of weapons here.
-function CompareGear({
+function RecruitmentGear({
   house,
   edition,
   options,
@@ -30,14 +30,24 @@ function CompareGear({
   onChange
 }: Pick<Props, 'house' | 'edition' | 'options' | 'items' | 'onChange'>) {
   const [query, setQuery] = useState('');
-  const matches = options.filter((item) => {
+  const [custom, setCustom] = useState(false);
+  const [customName, setCustomName] = useState('');
+  const [customCost, setCustomCost] = useState('0');
+  const groups = new Map<string, Map<string, Item[]>>();
+  const search = query.trim().toLowerCase();
+  for (const item of options) {
     const entry = equipmentFor(item.name, edition, house);
-    const traits = entry ? profilesFor(entry).map((p) => p.traits) : [];
-    return [item.name, entry?.category, ...traits]
-      .join(' ')
-      .toLowerCase()
-      .includes(query.trim().toLowerCase());
-  });
+    const profiles = entry ? profilesFor(entry) : [];
+    const kind = entry?.itemClass || 'Wargear';
+    const category = entry?.category || 'General';
+    const terms = [item.name, kind, category, ...profiles.flatMap((p) => [p.name, p.traits])];
+    if (search && !terms.join(' ').toLowerCase().includes(search)) continue;
+    const categories = groups.get(kind) ?? new Map<string, Item[]>();
+    const entries = categories.get(category) ?? [];
+    entries.push(item);
+    categories.set(category, entries);
+    groups.set(kind, categories);
+  }
   return (
     <div className="grid min-w-0 gap-2">
       <Search
@@ -48,39 +58,89 @@ function CompareGear({
         clearable
       />
       <div
-        className="grid max-h-[48dvh] min-w-0 gap-2 overflow-y-auto rounded-sm border border-border-subtle p-1"
+        className="@container grid max-h-[48dvh] min-w-0 gap-2 overflow-y-auto rounded-sm border border-border-subtle p-1"
         key={query}
       >
-        {matches.map((item) => {
-          const count = items.filter((gear) => gear.name === item.name).length;
-          return (
-            <EquipmentCard
-              key={item.name}
-              item={item}
-              house={house}
-              edition={edition}
-              actions={
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs text-muted" role="status">
-                    {count ? count + ' equipped' : ''}
-                  </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={items.length >= 200}
-                    aria-label={'Equip ' + item.name}
-                    onClick={() => onChange([...items, { name: item.name, cost: item.cost }])}
-                  >
-                    <Plus size={14} aria-hidden="true" /> Equip
-                  </Button>
-                </div>
-              }
-            />
-          );
-        })}
-        {!matches.length && <p className="p-2 text-sm text-muted">No matching equipment.</p>}
+        <EquipmentGroupList
+          groups={groups}
+          expanded={Boolean(search)}
+          render={(item) => {
+            const count = items.filter((gear) => gear.name === item.name).length;
+            return (
+              <EquipmentCard
+                key={item.name}
+                item={item}
+                house={house}
+                edition={edition}
+                actions={
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-muted" role="status">
+                      {count ? count + ' equipped' : ''}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={items.length >= 200}
+                      aria-label={'Equip ' + item.name}
+                      onClick={() => onChange([...items, { name: item.name, cost: item.cost }])}
+                    >
+                      <Plus size={14} aria-hidden="true" /> Equip
+                    </Button>
+                  </div>
+                }
+              />
+            );
+          }}
+        />
+        {!groups.size && <p className="p-2 text-sm text-muted">No matching equipment.</p>}
       </div>
+      <button
+        type="button"
+        className="focus-ring-primary min-h-8 text-left text-xs font-semibold text-accent hover:underline"
+        aria-expanded={custom}
+        onClick={() => setCustom(!custom)}
+      >
+        + Add custom equipment
+      </button>
+      {custom && (
+        <div className="grid min-w-0 grid-cols-2 items-center gap-2 rounded-sm border border-border-subtle bg-surface-muted p-2">
+          <input
+            aria-label="Custom equipment"
+            className="input-base col-span-2 min-w-0"
+            maxLength={100}
+            placeholder="Equipment name"
+            value={customName}
+            onChange={(event) => setCustomName(event.target.value)}
+          />
+          <label className="flex items-center gap-1 text-xs text-muted">
+            Cost
+            <input
+              aria-label="Custom equipment cost"
+              className="input-base h-9 min-w-0"
+              inputMode="numeric"
+              maxLength={7}
+              value={customCost}
+              onChange={(event) => setCustomCost(event.target.value)}
+            />
+            cr
+          </label>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={!customName.trim() || !/^\d{1,7}$/.test(customCost) || items.length >= 200}
+            onClick={() => {
+              onChange([...items, { name: customName.trim(), cost: Number(customCost) }]);
+              setCustom(false);
+              setCustomName('');
+              setCustomCost('0');
+            }}
+          >
+            Equip
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -97,7 +157,6 @@ export function Items({
   edition,
   vehicle
 }: Props) {
-  const [compare, setCompare] = useState(false);
   const [selected, select] = useState('');
   const [custom, setCustom] = useState('');
   const name = selected === 'custom' ? custom.trim() : selected;
@@ -113,27 +172,8 @@ export function Items({
   };
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      {!browser && !vehicle && !skills && options.length > 0 && (
-        <button
-          type="button"
-          aria-expanded={compare}
-          onClick={() => {
-            setCompare(!compare);
-            select('');
-          }}
-          className="focus-ring-primary flex min-h-10 items-center gap-2 rounded-sm border border-border-subtle px-3 text-sm font-bold text-accent"
-        >
-          <LayoutGrid size={16} aria-hidden="true" /> Compare gear
-          <span className="type-label">{options.length}</span>
-          <ChevronDown
-            size={16}
-            className={compare ? 'ml-auto rotate-180' : 'ml-auto'}
-            aria-hidden="true"
-          />
-        </button>
-      )}
-      {compare && options.length > 0 ? (
-        <CompareGear
+      {!browser && !vehicle && !skills ? (
+        <RecruitmentGear
           house={house}
           edition={edition}
           items={items}

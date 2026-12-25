@@ -1,5 +1,5 @@
 import { useEquipment, availabilityLabel, autoExpandLimit, type Source } from './equipment-search';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, Search } from '@/components/ui';
 import type { Fighter, Item } from './model';
 import catalogue from './catalogue.json';
@@ -7,6 +7,43 @@ import { EquipmentCard } from './equipment-card';
 import { StockCategory } from './reference-stock';
 
 type CatalogueEquipment = (typeof catalogue.equipment)[number];
+export function EquipmentGroupList<T>({
+  groups,
+  expanded,
+  render
+}: {
+  groups: Map<string, Map<string, T[]>>;
+  expanded: boolean;
+  render: (entry: T) => ReactNode;
+}) {
+  const ordered = [...groups].sort(([a], [b]) => Number(b === 'Weapons') - Number(a === 'Weapons'));
+  return (
+    <div className="grid min-w-0 items-start gap-2 @min-[36rem]:grid-cols-2">
+      {ordered.map(([kind, categories]) => (
+        <details
+          key={kind}
+          open
+          className="min-w-0 only:col-span-full"
+          data-testid={'equipment-kind-' + kind.toLowerCase()}
+        >
+          <summary className="focus-ring-primary cursor-pointer rounded-sm bg-surface-muted px-2 py-2.5 text-xs font-bold uppercase tracking-wide text-accent">
+            {kind} · {[...categories.values()].reduce((total, rows) => total + rows.length, 0)}
+          </summary>
+          {[...categories].map(([category, entries]) => (
+            <StockCategory
+              key={category}
+              category={category}
+              count={entries.length}
+              expanded={expanded}
+            >
+              {() => <div className="grid min-w-0 gap-2 pb-2">{entries.map(render)}</div>}
+            </StockCategory>
+          ))}
+        </details>
+      ))}
+    </div>
+  );
+}
 
 interface Props {
   onAdd: (item: Item, quantity: number) => void;
@@ -129,7 +166,11 @@ export function EquipmentBrowser({
               setMarket('');
             }}
           >
-            {fighterType && <option value="fighter">{edition === '2026' ? 'House list' : "Fighter's list"}</option>}
+            {fighterType && (
+              <option value="fighter">
+                {edition === '2026' ? 'House list' : "Fighter's list"}
+              </option>
+            )}
             <option value="trading">Trading Post</option>
             <option value="all">Unrestricted</option>
           </select>
@@ -209,45 +250,27 @@ export function EquipmentBrowser({
           {house} offers · Check the fighter’s profile for eligibility before adding gear.
         </p>
       )}
-      <div className="max-h-[min(48dvh,24rem)] min-w-0 overflow-y-auto rounded-sm border border-border-subtle p-1">
-        {[...groups.entries()].map(([kind, categories]) => (
-          <details
-            key={kind + query + availability + maxPrice + source + edition + market}
-            open={expand}
-          >
-            <summary className="cursor-pointer px-2 py-1 text-xs font-bold uppercase tracking-wide text-accent">
-              {kind}
-            </summary>
-            {[...categories.entries()].map(([category, categoryEntries]) => (
-              <StockCategory
-                key={category}
-                category={category}
-                count={categoryEntries.length}
-                expanded={expand && filtered.length <= autoExpandLimit}
-              >
-                {() => (
-                  <div className="grid min-w-0 gap-2 pb-2">
-                    {categoryEntries.map((entry) => (
-                      <EquipmentCard
-                        key={entry.name}
-                        item={entry}
-                        entry={entry}
-                        choice={{
-                          selected: selected === entry,
-                          select: () => {
-                            setSelected(entry);
-                            setSelectedPrice(entry.variable ? '' : String(entry.cost));
-                            setCustom(false);
-                          }
-                        }}
-                      />
-                    ))}
-                  </div>
-                )}
-              </StockCategory>
-            ))}
-          </details>
-        ))}
+      <div className="@container max-h-[min(48dvh,24rem)] min-w-0 overflow-y-auto rounded-sm border border-border-subtle p-1">
+        <EquipmentGroupList
+          key={JSON.stringify([query, availability, maxPrice, source, edition, market])}
+          groups={groups}
+          expanded={expand && filtered.length <= autoExpandLimit}
+          render={(entry) => (
+            <EquipmentCard
+              key={entry.name}
+              item={entry}
+              entry={entry}
+              choice={{
+                selected: selected === entry,
+                select: () => {
+                  setSelected(entry);
+                  setSelectedPrice(entry.variable ? '' : String(entry.cost));
+                  setCustom(false);
+                }
+              }}
+            />
+          )}
+        />
         {!filtered.length && <p className="p-3 text-sm text-muted">No matching equipment.</p>}
       </div>
       <button

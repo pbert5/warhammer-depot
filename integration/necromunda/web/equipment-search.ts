@@ -99,7 +99,7 @@ export function useEquipment(
   const groups = useMemo(() => {
     const grouped = new Map<string, Map<string, CatalogueEquipment[]>>();
     filtered.forEach((entry) => {
-      const kind = entry.itemClass || 'Equipment';
+      const kind = entry.itemClass || 'Wargear';
       const category = entry.category || 'General';
       if (!grouped.has(kind)) grouped.set(kind, new Map());
       const categories = grouped.get(kind)!;
