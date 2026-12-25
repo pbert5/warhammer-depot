@@ -81,12 +81,26 @@ describe('fighter loadout suggestions', () => {
     ]);
   });
 
+  it('offers Common Trading Post gear to all Venators without assigning a Legacy', () => {
+    const venators = presetsFor('Venators', '2026');
+    expect(venators.some((preset) => preset.role.includes('Beastman'))).toBe(true);
+    for (const preset of venators) {
+      const choices = loadoutsFor(preset, '2026');
+      expect(choices[0].items).toEqual([{ name: 'Autogun [N26]', cost: 20 }]);
+      expect(choices.length).toBeGreaterThan(1);
+      expect(choices.flatMap(({ items }) => items.map(({ name }) => name))).not.toContain(
+        'Chainsword [N26]'
+      );
+    }
+  });
+
   it('gives each style a unique label and never bills for included kit across the N26 lists', () => {
     for (const guide of guides) {
       for (const list of guide.lists) {
         for (const preset of presetsFor(guide.house, '2026', list.name)) {
           const choices = loadoutsFor(preset, '2026', list.name);
           expect(new Set(choices.map((option) => option.style)).size).toBe(choices.length);
+          expect(new Set(choices.map(({ items }) => JSON.stringify(items))).size).toBe(choices.length);
           for (const { items } of choices) {
             expect(items.length).toBeGreaterThan(0);
             for (const item of items) {

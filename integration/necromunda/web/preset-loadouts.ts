@@ -81,9 +81,9 @@ const builds: Build[] = [
   ['Close combat', 'Fighting knife'],
   ['Close combat', 'Hydraulic drill'],
   ['Close combat', 'Cleaver'],
-  ['Close combat', 'Power hammer'],
   ['Assault', "Butcher's chain cleaver"],
   ['Assault', 'Augmetic fist'],
+  ['Assault', 'Power hammer'],
   ['Assault', 'Combat shotgun with salvo & shredder ammo'],
   ['Assault', 'Combat shotgun with salvo and shredder ammo'],
   ['Skirmisher', 'Stub gun', 'Fighting knife'],
@@ -98,11 +98,22 @@ const classic = catalogue.equipment.filter(
   (entry) => entry.edition === '2023' && !entry.variable && entry.fighterTypes.length > 0
 );
 
+// Venators can recruit from the Trading Post. Use only Common offers so
+// suggestions neither assume a Legacy nor spend any of its combined TP limit.
+const venatorStock = catalogue.equipment.filter(
+  (entry) =>
+    entry.edition === '2026' &&
+    entry.market === 'General' &&
+    entry.availability === 'Common' &&
+    !entry.variable &&
+    !entry.restriction
+);
+
 function offersFor(preset: Preset, edition: Edition, variant?: string) {
   const offers = new Map<string, Item>();
-  if (edition === '2023') {
-    for (const entry of classic) {
-      if (!fighterTypeMatches(entry, preset.name, preset.house)) continue;
+  if (edition === '2023' || preset.house === 'Venators') {
+    for (const entry of edition === '2023' ? classic : venatorStock) {
+      if (edition === '2023' && !fighterTypeMatches(entry, preset.name, preset.house)) continue;
       const key = unqualifiedName(entry).toLowerCase();
       // Prefer a matching house price, retaining its qualified name on save.
       if (!offers.has(key) || entry.market === 'House')
@@ -123,7 +134,7 @@ function offersFor(preset: Preset, edition: Edition, variant?: string) {
 }
 
 export function loadoutsFor(preset: Preset, edition: Edition, variant?: string): Loadout[] {
-  if (preset.hired || /Pet|Brute|Vehicle|Beast/.test(preset.role)) return [];
+  if (preset.hired || /\b(Pet|Brute|Vehicle|Beast)\b/.test(preset.role)) return [];
   const offers = offersFor(preset, edition, variant);
   if (!offers.size) return [];
   const specific = edition === '2026' ? specialistBuilds[preset.name] : undefined;
