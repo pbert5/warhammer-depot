@@ -1,5 +1,7 @@
 import catalogue from './catalogue.json';
 import { toolProfiles } from './goliath-rules';
+import { guideFor } from './gang-guide-data';
+import { guideStockFor, guideWeapons } from './guide-armoury';
 
 export type EquipmentEntry = (typeof catalogue.equipment)[number];
 export type WeaponProfile = EquipmentEntry['profiles'][number];
@@ -7,6 +9,11 @@ export type WeaponProfile = EquipmentEntry['profiles'][number];
 type Edition = '2023' | '2026';
 
 const normalise = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+const guideKey = (value: string) =>
+  normalise(value)
+    .replace(/[*†]/g, '')
+    .replace(/ \([^()]+ only\)$/, '')
+    .replaceAll(' - ', ' — ');
 
 // The recruitment picker spells out ammo bundles and uses journal typography.
 const recruitmentNames = new Map([
@@ -76,7 +83,10 @@ export function equipmentFor(
   // Post equipment can be bought by any fighter).
   if (exact && (isQualified(name) || !edition || exact.edition === edition)) return exact;
 
-  const key = edition === '2026' && house === 'House Goliath' ? recruitmentName(name) : requested;
+  let key = requested;
+  if (edition === '2026' && house === 'House Goliath') key = recruitmentName(name);
+  else if (edition === '2026' && house && guideStockFor(house, name) && !baseEntries.has(key))
+    key = guideKey(name);
   const candidates = (baseEntries.get(key) ?? []).filter(
     (entry) => !edition || entry.edition === edition
   );
@@ -87,25 +97,49 @@ export function equipmentFor(
   return general.length === 1 ? general[0] : undefined;
 }
 
+export function gearGroup(name: string, edition?: Edition, house?: string) {
+  const entry = equipmentFor(name, edition, house);
+  const stock = edition === '2026' && house ? guideStockFor(house, name) : undefined;
+  return {
+    entry,
+    itemClass: stock
+      ? stock.kind === 'Wargear'
+        ? 'Wargear'
+        : 'Weapons'
+      : entry?.itemClass || 'Wargear',
+    category: entry?.category || stock?.category || 'General'
+  };
+}
+
+const guideProfiles = new Map<string, ReturnType<typeof guideWeapons>>();
+
 function journalProfile(entry: EquipmentEntry): WeaponProfile[] {
-  if (entry.edition !== '2026' || !entry.houses.includes('House Goliath')) return [];
+  if (entry.edition !== '2026' || entry.itemClass !== 'Weapons') return [];
   const name = normalise(unqualifiedName(entry));
-  const tool = toolProfiles.find((row) => recruitmentName(row.name) === name);
-  return tool
-    ? [
-        {
-          ...tool,
-          name: 'Standard',
-          traits: tool.text,
-          accuracyShort: '',
-          accuracyLong: '',
-          ammo: '',
-          damage: '',
-          priceText: '',
-          availability: ''
-        }
-      ]
-    : [];
+  const fields = {
+    name: 'Standard',
+    accuracyShort: '',
+    accuracyLong: '',
+    ammo: '',
+    damage: '',
+    priceText: '',
+    availability: ''
+  };
+  if (entry.houses.includes('House Goliath')) {
+    const tool = toolProfiles.find((row) => recruitmentName(row.name) === name);
+    return tool ? [{ ...tool, ...fields, traits: tool.text }] : [];
+  }
+  if (entry.houses.length !== 1) return [];
+  let profiles = guideProfiles.get(entry.houses[0]);
+  if (!profiles) {
+    const guide = guideFor(entry.houses[0]);
+    if (!guide) return [];
+    profiles = guideWeapons(guide);
+    guideProfiles.set(guide.house, profiles);
+  }
+  // Only a single matching name can supply a missing attack. Never infer extra ammunition.
+  const matches = profiles.filter((row) => guideKey(row.name) === guideKey(name));
+  return matches.length === 1 ? [{ ...matches[0], ...fields }] : [];
 }
 
 export function profilesFor(entry: EquipmentEntry) {

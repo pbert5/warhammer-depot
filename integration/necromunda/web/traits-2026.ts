@@ -38,6 +38,7 @@ export const modernTraits: Record<string, string> = {
     'A ranged weapon can only fire with Braced Shot. A close-combat weapon cannot be Secondary and prevents a Secondary weapon being used alongside it.',
   knockback:
     'On a hit roll of {value}, push the fighter 1″ directly away and check for a fall. With Blast, roll against {value} for each model under the final marker and push from its centre.',
+  lance: 'A Mounted fighter adds 1 to this weapon’s Strength for attacks during a Charge.',
   light:
     'You can use this ranged weapon as a primary or secondary weapon in close combat. It gets one attack, even if the fighter has extra Attacks.',
   limited:

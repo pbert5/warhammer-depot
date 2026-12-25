@@ -1,4 +1,4 @@
-import { guideList, type GangGuide } from './gang-guide-data';
+import { guideList, guides, type GangGuide } from './gang-guide-data';
 import stock from './guide-stock.json';
 import weapons from './guide-weapons.json';
 
@@ -48,6 +48,26 @@ export function guideWeapons(guide: GangGuide, variant?: string) {
   }));
 }
 
+const savedName = (name: string) =>
+  name.replace("SLHG pattern assault ram 'Sledge Hammer'", 'SLHG assault ram');
+
+// Roster items preserve the printed list name and cost, including any footnotes.
+// Keep those names scoped to their gang when looking up the original category.
+const recruitmentStock = new Map(
+  guides.map((guide) => [
+    guide.house,
+    new Map(
+      guide.lists.flatMap((list) =>
+        listStock(guide, list.name).map((item) => [savedName(item.name), item] as const)
+      )
+    )
+  ])
+);
+
+export function guideStockFor(house: string, name: string) {
+  return recruitmentStock.get(house)?.get(savedName(name));
+}
+
 export function guideGear(guide: GangGuide, variant: string | undefined, fighterName: string) {
   const fighter = guide.fighters.find((f) => f.name === fighterName);
   if (
@@ -94,7 +114,7 @@ export function guideGear(guide: GangGuide, variant: string | undefined, fighter
       return true;
     })
     .map(({ name, cost }) => ({
-      name: name.replace("SLHG pattern assault ram 'Sledge Hammer'", 'SLHG assault ram'),
+      name: savedName(name),
       cost
     }));
 }

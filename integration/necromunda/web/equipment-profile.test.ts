@@ -1,5 +1,7 @@
 import catalogue from './catalogue.json';
-import { equipmentFor, profilesFor } from './equipment-profile';
+import { equipmentFor, gearGroup, profilesFor } from './equipment-profile';
+import { guides } from './gang-guide-data';
+import { listStock } from './guide-armoury';
 import { expect, it } from 'vitest';
 
 const goliath26 = catalogue.equipment.find(
@@ -82,4 +84,28 @@ it('resolves journal and recruitment names without substituting extra ammunition
 it('lets an exact qualified name carry its own edition and owner context', () => {
   expect(goliath26).toBeDefined();
   expect(equipmentFor(goliath26!.name, '2023', 'House Orlock')).toBe(goliath26);
+});
+
+it('keeps annotated recruitment weapons with the correct house and printed attack', () => {
+  const staff = 'Stormcaller staff* (Stormcaller only)';
+  const offer = equipmentFor(staff, '2026', 'Ash Waste Nomads');
+  expect(offer?.itemClass).toBe('Weapons');
+  expect(offer?.restriction).toContain('Stormcaller only');
+  expect(profilesFor(offer!)).toMatchObject([{ short: 'E', strength: 'S+1', lethality: '1' }]);
+  expect(equipmentFor(staff, '2026', 'House Orlock')).toBeUndefined();
+  expect(equipmentFor(staff, '2023', 'Ash Waste Nomads')).toBeUndefined();
+});
+
+it('keeps every N26 gang-list weapon under Weapons even without a catalogue profile', () => {
+  const mistakes = [];
+  for (const guide of guides) {
+    for (const list of guide.lists) {
+      for (const item of listStock(guide, list.name)) {
+        const group = gearGroup(item.name, '2026', guide.house);
+        const expected = item.kind === 'Wargear' ? 'Wargear' : 'Weapons';
+        if (group.itemClass !== expected) mistakes.push([guide.house, item.name, item.kind]);
+      }
+    }
+  }
+  expect(mistakes).toEqual([]);
 });

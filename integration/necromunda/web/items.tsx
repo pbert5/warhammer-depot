@@ -4,7 +4,7 @@ import { SkillButton } from './fighter-context';
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Button, Search } from '@/components/ui';
-import { equipmentFor, profilesFor } from './equipment-profile';
+import { gearGroup, profilesFor } from './equipment-profile';
 import type { Fighter, Item } from './model';
 
 interface Props {
@@ -36,10 +36,8 @@ function RecruitmentGear({
   const groups = new Map<string, Map<string, Item[]>>();
   const search = query.trim().toLowerCase();
   for (const item of options) {
-    const entry = equipmentFor(item.name, edition, house);
+    const { entry, itemClass: kind, category } = gearGroup(item.name, edition, house);
     const profiles = entry ? profilesFor(entry) : [];
-    const kind = entry?.itemClass || 'Wargear';
-    const category = entry?.category || 'General';
     const terms = [item.name, kind, category, ...profiles.flatMap((p) => [p.name, p.traits])];
     if (search && !terms.join(' ').toLowerCase().includes(search)) continue;
     const categories = groups.get(kind) ?? new Map<string, Item[]>();

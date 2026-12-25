@@ -1,7 +1,7 @@
 import { ProfileMark } from '@/battle/profile-mark';
 import { ContextButton, StatCell } from './context';
 import { EquipmentCard } from './equipment-card';
-import { equipmentFor, profilesFor } from './equipment-profile';
+import { gearGroup, profilesFor } from './equipment-profile';
 import { characteristic, Profile } from './fighter-context';
 import type { Fighter } from './model';
 import { rangeIcon } from './weapon-context';
@@ -87,11 +87,11 @@ function AttackStat({ fighter, label }: { fighter: Fighter; label: string }) {
 
 export function FighterLoadout({ fighter, house }: { fighter: Fighter; house: string }) {
   const items = fighter.equipment.map((item) => {
-    const entry = equipmentFor(item.name, fighter.edition, house);
+    const { entry, itemClass } = gearGroup(item.name, fighter.edition, house);
     const profiles = entry ? profilesFor(entry) : [];
     return {
       item,
-      weapon: entry?.itemClass === 'Weapons' || profiles.length > 0,
+      weapon: itemClass === 'Weapons' || profiles.length > 0,
       melee: profiles.some((p) => rangeIcon(p).melee)
     };
   });
