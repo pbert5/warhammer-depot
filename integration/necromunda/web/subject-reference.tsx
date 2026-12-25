@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Card, Sheet } from '@/components/ui';
 import catalogue from './catalogue.json';
-import { Credits, Detail, RelatedNames, WeaponProfileFields } from './details';
+import { Credits, Detail, RelatedNames, WeaponProfileFields } from '../gorkamunda/details';
 import { Picture } from './photos';
 
 type Equipment = (typeof catalogue.equipment)[number];

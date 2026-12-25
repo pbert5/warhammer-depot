@@ -7,8 +7,8 @@ import {
   type GoliathFighter,
   type Variant
 } from './goliath-fighters';
-import { classicPrimary, primarySkills } from './starter-skills';
-export { primarySkills } from './starter-skills';
+import { classicPrimary } from './starter-skills';
+export { classicPrimary, primarySkills } from './starter-skills';
 
 export type Starter = (typeof catalogue.fighters)[number];
 export type ReferenceFighter = Starter | GoliathFighter;
@@ -16,7 +16,7 @@ export type ReferenceFighter = Starter | GoliathFighter;
 export function modernCard(f: ReferenceFighter) {
   if ('primary' in f) return f;
   // Only link the verified equivalents. A 2023 Bully is a Ganger, for example.
-  if (classicPrimary(f)) return goliathFighters.find((card) => shortName(card.name) === f.name);
+  if (f.house === 'House Goliath' && classicPrimary(f)) return goliathFighters.find((card) => shortName(card.name) === f.name);
 }
 
 export function specialistFor(f: Starter) {

@@ -170,7 +170,7 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
                   <strong>
                     <Glyph kind="skill" name={set} /> {set}
                   </strong>{' '}
-                  · <RelatedNames names={primarySkills[set]} kind="skill" separator=", " />
+                  · <RelatedNames names={[...primarySkills[set]]} kind="skill" separator=", " />
                 </p>
               ))}
               <p className="text-xs text-muted">
