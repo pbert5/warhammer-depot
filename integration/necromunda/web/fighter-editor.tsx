@@ -17,6 +17,8 @@ import { Items } from './items';
 import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { fighterCost, newId, statLabels, statuses, type Fighter } from './model';
+import { guideFor } from './gang-guide-data';
+import { guideGear } from './guide-armoury';
 
 type Equipment = Fighter['equipment'][number];
 
@@ -82,7 +84,8 @@ export const FighterEditor = ({
   const [starting, chooseSkill] = useState('');
   const [fighter, setFighter] = useState<Fighter>(() => initial ?? blankFighter());
   const [error, setError] = useState('');
-  const [edition, setEdition] = useState<Edition>(mob ? '2026' : (initial?.edition ?? '2023'));
+  const legacyHouse = catalogue.houses.includes(house);
+  const [edition, setEdition] = useState<Edition>(mob ? '2026' : (initial?.edition ?? (guideFor(house) && !legacyHouse ? '2026' : '2023')));
   const [choosing, setChoosing] = useState(!initial);
   const [pendingPreset, setPendingPreset] = useState<Preset>();
   const [processing, setProcessing] = useState(false);
@@ -95,6 +98,8 @@ export const FighterEditor = ({
   });
   const choices = mob && !initial ? startingChoices(preset) : [];
   const goliath = edition === '2026' && house === 'House Goliath' && !!preset;
+  const guide = edition === '2026' ? guideFor(house) : undefined;
+  const guided = !!guide && !!preset;
   const target = initial && promotion(house, fighter);
   const promotionCard =
     target && presetsFor(house, edition, variant).find((p) => p.name === target);
@@ -494,18 +499,19 @@ export const FighterEditor = ({
 
       <section className="grid gap-2">
         <h3 className={labelClass}>Equipment</h3>
-        {!mob && !goliath && edition === '2026' && (
+        {!mob && !goliath && !guided && edition === '2026' && (
           <p className="text-xs text-muted">
             Optional gear uses 2023 sample prices. Check the 2026 list and edit costs as needed.
           </p>
         )}
+        {guided && <p className="text-xs text-muted">N26 · Check specialist restrictions and record campaign upgrades manually. Add pets as separate fighters.</p>}
         {goliath && (
           <p className="text-xs text-muted">
             N26 · {goliathVariant(variant) ?? house} recruitment prices. Recruit Sumpkrocs as
             separate fighters.
           </p>
         )}
-        {(mob || goliath) && preset?.guidance && (
+        {(mob || goliath || guided) && preset?.guidance && (
           <p className="text-sm text-muted">{preset.guidance}</p>
         )}
         {kan ? (
@@ -559,6 +565,8 @@ export const FighterEditor = ({
                 ? gorkGear(house, preset?.name ?? fighter.type)
                 : goliath
                   ? recruitmentGear(fighter.type, goliathVariant(variant), fighter.equipment)
+                  : guided
+                    ? guideGear(guide, variant, fighter.type)
                   : catalogue.equipment
             }
             items={fighter.equipment}

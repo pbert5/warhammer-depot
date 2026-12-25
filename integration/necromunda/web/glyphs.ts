@@ -2,7 +2,7 @@ import catalogue from './catalogue.json';
 import { gorkFighters } from './gork-fighters';
 import { gorkGear, gorkGearHouses } from './gork-gear';
 import { goliathFighters } from './goliath-fighters';
-import { presets2026 } from './presets-2026';
+import { guides } from './gang-guide-data';
 import { skillSets } from './skills-2026';
 import type { WeaponKind } from '@/weapon-icons/weapon-glyph';
 
@@ -28,7 +28,7 @@ export interface GlyphSubject {
 }
 
 const roles = new Map(
-  [...catalogue.fighters, ...presets2026, ...goliathFighters, ...gorkFighters].map((f) => [
+  [...catalogue.fighters, ...guides.flatMap((guide) => guide.fighters), ...goliathFighters, ...gorkFighters].map((f) => [
     f.name,
     f.role
   ])

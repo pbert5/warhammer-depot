@@ -1,3 +1,5 @@
+import { findGuide } from './gang-guide-data';
+import { GangGuidePage, GuideDirectory } from './gang-guide';
 import { useLocation } from 'react-router-dom';
 import { GoliathGuide, GoliathLink } from './goliath-guide';
 import { MobSection } from './gork-library';
@@ -33,6 +35,8 @@ export function Resource({ url, title, detail }: { url: string; title: string; d
 
 export function Reference() {
   const { search } = useLocation();
+  const selected = findGuide(new URLSearchParams(search).get('guide'));
+  if (selected) return <GangGuidePage key={selected.slug} guide={selected} />;
   return (
     <FighterReference>
       {new URLSearchParams(search).get('guide') === 'goliath' ? (
@@ -91,7 +95,7 @@ function UnderhiveReference() {
           <MobSection />
         ) : (
           <>
-            {section === 'Fighters' && <GoliathLink />}
+            {section === 'Fighters' && <><GoliathLink /><GuideDirectory /></>}
             <div className="grid min-w-0 gap-3">
               <div
                 role="group"

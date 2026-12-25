@@ -8,6 +8,8 @@ import { Detail } from './details';
 import { Glyph } from './glyph';
 import { Picture } from './photos';
 import catalogue from './catalogue.json';
+import { guides, guideFor } from './gang-guide-data';
+import { GuideLink } from './gang-guide';
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Download, Factory, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -217,7 +219,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                   </p>
                 </div>
                 <div className="relative mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                  {catalogue.houses.map((h) => (
+                  {Array.from(new Set([...catalogue.houses, ...guides.map((g) => g.house)])).map((h) => (
                     <button
                       type="button"
                       key={h}
@@ -361,6 +363,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
               </Card>
             )}
             {gang.house === 'House Goliath' && <GoliathLink />}
+            {guideFor(gang.house) && <GuideLink guide={guideFor(gang.house)!} />}
             <div className="flex items-center justify-between gap-2">
               <SectionHeader title="Fighters" count={gang.fighters.length} />
               <Button onClick={() => show({ title: 'Add fighter' })}>
