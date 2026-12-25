@@ -4,6 +4,18 @@ type CatalogueEquipment = (typeof catalogue.equipment)[number];
 export type Source = 'fighter' | 'trading' | 'all';
 const entries = catalogue.equipment;
 
+const equivalentFighterName = (left: string, right: string) =>
+  left
+    .trim()
+    .toLowerCase()
+    .replace(/[‐‑‒–—-]/g, ' ')
+    .replace(/\s+/g, ' ') ===
+  right
+    .trim()
+    .toLowerCase()
+    .replace(/[‐‑‒–—-]/g, ' ')
+    .replace(/\s+/g, ' ');
+
 /**
  * Munda Manager's classic seed uses short fighter names, while some roster
  * imports qualify the same name with its house (for example, "Goliath Forge
@@ -27,7 +39,9 @@ export function fighterTypeMatches(
     fighterType.trim()
   );
   return entry.fighterTypes.some((name) =>
-    [shortName, ...prefixes.map((prefix) => `${prefix} ${shortName}`)].includes(name)
+    [shortName, ...prefixes.map((prefix) => `${prefix} ${shortName}`)].some((candidate) =>
+      equivalentFighterName(name, candidate)
+    )
   );
 }
 
