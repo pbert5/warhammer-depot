@@ -86,6 +86,10 @@ RUN for part in shell backup playwright; do \
 COPY integration/necromunda/web/ packages/web/src/necromunda/
 RUN mv /tmp/catalogue.json packages/web/src/necromunda/catalogue.json
 
+COPY integration/battle/transports.patch integration/battle/transport-ui.patch /tmp/transport/
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/transport/transports.patch \
+    && patch --batch --forward --fuzz=0 -p1 -i /tmp/transport/transport-ui.patch
+
 COPY integration/mobile-back/use-swipe-back.ts packages/web/src/components/layout/
 COPY integration/mobile-back/layout.patch /tmp/mobile-back.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/mobile-back.patch
