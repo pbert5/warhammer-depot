@@ -122,10 +122,10 @@ test.describe('Age of Sigmar', () => {
     const models = details.getByRole('button', { name: '5 models', exact: true });
     await models.focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('dialog', { name: 'Unit size', exact: true })).toContainText(
-      'contains 5 models'
-    );
+    const unitSize = page.getByRole('dialog', { name: 'Unit size', exact: true });
+    await expect(unitSize).toContainText('contains 5 models');
     await page.keyboard.press('Escape');
+    await expect(unitSize).toBeHidden();
     await expect(models).toBeFocused();
     await details.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(page.getByRole('heading', { name })).toBeVisible();
