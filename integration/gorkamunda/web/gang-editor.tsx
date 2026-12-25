@@ -1,3 +1,4 @@
+import { guides, guideFor } from '../necromunda/gang-guide-data';
 import { MobSetup } from './gork-setup';
 import { isMob, mobs } from './gork';
 import { GorkVehicles } from './gork-vehicles';
@@ -80,7 +81,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
           <option value="" disabled>
             Choose a house
           </option>
-          {catalogue.houses.map((h) => (
+          {[...new Set([...catalogue.houses, ...guides.map(g => g.house)])].map((h) => (
             <option key={h}>{h}</option>
           ))}
           <optgroup label="Gorkamunda · 2026">
@@ -99,7 +100,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
         />
       )}
       <Picture name={house} size="preview" />
-      {house === 'House Goliath' && (
+      {(house === 'House Goliath' || guideFor(house)) && (
         <label className="grid gap-1 font-medium">
           Gang variant
           <input
@@ -107,16 +108,14 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
             name="variant"
             list="goliath-variants"
             maxLength={100}
-            defaultValue={initial?.variant}
-            placeholder="Standard House Goliath"
+            key={house} defaultValue={initial?.house === house ? initial.variant : undefined}
+            placeholder="Standard gang list"
           />
           <datalist id="goliath-variants">
-            <option value="Furnace Brutes" />
-            <option value="Unborn" />
+            {(house === 'House Goliath' ? ['Furnace Brutes','Unborn'] : guideFor(house)?.lists.slice(1).map(l => l.name))?.map(v => <option key={v} value={v} />)}
           </datalist>
           <span className="text-xs font-normal text-muted">
-            Leave blank for the standard list or choose Furnace Brutes or Unborn for the N26 variant
-            fighters.
+            Leave blank for the standard list or choose a listed N26 variant.
           </span>
         </label>
       )}
@@ -199,7 +198,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
               <option key={c} value={c} />
             ))}
           </datalist>
-          {!mob && house !== 'House Goliath' && (
+          {!mob && house !== 'House Goliath' && !guideFor(house) && (
             <>
               <label className="col-span-2">
                 Gang variant
@@ -208,7 +207,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
                   list="variants"
                   name="variant"
                   maxLength={100}
-                  defaultValue={initial?.variant}
+                  key={house} defaultValue={initial?.house === house ? initial.variant : undefined}
                 />
               </label>
               <datalist id="variants">
