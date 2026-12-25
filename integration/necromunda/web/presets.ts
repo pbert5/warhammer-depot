@@ -1,7 +1,9 @@
-import catalogue from './catalogue.json';
-import { presets2026 } from './presets-2026';
 import { goliathFor } from './goliath-fighters';
-import type { Fighter } from './model';
+import { gorkFighters } from './gork-fighters';
+import { isMob, orks } from './gork';
+import catalogue from './catalogue.json';
+import type { Fighter } from './gang-model';
+import { guideFor, guidePresets } from './gang-guide-data';
 
 export type Edition = NonNullable<Fighter['edition']>;
 export type Preset = Pick<Fighter, 'role' | 'stats' | 'name' | 'cost' | 'skills' | 'save'> & {
@@ -9,12 +11,12 @@ export type Preset = Pick<Fighter, 'role' | 'stats' | 'name' | 'cost' | 'skills'
   equipment: string[];
   hired: boolean;
   rules?: string[];
+  secondary?: string[];
+  guidance?: string;
   primary?: string[];
   url?: string;
   xp?: number;
   freeSkill?: boolean;
-  guidance?: string;
-  variant?: string;
 };
 
 const classic: Preset[] = catalogue.fighters.map((f) =>
@@ -28,39 +30,52 @@ const classic: Preset[] = catalogue.fighters.map((f) =>
 
 export function presetsFor(house: string, edition: Edition, variant = ''): Preset[] {
   if (house === 'House Goliath' && edition === '2026') return goliathFor(variant);
-  const fighters = edition === '2026' ? presets2026 : classic;
-  return fighters.filter((f) => f.house === house || f.hired);
+  const guide = edition === '2026' ? guideFor(house) : undefined;
+  if (guide)
+    return guidePresets(guide, variant).map((fighter) => ({ ...fighter, house, hired: false }));
+  if (isMob(house))
+    return gorkFighters
+      .filter((f) => f.house === house)
+      .map((f) =>
+        house === orks && variant.startsWith('Mork') && f.primary?.includes('Combat')
+          ? { ...f, primary: ['Brawn', 'Cunning'], secondary: ['Agility'] }
+          : f
+      );
+  if (edition === '2026') return [];
+  return classic.filter((f) => f.house === house || f.hired);
 }
 
-const startingEquipment = (preset: Preset) => preset.equipment.map((name) => ({ name, cost: 0 }));
-
-// Carry deliberate changes across profiles. Only replace untouched starting kit.
-export function applyProfile(
-  current: Fighter,
-  preset: Preset,
-  edition: Edition,
-  previous?: Preset
-): Fighter {
-  const oldEquipment = previous ? startingEquipment(previous) : [];
-  const oldSkills = previous?.skills ?? [];
-  const defaultGear =
-    current.equipment.length === oldEquipment.length &&
-    current.equipment.every(
-      ({ name, cost }, index) => name === oldEquipment[index].name && cost === 0
-    );
-  const defaultSkills =
-    current.skills.length === oldSkills.length &&
-    current.skills.every((name, index) => name === oldSkills[index]);
-  return {
-    ...current,
-    type: preset.name,
-    role: preset.role,
-    cost: preset.cost,
-    stats: [...preset.stats],
-    edition,
-    save: preset.save,
-    xp: preset.xp ?? (current.edition === '2026' ? 0 : current.xp),
-    equipment: defaultGear ? startingEquipment(preset) : current.equipment,
-    skills: defaultSkills ? [...preset.skills] : current.skills
-  };
+const given = [
+  'Axel',
+  'Kit',
+  'Jax',
+  'Nyx',
+  'Ash',
+  'Vera',
+  'Ivo',
+  'Juno',
+  'Sil',
+  'Dax',
+  'Tess',
+  'Vex'
+];
+const bynames = [
+  'Blackwire',
+  'Soot',
+  'Bolt',
+  'Scrapper',
+  'Halfmask',
+  'Grinder',
+  'Ironhand',
+  'Sparks',
+  'Cinder',
+  'Rust',
+  'Kiln',
+  'Latch'
+];
+export function randomName(current: string) {
+  const first = given[Math.floor(Math.random() * given.length)];
+  const index = Math.floor(Math.random() * bynames.length);
+  const name = first + ' ' + bynames[index];
+  return name === current.trim() ? first + ' ' + bynames[(index + 1) % bynames.length] : name;
 }

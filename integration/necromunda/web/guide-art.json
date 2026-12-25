@@ -1,0 +1,37 @@
+{
+  "chaos-helot": [
+    {"file": "chaos-helot.jpg", "caption": "Chaos Cultists kit · representative Helot Cult conversion reference"},
+    {"file": "eightfold-harvest-lord.jpg", "caption": "Eightfold Harvest Lord · available to Chaos Helot and Chaos Corrupted gangs"}
+  ],
+  "free-ogryns": [{"file": "free-ogryns.jpg", "caption": "Slave Ogryn Gang box · dedicated kit reference"}],
+  "genestealer-cults": [{"file": "genestealer-cults.jpg", "caption": "Neophyte Hybrids · representative Genestealer Cult kit"}],
+  "house-van-saar": [{"file": "house-van-saar.jpg", "caption": "House Van Saar · official representative photo"}],
+  "ironhead-squats": [{"file": "ironhead-squats.jpg", "caption": "Ironhead Squat Prospectors · official representative photo"}],
+  "outcasts": [{"file": "outcasts.jpg", "caption": "Outcast mutant gang · official representative photo"}],
+  "palanite-enforcers": [{"file": "palanite-enforcers.jpg", "caption": "Palanite Enforcers · official representative photo"}],
+  "spyre-hunters": [{"file": "spyre-hunters.jpg", "caption": "Spyrer Hunting Party · official representative photo"}],
+  "the-malstrain": [
+    {"file": "the-malstrain.jpg", "caption": "Malstrain gang · official representative photo"},
+    {"file": "malstrain-alpha.jpg", "caption": "Malstrain Alpha · official individual miniature reference"}
+  ],
+  "house-orlock": [{"file": "house-orlock-new.jpg", "caption": "House Orlock · official representative photo"}],
+  "venators": [
+    {"file": "venators.jpg", "caption": "Grendl Grendlsen · Bounty Hunter representative for a Venator gang"},
+    {"file": "venator-eyros.jpg", "caption": "Eyros Slagmyst · Bounty Hunter representative for a Venator gang"},
+    {"file": "venator-belladonna.jpg", "caption": "Belladonna · Bounty Hunter representative for a Venator gang"}
+  ],
+  "ash-waste-nomads": [
+    {"file": "ash-waste-nomads.jpg", "caption": "Ash Waste Nomad gang · official representative photo"},
+    {"file": "nomad-fighter.jpg", "caption": "Ash Waste Nomad War Party · representative fighter"},
+    {"file": "ash-waste-war-party.jpg", "caption": "Ash Waste Nomad War Party box · dedicated gang reference"},
+    {"file": "dustback-helamites.jpg", "caption": "Dustback Helamites · Nomad mount reference"},
+    {"file": "nomad-spinewyrm.jpg", "caption": "Arthromite Spinewyrms with Sha’dar Hunters · Nomad fighter and pet reference"},
+    {"file": "ashwing-helamites.jpg", "caption": "Ashwing Helamites · Nomad pet reference"}
+  ],
+  "corpse-grinder-cults": [
+    {"file": "grinder-cleavers.jpg", "caption": "Corpse Grinder Cult · representative chain cleaver builds"},
+    {"file": "grinder-masks.jpg", "caption": "Corpse Grinder Cult · representative masked fighters"},
+    {"file": "corpse-grinder-box.jpg", "caption": "Corpse Grinder Cult Gang box · dedicated kit reference"},
+    {"file": "eightfold-harvest-lord.jpg", "caption": "Eightfold Harvest Lord · Corpse Grinder Bounty Hunter reference"}
+  ]
+}

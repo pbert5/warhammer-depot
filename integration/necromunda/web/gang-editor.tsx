@@ -1,9 +1,15 @@
+import { MobSetup } from './gork-setup';
+import { isMob, mobs } from './gork';
+import { GorkVehicles } from './gork-vehicles';
+import { gorkGear } from './gork-gear';
 import { Picture } from './photos';
+import { Glyph } from './glyph';
 import { useState } from 'react';
 import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { newId, type Gang } from './model';
 import { Items } from './items';
+import { guides, guideFor } from './gang-guide-data';
 
 interface EditorProps {
   initial?: Gang;
@@ -14,8 +20,15 @@ interface EditorProps {
 
 export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorProps) {
   const [house, setHouse] = useState(
-    initial ? (catalogue.houses.includes(initial.house) ? initial.house : 'custom') : defaultHouse
+    initial
+      ? isMob(initial.house) ||
+        catalogue.houses.includes(initial.house) ||
+        !!guideFor(initial.house)
+        ? initial.house
+        : 'custom'
+      : defaultHouse
   );
+  const mob = isMob(house);
   const [stash, setStash] = useState(initial?.stash ?? []);
   const [vehicles, setVehicles] = useState(initial?.vehicles ?? []);
   return (
@@ -55,9 +68,13 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
         />
       </label>
       <label className="grid gap-1 font-medium">
-        Gang type
+        <span className="flex items-center gap-1">
+          <Glyph kind="gang" name={house === 'custom' ? 'Custom gang' : house || 'Gang type'} />
+          Gang type
+        </span>
         <select
           name="gang-type"
+          disabled={!!initial && isMob(initial.house)}
           required
           className="input-base"
           value={house}
@@ -66,34 +83,55 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
           <option value="" disabled>
             Choose a house
           </option>
-          {catalogue.houses.map((h) => (
+          {Array.from(new Set([...catalogue.houses, ...guides.map((g) => g.house)])).map((h) => (
             <option key={h}>{h}</option>
           ))}
+          <optgroup label="Gorkamunda · 2026">
+            {mobs.map((h) => (
+              <option key={h}>{h}</option>
+            ))}
+          </optgroup>
           <option value="custom">Custom gang type…</option>
         </select>
       </label>
+      {mob && (
+        <MobSetup
+          key={house}
+          house={house}
+          initial={initial?.house === house ? initial.variant : undefined}
+        />
+      )}
       <Picture name={house} size="preview" />
-      {house === 'House Goliath' && (
+      {(house === 'House Goliath' || guideFor(house)) && (
         <label className="grid gap-1 font-medium">
           Gang variant
           <input
             className="input-base"
             name="variant"
-            list="goliath-variants"
+            list={house === 'House Goliath' ? 'goliath-variants' : 'gang-guide-variants'}
             maxLength={100}
-            defaultValue={initial?.variant}
-            placeholder="Standard House Goliath"
+            key={house}
+            defaultValue={initial?.house === house ? initial.variant : undefined}
+            placeholder={
+              house === 'House Goliath' ? 'Standard House Goliath' : 'Standard gang list'
+            }
           />
           <datalist id="goliath-variants">
             <option value="Furnace Brutes" />
             <option value="Unborn" />
           </datalist>
           <span className="text-xs font-normal text-muted">
-            Leave blank for the standard list or choose Furnace Brutes or Unborn for the N26 variant
-            fighters.
+            Leave blank for the standard list or choose a listed N26 variant.
           </span>
         </label>
       )}
+      <datalist id="gang-guide-variants">
+        {guideFor(house)
+          ?.lists.slice(1)
+          .map((entry) => (
+            <option value={entry.name} key={entry.name} />
+          ))}
+      </datalist>
       {house === 'custom' && (
         <input
           name="custom"
@@ -106,7 +144,10 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
         />
       )}
       <label className="grid gap-1 font-medium">
-        Credit limit
+        <span className="flex items-center gap-1">
+          <Glyph kind="cost" name={mob ? 'Teef' : 'Credits'} />
+          {mob ? 'Teef' : 'Credit'} limit
+        </span>
         <input
           className="input-base"
           name="budget"
@@ -125,7 +166,10 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
         <summary className="cursor-pointer font-bold text-foreground">Campaign &amp; notes</summary>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <label className="min-w-0">
-            Credits on hand
+            <span className="flex items-center gap-1">
+              <Glyph kind="cost" name={mob ? 'Teef' : 'Credits'} />
+              {mob ? 'Teef' : 'Credits'} on hand
+            </span>
             <input
               className="input-base"
               type="number"
@@ -136,7 +180,10 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
             />
           </label>
           <label className="min-w-0">
-            Reputation
+            <span className="flex items-center gap-1">
+              <Glyph kind="stat" name="Reputation" />
+              Reputation
+            </span>
             <input
               className="input-base"
               type="number"
@@ -147,8 +194,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
             />
           </label>
           <p className="col-span-2 text-xs text-muted">
-            Trading Post sales and purchases update credits on hand. Record other income and
-            expenses here.
+            Update the balance on hand manually as you earn or spend them.
           </p>
           <label className="col-span-2">
             Campaign
@@ -165,23 +211,26 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
               <option key={c} value={c} />
             ))}
           </datalist>
-          {house !== 'House Goliath' && (
-            <label className="col-span-2">
-              Gang variant
-              <input
-                className="input-base"
-                list="variants"
-                name="variant"
-                maxLength={100}
-                defaultValue={initial?.variant}
-              />
-            </label>
+          {!mob && house !== 'House Goliath' && !guideFor(house) && (
+            <>
+              <label className="col-span-2">
+                Gang variant
+                <input
+                  className="input-base"
+                  list="variants"
+                  name="variant"
+                  maxLength={100}
+                  key={house}
+                  defaultValue={initial?.house === house ? initial.variant : undefined}
+                />
+              </label>
+              <datalist id="variants">
+                {catalogue.variants.map((v) => (
+                  <option key={v} value={v} />
+                ))}
+              </datalist>
+            </>
           )}
-          <datalist id="variants">
-            {catalogue.variants.map((v) => (
-              <option key={v} value={v} />
-            ))}
-          </datalist>
           <label className="col-span-2">
             Gang notes
             <textarea
@@ -196,23 +245,35 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
       </details>
       {initial && (
         <>
-          <h3 className="font-bold text-foreground">Stash</h3>
+          <h3 className="flex items-center gap-1 font-bold text-foreground">
+            <Glyph kind="equipment" name="Stash" />
+            Stash
+          </h3>
           <Items
             label="Stash item"
-            house={house}
-            browser
             items={stash}
-            options={catalogue.equipment}
+            key={house}
+            house={house}
+            options={
+              mob ? gorkGear(house).filter((i) => i.category !== 'pet') : catalogue.equipment
+            }
             onChange={setStash}
           />
-          <h3 className="font-bold text-foreground">Vehicles</h3>
-          <Items
-            label="Vehicle"
-            vehicle
-            items={vehicles}
-            options={catalogue.vehicles}
-            onChange={setVehicles}
-          />
+          <h3 className="flex items-center gap-1 font-bold text-foreground">
+            <Glyph kind="vehicle" name="Vehicles" />
+            Vehicles
+          </h3>
+          {mob ? (
+            <GorkVehicles key={house} house={house} items={vehicles} onChange={setVehicles} />
+          ) : (
+            <Items
+              label="Vehicle"
+              items={vehicles}
+              kind="vehicle"
+              options={catalogue.vehicles}
+              onChange={setVehicles}
+            />
+          )}
         </>
       )}
       <Button disabled={busy} type="submit">

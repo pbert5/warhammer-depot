@@ -5,9 +5,9 @@ import { orkMark, weaponType, type GlyphSubject } from './glyphs';
 import { getOrkGlyph } from '@/weapon-icons/ork-glyph';
 import catalogue from './catalogue.json';
 import { goliathFighters } from './goliath-fighters';
-import { gorkFighters } from '../gorkamunda/gork-fighters';
-import { gorkGear, gorkGearHouses } from '../gorkamunda/gork-gear';
-import { presets2026 } from './presets-2026';
+import { gorkFighters } from './gork-fighters';
+import { gorkGear, gorkGearHouses } from './gork-gear';
+import { guides } from './gang-guide-data';
 import { statuses, statLabels } from './gang-model';
 import { skillSets } from './skills-2026';
 
@@ -18,7 +18,7 @@ describe('Necromunda symbols', () => {
         kind: 'gang' as const,
         name
       })),
-      ...[...catalogue.fighters, ...presets2026, ...goliathFighters, ...gorkFighters].map(
+      ...[...catalogue.fighters, ...guides.flatMap((guide) => guide.fighters), ...goliathFighters, ...gorkFighters].map(
         ({ name, role }) => ({ kind: 'fighter' as const, name, role })
       ),
       ...catalogue.vehicles.map(({ name }) => ({ kind: 'vehicle' as const, name })),
@@ -75,7 +75,7 @@ describe('Necromunda symbols', () => {
     gear.forEach((item, i) => {
       const weapon =
         'profiles' in item
-          ? item.itemClass === 'Weapons' || item.profiles.length > 0
+          ? item.profiles.length > 0
           : ['melee', 'basic', 'pistol', 'special', 'heavy', 'grenade'].includes(item.category);
       const entry = container.children[i];
       expect(!!entry.querySelector('[data-weapon-glyph]'), item.name).toBe(weapon);
