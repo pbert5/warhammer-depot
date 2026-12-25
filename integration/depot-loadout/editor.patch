@@ -24,7 +24,17 @@
 +import { modelCostsForOrdinal, unitPoints } from '@depot/core/utils/model-costs';
  export interface UnitEditSelection {
    selectedWargear: depot.Wargear[];
-@@ -66,30 +59,10 @@
+@@ -47,3 +40,4 @@
+   attachmentTargets?: UnitAttachmentTarget[];
++  onCancel?: () => void;
+   onSave: (selection: UnitEditSelection) => void | Promise<void>;
+ }
+@@ -62,3 +56,4 @@
+   attachmentTargets,
++  onCancel,
+   onSave
+ }) => {
+@@ -66,30 +61,10 @@
    const availableModelCosts = modelCosts ?? modelCostsForOrdinal(unit.datasheet.modelCosts);
 
 -  const [selectedWargear, setSelectedWargear] = useState<depot.Wargear[]>(() => {
@@ -100,7 +110,7 @@
              </div>
            </div>
 -          <Button variant="secondary" onClick={() => navigate(backTo)} data-testid="cancel-button">
-+          <Button disabled={saving} variant="secondary" onClick={() => navigate(backTo)} data-testid="cancel-button">
++          <Button disabled={saving} variant="secondary" onClick={onCancel ?? (() => navigate(backTo))} data-testid="cancel-button">
              Cancel
            </Button>
 -          <Button onClick={handleSave} data-testid="save-button">
@@ -316,7 +326,7 @@
 +    persistChanges,
      updateUnitWargear,
      updateUnitWargearAbilities,
-@@ -34,6 +35,13 @@
+@@ -34,6 +35,16 @@
    const { showToast } = useToast();
    const navigate = useNavigate();
 +  const { search, state } = useLocation();
@@ -324,11 +334,14 @@
 -  const unitHash = `#unit-${unitId}`;
 +  const from = new URLSearchParams(search).get('from');
 +  const fromUnitSheet = from === 'unit-sheet';
-+  const backTo = fromUnitSheet
-+    ? `/rosters/${roster.id}?unit=${encodeURIComponent(unitId)}`
-+    : from === 'preview'
-+      ? `/rosters/${roster.id}#unit-${unitId}`
-+      : `/rosters/${roster.id}/edit#unit-${unitId}`;
++  const returnToQuickNav = state?.quickNavSearch ? () => navigate(-1) : undefined;
++  const backTo = state?.quickNavSearch
++    ? `/rosters/${roster.id}${state.quickNavSearch}`
++    : fromUnitSheet
++      ? `/rosters/${roster.id}?unit=${encodeURIComponent(unitId)}`
++      : from === 'preview'
++        ? `/rosters/${roster.id}#unit-${unitId}`
++        : `/rosters/${roster.id}/edit#unit-${unitId}`;
 
    const [selectedEnhancements, setSelectedEnhancements] = useState<string[]>(() =>
 @@ -64,5 +69,5 @@
@@ -344,11 +357,12 @@
 +      await persistChanges();
        showToast({
          type: 'success',
-@@ -107,5 +113,6 @@
+@@ -107,5 +116,7 @@
        });
 
 -      navigate(`/rosters/${roster.id}/edit${unitHash}`);
-+      if (fromUnitSheet && state?.fromUnitSheet) navigate(-1);
++      if (returnToQuickNav) returnToQuickNav();
++      else if (fromUnitSheet && state?.fromUnitSheet) navigate(-1);
 +      else navigate(backTo, { replace: fromUnitSheet });
      } catch (error) {
        console.error('Failed to save unit changes:', error);
@@ -359,11 +373,12 @@
 +        message: 'Could not sync the loadout. Check your connection and try Apply again.'
        });
      }
-@@ -125,5 +132,5 @@
+@@ -125,5 +136,6 @@
        unit={unit}
        testId="edit-unit-form"
 -      backTo={`/rosters/${roster.id}/edit${unitHash}`}
 +      backTo={backTo}
++      onCancel={returnToQuickNav}
        documentTitle={documentTitle}
        backLabel={roster.name}
 --- a/packages/web/src/contexts/roster/context.tsx

@@ -21,6 +21,7 @@ import './unit-sheet.css';
 export interface UnitSheetProps {
   squad: BattleUnit;
   update: (dead: Set<string>) => void;
+  label?: string;
   editPath?: string;
   isWarlord?: boolean;
   enhancement?: depot.Enhancement;
@@ -55,6 +56,7 @@ function groupModels(squad: BattleUnit) {
 export default function UnitSheet({
   squad,
   update,
+  label,
   editPath,
   isWarlord = false,
   enhancement,
@@ -124,7 +126,7 @@ export default function UnitSheet({
                 </span>
               ) : null}
               <h2 id="unit-sheet-heading" className="unit-sheet-title">
-                {unit.datasheet.name}
+                {label ?? unit.datasheet.name}
               </h2>
             </div>
             <div className="unit-sheet-subtitle" role="status">
@@ -141,7 +143,10 @@ export default function UnitSheet({
           {editPath && (
             <Link
               to={editPath + '?from=unit-sheet'}
-              state={{ fromUnitSheet: true }}
+              state={{
+                fromUnitSheet: true,
+                quickNavSearch: new URLSearchParams(search).get('view') === 'quick' ? search : undefined
+              }}
               className="unit-sheet-edit focus-ring-primary"
             >
               <Pencil size={16} aria-hidden /> Edit unit

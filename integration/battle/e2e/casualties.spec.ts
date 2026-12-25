@@ -219,6 +219,81 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(fallenNob.locator('.battle-skull')).toBeVisible();
   });
 
+  test('quick nav follows the selected Boyz through casualties, editing and Back', async ({ page }) => {
+    const roster = await createRoster(page, { factionLabel: 'Orks' });
+    await page.getByTestId('add-units-button').click();
+    await page.getByTestId('datasheet-search').fill('Boyz');
+    const boyz = page.getByTestId('add-datasheet-boyz');
+    await boyz.click();
+    await boyz.click();
+    await page.getByRole('button', { name: /Review Selection/i }).click();
+    await page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Confirm' }).click();
+    await expect(page).toHaveURL(roster.rosterEditUrl);
+    await page.goto(roster.rosterBaseUrl);
+
+    const switcher = page.getByRole('group', { name: 'Card layout' });
+    const quickNav = switcher.getByRole('button', { name: 'Quick nav', exact: true });
+    await quickNav.click();
+    await expect(quickNav).toHaveAttribute('aria-pressed', 'true');
+    const picker = page.getByRole('group', { name: 'Quick nav units' });
+    const first = picker.getByRole('button', { name: 'Boyz #1, 10/10 alive' });
+    const second = picker.getByRole('button', { name: /^Boyz #2,/ });
+    await expect(first).toBeVisible();
+    await expect(second).toHaveAccessibleName('Boyz #2, 10/10 alive');
+    await expect(second.locator('[data-unit-symbol], [data-glyph]').first()).toBeVisible();
+    await expect(page.getByTestId('roster-unit-card-boyz')).toHaveCount(0);
+    expect(await second.evaluate((el) => el.clientHeight >= 44 && el.clientWidth >= 44)).toBe(true);
+
+    await second.press('Enter');
+    const preview = page.getByRole('dialog', { name: 'Boyz #2', exact: true });
+    const card = preview.getByTestId('roster-unit-card-boyz');
+    await expect(card.getByTestId('attack-summary')).toBeVisible();
+    const casualties = page.getByRole('dialog', { name: 'Boyz', exact: true });
+    await card.getByTestId('casualties').click();
+    await casualties.getByTestId('battle-model').first().click();
+    await casualties.getByRole('button', { name: 'Done' }).click();
+    await expect(card.getByTestId('casualties')).toContainText('9/10 alive');
+    await preview.getByRole('button', { name: 'Back to quick nav' }).click();
+    await expect(second).toBeFocused();
+    await expect(second).toHaveAccessibleName('Boyz #2, 9/10 alive');
+    await expect(first).toBeVisible();
+
+    await second.click();
+    await card.getByRole('link', { name: 'Edit Boyz' }).click();
+    await expect(page.getByTestId('edit-unit-form')).toBeVisible();
+    await page.reload();
+    await page.getByTestId('cancel-button').click();
+    await expect(preview).toBeVisible();
+    const openSheet = card.getByRole('button', { name: 'Unit sheet for Boyz' });
+    await openSheet.click();
+    const sheet = page.getByTestId('unit-sheet');
+    await expect(sheet).toHaveAccessibleName('Boyz #2');
+    await expect(sheet.getByRole('status').first()).toContainText('9/10 alive');
+    await page.reload();
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('button', { name: 'All dead' }).click();
+    await page.goBack();
+    await expect(openSheet).toBeFocused();
+    await expect(card.getByTestId('casualties')).toContainText('0/10 alive');
+    await page.goBack();
+    await expect(second).toBeFocused();
+    await expect(second).toHaveAccessibleName('Boyz #2, 0/10 alive');
+    await expect(first).toBeVisible();
+
+    await second.click();
+    await card.getByTestId('casualties').click();
+    await casualties.getByRole('button', { name: 'All alive' }).click();
+    await casualties.getByRole('button', { name: 'Done' }).click();
+    await expect(card.getByTestId('casualties')).toContainText('10/10 alive');
+    await page.keyboard.press('Escape');
+    await expect(second).toBeFocused();
+    await expect(second).toHaveAccessibleName('Boyz #2, 10/10 alive');
+    await switcher.getByRole('button', { name: 'List view' }).click();
+    await expect(page.getByTestId('roster-unit-card-boyz')).toHaveCount(2);
+    await expect(picker).toHaveCount(0);
+    await expect(quickNav).toHaveAttribute('aria-pressed', 'false');
+  });
+
   test('shows a Big Shoota crop and the equipped Boy in the unit sheet references', async ({ page }) => {
     await addBoyz(page, true);
     const card = page.getByTestId('roster-unit-card-boyz');
