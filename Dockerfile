@@ -68,6 +68,8 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-client/client.p
 COPY integration/profile-sharing/web/src/ packages/web/src/
 COPY integration/profile-sharing/web/ui.patch /tmp/profile-sharing-ui.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-ui.patch
+COPY integration/depot-detachment-info.patch /tmp/depot-detachment-info.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-detachment-info.patch
 COPY integration/collection-edit/ui.patch /tmp/collection-edit.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/collection-edit.patch
 
