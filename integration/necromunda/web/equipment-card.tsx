@@ -28,6 +28,7 @@ import { personal } from './goliath-rules';
 import type { Fighter, Item } from './model';
 import { Picture } from './photos';
 import { Glyph } from './glyph';
+import { SubjectReference } from './subject-reference';
 
 interface IconProps {
   name: string;
@@ -302,49 +303,54 @@ export function EquipmentCard({
       }
     >
       <div className="flex min-w-0 items-center gap-2">
-        <Picture
-          name={base}
-          size="item"
-          fallback={
-            <ContextButton
-              info={info}
-              label={'About ' + item.name}
-              className="grid size-10 shrink-0 place-items-center rounded-sm border border-border-subtle bg-surface-base text-[26px] hover:border-accent"
-            >
-              <EquipmentIcon name={base} entry={entry} vehicle={vehicle} />
-            </ContextButton>
-          }
-        />
-        <div className="min-w-0 flex-1">
-          <h3 className="font-bold leading-snug text-foreground">
-            {choice ? (
-              <button
-                type="button"
-                aria-pressed={choice.selected}
-                aria-label={'Select ' + item.name}
-                className="focus-ring-primary flex min-h-8 w-full items-center gap-1 text-left font-semibold text-accent hover:underline"
-                onClick={choice.select}
+        {choice ? (
+          <>
+            <Picture
+              name={base}
+              size="item"
+              fallback={
+                <ContextButton
+                  info={info}
+                  label={'About ' + item.name}
+                  className="grid size-10 shrink-0 place-items-center rounded-sm border border-border-subtle bg-surface-base text-[26px] hover:border-accent"
+                >
+                  <EquipmentIcon name={base} entry={entry} vehicle={vehicle} />
+                </ContextButton>
+              }
+            />
+            <div className="min-w-0 flex-1">
+              <h3 className="font-bold leading-snug text-foreground">
+                <button
+                  type="button"
+                  aria-pressed={choice.selected}
+                  aria-label={'Select ' + item.name}
+                  className="focus-ring-primary flex min-h-8 w-full items-center gap-1 text-left font-semibold text-accent hover:underline"
+                  onClick={choice.select}
+                >
+                  <span>{item.name}</span>
+                  {choice.selected ? (
+                    <Check size={15} aria-hidden="true" className="shrink-0" />
+                  ) : (
+                    <ChevronRight size={15} aria-hidden="true" className="shrink-0" />
+                  )}
+                </button>
+              </h3>
+              <ContextButton
+                info={info}
+                className="block text-left text-[11px] leading-snug text-muted hover:underline"
               >
-                <span>{item.name}</span>
-                {choice.selected ? (
-                  <Check size={15} aria-hidden="true" className="shrink-0" />
-                ) : (
-                  <ChevronRight size={15} aria-hidden="true" className="shrink-0" />
-                )}
-              </button>
-            ) : (
-              <ContextButton info={info} className="text-left hover:underline">
-                {item.name}
+                {subtitle}
               </ContextButton>
-            )}
-          </h3>
-          <ContextButton
-            info={info}
-            className="block text-left text-[11px] leading-snug text-muted hover:underline"
-          >
-            {subtitle}
-          </ContextButton>
-        </div>
+            </div>
+          </>
+        ) : (
+          <SubjectReference name={base} entry={entry} vehicle={chassis || undefined}>
+            <div className="min-w-0">
+              <h3 className="font-bold leading-snug text-foreground">{item.name}</h3>
+              <span className="block text-[11px] leading-snug text-muted">{subtitle}</span>
+            </div>
+          </SubjectReference>
+        )}
         {showCost && (
           <ContextButton
             info={info}

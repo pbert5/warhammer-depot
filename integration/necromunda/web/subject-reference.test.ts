@@ -1,21 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { equipmentFor, usersFor, vehicleFor } from './subject-reference';
+import catalogue from './catalogue.json';
+import { offersFor } from './subject-reference';
 
-describe('Necromunda subject reference lookup', () => {
-  it('resolves equipment profiles and eligible fighter types from the catalogue', () => {
-    const item = equipmentFor('Lasgun');
-    expect(item).toBeDefined();
-    expect(item?.profiles.length).toBeGreaterThan(0);
-    expect(usersFor(item!)).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ name: 'Sister', house: 'House Escher' })
-      ])
+describe('Necromunda subject reference offers', () => {
+  it('keeps all catalogue offers for the same equipment name', () => {
+    const offer = catalogue.equipment.find((entry) => entry.name === 'Lasgun');
+    expect(offer).toBeDefined();
+    expect(offersFor('Lasgun', offer)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'Lasgun' })])
     );
   });
 
-  it('keeps vehicle facts distinct from equipment profiles', () => {
-    const vehicle = vehicleFor('Cargo-8 Ridgehauler');
-    expect(vehicle).toMatchObject({ movement: 7, hull: 6, armour: [9, 8, 8] });
-    expect(equipmentFor('Cargo-8 Ridgehauler')).toBeUndefined();
+  it('does not turn vehicle names into equipment offers', () => {
+    const vehicle = catalogue.vehicles[0];
+    expect(offersFor(vehicle.name).some((offer) => offer.name === vehicle.name)).toBe(false);
   });
 });
