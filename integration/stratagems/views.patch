@@ -1,0 +1,160 @@
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/stratagems-tab.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/stratagems-tab.tsx
+@@ -2,5 +2,6 @@
+ import type { depot } from '@depot/core';
+
+-import { RosterSection, StratagemCard } from '@/components/shared';
++import { RosterSection } from '@/components/shared';
++import { StratagemViews, StratagemGrid } from '@/stratagems/views';
+ import PillTabs from '@/components/shared/pill-tabs';
+ import { Alert, Loader } from '@/components/ui';
+@@ -112,18 +113,10 @@
+
+     return (
+-      <div className="grid gap-4 md:grid-cols-2" data-testid={testId}>
+-        {stratagems.map((stratagem) => (
+-          <StratagemCard
+-            key={stratagem.id || stratagem.name}
+-            stratagem={stratagem}
+-            unitNames={getUnitNamesForStratagem(stratagem)}
+-          />
+-        ))}
+-      </div>
++      <StratagemGrid stratagems={stratagems} testId={testId} unitNames={getUnitNamesForStratagem} />
+     );
+   };
+
+   return (
+-    <div className="flex flex-col gap-6" data-testid="stratagems-tab">
++    <StratagemViews testId="stratagems-tab">
+       <RosterSection title="Core Stratagems" data-testid="core-stratagems-section">
+         <div className="flex flex-col gap-3">
+@@ -158,5 +151,5 @@
+         )}
+       </RosterSection>
+-    </div>
++    </StratagemViews>
+   );
+ };
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/detachment-overview.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/detachment-overview.tsx
+@@ -1,2 +1,3 @@
++import { StratagemSection } from '@/stratagems/views';
+ import React, { useMemo } from 'react';
+ import type { depot } from '@depot/core';
+@@ -4,5 +5,5 @@
+ import DetachmentAbilityCard from '@/components/shared/detachment-ability-card';
+ import EnhancementCard from '@/components/shared/enhancement-card';
+-import StratagemCard from '@/components/shared/stratagem-card';
++
+ import { sortByName } from '@depot/core/utils/common';
+ import { DetachmentMeta } from '@/routes/factions/[factionSlug]/_components/faction-detachments';
+@@ -97,9 +98,5 @@
+         <h3 className="text-sm font-semibold uppercase tracking-wide text-body">Stratagems</h3>
+         {sortedStratagems.length > 0 ? (
+-          <div className="grid gap-4 md:grid-cols-2">
+-            {sortedStratagems.map((stratagem) => (
+-              <StratagemCard key={stratagem.id || stratagem.name} stratagem={stratagem} />
+-            ))}
+-          </div>
++          <StratagemSection stratagems={sortedStratagems} />
+         ) : (
+           renderEmpty('stratagems')
+--- a/packages/web/src/routes/rosters/[rosterId]/details/detachment-info-sheet.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/details/detachment-info-sheet.tsx
+@@ -1,7 +1,8 @@
++import { StratagemSection } from '@/stratagems/views';
+ import type { FC } from 'react';
+ import type { depot } from '@depot/core';
+ import { getDetachmentDp } from '@depot/core/utils/roster-legality';
+
+-import { DetachmentAbilityCard, EnhancementCard, StratagemCard } from '@/components/shared';
++import { DetachmentAbilityCard, EnhancementCard } from '@/components/shared';
+ import { Grid, SectionHeader, Sheet } from '@/components/ui';
+ import { Link } from '@/lib/navigation';
+@@ -72,9 +73,5 @@
+             <section className="flex flex-col gap-2">
+               <SectionHeader title="Stratagems" />
+-              <Grid cols={2}>
+-                {detachment.stratagems.map((stratagem) => (
+-                  <StratagemCard key={stratagem.id} stratagem={stratagem} />
+-                ))}
+-              </Grid>
++              <StratagemSection stratagems={detachment.stratagems} />
+             </section>
+           ) : null}
+--- a/packages/web/src/routes/factions/[factionSlug]/detachment/[detachmentSlug]/index.tsx
++++ b/packages/web/src/routes/factions/[factionSlug]/detachment/[detachmentSlug]/index.tsx
+@@ -1,2 +1,3 @@
++import { StratagemSection } from '@/stratagems/views';
+ import type { FC } from 'react';
+ import { useParams } from 'react-router-dom';
+@@ -5,5 +6,5 @@
+ import AppLayout from '@/components/layout';
+ import { ErrorState, Grid, PageHeaderSkeleton, SectionHeader, SkeletonCard } from '@/components/ui';
+-import { DetachmentAbilityCard, EnhancementCard, StratagemCard } from '@/components/shared';
++import { DetachmentAbilityCard, EnhancementCard } from '@/components/shared';
+
+ // hooks
+@@ -168,9 +169,5 @@
+         {stratagems.length > 0 ? (
+           <Section count={stratagems.length} title="Stratagems" testId="detachment-stratagems">
+-            <Grid cols={2}>
+-              {stratagems.map((stratagem) => (
+-                <StratagemCard key={stratagem.id} stratagem={stratagem} />
+-              ))}
+-            </Grid>
++            <StratagemSection stratagems={stratagems} />
+           </Section>
+         ) : null}
+--- a/packages/web/src/components/shared/stratagem-card.tsx
++++ b/packages/web/src/components/shared/stratagem-card.tsx
+@@ -8,7 +8,12 @@
+   stratagem: depot.Stratagem;
+   unitNames?: string[];
++  showTiming?: boolean;
++  showType?: boolean;
++  onInspect?: () => void;
+ }
+
+-const StratagemCard: React.FC<StratagemCardProps> = ({ stratagem, unitNames = [] }) => {
++const StratagemCard: React.FC<StratagemCardProps> = ({
++  stratagem, unitNames = [], showTiming = true, showType = true, onInspect
++}) => {
+   const turnStyle = getStratagemTurnStyle(stratagem.turn);
+
+@@ -38,5 +43,5 @@
+
+         <div className="flex flex-wrap items-center gap-1">
+-          {stratagem.turn ? (
++          {showTiming && stratagem.turn ? (
+             <Card.Badge
+               variant={turnStyle.variant}
+@@ -47,12 +52,14 @@
+             </Card.Badge>
+           ) : null}
+-          {stratagem.phase ? (
++          {showTiming && stratagem.phase ? (
+             <Card.Badge variant="muted" className="type-label uppercase">
+               {stratagem.phase}
+             </Card.Badge>
+           ) : null}
+-          <Card.Badge variant="muted" className="type-label uppercase">
+-            {stratagem.type}
+-          </Card.Badge>
++          {showType && stratagem.type && (
++            <Card.Badge variant="muted" className="type-label uppercase">
++              {stratagem.type}
++            </Card.Badge>
++          )}
+         </div>
+
+@@ -67,4 +74,8 @@
+           </Card.Footer>
+         ) : null}
++        {onInspect && (
++          <button type="button" className="focus-ring-primary min-h-11 font-semibold text-accent"
++            aria-haspopup="dialog" onClick={onInspect}>Full stratagem</button>
++        )}
+       </div>
+     </Card>

@@ -1,0 +1,72 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, expect, it } from 'vitest';
+import StratagemsTab from '@/routes/rosters/[rosterId]/_components/stratagems-tab';
+import { createMockDatasheet, createMockRosterUnit, createMockStratagem } from '@/test/mock-data';
+import { TestWrapper } from '@/test/test-utils';
+
+const mount = () => render(
+  <TestWrapper>
+    <StratagemsTab
+      coreStratagems={[
+        createMockStratagem({ type: 'Core – Battle Tactic', phase: 'Shooting phase' }),
+        createMockStratagem({ id: 'fallback', name: 'Fallback', type: '', phase: '', turn: '' })
+      ]}
+      detachmentStratagems={[createMockStratagem({ id: 'custom', name: 'Counter attack' })]}
+      units={[createMockRosterUnit({ datasheet: createMockDatasheet({ name: 'Test squad', stratagemIds: ['rapid-fire'] }) })]}
+      loadingCore={false} coreError={null}
+    />
+  </TestWrapper>
+);
+
+afterEach(() => localStorage.removeItem('depot:stratagem-views'));
+
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+it('keeps the category and exposes the complete rule and eligible units from Quick nav', async () => {
+  mount();
+  click('List view');
+  expect(screen.getAllByTestId('stratagem-card')).toHaveLength(3);
+  fireEvent.click(screen.getByRole('tab', { name: /Core/ }));
+  click('Quick nav');
+  expect(screen.queryByText(/fallback/i)).toBeNull();
+  expect(screen.getByRole('button', { name: /counter attack/i })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: /1 CP.*rapid fire.*shooting phase/i }));
+  const preview = within(await screen.findByRole('dialog', { name: 'Rapid Fire' }));
+  expect(preview.getByText('Test squad')).toBeVisible();
+  expect(preview.getByText('Test stratagem description')).toBeVisible();
+  click('Back to stratagems');
+  click('Grid view');
+  expect(screen.getByRole('tab', { name: /Core/, selected: true })).toBeVisible();
+  expect(screen.getAllByTestId('stratagem-card')).toHaveLength(2);
+});
+
+it('remembers independent grid and quick details without changing unit settings', async () => {
+  const unitView = localStorage.getItem('depot:unit-view');
+  const first = mount();
+  click('Grid view');
+  click('Grid settings');
+  click('2 per row');
+  fireEvent.click(screen.getByLabelText('Show timing'));
+  click('Done');
+  expect(screen.queryByText('Shooting phase')).toBeNull();
+  fireEvent.click(screen.getAllByRole('button', { name: 'Full stratagem' })[0]);
+  expect(await screen.findByText('Shooting phase')).toBeVisible();
+  click('Back to stratagems');
+  click('Quick nav');
+  click('Grid settings');
+  expect(screen.getByLabelText('Show timing')).toBeChecked();
+  click('3 per row');
+  fireEvent.click(screen.getByLabelText('Show stratagem type'));
+  first.unmount();
+  mount();
+  expect(screen.getByRole('button', { name: 'Quick nav', pressed: true })).toBeVisible();
+  expect(screen.getByRole('button', { name: /rapid fire.*battle tactic/i })).toBeVisible();
+  click('Grid settings');
+  expect(screen.getByRole('button', { name: '3 per row', pressed: true })).toBeVisible();
+  click('Done');
+  click('Grid view');
+  click('Grid settings');
+  expect(screen.getByRole('button', { name: '2 per row', pressed: true })).toBeVisible();
+  expect(screen.getByLabelText('Show timing')).not.toBeChecked();
+  expect(localStorage.getItem('depot:unit-view')).toBe(unitView);
+});

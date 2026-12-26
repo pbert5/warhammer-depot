@@ -119,6 +119,10 @@ COPY integration/battle/transports.patch integration/battle/transport-ui.patch /
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/transport/transports.patch \
     && patch --batch --forward --fuzz=0 -p1 -i /tmp/transport/transport-ui.patch
 
+COPY integration/stratagems/web/ packages/web/src/stratagems/
+COPY integration/stratagems/views.patch /tmp/stratagems.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/stratagems.patch
+
 # Generate the configuration index after all core roster types are patched.
 RUN pnpm regen-data && node packages/web/src/configuration/catalogue.mjs
 

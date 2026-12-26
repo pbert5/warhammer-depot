@@ -1,0 +1,134 @@
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import type { depot } from '@depot/core';
+import StratagemCard from '@/components/shared/stratagem-card';
+import { Drawer } from '@/components/ui';
+import { ViewSwitch, type View } from '@/unit-art/unit-view';
+import { ColumnSettings } from '@/unit-art/grid-settings';
+import { getStratagemTurnStyle } from '@/utils/stratagem-styles';
+import '@/battle/quick-nav.css';
+
+const key = 'depot:stratagem-views';
+const defaults = {
+  view: 'grid' as View,
+  quick: false,
+  gridDetails: { columns: 0, timing: true, type: true },
+  quickDetails: { columns: 0, timing: true, type: false }
+};
+
+function readPreferences() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    const details = (mode: 'gridDetails' | 'quickDetails') => {
+      const value = saved?.[mode];
+      return {
+        columns: Number.isInteger(value?.columns) && value.columns > 0 && value.columns <= 24 ? value.columns : 0,
+        timing: value?.timing !== false,
+        type: typeof value?.type === 'boolean' ? value.type : defaults[mode].type
+      };
+    };
+    return {
+      view: saved?.view === 'list' ? 'list' as const : defaults.view,
+      quick: saved?.quick === true,
+      gridDetails: details('gridDetails'),
+      quickDetails: details('quickDetails')
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+const Preferences = createContext(defaults);
+
+export function StratagemViews({ children, testId }: { children: ReactNode; testId?: string }) {
+  const [prefs, setPrefs] = useState(readPreferences);
+  const { quick, view } = prefs;
+  const mode = quick ? 'quickDetails' : 'gridDetails';
+  const details = prefs[mode];
+  function update(change: Partial<typeof defaults>) {
+    const next = { ...prefs, ...change };
+    setPrefs(next);
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // Settings still work for this visit when storage is blocked.
+    }
+  }
+  function customize(change: Partial<typeof details>) {
+    update({ [mode]: { ...details, ...change } });
+  }
+  return (
+    <Preferences.Provider value={prefs}>
+      <div className="flex min-w-0 flex-col gap-3" data-testid={testId}>
+        <ViewSwitch view={view} choose={view => update({ view, quick: false })}
+          quickNav={{ active: quick, setActive: quick => update({ quick }) }}
+          settings={(quick || view === 'grid') && (
+            <ColumnSettings columns={details.columns} onChange={columns => customize({ columns })}
+              selector=".stratagem-grid">
+              <label>
+                <input type="checkbox" checked={details.timing} onChange={e => customize({ timing: e.target.checked })} />
+                Show timing
+              </label>
+              <label>
+                <input type="checkbox" checked={details.type} onChange={e => customize({ type: e.target.checked })} />
+                Show stratagem type
+              </label>
+            </ColumnSettings>
+          )}
+        />
+        {children}
+      </div>
+    </Preferences.Provider>
+  );
+}
+
+type Entries = { stratagems: depot.Stratagem[] };
+
+export function StratagemSection({ stratagems }: Entries) {
+  return <StratagemViews><StratagemGrid stratagems={stratagems} /></StratagemViews>;
+}
+
+export function StratagemGrid({ stratagems, testId, unitNames }: Entries & {
+  testId?: string;
+  unitNames?: (entry: depot.Stratagem) => string[];
+}) {
+  const { quick, view, quickDetails, gridDetails } = useContext(Preferences);
+  const [preview, setPreview] = useState<depot.Stratagem>();
+  const list = !quick && view === 'list';
+  const { columns, timing, type } = quick ? quickDetails : gridDetails;
+  const gap = quick ? '0.375rem' : '1rem';
+  const width = columns
+    ? `max(${quick ? '5.5rem' : '13rem'}, calc((100% + ${gap}) / ${columns} - ${gap}))`
+    : quick ? '8rem' : '21rem';
+  const gridTemplateColumns = list ? 'minmax(0, 1fr)' : `repeat(auto-fill, minmax(min(100%, ${width}), 1fr))`;
+  return (
+    <>
+      <div className="stratagem-grid grid min-w-0 [overflow-wrap:anywhere]" data-testid={testId}
+        style={{ gridTemplateColumns, gap }}>
+        {stratagems.map(entry => {
+          const key = entry.id || entry.name;
+          if (!quick) {
+            return <StratagemCard key={key} stratagem={entry} unitNames={unitNames?.(entry)}
+              showTiming={list || timing} showType={list || type}
+              onInspect={!list && (!timing || !type) ? () => setPreview(entry) : undefined} />;
+          }
+          return (
+            <button key={key} type="button" className="quick-unit focus-ring-primary"
+              aria-haspopup="dialog" onClick={() => setPreview(entry)}>
+              <strong className={getStratagemTurnStyle(entry.turn).cp}>{entry.cpCost} CP</strong>
+              <span className="capitalize">{entry.name.toLowerCase()}</span>
+              {timing && <span className="text-xs text-muted">{[entry.turn, entry.phase].filter(Boolean).join(' · ')}</span>}
+              {type && entry.type && <span className="text-xs text-muted">{entry.type}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <Drawer isOpen={!!preview} position="center" aria-label={preview?.name} onClose={() => setPreview(undefined)}>
+        <button type="button" className="focus-ring-primary min-h-11 self-start px-3 font-semibold"
+          onClick={() => setPreview(undefined)}>Back to stratagems</button>
+        <div className="overflow-y-auto overscroll-contain [overflow-wrap:anywhere]">
+          {preview && <StratagemCard stratagem={preview} unitNames={unitNames?.(preview)} />}
+        </div>
+      </Drawer>
+    </>
+  );
+}
