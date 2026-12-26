@@ -763,6 +763,7 @@ orks/goblin-with-squig-prod.webp e31430013dca46800019df9652dbeb3e5130041de06db99
 orks/gorkanaut.jpg ee5e75cd596da4abd9d930da517afcf385f22fb2871b414f4fd8d2847845f730 https://www.adeptusars.com/wp-content/uploads/2023/04/Gorkanaut-Miniature-300x300.jpg
 orks/grot-kommando.webp 00ae63e7c54b6bf13a0d9172f9acb132ee2d144f7ce1d7a3177d9b9ff21c8d72 https://minicompare.info/assets/collection/warhammer-40k/orks/kommando/kommando-grot.webp
 orks/grot-mega-tank.jpg da1a5816d16c530df0d154084e2ad75446b908d8f54a7bb04065af04685a7bc1 https://miniset.net/files/set/gw-99590103093-0.jpg
+orks/grot-tanks.jpg a47bcb5a749a884826739bdd03d85967d7ad479872ecc0bc29806a525358c3ab https://miniset.net/files/set/gw-99590103088-0.jpg
 orks/gunwagon.jpg ef28de5b370fe04371b9f811263bf5d1df6665451a6d286d9af521bd51f74214 https://www.adeptusars.com/wp-content/uploads/2023/07/Gunwagon-300x300.jpg
 orks/hunta-rig.jpg b5944b3b252f0c186bd537bd2782f8ed311c48aaa42cf216ac56533c6e74636b https://www.adeptusars.com/wp-content/uploads/2023/07/Hunta-Rig-300x300.jpg
 orks/kaptin-badrukk.webp d084e0be5b9e77afdc1277dee11da79cfbe63efbcde3f022bb8ee68206765974 https://assets.warhammer-community.com/img/sundaypreview-feb22-40k_mto1-4wyphbvedd.jpg?width=320&format=webp
