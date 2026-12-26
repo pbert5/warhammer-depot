@@ -4,7 +4,7 @@ import type { depot } from '@depot/core';
 import { getUnitAttachmentEligibility } from '@depot/core/utils/roster';
 import { useRoster } from '@/contexts/roster/context';
 import type { BattleUnit } from './attacks';
-import type { Plan } from './passengers';
+import { attachmentTargets, type Plan } from './passengers';
 import type { quickGroups } from './quick-groups';
 import { movePassengers } from './quick-moves';
 
@@ -127,11 +127,23 @@ export function Organizer({ roster, plan, groups, squads, reorder, finish }: {
           Finish organizing
         </button>
       </div>
-      <p>Drag or tap a unit or model, then choose a destination. Check transport capacity and restrictions on the sheet.</p>
+      <p>Drag or tap a unit or model, then choose a destination.</p>
       <p>Moves save to the roster. Tile order stays on this device.</p>
       <div className="quick-destinations">
         <span role="status">{saving ? 'Saving…' : selected ? [selected.label, picked?.key].filter(Boolean).join(' · ') : 'Choose a unit'}</span>
         <button type="button" disabled={!disembark || saving} {...target('foot', disembark)}>On foot</button>
+        {picked && plan.entries.filter(({ carrier }) => carrier).map((entry) => {
+          const action = ride(entry.id);
+          if (!action) return null;
+          return <button key={'ride-' + entry.id} type="button" disabled={saving}
+            {...target('ride-' + entry.id, action)}>Place in {entry.label}</button>;
+        })}
+        {picked && !picked.key && attachmentTargets(plan, picked.id).map((entry) => {
+          const action = attach(entry.id);
+          if (!action) return null;
+          return <button key={'attach-' + entry.id} type="button" disabled={saving}
+            {...target('attach-' + entry.id, action)}>Attach to {entry.label}</button>;
+        })}
         {picked && !picked.key && attached.has(picked.id) && (
           <button type="button" disabled={saving} {...target('detach', attach(null))}>Detach leader</button>
         )}

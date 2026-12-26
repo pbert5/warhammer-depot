@@ -11,7 +11,7 @@ function plan(transports: depot.TransportAssignment[]) {
       id,
       datasheet: createMockDatasheet({
         name: id === 'squad' ? 'Squad' : 'Carrier',
-        transport: id === 'a' ? 'Capacity from datasheet' : '',
+        transport: id === 'a' ? 'This model has a transport capacity of 3 models.' : '',
         keywords:
           id === 'b'
             ? [{ keyword: 'TRANSPORT', datasheetId: id, model: '', isFactionKeyword: 'false' }]
@@ -40,6 +40,7 @@ describe('passenger annotations', () => {
 
   it('splits a whole unit without losing its casualties or duplicating a model', () => {
     const before = plan([{ transportId: 'a', unitId: 'squad' }]);
+    before.byId.get('b')!.sheet.transport = 'This model has a transport capacity of 3 models.';
     const moved = replacePassengers(before, 'b', new Map([['squad', ['B']]]));
     expect(moved).toEqual([
       { transportId: 'a', unitId: 'squad', models: ['A', 'C'] },
@@ -50,6 +51,13 @@ describe('passenger annotations', () => {
       { transportId: 'a', unitId: 'squad' }
     ]);
     expect(replacePassengers(plan(moved), 'b', new Map())).toEqual([moved[0]]);
+  });
+
+  it('rejects an invalid manifest even outside the carrier dialog', () => {
+    const current = plan([]);
+    current.byId.get('a')!.sheet.transport = 'This model has a transport capacity of 3 Orks Infantry models.';
+    expect(() => replacePassengers(current, 'a', new Map([['squad', ['B']]]))).toThrow(/requirements/);
+    expect(() => replacePassengers(current, 'b', new Map([['squad', ['B']]]))).toThrow(/unavailable/);
   });
 
   it('removes rides with either endpoint and leaves duplicates unassigned', () => {

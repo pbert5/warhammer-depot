@@ -27,6 +27,25 @@
 .transport-tag:hover {
   border-color: var(--fg-accent);
 }
+.transport-place {
+  color: var(--fg-accent);
+}
+.transport-destination {
+  min-height: 2.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  background: var(--surface-card);
+  text-align: left;
+  font-weight: 600;
+}
+.transport-destination:hover:not(:disabled) {
+  border-color: var(--fg-accent);
+}
+.transport-destination:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
 .passenger-row {
   background: var(--surface-card);
   border: 1px solid var(--line-subtle);

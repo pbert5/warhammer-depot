@@ -14,10 +14,10 @@ vi.mock('@/contexts/roster/context', () => ({
 it('reorders locally and keeps the source selected after a failed passenger save', async () => {
   const units = ['Squad', 'Truck'].map(id => createMockRosterUnit({
     id,
-    datasheet: createMockDatasheet({ name: id, transport: id === 'Truck' ? 'Capacity' : '' })
+    datasheet: createMockDatasheet({ name: id, transport: id === 'Truck' ? 'This model has a transport capacity of 12 models.' : '' })
   }));
   const roster = createMockRoster({ units });
-  const squads = units.map(unit => ({ ...battleLoadout(unit), dead: new Set<string>() }));
+  const squads = units.map(unit => ({ ...battleLoadout(unit), models: [{key: 'Model', equipment: []}], dead: new Set<string>() }));
   const plan = transportPlan(roster, squads);
   const reorder = vi.fn();
   render(

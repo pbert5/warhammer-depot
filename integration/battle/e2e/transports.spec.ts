@@ -221,3 +221,27 @@ test('organizes a squad into a transport and drags one model back on foot from Q
   await expect(model).toContainText('On foot');
   await page.getByRole('button', { name: 'Finish organizing' }).click();
 });
+
+test('offers legal destinations from the passenger and blocks vehicle passengers', async ({ page }) => {
+  await resetClientState(page);
+  await addOrkTransportRoster(page);
+  await page.setViewportSize({ width: 360, height: 844 });
+  const boyz = page.getByTestId('roster-unit-card-boyz');
+  const trukk = page.getByTestId('roster-unit-card-trukk');
+  await expect(trukk.getByTestId('transport-move')).toHaveCount(0);
+  await trukk.getByTestId('transport-passengers').click();
+  const manifest = page.getByRole('dialog', { name: 'Passengers · Trukk' });
+  await expect(manifest.getByRole('checkbox', { name: 'Stompa', exact: true })).toBeDisabled();
+  await manifest.getByRole('button', { name: 'Cancel' }).click();
+  await boyz.getByTestId('transport-move').click();
+  const choices = page.getByRole('dialog', { name: 'Place Boyz' });
+  await expect(choices.getByRole('button', { name: 'Place in Trukk' })).toBeEnabled();
+  await choices.getByRole('button', { name: 'Place in Stompa' }).press('Enter');
+  await expect(boyz.getByTestId('transport-ride')).toHaveText('Riding in Stompa');
+  await page.reload();
+  await boyz.getByTestId('transport-move').click();
+  await expect(choices.getByRole('button', { name: 'Place in Stompa' })).toHaveCount(0);
+  await choices.getByRole('button', { name: 'On foot' }).click();
+  await expect(choices).toBeHidden();
+  await expect(boyz.getByTestId('transport-ride')).toHaveCount(0);
+});

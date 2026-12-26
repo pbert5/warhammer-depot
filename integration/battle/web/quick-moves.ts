@@ -1,6 +1,5 @@
 import type { depot } from '@depot/core';
-import { carrierChain } from '@depot/core/utils/roster';
-import type { Plan } from './passengers';
+import { passengerIssue, type Plan } from './passengers';
 
 /**
  * Move a squad or a selected group of its models between transports.
@@ -27,10 +26,14 @@ export function movePassengers(
   }
 
   if (transportId !== null) {
-    const carrier = plan.byId.get(transportId);
-    if (!carrier || !carrier.carrier || transportId === unitId) return null;
-    // A transport cannot be placed inside itself or one of its passengers.
-    if (carrierChain(plan.rides.map(({ ride }) => ride), transportId).has(unitId)) return null;
+    const draft = new Map(
+      plan.rides.filter(({ carrier }) => carrier.id === transportId)
+        .map(({ passenger, selected }) => [passenger.id, selected])
+    );
+    const aboard = draft.get(unitId);
+    if (aboard && requested.every((key) => aboard.includes(key))) return null;
+    draft.set(unitId, [...new Set([...(aboard ?? []), ...requested])]);
+    if (passengerIssue(plan, transportId, draft)) return null;
   }
 
   const selected = new Set(requested);

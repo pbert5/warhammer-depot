@@ -11,8 +11,8 @@ function plan(transports: depot.TransportAssignment[] = []) {
       id,
       datasheet: createMockDatasheet({
         name: id.startsWith('carrier') ? 'Carrier' : id === 'squad' ? 'Squad' : 'Other',
-        transport: id.startsWith('carrier') ? 'Capacity' : '',
-        models: id === 'squad' ? undefined : []
+        transport: id.startsWith('carrier') ? 'This model has a transport capacity of 12 models.' : '',
+        models: []
       })
     })
   );
@@ -48,6 +48,15 @@ describe('quick transport moves', () => {
       .toEqual([{ transportId: 'carrier2', unitId: 'squad' }]);
     expect(movePassengers(plan([{ transportId: 'carrier', unitId: 'squad' }]), 'squad', undefined, null))
       .toEqual([]);
+  });
+
+  it('checks existing seats and roles without losing an old illegal ride', () => {
+    const current = plan([{ transportId: 'carrier', unitId: 'squad', models: ['A'] }]);
+    current.byId.get('carrier')!.sheet.transport = 'This model has a transport capacity of 1 model.';
+    expect(movePassengers(current, 'squad', ['B'], 'carrier')).toBeNull();
+    current.byId.get('carrier')!.sheet.transport = 'This model has a transport capacity of 12 Orks Infantry models.';
+    expect(movePassengers(current, 'squad', undefined, 'carrier')).toBeNull();
+    expect(movePassengers(current, 'squad', undefined, null)).toEqual([]);
   });
 
   it('rejects unknown models, non-carriers, and circular rides', () => {
