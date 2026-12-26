@@ -125,6 +125,24 @@ it('adds the bearer hit target only when a fighter is available', () => {
   ]);
 });
 
+it('shows the N26 ammunition rule for each Escher autogun profile', () => {
+  const autogun = equipmentFor('Autogun', '2026', 'House Escher')!;
+  expect(autogun.name).toBe('Autogun [Escher · N26]');
+  const ammo = (profile: WeaponProfile) =>
+    compactStats(weaponStats(profile, undefined, '2026'), true).find(([label]) => label === 'Ammo');
+  const [standard, warpRound] = profilesFor(autogun);
+  expect(ammo(standard)?.slice(1)).toEqual([
+    'Firepower',
+    'Ammo',
+    expect.stringContaining('Out of Ammo')
+  ]);
+  expect(ammo(warpRound)?.[1]).toBe('Single Shot');
+  const bolt = profilesFor(equipmentFor('Bolt pistol', '2026', 'House Escher')!)[0];
+  expect(ammo(bolt)?.[1]).toBe('3+');
+  const axe = asProfile(toolProfiles.find((tool) => tool.name === 'Forge axe')!);
+  expect(ammo(axe)).toBeUndefined();
+});
+
 it('uses bars alone only for exact half-range pairs and keeps all printed fields in the key', () => {
   const bolt = profilesFor(equipmentFor('Bolt pistol', '2026', 'House Goliath')!)[0];
   const auto = profilesFor(equipmentFor('Autogun', '2023')!)[0];

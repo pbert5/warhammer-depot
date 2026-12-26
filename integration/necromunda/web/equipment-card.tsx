@@ -101,7 +101,8 @@ export function ProfileLine({
   const icon = rangeIcon(p);
   const bars = settings.weaponRange !== 'inches';
   const ranges = rangeKey(p, bars);
-  const stats = compactStats(weaponStats(p, fighter), bars);
+  const fullStats = weaponStats(p, fighter, entry.edition);
+  const stats = compactStats(fullStats, bars);
   const source = entry.edition === '2026' ? equipmentRules : entry.source;
   const mark = icon.melee ? (
     <ProfileMark kind="melee" size={20} />
@@ -180,7 +181,7 @@ export function ProfileLine({
                   <span className="mt-1 shrink-0 text-accent">{mark}</span>
                   <p>{ranges}</p>
                 </div>
-                <StatLine stats={weaponStats(p)} subject={subject} source={source} />
+                <StatLine stats={fullStats} subject={subject} source={source} />
                 <p className="text-xs text-muted">
                   {bars &&
                     'Bars alone mean short range is half the maximum. Pairs show short / long. '}

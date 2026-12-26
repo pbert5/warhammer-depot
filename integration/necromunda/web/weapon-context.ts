@@ -131,7 +131,33 @@ export function compactStats(stats: Stat[], bars: boolean) {
   });
 }
 
-export function weaponStats(p: WeaponProfile, fighter?: Pick<Fighter, 'stats'>): Stat[] {
+function modernAmmoStat(p: WeaponProfile): Stat | undefined {
+  const traits = traitList(p);
+  const parts = traits.map(traitParts);
+  const check = parts.findIndex(({ key }) => key === 'ammo');
+  if (check !== -1)
+    return ['Ammo', parts[check].value ?? 'Check', 'Ammo', traitInfo(traits[check], '2026').details];
+  if (parts.some(({ key }) => key === 'single shot'))
+    return ['Ammo', 'Single Shot', 'Ammo', modernTraits['single shot']];
+  if (parts.some(({ key }) => key === 'rapid fire')) {
+    const closeCombat = parts.some(({ key }) => key === 'light')
+      ? ' Light weapons skip Firepower dice in close combat.'
+      : '';
+    return [
+      'Ammo',
+      'Firepower',
+      'Ammo',
+      'An ammo symbol on a Firepower die puts this profile Out of Ammo, even on a miss. Multiple ammo symbols jam it for the battle.' +
+        closeCombat
+    ];
+  }
+}
+
+export function weaponStats(
+  p: WeaponProfile,
+  fighter?: Pick<Fighter, 'stats'>,
+  edition?: Edition
+): Stat[] {
   const stats: Stat[] = [
     ['Short', p.short, 'Short range', rangeText(p.short, true)],
     ['Long', p.long, 'Long range', rangeText(p.long, false)]
@@ -192,7 +218,9 @@ export function weaponStats(p: WeaponProfile, fighter?: Pick<Fighter, 'stats'>):
         ? 'Use the profile’s traits to resolve the hit.'
         : 'An unsaved hit inflicts ' + p.damage + ' damage. Against a fighter this reduces Wounds.'
     ]);
-  if (p.ammo)
+  const modernAmmo = edition === '2026' ? modernAmmoStat(p) : undefined;
+  if (modernAmmo) stats.push(modernAmmo);
+  else if (p.ammo)
     stats.push([
       'Ammo',
       p.ammo,
