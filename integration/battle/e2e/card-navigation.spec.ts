@@ -181,12 +181,12 @@ test('pages through faction datasheets and restores the filtered card list', asy
   const cards = page.locator('main a[href^="/faction/orks/datasheet/"]');
   const first = cards.first();
   const second = cards.nth(1);
-  await expect(first).toBeVisible();
-  const unfilteredCount = await cards.count();
+  const trukk = page.getByRole('link', { name: 'Trukk', exact: true });
+  await expect(trukk).toBeVisible();
   await search.fill('Boyz');
   await expect(page).toHaveURL('/faction/orks?q=Boyz');
-  await expect.poll(() => cards.count()).toBeLessThan(unfilteredCount);
-  await expect(first).toBeVisible();
+  await expect(trukk).toHaveCount(0);
+  await expect(second).toBeVisible();
   const next = await second.getAttribute('href');
   await first.click();
   const pager = page.getByRole('navigation', { name: 'Datasheet navigation' });
