@@ -3,6 +3,7 @@ import { afterEach, expect, it } from 'vitest';
 import StratagemsTab from '@/routes/rosters/[rosterId]/_components/stratagems-tab';
 import { createMockDatasheet, createMockRosterUnit, createMockStratagem } from '@/test/mock-data';
 import { TestWrapper } from '@/test/test-utils';
+import { StratagemSection } from './views';
 
 const mount = () => render(
   <TestWrapper>
@@ -20,7 +21,7 @@ const mount = () => render(
 
 afterEach(() => localStorage.removeItem('depot:stratagem-views'));
 
-const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
 it('keeps the category and exposes the complete rule and eligible units from Quick nav', async () => {
   mount();
@@ -34,16 +35,30 @@ it('keeps the category and exposes the complete rule and eligible units from Qui
   const preview = within(await screen.findByRole('dialog', { name: 'Rapid Fire' }));
   expect(preview.getByText('Test squad')).toBeVisible();
   expect(preview.getByText('Test stratagem description')).toBeVisible();
-  expect(preview.getByRole('button', { name: 'Previous' })).toHaveAttribute('aria-disabled', 'true');
-  expect(preview.getByRole('status')).toHaveTextContent('1 of 2');
-  fireEvent.click(preview.getByRole('button', { name: 'Next' }));
-  const next = await screen.findByRole('dialog', { name: 'Counter attack' });
-  expect(next).toBeVisible();
-  expect(within(next).getByRole('button', { name: 'Next' })).toHaveAttribute('aria-disabled', 'true');
-  fireEvent.click(screen.getByRole('button', { name: 'Back to stratagems' }));
+  click('Back to stratagems');
   click('Grid view');
   expect(screen.getByRole('tab', { name: /Core/, selected: true })).toBeVisible();
   expect(screen.getAllByTestId('stratagem-card')).toHaveLength(2);
+});
+
+it('steps between cards within the displayed stratagem grid', async () => {
+  render(
+    <TestWrapper>
+      <StratagemSection stratagems={[
+        createMockStratagem({ name: 'Rapid Fire' }),
+        createMockStratagem({ id: 'counter', name: 'Counter attack' })
+      ]} />
+    </TestWrapper>
+  );
+  click('Quick nav');
+  click(/rapid fire/i);
+  const preview = within(await screen.findByRole('dialog', { name: 'Rapid Fire' }));
+  expect(preview.getByRole('button', { name: 'Previous' })).toHaveAttribute('aria-disabled', 'true');
+  expect(preview.getByRole('status')).toHaveTextContent('1 of 2');
+  fireEvent.click(preview.getByRole('button', { name: 'Next' }));
+  const next = within(await screen.findByRole('dialog', { name: 'Counter attack' }));
+  expect(next.getByRole('status')).toHaveTextContent('2 of 2');
+  expect(next.getByRole('button', { name: 'Next' })).toHaveAttribute('aria-disabled', 'true');
 });
 
 it('remembers independent grid and quick details without changing unit settings', async () => {
