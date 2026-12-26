@@ -12,6 +12,7 @@ const key = 'depot:stratagem-views';
 const defaults = {
   view: 'grid' as View,
   quick: false,
+  listDetails: { columns: 0, timing: true, type: true },
   gridDetails: { columns: 0, timing: true, type: true },
   quickDetails: { columns: 0, timing: true, type: false }
 };
@@ -19,7 +20,7 @@ const defaults = {
 function readPreferences() {
   try {
     const saved = JSON.parse(localStorage.getItem(key) || 'null');
-    const details = (mode: 'gridDetails' | 'quickDetails') => {
+    const details = (mode: 'listDetails' | 'gridDetails' | 'quickDetails') => {
       const value = saved?.[mode];
       return {
         columns: Number.isInteger(value?.columns) && value.columns > 0 && value.columns <= 24 ? value.columns : 0,
@@ -30,6 +31,7 @@ function readPreferences() {
     return {
       view: saved?.view === 'list' ? 'list' as const : defaults.view,
       quick: saved?.quick === true,
+      listDetails: details('listDetails'),
       gridDetails: details('gridDetails'),
       quickDetails: details('quickDetails')
     };
@@ -43,7 +45,7 @@ const Preferences = createContext(defaults);
 export function StratagemViews({ children, testId }: { children: ReactNode; testId?: string }) {
   const [prefs, setPrefs] = useState(readPreferences);
   const { quick, view } = prefs;
-  const mode = quick ? 'quickDetails' : 'gridDetails';
+  const mode = quick ? 'quickDetails' : view === 'list' ? 'listDetails' : 'gridDetails';
   const details = prefs[mode];
   function update(change: Partial<typeof defaults>) {
     const next = { ...prefs, ...change };
@@ -62,9 +64,10 @@ export function StratagemViews({ children, testId }: { children: ReactNode; test
       <div className="flex min-w-0 flex-col gap-3" data-testid={testId}>
         <ViewSwitch view={view} choose={view => update({ view, quick: false })}
           quickNav={{ active: quick, setActive: quick => update({ quick }) }}
-          settings={(quick || view === 'grid') && (
+          settings={(
             <ColumnSettings columns={details.columns} onChange={columns => customize({ columns })}
-              selector=".stratagem-grid">
+              selector=".stratagem-grid" hideColumns={!quick && view === 'list'}
+              onReset={() => update({ [mode]: { ...defaults[mode] } })}>
               <label>
                 <input type="checkbox" checked={details.timing} onChange={e => customize({ timing: e.target.checked })} />
                 Show timing
@@ -92,7 +95,7 @@ export function StratagemGrid({ stratagems, testId, unitNames }: Entries & {
   testId?: string;
   unitNames?: (entry: depot.Stratagem) => string[];
 }) {
-  const { quick, view, quickDetails, gridDetails } = useContext(Preferences);
+  const { quick, view, quickDetails, gridDetails, listDetails } = useContext(Preferences);
   const [previewKey, setPreviewKey] = useState<string>();
   const entries = stratagems.map((entry, index) => ({
     entry,
@@ -100,7 +103,7 @@ export function StratagemGrid({ stratagems, testId, unitNames }: Entries & {
   }));
   const preview = entries.find(({ key }) => key === previewKey)?.entry;
   const list = !quick && view === 'list';
-  const { columns, timing, type } = quick ? quickDetails : gridDetails;
+  const { columns, timing, type } = quick ? quickDetails : list ? listDetails : gridDetails;
   const gap = quick ? '0.375rem' : '1rem';
   const width = columns
     ? `max(${quick ? '5.5rem' : '13rem'}, calc((100% + ${gap}) / ${columns} - ${gap}))`
@@ -113,8 +116,8 @@ export function StratagemGrid({ stratagems, testId, unitNames }: Entries & {
         {entries.map(({ entry, key }) => {
           if (!quick) {
             return <StratagemCard key={key} stratagem={entry} unitNames={unitNames?.(entry)}
-              showTiming={list || timing} showType={list || type}
-              onInspect={!list && (!timing || !type) ? () => setPreviewKey(key) : undefined} />;
+              showTiming={timing} showType={type}
+              onInspect={!timing || !type ? () => setPreviewKey(key) : undefined} />;
           }
           return (
             <button key={key} type="button" className="quick-unit focus-ring-primary"

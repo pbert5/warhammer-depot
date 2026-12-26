@@ -8,24 +8,30 @@ import { Organizer } from './quick-organizer';
 import { Drawer } from '@/components/ui';
 import type { BattleUnit } from './attacks';
 import { CardNavigation } from '@/components/shared/card-navigation';
+import { useUnitView } from '@/unit-art/unit-view';
 import { QuickGrid } from './quick-grid';
 import './quick-nav.css';
 
 // Keep the shared List/Grid preference untouched. Only drilling into a unit adds history.
 export function useQuickNav() {
+  const { view, choose } = useUnitView();
   const { search, hash, state } = useLocation();
   const navigate = useNavigate();
   const params = new URLSearchParams(search);
   return {
-    active: params.get('view') === 'quick',
+    active: view === 'quick' || params.get('view') === 'quick',
     previewId: params.get('preview'),
     setActive(active: boolean) {
       if (active) params.set('view', 'quick');
-      else params.delete('view');
+      else {
+        params.delete('view');
+        if (view === 'quick') choose('list');
+      }
       params.delete('preview');
       navigate({ search: params.toString(), hash }, { replace: true });
     },
     open(id: string) {
+      params.set('view', 'quick');
       params.set('preview', id);
       navigate({ search: params.toString(), hash }, { state: { fromQuickNav: true, quickOriginId: id } });
     },

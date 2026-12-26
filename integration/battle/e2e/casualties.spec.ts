@@ -410,7 +410,14 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(page.getByTestId('roster-unit-card-boyz')).toHaveCount(0);
     expect(await second.evaluate((el) => el.clientHeight >= 44 && el.clientWidth >= 44)).toBe(true);
 
-    const gridSettings = switcher.getByRole('button', { name: 'Grid settings' });
+    const gridSettings = page.getByRole('button', { name: 'Grid settings' });
+    await expect(switcher.getByRole('button', { name: 'Grid settings' })).toHaveCount(0);
+    expect(await gridSettings.evaluate(button => {
+      const group = button.parentElement!.querySelector('[role="group"]')!;
+      const left = button.getBoundingClientRect();
+      const right = group.getBoundingClientRect();
+      return left.right < right.left && right.left - left.right <= 16 && left.bottom > right.top;
+    })).toBe(true);
     await gridSettings.click();
     const settings = page.getByRole('dialog', { name: 'Grid settings' });
     await settings.getByRole('button', { name: '2 per row' }).click();

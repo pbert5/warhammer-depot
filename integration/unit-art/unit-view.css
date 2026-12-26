@@ -1,10 +1,18 @@
-.unit-view-switch {
+.unit-view-controls {
   display: flex;
   width: fit-content;
   flex: none;
   align-self: center;
   margin-left: auto;
-  border: 1px solid var(--border-strong);
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.unit-view-switch, .unit-view-controls > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-strong);
   border-radius: 0.45rem;
   background: var(--surface-card);
 }
@@ -31,7 +39,7 @@
   box-shadow: inset 0 0 0 2px var(--color-accent-500);
 }
 
-[data-library-grid] > .unit-view-switch { grid-column: 1 / -1; }
+[data-library-grid] > .unit-view-controls { grid-column: 1 / -1; }
 
 [data-unit-view="list"] [data-testid^="inventory-card-"] {
   max-inline-size: 28rem;
@@ -57,7 +65,7 @@
     /* Scale only tiles, leaving the roster toolbar and other full rows at native size.
        tan(atan2(width, minimum)) converts the two lengths to a unitless ratio.
        With no manual count the expression is unset and Auto keeps native sizing. */
-    &:not(.roster-tiles) > :not(.unit-view-switch, section, h2, input, p, dialog),
+    &:not(.roster-tiles) > :not(.unit-view-controls, section, h2, input, p, dialog),
     > section > div[id] {
       --tile-width: calc((100cqi + var(--tile-gap)) / var(--cards-columns) - var(--tile-gap));
       zoom: min(1, tan(atan2(var(--tile-width), var(--tile-min, 9rem))));
@@ -185,13 +193,13 @@
 .grid-settings button {
   justify-content: center;
   min-width: 2.75rem;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 0.375rem;
 }
 .grid-settings button:disabled { opacity: 0.45; cursor: default; }
 .grid-settings input { width: 1.25rem; height: 1.25rem; accent-color: var(--color-accent-500); }
 
-[data-unit-view="grid"][data-card-thumbnails="false"] {
+[data-unit-view][data-card-thumbnails="false"] {
   :is(.unit-catalogue-card, .unit-picker-row, .unit-group, .unit-summary, .unit-draft,
       [data-library-grid], [data-testid^="inventory-card-"], [data-testid="collection-unit-cards"],
       [data-testid$="-preview-card"], [data-testid="bookmark-card"], .faction-tiles) .unit-thumbnail,
@@ -204,7 +212,7 @@
     padding: 0.625rem;
   }
 }
-[data-unit-view="grid"][data-card-icons="false"] {
+[data-unit-view][data-card-icons="false"] {
   :is(.unit-catalogue-card h2, .faction-tiles h3, .unit-compact-head, .unit-picker-row, .unit-group .attack-roles)
     :is([data-glyph], [data-unit-symbol], [data-unit-role]),
   [data-testid="collection-inventory"] article > div:first-child > span:has([data-glyph]),
@@ -228,4 +236,19 @@
 [data-equipment-icons="false"] .equipment-grid > * > div:first-child > :is(span, button):has([data-munda-glyph]),
 [data-equipment-icons="false"] .equipment-grid [data-munda-glyph="equipment"] {
   display: none;
+}
+
+
+.quick-tiles {
+  display: grid;
+  grid-template-columns: var(--quick-tiles, repeat(auto-fill, minmax(min(100%, 7rem), 1fr)));
+  gap: .375rem;
+  align-content: start;
+}
+
+@media (forced-colors: active) {
+  :is(.unit-view-switch, .grid-settings) button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
 }

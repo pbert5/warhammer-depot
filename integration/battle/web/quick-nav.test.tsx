@@ -20,7 +20,7 @@ it('keeps Quick nav local to the roster without overriding the shared card layou
   fireEvent.click(roster.getByRole('button', { name: 'Quick nav' }));
   expect(roster.getByRole('button', { pressed: true, name: 'Quick nav' })).toBeVisible();
   expect(roster.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'false');
-  expect(within(library).queryByRole('button', { name: 'Quick nav' })).toBeNull();
+  expect(within(library).getByRole('button', { name: 'Quick nav', pressed: false })).toBeVisible();
   expect(within(library).getByRole('button', { name: 'Grid view', pressed: true })).toBeVisible();
   fireEvent.click(roster.getByRole('button', { name: 'Grid view' }));
   expect(roster.queryByRole('group', { name: 'Quick nav units' })).toBeNull();

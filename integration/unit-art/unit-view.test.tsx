@@ -1,0 +1,42 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, expect, it } from 'vitest';
+import { UnitViewProvider, UnitViewSwitch } from './unit-view';
+
+afterEach(() => {
+  for (const key of ['unit-view', 'grid:quick', 'grid:cards', 'grid:list']) localStorage.removeItem('depot:' + key);
+});
+
+const mount = () => render(<UnitViewProvider><UnitViewSwitch /></UnitViewProvider>);
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+it('keeps the magnifier before the mode group and remembers the layout and its options', () => {
+  const first = mount();
+  const modes = screen.getByRole('group', { name: 'Card layout' });
+  expect(within(modes).getAllByRole('button')).toHaveLength(3);
+  const trigger = screen.getByRole('button', { name: 'List settings' });
+  expect(modes.parentElement).toBe(trigger.parentElement);
+  expect(trigger.compareDocumentPosition(modes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  click('List settings');
+  expect(screen.queryByText('Auto')).toBeNull();
+  fireEvent.click(screen.getByLabelText('Show details'));
+  click('Done');
+  click('Quick nav');
+  click('Grid settings');
+  expect(screen.getByLabelText('Show thumbnails')).not.toBeChecked();
+  expect(screen.getByLabelText('Show details')).toBeChecked();
+  click('3 per row');
+  fireEvent.click(screen.getByLabelText('Show thumbnails'));
+  first.unmount();
+  mount();
+  expect(screen.getByRole('button', { name: 'Quick nav', pressed: true })).toBeVisible();
+  click('Grid settings');
+  expect(screen.getByLabelText('Show thumbnails')).toBeChecked();
+  expect(screen.getByRole('button', { name: '3 per row', pressed: true })).toBeVisible();
+  click('Reset this view');
+  expect(screen.getByLabelText('Show thumbnails')).not.toBeChecked();
+  expect(screen.getByRole('button', { name: 'Auto', pressed: true })).toBeVisible();
+  click('Done');
+  click('List view');
+  click('List settings');
+  expect(screen.getByLabelText('Show details')).not.toBeChecked();
+});

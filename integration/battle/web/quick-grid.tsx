@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, RefObject } from 'react';
+import { unitPoints } from '@depot/core/utils/model-costs';
 import { Skull } from 'lucide-react';
 import type { Plan } from './passengers';
 import type { quickGroups } from './quick-groups';
@@ -22,7 +23,7 @@ export interface QuickGridProps {
 
 /** The single Quick View tile renderer, shared by browsing and organizing. */
 export function QuickGrid({ plan, groups, squads, open, pickerRef, tileProps, organizing = false }: QuickGridProps) {
-  const { columns, icons, thumbnails } = useGridSettings('quick');
+  const { columns, icons, thumbnails, points } = useGridSettings('quick');
 
   function tile(id: string): React.ReactNode {
     const squad = squads.get(id);
@@ -56,6 +57,7 @@ export function QuickGrid({ plan, groups, squads, open, pickerRef, tileProps, or
             )}
           </span>
           <span>{entry.label}</span>
+          {points && <small>{unitPoints(unit)} pts</small>}
           {Object.entries(wounds ?? {}).map(([key, value]) => !dead.has(key) && (
             <small key={key} className="text-warning-fg">
               {total > 1 && key + ' · '}♥ {value}/{modelWounds(unit.datasheet.models ?? [], modelRole(key))}

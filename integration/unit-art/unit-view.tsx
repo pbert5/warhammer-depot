@@ -1,24 +1,29 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { LayoutGrid, List, Timer } from 'lucide-react';
-import { GridProvider, GridSettings, gridStyle, useGridSettings } from './grid-settings';
+import { GridProvider, GridSettings, gridStyle, useGridSettings, type Feature } from './grid-settings';
 import UnitArt from './unit-art';
+import '@/battle/quick-nav.css';
 import './unit-view.css';
 
 const preference = 'depot:unit-view';
 export type View = 'list' | 'grid';
-const ViewContext = createContext<{ view: View; choose: (view: View) => void }>({
+type Layout = View | 'quick';
+const ViewContext = createContext<{ view: Layout; choose: (view: Layout) => void }>({
   view: 'list', choose: () => {}
 });
 
+export const useUnitView = () => useContext(ViewContext);
+
 export function UnitViewProvider({ children }: { children: ReactNode }) {
-  const [view, setView] = useState<View>(() => {
+  const [view, setView] = useState<Layout>(() => {
     try {
-      return localStorage.getItem(preference) === 'grid' ? 'grid' : 'list';
+      const saved = localStorage.getItem(preference);
+      return saved === 'grid' || saved === 'quick' ? saved : 'list';
     } catch {
       return 'list';
     }
   });
-  function choose(next: View) {
+  function choose(next: Layout) {
     setView(next);
     try {
       localStorage.setItem(preference, next);
@@ -34,14 +39,25 @@ export function UnitViewProvider({ children }: { children: ReactNode }) {
 }
 
 function GridRoot({ children }: { children: ReactNode }) {
-  const { view } = useContext(ViewContext);
-  const cards = useGridSettings('cards');
+  const { view } = useUnitView();
+  const cards = useGridSettings(view === 'grid' ? 'cards' : view);
   const equipment = useGridSettings('equipment');
+  const equipmentList = useGridSettings('equipmentList');
+  const equipmentQuick = useGridSettings('equipmentQuick');
   return (
     <div className="contents" data-unit-view={view}
-      style={{ ...gridStyle(cards.columns, 'cards'), ...gridStyle(equipment.columns, 'equipment') }}
+      style={{
+        ...gridStyle(cards.columns, view === 'quick' ? 'quick' : 'cards'),
+        ...gridStyle(equipment.columns, 'equipment'),
+        ...gridStyle(equipmentQuick.columns, 'equipmentQuick')
+      }}
       data-equipment-icons={equipment.icons} data-equipment-thumbnails={equipment.thumbnails}
-      data-card-icons={cards.icons} data-card-thumbnails={cards.thumbnails}>
+      data-equipment-details={equipment.details}
+      data-equipment-list-icons={equipmentList.icons} data-equipment-list-thumbnails={equipmentList.thumbnails}
+      data-equipment-list-details={equipmentList.details}
+      data-equipment-quick-icons={equipmentQuick.icons} data-equipment-quick-thumbnails={equipmentQuick.thumbnails}
+      data-equipment-quick-details={equipmentQuick.details}
+      data-card-icons={cards.icons} data-card-thumbnails={cards.thumbnails} data-card-details={cards.details}>
       {children}
     </div>
   );
@@ -50,63 +66,60 @@ function GridRoot({ children }: { children: ReactNode }) {
 export interface ViewSwitchProps {
   view: View;
   choose: (view: View) => void;
-  quickNav?: { active: boolean; setActive: (active: boolean) => void };
-  settings?: ReactNode;
+  quickNav: { active: boolean; setActive: (active: boolean) => void };
+  settings: ReactNode;
+  label?: string;
+  shortLabels?: boolean;
 }
 
-/** Shared list/grid controls. The caller supplies any view-specific settings. */
-export function ViewSwitch({ view, choose, quickNav, settings }: ViewSwitchProps) {
+export function ViewSwitch({ view, choose, quickNav, settings, label = 'Card layout', shortLabels }: ViewSwitchProps) {
   return (
-    <div className="unit-view-switch" role="group" aria-label="Card layout">
-      {(['list', 'grid'] as const).map(mode => {
-        const Icon = mode === 'grid' ? LayoutGrid : List;
-        const label = mode === 'grid' ? 'Grid' : 'List';
-        return (
-          <button
-            type="button"
-            className="focus-ring-primary"
-            key={mode}
-            title={label + ' view'}
-            aria-label={label + ' view'}
-            aria-pressed={!quickNav?.active && mode === view}
-            onClick={() => {
-              if (quickNav?.active) quickNav.setActive(false);
-              choose(mode);
-            }}
-          >
-            <Icon size={20} aria-hidden />
-            <span className="hidden sm:inline">{label}</span>
-          </button>
-        );
-      })}
-      {quickNav && (
-        <button
-          type="button"
-          className="focus-ring-primary"
-          title="Quick nav"
-          aria-label="Quick nav"
-          aria-pressed={quickNav.active}
-          onClick={() => quickNav.setActive(!quickNav.active)}
-        >
-          <Timer size={20} aria-hidden />
-          <span className="hidden sm:inline">Quick nav</span>
-        </button>
-      )}
+    <div className="unit-view-controls">
       {settings}
+      <div className="unit-view-switch" role="group" aria-label={label}>
+        {(['list', 'grid', 'quick'] as const).map(mode => {
+          const Icon = mode === 'grid' ? LayoutGrid : mode === 'quick' ? Timer : List;
+          const name = mode === 'grid' ? 'Grid' : mode === 'quick' ? 'Quick' : 'List';
+          return (
+            <button type="button" className="focus-ring-primary" key={mode}
+              title={name + ' view'}
+              aria-label={shortLabels ? name : mode === 'quick' ? 'Quick nav' : name + ' view'}
+              aria-pressed={mode === (quickNav.active ? 'quick' : view)}
+              onClick={() => {
+                if (mode === 'quick') quickNav.setActive(!quickNav.active);
+                else {
+                  if (quickNav.active) quickNav.setActive(false);
+                  choose(mode);
+                }
+              }}
+            >
+              <Icon size={20} aria-hidden />
+              <span className="hidden lg:inline">{name}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-export function UnitViewSwitch({ quickNav }: {
-  quickNav?: { active: boolean; setActive: (active: boolean) => void };
+export function UnitViewSwitch({ quickNav, features, selector }: {
+  quickNav?: ViewSwitchProps['quickNav'];
+  features?: readonly Feature[];
+  selector?: string;
 }) {
-  const { view, choose } = useContext(ViewContext);
+  const { view, choose } = useUnitView();
+  const base = view === 'grid' ? 'grid' : 'list';
+  const quick = quickNav ?? {
+    active: view === 'quick',
+    setActive: (active: boolean) => choose(active ? 'quick' : base)
+  };
+  const mode = quick.active ? 'quick' : base === 'grid' ? 'cards' : 'list';
+  const options: readonly Feature[] = quickNav ? (quick.active ? ['icons', 'thumbnails', 'points'] : ['icons', 'thumbnails'])
+    : features ?? ['icons', 'thumbnails', 'details'];
   return (
-    <ViewSwitch
-      view={view}
-      choose={choose}
-      quickNav={quickNav}
-      settings={quickNav?.active ? <GridSettings mode="quick" /> : view === 'grid' ? <GridSettings mode="cards" /> : undefined}
+    <ViewSwitch view={base} choose={choose} quickNav={quick}
+      settings={<GridSettings mode={mode} features={options} selector={selector} />}
     />
   );
 }
@@ -115,9 +128,10 @@ export function UnitViewSwitch({ quickNav }: {
 export function UnitCover({ sheet }: {
   sheet?: { factionSlug: string; slug: string; name: string }
 }) {
-  const { view } = useContext(ViewContext);
-  if (view !== 'grid' || !sheet) return null;
-  return <UnitArt sheet={sheet} variant="cover" interactive={false} />;
+  const { view } = useUnitView();
+  const { thumbnails } = useGridSettings(view === 'grid' ? 'cards' : view);
+  if (!thumbnails || !sheet) return null;
+  return <UnitArt sheet={sheet} variant={view === 'list' ? 'bookmark' : 'cover'} interactive={false} />;
 }
 
 // Representative miniature for each faction in the Rules directory.
