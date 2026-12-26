@@ -218,8 +218,9 @@ test('organizes a squad into a transport and drags one model back on foot from Q
   await page.goto(`${roster.rosterBaseUrl}?view=quick`);
   const quick = page.getByRole('group', { name: 'Quick nav units' });
   await expect(quick).toBeVisible();
-
+  const columns = await quick.evaluate(el => getComputedStyle(el).gridTemplateColumns);
   await page.getByRole('button', { name: 'Organize' }).click();
+  await expect(quick.locator('.quick-nav')).toHaveCSS('grid-template-columns', columns);
   await expect(quick.locator('.quick-nav')).toHaveCSS('display', 'grid');
   await expect(quick.locator('.quick-unit')).toHaveCount(3);
   const boyz = page.getByRole('button', { name: 'Boyz, 10/10 alive' });
@@ -296,4 +297,27 @@ test('reorders the same Quick View tiles when a drag lands beside a sibling', as
   const tiles = page.getByRole('group', { name: 'Quick nav units' }).locator('.quick-unit');
   await expect(tiles).toHaveCount(3);
   await expect(tiles.nth(0)).toHaveAccessibleName('Trukk, 1/1 alive');
+});
+
+test('swiping before the hold scrolls without picking up a tile', async ({ page }) => {
+  const roster = await addOrkTransportRoster(page);
+  await page.goto(roster.rosterBaseUrl + '?view=quick');
+  await page.getByRole('button', { name: 'Organize' }).click();
+  await page.setViewportSize({ width: 360, height: 440 });
+  const tile = page.getByRole('button', { name: 'Boyz, 10/10 alive' });
+  await tile.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const box = (await tile.boundingBox())!;
+  const from = { x: box.x + box.width / 2, y: box.y + 24 };
+  const client = await page.context().newCDPSession(page);
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+  for (let i = 1; i <= 5; i++) {
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchMove', touchPoints: [{ x: from.x, y: from.y + i * 12 }]
+    });
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await client.detach();
+  await expect.poll(async () => (await tile.boundingBox())!.y).toBeGreaterThan(box.y + 8);
+  await expect(tile).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.quick-ghost')).toHaveCount(0);
 });
