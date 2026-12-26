@@ -50,3 +50,13 @@
   }
   [data-testid="unit-preview"] { display: none; }
 }
+
+/* A one-column grid has an intrinsic minimum unless its children can shrink. */
+[data-unit-view="list"] [data-testid$="-preview-card"] {
+  min-width: 0;
+  gap: .5rem;
+  .truncate { white-space: normal; overflow-wrap: anywhere; }
+  .text-right { max-width: 32%; overflow-wrap: anywhere; }
+  .flex { flex-wrap: wrap; }
+  .unit-thumbnail { margin-right: 0; }
+}

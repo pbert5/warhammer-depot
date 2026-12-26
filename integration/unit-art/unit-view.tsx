@@ -120,7 +120,7 @@ export function UnitViewSwitch({ quickNav, features, selector }: {
     : features ?? ['icons', 'thumbnails', 'details'];
   return (
     <ViewSwitch view={base} choose={choose} quickNav={quick}
-      settings={<GridSettings mode={mode} features={options} selector={selector} />}
+      settings={<GridSettings mode={mode} features={options} selector={quickNav && quick.active ? ".quick-nav" : selector} />}
     />
   );
 }

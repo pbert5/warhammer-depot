@@ -3,9 +3,11 @@ import type { Locator } from '@playwright/test';
 import { createRoster, resetClientState } from './utils';
 
 async function noHorizontalOverflow(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-    await page.evaluate(() => innerWidth)
-  );
+  expect(await page.evaluate(() =>
+    [document.documentElement, document.querySelector('#app-content')]
+      .filter(el => el && el.scrollWidth > el.clientWidth + 1)
+      .map(el => el?.id || 'document')
+  )).toEqual([]);
 }
 
 async function switchToQuick(page: Page) {
@@ -79,12 +81,16 @@ test('Quick View is available across Home, libraries, and Rules at phone widths'
   await page.getByRole('button', { name: 'List view', exact: true }).click();
   await expect(page.locator('[data-unit-view]').first()).toHaveAttribute('data-unit-view', 'list');
   await expect(page.getByTestId('rosters-section')).toBeVisible();
+  await noHorizontalOverflow(page);
   const listSettings = page.getByRole('button', { name: 'List settings', exact: true });
   await expect(listSettings).toBeVisible();
   await listSettings.click();
   await expect(page.getByRole('dialog', { name: 'List settings' })).toBeVisible();
   await page.getByRole('dialog', { name: 'List settings' }).getByRole('button', { name: 'Done' }).click();
 
+  await page.goto('/armies');
+  await expect(page.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true');
+  await noHorizontalOverflow(page);
   await page.goto('/collections');
   await switchToQuick(page);
   await expect(page.getByTestId('collections-grid')).toBeVisible();
