@@ -250,8 +250,12 @@ test.describe('Roster casualties and attack summary', () => {
     const nob = dialog.getByTestId('battle-model').filter({ hasText: 'Nob 1' });
 
     await expect(dialog.getByRole('group', { name: 'Nob 1 wounds remaining' })).toBeVisible();
-    const lost = dialog.getByRole('button', { name: 'Nob 1 wound 3 remaining' });
-    await lost.click();
+    await dialog.getByRole('button', { name: 'Nob 1 wound 1 remaining' }).click();
+    await expect(nob).toHaveAccessibleName(/Nob 1, alive, 1 of 3 wounds remaining/);
+    await dialog.getByRole('button', { name: 'Nob 1 wound 3 lost' }).click();
+    const second = dialog.getByRole('button', { name: 'Nob 1 wound 2 remaining' });
+    await second.click();
+    await second.click();
     await expect(dialog.getByRole('button', { name: 'Nob 1 wound 3 lost' })).toBeVisible();
     await expect(nob).toHaveAccessibleName(/Nob 1, alive, 2 of 3 wounds remaining/);
     await dialog.getByRole('button', { name: 'Done' }).click();

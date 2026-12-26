@@ -167,7 +167,7 @@ export function WoundControls({ squad, modelKey, update }: {
             aria-label={`${modelKey} wound ${index + 1} ${alive ? 'remaining' : 'lost'}`}
             aria-pressed={alive}
             onClick={() => {
-              const next = setModelWounds(squad, modelKey, alive ? index : index + 1);
+              const next = setModelWounds(squad, modelKey, index + 1);
               update(next.dead, next.wounds);
             }}>
             {alive ? '♥' : '♡'}
