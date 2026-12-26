@@ -20,7 +20,7 @@
 @@ -26,2 +27,3 @@
    const { current, destroyed, controls, edit, update, quickNav } = useBattle(storageKey, units);
 +  const transport = useTransports(roster, current);
-   const { search } = useLocation();
+   const { search, hash, state } = useLocation();
 @@ -66,2 +68,3 @@
    const metadata = (unit: depot.RosterUnit) => ({
 +    transport: transport.badges(unit.id),

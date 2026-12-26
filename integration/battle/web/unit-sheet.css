@@ -83,6 +83,8 @@
   cursor: pointer;
 }
 .unit-sheet-body {
+  flex: 1;
+  min-height: 0;
   width: min(100%, 110rem);
   margin: 0 auto;
   padding: clamp(1rem, 2vw, 1.75rem);

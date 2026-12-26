@@ -5,6 +5,7 @@ import type { depot } from '@depot/core';
 import { Link } from '@/lib/navigation';
 import { unitPoints } from '@depot/core/utils/model-costs';
 import InfoChip from '@/components/shared/info-chip';
+import { CardNavigation, type CardNavigationProps } from '@/components/shared/card-navigation';
 import { Button, Tag } from '@/components/ui';
 import { ModelStatsRow } from '@/components/shared';
 import { WeaponIcon } from '@/weapon-icons/weapon-icon';
@@ -27,6 +28,7 @@ export interface UnitSheetProps {
   enhancement?: depot.Enhancement;
   attachedToUnitName?: string;
   issues?: string[];
+  navigation: Pick<CardNavigationProps, 'ids' | 'onSelect'>;
 }
 
 function groupModels(squad: BattleUnit) {
@@ -61,7 +63,8 @@ export default function UnitSheet({
   isWarlord = false,
   enhancement,
   attachedToUnitName,
-  issues = []
+  issues = [],
+  navigation
 }: UnitSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { search, hash, state } = useLocation();
@@ -162,7 +165,7 @@ export default function UnitSheet({
             <X size={21} aria-hidden />
           </button>
         </header>
-        <main className="unit-sheet-body">
+        <main key={unit.id} className="unit-sheet-body">
           <section
             className="unit-sheet-section unit-sheet-overview"
             aria-labelledby="unit-sheet-overview"
@@ -307,6 +310,12 @@ export default function UnitSheet({
             </section>
           </div>
         </main>
+        <CardNavigation
+          {...navigation}
+          selectedId={unit.id}
+          currentLabel={label ?? unit.datasheet.name}
+          label="Roster unit navigation"
+        />
       </div>
     </dialog>
   );

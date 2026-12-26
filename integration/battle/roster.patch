@@ -72,14 +72,14 @@
        {state || actions ? (
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
-@@ -4,26 +4,47 @@
+@@ -4,26 +4,49 @@
  import { BATTLEFIELD_ROLES, BATTLEFIELD_ROLE_LABELS } from '@depot/core/utils/datasheets';
  import { unitPoints } from '@depot/core/utils/model-costs';
 +import { rosterUnitLabel } from '@depot/core/utils/roster';
  import { RosterEmptyState, RosterSection } from '@/components/shared';
-+import { useLocation } from 'react-router-dom';
++import { useLocation, useNavigate } from 'react-router-dom';
 +import UnitSheet from '@/battle/unit-sheet';
-+import { QuickNav } from '@/battle/quick-nav';
++import { QuickNav, quickRosterIds, useQuickOrder } from '@/battle/quick-nav';
 +import { useProfileContext } from '@/contexts/profile/context';
 +import { useBattle, type BattleUnit } from '@/battle/battle';
  import ViewRosterUnitCard from './view-roster-unit-card';
@@ -101,7 +101,9 @@
 +const BattleRoster = ({ roster, storageKey, heroicIntervention, detachmentStratagems, removeUnit }: UnitsTabProps & { storageKey: string }) => {
    const { units } = roster;
 +  const { current, destroyed, controls, edit, update, quickNav } = useBattle(storageKey, units);
-+  const { search } = useLocation();
++  const { search, hash, state } = useLocation();
++  const navigate = useNavigate();
++  const quickOrder = useQuickOrder(storageKey);
 +  const unitId = new URLSearchParams(search).get('unit');
 +  const selected = current.find(({ unit }) => unit.id === unitId);
  
@@ -127,10 +129,13 @@
  
    // Legality issues carry an optional unitId — surface those on the unit itself
    // rather than only in the roster-level summary.
-@@ -45,17 +66,59 @@
+@@ -45,17 +66,69 @@
      return <RosterEmptyState title="No units in this roster" dataTestId="empty-roster-message" />;
    }
  
++  const unitOrder = quickNav.active
++    ? (selected ? quickRosterIds(roster, current, quickOrder.order) : [])
++    : [...sections.flatMap(({ units: grouped }) => grouped), ...destroyed].map(({ unit }) => unit.id);
 +  const metadata = (unit: depot.RosterUnit) => ({
 +    editPath: roster._sharing?.access !== 'view'
 +      ? `/rosters/${roster.id}/units/${unit.id}/edit`
@@ -165,16 +170,23 @@
 +      {/* Keep the open sheet mounted when its card moves into or out of Destroyed. */}
 +      {selected && (
 +        <UnitSheet
-+          key={selected.unit.id}
 +          squad={selected}
 +          label={quickNav.active ? rosterUnitLabel(units, selected.unit.id) : undefined}
 +          update={(dead, wounds) => update(selected, dead, wounds)}
++          navigation={{
++            ids: unitOrder,
++            onSelect(id) {
++              const params = new URLSearchParams(search);
++              params.set('unit', id);
++              navigate({ search: params.toString(), hash }, { replace: true, state });
++            }
++          }}
 +          {...metadata(selected.unit)}
 +        />
 +      )}
 -      {sections.map(({ role, units: grouped, points }) => (
 +      {quickNav.active ? (
-+        <QuickNav roster={roster} storageKey={storageKey} squads={current} navigation={quickNav} renderUnit={renderUnit} />
++        <QuickNav roster={roster} squads={current} navigation={quickNav} renderUnit={renderUnit} {...quickOrder} />
 +      ) : sections.map(({ role, units: grouped, points }) => (
          <RosterSection key={role} title={BATTLEFIELD_ROLE_LABELS[role]} count={`${grouped.length} · ${points} PTS`}>
 -          <div className="flex flex-col gap-4">
@@ -240,21 +252,21 @@
 -  );
 +const ViewRosterUnitCard = ({ squad, edit, editPath, onRemove, heroicIntervention, detachmentStratagems, ...metadata }: ViewRosterUnitCardProps) => {
 +  const { unit, dead, models, weapons } = squad;
-+  const { search, hash } = useLocation();
++  const { search, hash, state } = useLocation();
 +  const navigate = useNavigate();
 +  const params = new URLSearchParams(search);
-+  const open = params.get('unit') === unit.id;
++  const openedFromHere = params.has('unit') && state?.fromRosterUnitId === unit.id;
 +  const trigger = useRef<HTMLButtonElement>(null);
 +
 +  useEffect(() => {
-+    if (!open) return;
++    if (!openedFromHere) return;
 +    const button = trigger.current;
 +    return () => button?.focus({ preventScroll: true });
-+  }, [open]);
++  }, [openedFromHere]);
 +
 +  function showSheet() {
 +    params.set('unit', unit.id);
-+    navigate({ search: params.toString(), hash }, { state: { fromRoster: true } });
++    navigate({ search: params.toString(), hash }, { state: { fromRoster: true, fromRosterUnitId: unit.id } });
 +  }
  
    return (
