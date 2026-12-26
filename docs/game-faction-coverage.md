@@ -47,6 +47,11 @@ come from the built `/data/index.json` and each faction's `faction.json`.
 | Tyranids | 57 | 5 | 2 |
 | World Eaters | 58 | 28 | 0 |
 
+The roster **Rules** tab walks through an 11th-edition turn for every army.
+Orks have phase-specific tactics, Waaagh! timing and advice for units that
+rile up the roster. Add faction-specific decisions, timings and examples for
+the remaining armies.
+
 The [play view tests](../integration/battle/e2e/casualties.spec.ts) cover
 movement, range, effects, casualties, equipment changes and the return to
 the selected unit. [Art checks](../integration/battle/e2e/rules-art.spec.ts)

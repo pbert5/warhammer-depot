@@ -1,0 +1,87 @@
+--- a/packages/web/src/routes/rosters/[rosterId]/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/index.tsx
+@@ -1,6 +1,6 @@
+ import { useMemo, useState } from 'react';
+ import type { FC } from 'react';
+-import { useParams } from 'react-router-dom';
++import { useLocation, useParams } from 'react-router-dom';
+ import { Link, useNavigate } from '@/lib/navigation';
+ import { Copy, Download, Pencil, Share2, RefreshCw } from 'lucide-react';
+ import { RosterProvider } from '@/contexts/roster/context';
+@@ -32,6 +32,7 @@
+ import StratagemsTab from './_components/stratagems-tab';
+ import { useScrollToHash } from '@/hooks/use-scroll-to-hash';
+ import ShareSheet, { portableDocument } from '@/components/shared/profile-sharing/profile-sharing';
++import { RosterRulesTab } from '@/battle/roster-rules-tab';
+
+ const RosterView: FC = () => {
+   const { state: roster, loadError, setRoster, reloadRoster, removeUnit } = useRoster();
+@@ -39,6 +40,7 @@
+   const canEdit = !sharing || sharing.access !== 'view';
+   const { showToast } = useToast();
+   const navigate = useNavigate();
++  const { search, hash, state } = useLocation();
+   const { settings } = useSettingsContext();
+   const {
+     dataVersion: catalogueDataVersion,
+@@ -176,6 +178,7 @@
+   const detachmentStratagems = detachments.flatMap((detachment) => detachment.stratagems);
+   const tabs = [
+     {
++      id: 'units',
+       label: 'Units',
+       panel: (
+         <UnitsTab
+@@ -187,7 +190,9 @@
+         />
+       )
+     },
++    { id: 'rules', label: 'Rules', panel: <RosterRulesTab key="rules" roster={roster} /> },
+     ...detachments.map((detachment) => ({
++      id: `detachment-${detachment.id}`,
+       label: detachments.length === 1 ? 'Detachment' : detachment.name,
+       panel: (
+         <DetachmentTab
+@@ -202,6 +207,7 @@
+       )
+     })),
+     {
++      id: 'stratagems',
+       label: 'Stratagems',
+       panel: (
+         <StratagemsTab
+@@ -216,6 +222,19 @@
+     }
+   ];
+
++  const tabParam = new URLSearchParams(search).get('tab');
++  const activeTab = Math.max(0, tabs.findIndex(({ id }) => id === tabParam));
++  const selectTab = (index: number) => {
++    if (index === activeTab) return;
++    const params = new URLSearchParams(search);
++    if (index === 0) params.delete('tab');
++    else params.set('tab', tabs[index].id);
++    navigate(
++      { search: params.toString(), hash: hash.startsWith('#rules-') ? '' : hash },
++      { replace: true, state }
++    );
++  };
++
+   return (
+     <AppLayout
+       title={pageTitle}
+@@ -292,8 +311,12 @@
+         )}
+         <RosterIssues roster={roster} />
+
+-        {/* Units, Detachment & Stratagems */}
+-        <Tabs tabs={tabs.map((tab) => tab.label)} data-testid="roster-tabs">
++        <Tabs
++          tabs={tabs.map((tab) => tab.label)}
++          active={activeTab}
++          onChange={selectTab}
++          data-testid="roster-tabs"
++        >
+           {tabs.map((tab) => tab.panel)}
+         </Tabs>
+       </div>

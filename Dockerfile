@@ -127,6 +127,9 @@ COPY integration/stratagem-dedup/web/ packages/web/src/stratagem-dedup/
 COPY integration/stratagem-dedup/roster.patch /tmp/stratagem-dedup.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/stratagem-dedup.patch
 
+COPY integration/battle/rules-tab.patch /tmp/rules-tab.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/rules-tab.patch
+
 # Generate the configuration index after all core roster types are patched.
 RUN pnpm regen-data && node packages/web/src/configuration/catalogue.mjs
 
