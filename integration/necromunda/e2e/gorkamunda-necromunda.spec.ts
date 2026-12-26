@@ -124,7 +124,10 @@ test('Gorkamunda mob recruitment, vehicle exchange and portable roster', async (
   await expect(gear).toHaveAttribute('data-layout', 'grid');
   await expect(page.getByLabel('Search Equipment', { exact: true })).toHaveValue('Choppa');
   const equip = gear.getByRole('button', { name: 'Equip Choppa', exact: true });
-  await expect(gear.getByTestId('gork-equipment-card').filter({ has: equip })).toContainText('S+1');
+  const choppa = gear.getByTestId('gork-equipment-card').filter({
+    has: page.getByRole('button', { name: 'Equip Choppa', exact: true })
+  });
+  await expect(choppa).toContainText('S+1');
   await equip.click();
   await fits();
   await button('Save fighter').click();

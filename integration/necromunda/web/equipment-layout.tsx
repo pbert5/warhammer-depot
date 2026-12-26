@@ -51,7 +51,8 @@ export function equipmentResultsClass(layout: EquipmentLayout) {
 
 export function equipmentKind(itemClass: string, category: string) {
   if (itemClass === 'Weapons') return 'Weapons';
-  return /^(field )?armou?r$/i.test(category.trim()) ? 'Armour' : itemClass || 'Wargear';
+  const armourCategory = /^(?:field\s+)?armou?r(?:\s*(?:&|and)\s*field\s+armou?r)?$/i;
+  return armourCategory.test(category.trim()) ? 'Armour' : itemClass || 'Wargear';
 }
 
 export function equipmentKindOrder(kind: string) {
