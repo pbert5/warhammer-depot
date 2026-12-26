@@ -21,6 +21,13 @@ test('includes Legends in model and unit searches without hiding owned Lootas', 
   await toggle.click();
   await expect(toggle).toBeChecked();
   await expect(loota).toContainText('Legends');
+  // Searching by one unit still offers all visible origins for the shared model.
+  const spanner = page.getByTestId('model-type-Spanner');
+  await spanner.getByRole('button', { name: 'Add Spanner', exact: true }).click();
+  const editor = page.getByTestId('inventory-editor');
+  await expect(editor.getByRole('radio', { name: 'Standard – Burna Boyz' })).toBeVisible();
+  await expect(editor.getByRole('radio', { name: 'Standard – Lootas' })).toBeVisible();
+  await editor.getByRole('button', { name: 'Cancel' }).click();
   await page.reload();
   await expect(toggle).toBeChecked();
   await search.fill('Ludas');

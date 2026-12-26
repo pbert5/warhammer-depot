@@ -73,7 +73,7 @@
    const [searchParams] = useSearchParams();
 +  const [bulk, setBulk] = useState(false);
 +  const [keepUnits, setKeepUnits] = useState(false);
-+  const [selected, setSelected] = useState<{ sheet: depot.Datasheet; role?: string; loadout?: string }>();
++  const [selected, setSelected] = useState<{ sheet: depot.Datasheet; role?: string; loadout?: string; origins?: import('@/inventory/model-identity').ModelOrigin[] }>();
    const { showToast } = useToast();
    const { collection, loading, error, save } = useCollection(collectionId);
 @@ -85,7 +92,31 @@
@@ -97,12 +97,12 @@
 +            Keep as configured units instead
 +          </label>
 +        </div>}
-+        {selected && <ModelForm sheet={selected.sheet} reference={selected.sheet} initialRole={selected.role} initialLoadout={selected.loadout} collection={collection} save={save}
++        {selected && <ModelForm sheet={selected.sheet} reference={selected.sheet} origins={selected.origins} initialRole={selected.role} initialLoadout={selected.loadout} collection={collection} save={save}
 +          initialState={searchParams.get('state')} onClose={()=>setSelected(undefined)}
 +          onSaved={()=>navigate('/collections/' + collection.id)}/>}
 +      </div>}
 +      renderModels={bulk ? undefined : (sheets) => (
-+        <ModelPicker sheets={sheets} collection={collection} onAdd={(sheet, role, loadout) => setSelected({ sheet, role, loadout })} />
++        <ModelPicker sheets={sheets} collection={collection} onAdd={(sheet, role, loadout, origins) => setSelected({ sheet, role, loadout, origins })} />
 +      )}
 +      reviewModels={!bulk ? () => null : keepUnits ? undefined : (groups, selection) => (
 +        <BulkAdd groups={groups} increase={selection.addToSelection} decrease={selection.removeLatestUnit}

@@ -8,7 +8,7 @@ import UnitArt from '@/unit-art/unit-art';
 import { UnitViewSwitch } from '@/unit-art/unit-view';
 import { QuickEntry } from '@/unit-art/quick-entry';
 import { InventoryCard } from './stock';
-import { matchesModel, modelName } from './model-identity';
+import { matchesModel, modelName, type ModelOrigin } from './model-identity';
 
 export default function ModelPicker({
   sheets,
@@ -17,7 +17,12 @@ export default function ModelPicker({
 }: {
   sheets: depot.Datasheet[];
   collection: depot.Collection;
-  onAdd: (sheet: depot.Datasheet, role?: string, loadout?: string) => void;
+  onAdd: (
+    sheet: depot.Datasheet,
+    role?: string,
+    loadout?: string,
+    origins?: ModelOrigin[]
+  ) => void;
 }) {
   const [query, setQuery] = useState('');
   const catalogue = useMemo(
@@ -28,18 +33,26 @@ export default function ModelPicker({
       })),
     [sheets]
   );
-  const visible = catalogue.flatMap(({ sheet, roles }) =>
-    roles.flatMap(({ role, variants }) => {
-      const name = modelName(sheet, role);
+  // Search decides which cards to display, without removing other origins
+  // from a matching model's editor.
+  const models = useMemo(() => groupBy(
+    catalogue.flatMap(({ sheet, roles }) =>
+      roles.map(({ role, variants }) => ({
+        sheet, role, variants, roles: roles.map((r) => r.role)
+      }))
+    ),
+    ({ sheet, role }) => modelName(sheet, role)
+  ), [catalogue]);
+  const groups = [...models].flatMap(([name, origins]) => {
+    const matches = origins.flatMap(({ sheet, role, variants, roles }) => {
       const direct = matchesModel(sheet, role, '', [], query);
       const kits = direct
         ? variants
         : variants.filter((v) => matchesModel(sheet, role, v.loadout, v.equipment, query));
-      if (!direct && !kits.length) return [];
-      return [{ sheet, role, name, roles: roles.map((r) => r.role), kits, direct }];
-    })
-  );
-  const groups = [...groupBy(visible, (row) => row.name).entries()].sort(([a], [b]) => {
+      return direct || kits.length ? [{ sheet, role, roles, kits, direct }] : [];
+    });
+    return matches.length ? [{ name, origins, matches }] : [];
+  }).sort(({ name: a }, { name: b }) => {
     const exact = (name: string) => Number(name.toLowerCase() === query.trim().toLowerCase());
     return exact(b) - exact(a) || a.localeCompare(b);
   });
@@ -73,9 +86,12 @@ export default function ModelPicker({
       ))}
       {!groups.length && <p>No matching models.</p>}
       <div className="model-picker-tiles grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {groups.map(([name, rows]) => {
-          const first = rows[0];
-          const photoSheet = rows.find(({ sheet }) => sheet.name === name)?.sheet ?? first.sheet;
+        {groups.map(({ name, origins, matches }) => {
+          const first = matches[0];
+          const { sheet, role, roles, kits, direct } = first;
+          const shared = origins.length > 1;
+          const preset = matches.length === 1 && !direct && kits.length === 1 ? kits[0].loadout : undefined;
+          const photoSheet = origins.find(({ sheet }) => sheet.name === name)?.sheet ?? first.sheet;
           const owned = (collection.inventory ?? []).reduce(
             (sum, lot) => (modelName(lot.datasheet, lot.role) === name ? sum + lot.quantity : sum),
             0
@@ -118,45 +134,36 @@ export default function ModelPicker({
                   {owned > 0 && <p className="text-sm text-muted">{owned} on hand</p>}
                 </div>
               </div>
-              {rows.map(({ sheet, role, roles, kits, direct }) => {
-                const preset = !direct && kits.length === 1 ? kits[0].loadout : undefined;
-                return (
-                  <div
-                    key={sheet.id + role}
-                    className="flex items-center justify-between gap-2 border-t border-border-subtle pt-2"
-                  >
-                    <div className="min-w-0 break-words text-sm">
-                      {sheet.name === name && rows.length === 1
-                        ? kits.length
-                          ? kits.length + (kits.length === 1 ? ' loadout' : ' loadouts')
-                          : 'Custom loadout'
-                        : sheet.name}
-                      {sheet.isLegends && <span className="text-xs text-muted"> · Legends</span>}
-                      {!direct && (
-                        <p className="text-muted">
-                          {kits
-                            .slice(0, 3)
-                            .map((k) =>
-                              k.loadout === 'Standard'
-                                ? k.equipment.map((w) => w.name).join(' + ')
-                                : k.loadout
-                            )
-                            .join(' · ')}
-                          {kits.length > 3 && ' + ' + (kits.length - 3) + ' more'}
-                        </p>
-                      )}
-                    </div>
-                    <Button
-                      variant="accent"
-                      aria-label={'Add ' + name + ' from ' + sheet.name}
-                      data-testid={roles.length === 1 ? 'add-datasheet-' + sheet.slug : undefined}
-                      onClick={() => onAdd(sheet, role, preset)}
-                    >
-                      Add
-                    </Button>
-                  </div>
-                );
-              })}
+              <div className="flex items-center justify-between gap-2 border-t border-border-subtle pt-2">
+                <div className="min-w-0 break-words text-sm">
+                  {shared
+                    ? origins.length + ' unit origins'
+                    : sheet.name !== name
+                      ? sheet.name
+                      : kits.length
+                        ? kits.length + (kits.length === 1 ? ' loadout' : ' loadouts')
+                        : 'Custom loadout'}
+                  {!shared && sheet.isLegends && <span className="text-xs text-muted"> · Legends</span>}
+                  {!direct && (
+                    <p className="text-muted">
+                      {kits.slice(0, 3).map((k) =>
+                        k.loadout === 'Standard'
+                          ? k.equipment.map((w) => w.name).join(' + ')
+                          : k.loadout
+                      ).join(' · ')}
+                      {kits.length > 3 && ' + ' + (kits.length - 3) + ' more'}
+                    </p>
+                  )}
+                </div>
+                <Button
+                  variant="accent"
+                  aria-label={'Add ' + name + (shared ? '' : ' from ' + sheet.name)}
+                  data-testid={!shared && roles.length === 1 ? 'add-datasheet-' + sheet.slug : undefined}
+                  onClick={() => onAdd(sheet, role, preset, shared ? origins : undefined)}
+                >
+                  Add
+                </Button>
+              </div>
             </article>
             </QuickEntry>
           );

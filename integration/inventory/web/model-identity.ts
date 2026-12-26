@@ -1,5 +1,7 @@
 import type { depot } from '@depot/core';
 
+export type ModelOrigin = { sheet: depot.Datasheet; role: string };
+
 // Keep the original role and weapon IDs for the rules engine. Only the
 // catalogue and physical inventory share this name across datasheets.
 const orkNames: Record<string, string> = {

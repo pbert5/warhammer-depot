@@ -11,15 +11,14 @@ import {
   COLLECTION_UNIT_STATES
 } from '@depot/core/utils/collection';
 import { Button, Loader, SelectField, Sheet } from '@/components/ui';
-import { useFactionsContext } from '@/contexts/factions/context';
+import useSortOrigins from './use-sort-origins';
 import { useToast } from '@/contexts/toast/context';
-import useAsync from '@/hooks/use-async';
 import UnitArt from '@/unit-art/unit-art';
 import { ModelGlyph, ModelPortrait } from '@/unit-art/model-glyph';
 import { PublishedReferencePortrait } from '@/unit-art/model-photo-gallery';
 import { COLLECTION_STATE_META } from '@/utils/collection';
 
-import { matchesModel, modelName } from './model-identity';
+import { matchesModel, modelName, type ModelOrigin } from './model-identity';
 import { Choice, CustomEquipment, Kit } from './kit';
 
 type InventoryProps = {
@@ -35,8 +34,9 @@ const kitKey = (items: depot.WargearRef[]) => JSON.stringify(items.map((i) => i.
 export function ModelForm({
   collection,
   save,
-  sheet,
-  reference,
+  sheet: initialSheet,
+  reference: initialReference,
+  origins,
   source,
   initialState,
   initialRole,
@@ -47,26 +47,46 @@ export function ModelForm({
   reference: depot.DatasheetRef;
   sheet?: depot.Datasheet | null;
   source?: Lot;
+  origins?: ModelOrigin[];
   initialRole?: string;
   initialLoadout?: string;
   initialState?: string | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const [originFilter, setOriginFilter] = useState('');
+  const [active, setActive] = useState<ModelOrigin>();
+  const sheet = active?.sheet ?? initialSheet;
+  const reference = active?.sheet ?? initialReference;
   const options = useMemo(() => (sheet ? inventoryOptions(sheet) : []), [sheet]);
   const roles = Array.from(
     new Set([...options.map((o) => o.role), source?.role ?? ''].filter(Boolean))
   );
-  const [role, setRole] = useState(source?.role || initialRole || (roles.length === 1 ? roles[0] : ''));
-  const variants = options.find((o) => o.role === role)?.variants ?? [];
+  const [localRole, setRole] = useState(source?.role || initialRole || (roles.length === 1 ? roles[0] : ''));
+  const role = active?.role ?? localRole;
+  const shared = origins && modelName(initialReference, localRole) === modelName(initialReference, source?.role || initialRole || '')
+    ? origins : undefined;
+  const variants = useMemo(() => {
+    if (!shared) {
+      return (options.find((o) => o.role === role)?.variants ?? []).map((v) => ({
+        ...v, origin: undefined as ModelOrigin | undefined
+      }));
+    }
+    return shared.flatMap((origin) => {
+      const kits = inventoryOptions(origin.sheet).find((o) => o.role === origin.role)?.variants ?? [];
+      return kits.map((v) => ({ ...v, origin }));
+    });
+  }, [shared, options, role]);
+  const current = variants.filter((v) => !v.origin ||
+    (v.origin.sheet.id === reference.id && v.origin.role === role));
   const [choice, setChoice] = useState(() => {
     if (!source && initialLoadout) {
-      const preset = variants.find((v) => v.loadout === initialLoadout);
+      const preset = current.find((v) => v.loadout === initialLoadout);
       if (preset) return kitKey(preset.equipment);
     }
     if (!source?.loadout && !source?.equipment.length) return '';
     const key = kitKey(source.equipment);
-    return variants.some((v) => kitKey(v.equipment) === key && v.loadout === source.loadout)
+    return current.some((v) => kitKey(v.equipment) === key && v.loadout === source.loadout)
       ? key
       : 'custom';
   });
@@ -75,9 +95,19 @@ export function ModelForm({
     choice === 'custom' ? (source?.equipment ?? []) : []
   );
   const [search, setSearch] = useState('');
-  const filtered = variants.filter((v) =>
-    matchesModel(reference, role, v.loadout, v.equipment, search)
+  const visible = variants.filter((v) => !originFilter || v.origin?.sheet.id === originFilter);
+  const filtered = visible.filter((v) =>
+    matchesModel(v.origin?.sheet ?? reference, v.origin?.role ?? role, v.loadout, v.equipment, search)
   );
+  const changeOrigin = (id: string) => {
+    setOriginFilter(id);
+    setSearch('');
+    if (!id || id === reference.id) return;
+    setActive(shared?.find((o) => o.sheet.id === id));
+    setChoice('');
+    setManual([]);
+    setCustom('');
+  };
   const [details, setDetails] = useState(source?.details ?? '');
   const [quantity, setQuantity] = useState(String(source?.quantity ?? 1));
   const [state, setState] = useState<State>(
@@ -87,7 +117,7 @@ export function ModelForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { showToast } = useToast();
-  const selected = variants.find((v) => kitKey(v.equipment) === choice);
+  const selected = current.find((v) => kitKey(v.equipment) === choice);
   const equipment = choice === 'custom' ? manual : (selected?.equipment ?? []);
   const loadout =
     choice === 'custom'
@@ -95,9 +125,11 @@ export function ModelForm({
       : (selected?.loadout ?? null);
   const savedRole = source && roles.length === 1 && !source.role && !choice ? '' : role;
   const n = Number(quantity);
-  const valid = Number.isSafeInteger(n) && n > 0 && (!source || n <= source.quantity);
+  const needsOrigin = shared && !originFilter && !selected && !source;
+  const valid = !needsOrigin && Number.isSafeInteger(n) && n > 0 && (!source || n <= source.quantity);
   const unchanged =
     source &&
+    reference.id === source.datasheet.id &&
     savedRole === source.role &&
     details.trim() === (source.details ?? '') &&
     state === source.state &&
@@ -113,7 +145,7 @@ export function ModelForm({
       const inventory = source
         ? removing
           ? removeModels(lots, source.id, n)
-          : moveModels(lots, source.id, n, { ...target, state })
+          : moveModels(lots, source.id, n, { ...target, state, datasheet: reference })
         : addModels(lots, { ...target, state, quantity: n, datasheet: reference });
       await save({ ...collection, inventory });
       showToast({
@@ -214,7 +246,7 @@ export function ModelForm({
                 placeholder="Grot backpack, bayonet, red base…"
                 onChange={(e) => setDetails(e.target.value)} />
             </label>
-            {roles.length > 1 && (
+            {(!shared || (source && !active)) && roles.length > 1 && (
               <fieldset className="min-w-0">
                 <legend className="mb-2 text-sm font-medium">Model type</legend>
                 <div className="flex flex-wrap gap-2">
@@ -225,6 +257,7 @@ export function ModelForm({
                       label={value || 'Unsorted'}
                       checked={role === value}
                       select={() => {
+                        setOriginFilter('');
                         setRole(value);
                         setChoice('');
                         setCustom('');
@@ -239,14 +272,27 @@ export function ModelForm({
                 </div>
               </fieldset>
             )}
+            {shared && (
+              <SelectField
+                label="Unit origin"
+                value={originFilter}
+                options={[
+                  { value: '', label: 'All' },
+                  ...Array.from(new Map(shared.map(({ sheet }) => [
+                    sheet.id, { value: sheet.id, label: sheet.name }
+                  ])).values())
+                ]}
+                onChange={(e) => changeOrigin(e.target.value)}
+              />
+            )}
             <fieldset className="min-w-0 space-y-2">
               <legend className="mb-2 text-sm font-medium">
-                Loadout{roles.length === 1 && role !== reference.name ? ' · ' + role : ''}
+                Loadout{!shared && roles.length === 1 && role !== reference.name ? ' · ' + role : ''}
               </legend>
               {!role && roles.length > 1 && (
                 <p className="text-sm text-muted">Choose a model type to see its loadouts.</p>
               )}
-              {role && !variants.length && (
+              {role && !visible.length && (
                 <p className="text-sm text-muted">
                   No preset for this model. Pick equipment under Custom loadout.
                 </p>
@@ -265,7 +311,10 @@ export function ModelForm({
                   select={() => setChoice('custom')}
                 />
               </div>
-              {choice === 'custom' && (
+              {needsOrigin && (
+                <p className="text-sm text-muted">Choose a preset below or select a unit origin for an unsorted or custom model.</p>
+              )}
+              {choice === 'custom' && !needsOrigin && (
                 <div className="space-y-3 rounded-md border border-border-subtle p-3">
                   <label className="block text-sm">
                     Custom loadout
@@ -288,7 +337,7 @@ export function ModelForm({
                   )}
                 </div>
               )}
-              {variants.length > 3 && (
+              {visible.length > 3 && (
                 <input
                   className="input-base"
                   type="search"
@@ -298,21 +347,29 @@ export function ModelForm({
                   onChange={(e) => setSearch(e.target.value)}
                 />
               )}
-              {variants.length > 0 && !filtered.length && (
+              {visible.length > 0 && !filtered.length && (
                 <p className="text-sm text-muted">No matching loadouts.</p>
               )}
               <div className="grid gap-2 sm:grid-cols-2">
                 {filtered.map((v) => {
                   const key = kitKey(v.equipment);
+                  const label = v.origin && !originFilter ? v.loadout + ' – ' + v.origin.sheet.name : v.loadout;
                   return (
                     <Choice
-                      key={key}
+                      key={JSON.stringify([v.origin?.sheet.id, v.origin?.role, key])}
                       group="kit"
-                      label={v.loadout}
-                      checked={choice === key}
-                      select={() => setChoice(key)}
+                      label={label}
+                      checked={selected === v}
+                      select={() => {
+                        if (v.origin && v.origin.sheet.id !== reference.id) {
+                          setManual([]);
+                          setCustom('');
+                        }
+                        setActive(v.origin);
+                        setChoice(key);
+                      }}
                     >
-                      {v.loadout}
+                      {label}
                       <Kit items={v.equipment} faction={reference.factionSlug} />
                     </Choice>
                   );
@@ -401,19 +458,15 @@ function SortEditor({
   onClose,
   ...props
 }: InventoryProps & { source: Lot; onClose: () => void }) {
-  const { getDatasheet } = useFactionsContext();
-  const ref = source.datasheet;
-  const { data, loading } = useAsync(
-    () => getDatasheet(ref.factionSlug, ref.id),
-    [getDatasheet, ref]
-  );
+  const { sheet, origins, loading } = useSortOrigins(source);
   if (loading) return <Loader />;
   return (
     <ModelForm
       {...props}
       source={source}
-      reference={ref}
-      sheet={data}
+      reference={source.datasheet}
+      sheet={sheet}
+      origins={origins}
       onClose={onClose}
       onSaved={onClose}
     />

@@ -238,7 +238,7 @@ test('offers Bannernob standard equipment as an explicit loadout', async ({ page
   await fits(page);
 });
 
-test('finds Ork variants and pools Nob models from multiple units', async ({ page }) => {
+test('filters shared Nob loadouts by unit origin and pools models', async ({ page }) => {
   await resetClientState(page);
   await page.goto('/collections');
   await page.getByTestId('create-collection-button').click();
@@ -263,17 +263,43 @@ test('finds Ork variants and pools Nob models from multiple units', async ({ pag
   await expect(editor.getByRole('radio', { name: 'Rokkit Launcha', exact: true })).toBeChecked();
   await editor.getByTestId('inventory-save').click();
   await expect(page.getByTestId('inventory-boy')).toContainText('Rokkit Launcha');
-  for (const sheet of ['Boyz', 'Nobz']) {
-    await page.getByTestId('add-collection-units-button').click();
-    await search.fill('Nob');
-    const nob = page.getByTestId('model-type-Nob');
-    await expect(nob).toHaveCount(1);
-    await nob.getByRole('button', { name: 'Add Nob from ' + sheet, exact: true }).click();
-    await editor.getByTestId('inventory-save').click();
-    await expect(page.getByTestId('inventory-nob')).toBeVisible();
-  }
+  await page.getByTestId('add-collection-units-button').click();
+  await search.fill('Nob');
+  const nob = page.getByTestId('model-type-Nob');
+  await expect(nob).toHaveCount(1);
+  await expect(nob.getByRole('button', { name: 'Add Nob', exact: true })).toBeVisible();
+  await nob.getByRole('button', { name: 'Add Nob', exact: true }).click();
+  const origin = editor.getByLabel('Unit origin', { exact: true });
+  await expect(origin).toHaveValue('');
+  const boyz = editor.getByRole('radio', { name: 'Standard – Boyz', exact: true });
+  const nobz = editor.getByRole('radio', { name: 'Standard – Nobz', exact: true });
+  await expect(boyz).toBeVisible();
+  await expect(nobz).toBeVisible();
+  await origin.selectOption({ label: 'Boyz' });
+  await expect(nobz).toHaveCount(0);
+  await editor.getByRole('radio', { name: 'Standard', exact: true }).click();
+  await origin.selectOption({ label: 'All' });
+  await expect(boyz).toBeChecked();
+  await editor.getByTestId('inventory-save').click();
+  await expect(page.getByTestId('inventory-nob')).toContainText('Boyz');
+  await page.getByTestId('add-collection-units-button').click();
+  await search.fill('Nob');
+  await nob.getByRole('button', { name: 'Add Nob', exact: true }).click();
+  await nobz.click();
+  await editor.getByTestId('inventory-save').click();
+  await expect(page.getByTestId('inventory-nob')).toContainText('Nobz');
   await page.reload();
   await expect(page.getByTestId('inventory-nob')).toContainText('2 models');
+  const stock = page.getByTestId('inventory-nob');
+  await stock.getByTestId('inventory-lot').filter({ hasText: 'Nobz' })
+    .getByRole('button', { name: 'Sort models' }).click();
+  await expect(nobz).toBeChecked();
+  await origin.selectOption({ label: 'Boyz' });
+  await expect(editor.getByRole('radio', { name: 'Standard', exact: true })).not.toBeChecked();
+  await editor.getByRole('radio', { name: 'Standard', exact: true }).click();
+  await editor.getByTestId('inventory-save').click();
+  await expect(stock.getByTestId('inventory-lot')).toHaveCount(1);
+  await expect(stock).toContainText('2 models');
   await page.getByLabel('Search models on hand').fill('rocket boy');
   await expect(page.getByTestId('inventory-nob')).toHaveCount(0);
   await expect(page.getByTestId('inventory-boy')).toContainText('Rokkit Launcha');
