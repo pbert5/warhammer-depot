@@ -3,8 +3,7 @@ import type { depot } from '@depot/core';
 import { groupBy } from '@depot/core/utils/common';
 import { inventoryOptions } from '@depot/core/utils/collection';
 import { Button } from '@/components/ui';
-import { ModelGlyph, ModelPortrait } from '@/unit-art/model-glyph';
-import UnitArt from '@/unit-art/unit-art';
+import { ModelPortrait } from '@/unit-art/model-glyph';
 import { UnitViewSwitch } from '@/unit-art/unit-view';
 import { QuickEntry } from '@/unit-art/quick-entry';
 import { InventoryCard } from './stock';
@@ -86,30 +85,12 @@ export default function ModelPicker({
               className="surface-card flex min-w-0 flex-col gap-2 p-3"
             >
               <div className="flex items-center gap-3">
-                <span className="grid min-h-16 w-16 shrink-0 place-items-center [&>.model-portrait-trigger]:size-16">
+                <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-muted">
                   <ModelPortrait
                     sheet={first.sheet}
                     modelKey={first.role}
                     role={first.role}
                     roles={first.roles}
-                    interactive
-                    fallback={
-                      <UnitArt
-                        sheet={first.sheet}
-                        variant="cover"
-                        expandOnPhotoClick
-                        caption="Unit photo"
-                        fallback={
-                          <ModelGlyph
-                            faction={first.sheet.factionSlug}
-                            role={first.role}
-                            unitName={first.sheet.name}
-                            roles={first.roles}
-                            size={40}
-                          />
-                        }
-                      />
-                    }
                   />
                 </span>
                 <div className="min-w-0 break-words">
