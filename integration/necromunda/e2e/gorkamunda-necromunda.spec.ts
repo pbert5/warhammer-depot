@@ -394,15 +394,15 @@ test('Illustrated Gorkamunda reference opens from Necromunda and covers both mob
   await button('View profile for Bigmek').click();
   const fighterSheet = page.getByRole('dialog', { name: 'Bigmek', exact: true });
   const fighterPager = page.getByRole('navigation', { name: 'Fighter navigation' });
-  await expect(fighterPager.getByRole('status')).toContainText('1 of 3');
-  await expect(fighterPager.getByRole('button', { name: 'Previous', exact: true })).toHaveAttribute(
+  await expect(fighterPager.getByRole('status')).toContainText('3 of 3');
+  await expect(fighterPager.getByRole('button', { name: 'Next', exact: true })).toHaveAttribute(
     'aria-disabled',
     'true'
   );
-  await fighterPager.getByRole('button', { name: 'Next', exact: true }).click();
+  await fighterPager.getByRole('button', { name: 'Previous', exact: true }).click();
   await expect(fighterPager.getByRole('status')).toContainText('2 of 3');
   await expect(fighterSheet).toBeHidden();
-  await fighterPager.getByRole('button', { name: 'Previous', exact: true }).click();
+  await fighterPager.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(fighterSheet).toHaveAccessibleName('Bigmek');
   await page.getByText(/Available equipment \(/).click();
   await expect(page.getByText('Shokk Attackgun', { exact: true })).toBeVisible();

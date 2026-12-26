@@ -64,6 +64,11 @@ to the full rule, related terms and the relevant source section. Close or
 Escape dismisses only the top layer. Restore focus, scroll, search, filters,
 selection and any unsaved draft.
 
+When a card opens a summary from a list, put **Previous** and **Next** at the
+bottom. Follow the visible card order after filtering, sorting and grouping.
+Stop at the first and last cards. Closing the summary returns to the opening
+card and preserves the list's state.
+
 **Example · 40K** — Tap **AP −1** on a weapon. The panel names the weapon
 and says “Armour penetration. Subtract 1 from the target’s armour save roll.
 With no other modifiers, a 3+ armour save now needs a 4 or higher.
