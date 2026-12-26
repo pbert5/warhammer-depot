@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { LayoutGrid, List, Timer } from 'lucide-react';
+import { GridProvider, GridSettings, gridStyle, useGridSettings } from './grid-settings';
 import UnitArt from './unit-art';
 import './unit-view.css';
 
@@ -27,8 +28,19 @@ export function UnitViewProvider({ children }: { children: ReactNode }) {
   }
   return (
     <ViewContext.Provider value={{ view, choose }}>
-      <div className="contents" data-unit-view={view}>{children}</div>
+      <GridProvider><GridRoot>{children}</GridRoot></GridProvider>
     </ViewContext.Provider>
+  );
+}
+
+function GridRoot({ children }: { children: ReactNode }) {
+  const { view } = useContext(ViewContext);
+  const cards = useGridSettings('cards');
+  return (
+    <div className="contents" data-unit-view={view} style={gridStyle(cards.columns, 'cards')}
+      data-card-icons={cards.icons} data-card-thumbnails={cards.thumbnails}>
+      {children}
+    </div>
   );
 }
 
@@ -72,6 +84,7 @@ export function UnitViewSwitch({ quickNav }: {
           <span className="hidden sm:inline">Quick nav</span>
         </button>
       )}
+      {quickNav?.active ? <GridSettings mode="quick" /> : view === 'grid' && <GridSettings mode="cards" />}
     </div>
   );
 }

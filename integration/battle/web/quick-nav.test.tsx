@@ -43,3 +43,38 @@ it('falls back to the picker for a missing preview and never claims an unknown u
   expect(button).not.toHaveTextContent(/0\/0|destroyed/i);
   expect(screen.queryByRole('dialog')).toBeNull();
 });
+
+it('remembers quick nav density and artwork independently of card grids', async () => {
+  const renderRoster = () => render(
+    <TestWrapper initialEntries={['/rosters/example?view=quick']}>
+      <UnitViewProvider>
+        <UnitsTab roster={createMockRoster()} />
+      </UnitViewProvider>
+    </TestWrapper>
+  );
+  const first = renderRoster();
+  const open = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Grid settings' }));
+    return within(await screen.findByRole('dialog', { name: 'Grid settings' }));
+  };
+  const settings = await open();
+  fireEvent.click(settings.getByRole('button', { name: '1 per row' }));
+  expect(settings.getByRole('button', { name: 'Fewer columns' })).toBeDisabled();
+  fireEvent.click(settings.getByRole('button', { name: 'More columns' }));
+  expect(settings.getByRole('button', { name: '2 per row', pressed: true })).toBeVisible();
+  fireEvent.click(settings.getByLabelText('Show icons'));
+  fireEvent.click(settings.getByLabelText('Show thumbnails'));
+  first.unmount();
+
+  renderRoster();
+  const saved = await open();
+  expect(saved.getByLabelText('Show icons')).not.toBeChecked();
+  expect(saved.getByLabelText('Show thumbnails')).toBeChecked();
+  expect(saved.getByRole('button', { name: '2 per row', pressed: true })).toBeVisible();
+  fireEvent.click(saved.getByRole('button', { name: 'Done' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Grid view' }));
+  const cards = await open();
+  expect(cards.getByRole('button', { name: 'Auto', pressed: true })).toBeVisible();
+  expect(cards.getByLabelText('Show icons')).toBeChecked();
+  localStorage.removeItem('depot:grid:quick');
+});

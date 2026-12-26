@@ -141,8 +141,9 @@
 [data-unit-view='grid'] #app-content > div:has([data-testid='units-tab']) {
   max-width: 100rem;
 }
-[data-unit-view='grid'] #app-content [data-testid='units-tab'] .unit-group {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+[data-unit-view='grid'] #app-content .roster-tiles[data-testid='units-tab'],
+[data-unit-view='grid'] #app-content [data-testid='destroyed-units'] .unit-group {
+  grid-template-columns: var(--battle-tiles, repeat(auto-fit, minmax(min(100%, 21rem), 1fr)));
   align-items: start;
 }
 #app-content .battle-card {

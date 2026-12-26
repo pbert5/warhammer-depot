@@ -3,6 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Skull } from 'lucide-react';
 import { rosterUnitLabel } from '@depot/core/utils/roster';
 import { Drawer } from '@/components/ui';
+import { gridStyle, useGridSettings } from '@/unit-art/grid-settings';
+import UnitArt from '@/unit-art/unit-art';
 import { UnitGlyph } from '@/unit-art/model-glyph';
 import type { BattleUnit } from './attacks';
 import './quick-nav.css';
@@ -45,6 +47,7 @@ export function QuickNav({
   navigation: ReturnType<typeof useQuickNav>;
   renderUnit: (squad: BattleUnit) => ReactNode;
 }) {
+  const { columns, icons, thumbnails } = useGridSettings('quick');
   // Number copies in saved roster order, before sorting. Losses never move a chip.
   const units = squads.map(({ unit }) => unit);
   const entries = squads
@@ -60,7 +63,7 @@ export function QuickNav({
 
   return (
     <>
-      <div className="quick-nav" role="group" aria-label="Quick nav units">
+      <div className="quick-nav" style={gridStyle(columns, 'quick')} role="group" aria-label="Quick nav units">
         {entries.map(({ squad: { unit, models, dead }, label }) => {
           const total = models.length;
           const alive = total - dead.size;
@@ -75,8 +78,9 @@ export function QuickNav({
               aria-label={count ? `${label}, ${count} alive` : label}
               onClick={() => navigation.open(unit.id)}
             >
+              {thumbnails && <UnitArt sheet={unit.datasheet} variant="cover" interactive={false} />}
               <span className="quick-strength">
-                <UnitGlyph sheet={unit.datasheet} />
+                {icons && <UnitGlyph sheet={unit.datasheet} />}
                 {total > 0 && (
                   <span className={alive === 0 ? 'text-danger-fg' : dead.size ? 'text-warning-fg' : 'text-accent'}>
                     {alive === 0 && <Skull size={14} aria-hidden />}

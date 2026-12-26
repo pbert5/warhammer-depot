@@ -121,7 +121,13 @@ layout('components/shared/datasheet/datasheet-browser', [
 layout('routes/collections/[collectionId]/index', [
   ['          {hasModels && !selectionMode && (', '          {hasContents && <UnitViewSwitch />}\n          {hasModels && !selectionMode && (']
 ]);
+integrate('../../routes/rosters/[rosterId]/_components/units-tab.tsx', [
+  ['className="flex flex-col gap-4" data-testid="units-tab"', 'className="roster-tiles flex flex-col gap-4" data-testid="units-tab"'],
+  ['<RosterSection key={role}', '<RosterSection className="roster-role" key={role}']
+], '');
 layout('routes/rosters/[rosterId]/edit/index', [
+  ['<div className="flex flex-col gap-3">\n        <div className="surface-card', '<div className="roster-tiles flex flex-col gap-3">\n        <div className="surface-card'],
+  ['<RosterSection\n              key={role}', '<RosterSection className="roster-role"\n              key={role}'],
   ['        {sections.length > 0 ? (', '        {sections.length > 0 && <UnitViewSwitch />}\n        {sections.length > 0 ? ('],
   ['className="grid gap-1 lg:grid-cols-2"', 'className="unit-group grid gap-1 lg:grid-cols-2"']
 ]);

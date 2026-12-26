@@ -41,20 +41,28 @@
 [data-unit-view="grid"] {
   --tiles: repeat(auto-fill, minmax(min(100%, clamp(9rem, 23%, 13rem)), 1fr));
 
-  #datasheet-results:not(:has(> section)),
-  #datasheet-results > section,
+  #datasheet-results, .roster-tiles,
   .unit-group, .unit-summary, .unit-draft, [data-library-grid],
   [data-testid="collection-inventory"], [data-testid="collection-unit-cards"],
   [data-testid="bookmark-previews"], [data-testid="roster-previews"],
   [data-testid="collection-previews"], [data-testid^="armies-recent-"] > .grid,
   .detachment-tiles, .faction-tiles {
     display: grid;
-    grid-template-columns: var(--tiles);
+    grid-template-columns: var(--cards-tiles, var(--tiles));
     gap: 0.75rem;
     align-content: start;
   }
 
-  :is(#datasheet-results > section, [data-testid="collection-unit-cards"]) > h2,
+  /* Preserve component state and role order while tiling across section boundaries. */
+  #datasheet-results > section,
+  .roster-role, .roster-role > div:last-child, .roster-role .unit-group {
+    display: contents;
+  }
+  #datasheet-results > section > h2, .roster-role > div:first-child {
+    display: none;
+  }
+  .roster-tiles > :not(.roster-role),
+  [data-testid="collection-unit-cards"] > h2,
   [data-testid="collection-inventory"] > p,
   .unit-compact:has([data-testid="roster-unit-profile"]) {
     grid-column: 1 / -1;
@@ -152,4 +160,40 @@
   padding: 0.75rem;
   min-height: 9rem;
   overflow-wrap: anywhere;
+}
+
+.grid-settings button, .grid-settings label {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.grid-settings button {
+  justify-content: center;
+  min-width: 2.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.375rem;
+}
+.grid-settings button:disabled { opacity: 0.45; cursor: default; }
+.grid-settings input { width: 1.25rem; height: 1.25rem; accent-color: var(--color-accent-500); }
+
+[data-unit-view="grid"][data-card-thumbnails="false"] {
+  :is(.unit-catalogue-card, .unit-picker-row, .unit-group, .unit-summary, .unit-draft,
+      [data-library-grid], [data-testid="collection-inventory"], [data-testid="collection-unit-cards"],
+      [data-testid$="-preview-card"], [data-testid="bookmark-card"], .faction-tiles) .unit-thumbnail,
+  .unit-catalogue-card .rules-portraits .unit-photo-frame {
+    display: none;
+  }
+  .unit-catalogue-card:has(> .catalogue-photo) .surface-card {
+    min-height: 0;
+    padding: 0.625rem;
+  }
+}
+[data-unit-view="grid"][data-card-icons="false"] {
+  :is(.unit-catalogue-card h2, .faction-tiles h3, .unit-compact-head, .unit-picker-row)
+    :is([data-glyph], [data-unit-symbol], [data-unit-role]),
+  [data-testid="unit-preview"] {
+    display: none;
+  }
 }

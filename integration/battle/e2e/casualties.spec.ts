@@ -244,6 +244,19 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(page.getByTestId('roster-unit-card-boyz')).toHaveCount(0);
     expect(await second.evaluate((el) => el.clientHeight >= 44 && el.clientWidth >= 44)).toBe(true);
 
+    const gridSettings = switcher.getByRole('button', { name: 'Grid settings' });
+    await gridSettings.click();
+    const settings = page.getByRole('dialog', { name: 'Grid settings' });
+    await settings.getByRole('button', { name: '2 per row' }).click();
+    await settings.getByRole('checkbox', { name: 'Show thumbnails' }).check();
+    await settings.getByRole('checkbox', { name: 'Show icons' }).uncheck();
+    await settings.getByRole('button', { name: 'Done' }).click();
+    await expect(gridSettings).toBeFocused();
+    await expect(second.locator('[data-unit-symbol], [data-glyph]')).toHaveCount(0);
+    await expect(second.locator('img')).toBeVisible();
+    await expect.poll(() => picker.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
+    expect(await picker.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+
     await second.press('Enter');
     const preview = page.getByRole('dialog', { name: 'Boyz #2', exact: true });
     const card = preview.getByTestId('roster-unit-card-boyz');
