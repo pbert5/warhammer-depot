@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight, Plus } from 'lucide-react';
 import { Button, Sheet } from '@/components/ui';
+import { CardNavigation } from '@/components/shared/card-navigation';
 import type { Edition } from './presets';
 
 type FighterPreset = {
@@ -59,6 +60,7 @@ export function CompactPresetPicker<T extends FighterPreset>({
       (value) => typeof value === 'string' && value.toLowerCase().includes(search)
     )
   );
+  const presetId = (preset: T) => `${edition}:${preset.house}:${preset.name}`;
   const searchInput = (
     <input
       type="search"
@@ -110,7 +112,7 @@ export function CompactPresetPicker<T extends FighterPreset>({
           className="divide-y divide-border-subtle rounded-sm border border-border-subtle bg-surface-card"
         >
           {matches.map((preset, index) => (
-            <li key={`${edition}:${preset.house}:${preset.name}`} className="min-w-0">
+            <li key={presetId(preset)} className="min-w-0">
               <article className="grid min-w-0 gap-1 px-2 pt-1 pb-1.5">
                 <div className="flex min-w-0 items-center gap-2">
                   {thumbnail(preset)}
@@ -169,6 +171,19 @@ export function CompactPresetPicker<T extends FighterPreset>({
         <Sheet
           open
           title={inspected.name}
+          bodyKey={presetId(inspected)}
+          footer={(
+            <CardNavigation
+              ids={matches.map(presetId)}
+              selectedId={presetId(inspected)}
+              onSelect={(id) => {
+                const next = matches.find((preset) => presetId(preset) === id);
+                if (next) setInspected(next);
+              }}
+              label="Fighter preset navigation"
+              currentLabel={inspected.name}
+            />
+          )}
           onClose={() => {
             setInspected(undefined);
             requestAnimationFrame(() => detailTrigger.current?.focus({ preventScroll: true }));

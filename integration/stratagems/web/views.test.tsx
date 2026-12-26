@@ -34,7 +34,13 @@ it('keeps the category and exposes the complete rule and eligible units from Qui
   const preview = within(await screen.findByRole('dialog', { name: 'Rapid Fire' }));
   expect(preview.getByText('Test squad')).toBeVisible();
   expect(preview.getByText('Test stratagem description')).toBeVisible();
-  click('Back to stratagems');
+  expect(preview.getByRole('button', { name: 'Previous' })).toHaveAttribute('aria-disabled', 'true');
+  expect(preview.getByRole('status')).toHaveTextContent('1 of 2');
+  fireEvent.click(preview.getByRole('button', { name: 'Next' }));
+  const next = await screen.findByRole('dialog', { name: 'Counter attack' });
+  expect(next).toBeVisible();
+  expect(within(next).getByRole('button', { name: 'Next' })).toHaveAttribute('aria-disabled', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Back to stratagems' }));
   click('Grid view');
   expect(screen.getByRole('tab', { name: /Core/, selected: true })).toBeVisible();
   expect(screen.getAllByTestId('stratagem-card')).toHaveLength(2);

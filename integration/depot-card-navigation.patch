@@ -1,0 +1,170 @@
+--- a/packages/web/src/components/ui/link-card/index.tsx
++++ b/packages/web/src/components/ui/link-card/index.tsx
+@@ -12,6 +12,7 @@
+   children: ReactNode;
+   className?: string;
+   showArrow?: boolean;
++  state?: unknown;
+   /** Controls rendered inside the card and outside its link. */
+   standaloneMetadata?: ReactNode;
+ }
+@@ -21,6 +22,7 @@
+   children,
+   className,
+   showArrow = false,
++  state,
+   standaloneMetadata,
+   ...rest
+ }) => {
+@@ -48,6 +50,7 @@
+       <Card interactive className="group/link relative isolate flex h-full flex-col gap-2">
+         <Link
+           to={to}
++          state={state}
+           className={cx(
+             'block rounded-sm text-decoration-none after:absolute after:inset-0 focus-ring-primary',
+             className
+@@ -67,6 +70,7 @@
+   return (
+     <Link
+       to={to}
++      state={state}
+       className={cx('group/link block h-full text-decoration-none', className)}
+       data-testid="link-card"
+       {...rest}
+--- a/packages/web/src/components/shared/datasheet/datasheet-list-item-card.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-list-item-card.tsx
+@@ -14,11 +14,13 @@
+ interface DatasheetListItemCardProps {
+   datasheet: DatasheetListItem;
+   supplementMetadataHasSupplements?: boolean;
++  state?: unknown;
+ }
+
+ const DatasheetListItemCard: FC<DatasheetListItemCardProps> = ({
+   datasheet,
+-  supplementMetadataHasSupplements = false
++  supplementMetadataHasSupplements = false,
++  state
+ }) => {
+   const showSupplement = supplementMetadataHasSupplements && isSupplementEntry(datasheet);
+   const supplementKey = getSupplementKey(datasheet);
+@@ -82,6 +84,7 @@
+   return (
+     <LinkCard
+       to={`/faction/${datasheet.factionSlug}/datasheet/${datasheet.slug}`}
++      state={state}
+       showArrow
+       standaloneMetadata={
+         points || datasheet.isSupport || datasheet.isLegends || datasheet.isForgeWorld || showSupplement
+--- a/packages/web/src/components/shared/datasheet/datasheet-browser.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-browser.tsx
+@@ -1,6 +1,6 @@
+ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+ import { SlidersHorizontal } from 'lucide-react';
+-import { useSearchParams } from 'react-router-dom';
++import { useLocation, useSearchParams } from 'react-router-dom';
+ import { sortByName } from '@depot/core/utils/common';
+ import {
+   BATTLEFIELD_ROLES,
+@@ -163,6 +163,7 @@
+   catalogueMode = false,
+   effectiveKeywordAbilities = []
+ }: DatasheetBrowserProps<T>) => {
++  const { pathname, search, hash } = useLocation();
+   const [searchParams, setSearchParams] = useSearchParams();
+   const initialCatalogueState = useMemo(() => readCatalogueState(searchParams), [searchParams]);
+   const [selectedSupplement, setSelectedSupplement] = useState(() =>
+@@ -258,15 +259,6 @@
+     });
+   }, [catalogueMode, catalogueSort, filteredBySettings, normalizedQuery, supplement.selected, supplement.hasSupplements]);
+
+-  const renderItem: (datasheet: T) => ReactNode =
+-    renderDatasheet ??
+-    ((datasheet) => (
+-      <DatasheetListItemCard
+-        datasheet={datasheet}
+-        supplementMetadataHasSupplements={supplement.hasSupplements}
+-      />
+-    ));
+-
+   // Role pills only on the default card grid. Custom renderers (the add-units
+   // picker) stay a flat list. Manifests generated before `role` existed report
+   // everything as "other"; stay unfiltered rather than showing one meaningless pill.
+@@ -301,6 +293,19 @@
+     );
+   }, [catalogueMode, effectiveKeywordAbilities, roleTabs, selectedRole, searchedDatasheets]);
+
++  const visiblePaths = renderDatasheet ? [] : visibleDatasheets.map(
++    (sheet) => `/faction/${sheet.factionSlug}/datasheet/${sheet.slug}`
++  );
++  const renderItem: (datasheet: T) => ReactNode =
++    renderDatasheet ??
++    ((datasheet) => (
++      <DatasheetListItemCard
++        datasheet={datasheet}
++        supplementMetadataHasSupplements={supplement.hasSupplements}
++        state={{ datasheetPager: { ids: visiblePaths, returnPath: pathname + search + (hash || '#' + datasheet.id) } }}
++      />
++    ));
++
+   const emptyMessage = debouncedQuery
+     ? 'No datasheets found matching your filters.'
+     : emptyStateMessage;
+--- a/packages/web/src/routes/factions/[factionSlug]/datasheet/[datasheetSlug]/index.tsx
++++ b/packages/web/src/routes/factions/[factionSlug]/datasheet/[datasheetSlug]/index.tsx
+@@ -1,9 +1,11 @@
+ import type { FC } from 'react';
+-import { useParams } from 'react-router-dom';
++import { useLocation, useParams } from 'react-router-dom';
+
+ // components
+ import AppLayout from '@/components/layout';
+ import { ErrorState } from '@/components/ui';
++import { CardNavigation } from '@/components/shared/card-navigation';
++import { useNavigate } from '@/lib/navigation';
+
+ // hooks
+ import useFaction from '@/hooks/use-faction';
+@@ -22,6 +24,8 @@
+     factionSlug: string;
+     datasheetSlug: string;
+   }>();
++  const location = useLocation();
++  const navigate = useNavigate();
+   const { data: faction, loading: factionLoading, error: factionError } = useFaction(factionSlug);
+   const {
+     data: datasheet,
+@@ -78,7 +82,15 @@
+   }
+
+   const pageTitle = `${datasheet.name} - ${faction.name}`;
+-  const backPath = `/faction/${faction.slug}#${datasheet.id}`;
++  const pagerState = (location.state as {
++    datasheetPager?: { ids?: unknown; returnPath?: unknown };
++  } | null)?.datasheetPager;
++  const pager = Array.isArray(pagerState?.ids) && pagerState.ids.every((id): id is string => typeof id === 'string') &&
++    typeof pagerState.returnPath === 'string'
++    ? { ids: pagerState.ids, returnPath: pagerState.returnPath }
++    : null;
++  const currentPath = `/faction/${faction.slug}/datasheet/${datasheet.slug}`;
++  const backPath = pager?.returnPath || `/faction/${faction.slug}#${datasheet.id}`;
+   // Codex sheets carry a literal "None" supplement label — nothing to show.
+   const supplement = datasheet.supplementLabel ?? datasheet.sourceName;
+   const eyebrowSuffix =
+@@ -106,6 +118,15 @@
+     >
+       <div className="flex flex-col gap-3">
+         <DatasheetProfile datasheet={datasheet} factionDatasheets={faction.datasheets} />
++        {pager?.ids.includes(currentPath) ? (
++          <CardNavigation
++            ids={pager.ids}
++            selectedId={currentPath}
++            label="Datasheet navigation"
++            currentLabel={datasheet.name}
++            onSelect={(path) => navigate(path, { replace: true, state: { datasheetPager: pager } })}
++          />
++        ) : null}
+       </div>
+     </AppLayout>
+   );

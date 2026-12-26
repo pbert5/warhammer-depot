@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import AppLayout from '@/components/layout';
 import { Sheet } from '@/components/ui';
+import { CardNavigation } from '@/components/shared/card-navigation';
 import { Link } from '@/lib/navigation';
 import { GuideIcon, GuideSkill, GuideStats, WeaponKey, WeaponRangeMark } from './gang-guide-ui';
 import {
@@ -304,6 +305,7 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
     )
   );
   const selected = guide.fighters.find((f) => f.name === params.get('profile'));
+  const fighterIds = fighters.map((fighter) => fighter.name);
 
   return (
     <AppLayout title={guide.house} heading={{ title: guide.house, subtitle: 'Necromunda · N26' }}>
@@ -505,6 +507,16 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
           title={selected?.name ?? ''}
           subtitle={guide.house + ' · N26'}
           data-testid="guide-profile"
+          bodyKey={selected?.name}
+          footer={selected ? (
+            <CardNavigation
+              ids={fighterIds}
+              selectedId={selected.name}
+              onSelect={(profile) => change({ profile })}
+              label="Fighter navigation"
+              currentLabel={selected.name}
+            />
+          ) : undefined}
         >
           {selected && (
             <GuideProfile

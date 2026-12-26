@@ -130,6 +130,11 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/stratagem-dedup.patch
 COPY integration/battle/rules-tab.patch /tmp/rules-tab.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/rules-tab.patch
 
+COPY integration/collection-edit/card-navigation.patch /tmp/collection-card-navigation.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/collection-card-navigation.patch
+COPY integration/depot-card-navigation.patch /tmp/depot-card-navigation.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-card-navigation.patch
+
 # Generate the configuration index after all core roster types are patched.
 RUN pnpm regen-data && node packages/web/src/configuration/catalogue.mjs
 

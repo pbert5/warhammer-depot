@@ -5,6 +5,7 @@ import { Drawer } from '@/components/ui';
 import { ViewSwitch, type View } from '@/unit-art/unit-view';
 import { ColumnSettings } from '@/unit-art/grid-settings';
 import { getStratagemTurnStyle } from '@/utils/stratagem-styles';
+import { CardNavigation } from '@/components/shared/card-navigation';
 import '@/battle/quick-nav.css';
 
 const key = 'depot:stratagem-views';
@@ -92,7 +93,12 @@ export function StratagemGrid({ stratagems, testId, unitNames }: Entries & {
   unitNames?: (entry: depot.Stratagem) => string[];
 }) {
   const { quick, view, quickDetails, gridDetails } = useContext(Preferences);
-  const [preview, setPreview] = useState<depot.Stratagem>();
+  const [previewKey, setPreviewKey] = useState<string>();
+  const entries = stratagems.map((entry, index) => ({
+    entry,
+    key: entry.id || `${entry.name}-${index}`
+  }));
+  const preview = entries.find(({ key }) => key === previewKey)?.entry;
   const list = !quick && view === 'list';
   const { columns, timing, type } = quick ? quickDetails : gridDetails;
   const gap = quick ? '0.375rem' : '1rem';
@@ -104,16 +110,15 @@ export function StratagemGrid({ stratagems, testId, unitNames }: Entries & {
     <>
       <div className="stratagem-grid grid min-w-0 [overflow-wrap:anywhere]" data-testid={testId}
         style={{ gridTemplateColumns, gap }}>
-        {stratagems.map(entry => {
-          const key = entry.id || entry.name;
+        {entries.map(({ entry, key }) => {
           if (!quick) {
             return <StratagemCard key={key} stratagem={entry} unitNames={unitNames?.(entry)}
               showTiming={list || timing} showType={list || type}
-              onInspect={!list && (!timing || !type) ? () => setPreview(entry) : undefined} />;
+              onInspect={!list && (!timing || !type) ? () => setPreviewKey(key) : undefined} />;
           }
           return (
             <button key={key} type="button" className="quick-unit focus-ring-primary"
-              aria-haspopup="dialog" onClick={() => setPreview(entry)}>
+              aria-haspopup="dialog" onClick={() => setPreviewKey(key)}>
               <strong className={getStratagemTurnStyle(entry.turn).cp}>{entry.cpCost} CP</strong>
               <span className="capitalize">{entry.name.toLowerCase()}</span>
               {timing && <span className="text-xs text-muted">{[entry.turn, entry.phase].filter(Boolean).join(' · ')}</span>}
@@ -122,12 +127,21 @@ export function StratagemGrid({ stratagems, testId, unitNames }: Entries & {
           );
         })}
       </div>
-      <Drawer isOpen={!!preview} position="center" aria-label={preview?.name} onClose={() => setPreview(undefined)}>
+      <Drawer isOpen={!!preview} position="center" aria-label={preview?.name} onClose={() => setPreviewKey(undefined)}>
         <button type="button" className="focus-ring-primary min-h-11 self-start px-3 font-semibold"
-          onClick={() => setPreview(undefined)}>Back to stratagems</button>
-        <div className="overflow-y-auto overscroll-contain [overflow-wrap:anywhere]">
+          onClick={() => setPreviewKey(undefined)}>Back to stratagems</button>
+        <div key={previewKey} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [overflow-wrap:anywhere]">
           {preview && <StratagemCard stratagem={preview} unitNames={unitNames?.(preview)} />}
         </div>
+        {preview && previewKey && (
+          <CardNavigation
+            ids={entries.map(({ key }) => key)}
+            selectedId={previewKey}
+            onSelect={setPreviewKey}
+            label="Stratagem navigation"
+            currentLabel={preview.name}
+          />
+        )}
       </Drawer>
     </>
   );

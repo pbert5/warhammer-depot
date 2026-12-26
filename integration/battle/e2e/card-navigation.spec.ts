@@ -1,5 +1,5 @@
 import { test, expect, type Page } from './fixtures';
-import { createRoster, resetClientState } from './utils';
+import { createRoster, openConfiguredCollectionUnits, resetClientState } from './utils';
 
 const units = [
   { slug: 'trukk', name: 'Trukk' },
@@ -133,4 +133,63 @@ test('honors organized Quick Nav order in the preview and full unit sheet', asyn
   await preview.getByRole('button', { name: 'Back to quick nav' }).click();
   await expect(page).toHaveURL(quickUrl);
   await expect(preview).toBeHidden();
+});
+
+test('pages through configured unit details in the current collection', async ({ page }) => {
+  await page.goto('/collections');
+  await page.getByTestId('create-collection-button').click();
+  const create = page.getByTestId('create-collection-sheet');
+  await create.getByLabel('Name').fill('Unit summary navigation');
+  await create.getByLabel('Faction').selectOption('orks');
+  await create.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByRole('heading', { name: 'Unit summary navigation' })).toBeVisible();
+  const collectionUrl = page.url();
+
+  await openConfiguredCollectionUnits(page);
+  const search = page.getByTestId('datasheet-search');
+  await search.fill('Trukk');
+  await page.getByTestId('add-datasheet-trukk').click();
+  await search.fill('Boyz');
+  await page.getByTestId('add-datasheet-boyz').click();
+  await page.getByRole('button', { name: /Review Selection/i }).click();
+  await page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Confirm' }).click();
+  await expect(page).toHaveURL(collectionUrl);
+
+  const cards = page.getByTestId('collection-unit-card');
+  await expect(cards).toHaveCount(2);
+  const first = cards.nth(0);
+  const second = cards.nth(1);
+  const toggle = 'collection-unit-toggle-details';
+  await first.getByTestId(toggle).click();
+  const pager = page.getByRole('navigation', { name: 'Collection unit navigation' });
+  await expect(pager.getByRole('status')).toContainText('1 of 2');
+  await expect(pager.getByRole('button', { name: 'Previous', exact: true })).toBeDisabled();
+  await pager.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(first.getByTestId(toggle)).toHaveAttribute('aria-expanded', 'false');
+  await expect(second.getByTestId(toggle)).toHaveAttribute('aria-expanded', 'true');
+  await expect(second.getByTestId(toggle)).toBeFocused();
+  await expect(pager.getByRole('status')).toContainText('2 of 2');
+  await expect(pager.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
+  await pager.getByRole('button', { name: 'Previous', exact: true }).click();
+  await expect(first.getByTestId(toggle)).toBeFocused();
+  await expect(page).toHaveURL(collectionUrl);
+});
+
+test('pages through faction datasheets and returns to the original card list', async ({ page }) => {
+  await page.goto('/faction/orks');
+  const cards = page.locator('main a[href^="/faction/orks/datasheet/"]');
+  const first = cards.first();
+  const second = cards.nth(1);
+  await expect(first).toBeVisible();
+  const next = await second.getAttribute('href');
+  await first.click();
+  const pager = page.getByRole('navigation', { name: 'Datasheet navigation' });
+  await expect(pager.getByRole('status')).toContainText('1 of');
+  await expect(pager.getByRole('button', { name: 'Previous', exact: true })).toBeDisabled();
+  await pager.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page).toHaveURL(next!);
+  await expect(pager.getByRole('status')).toContainText('2 of');
+  await page.goBack();
+  await expect(page).toHaveURL('/faction/orks');
+  await expect(first).toBeVisible();
 });

@@ -1,12 +1,15 @@
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronRight, Plus } from 'lucide-react';
 import AppLayout from '@/components/layout';
 import InfoChip from '@/components/shared/info-chip';
+import { CardNavigation } from '@/components/shared/card-navigation';
 import { Card, SectionHeader } from '@/components/ui';
 import { Link } from '@/lib/navigation';
 import composition from './composition.json';
 import { profilesForChoice } from './relations';
 import {
+  browse,
+  detachmentPath,
   factionPath,
   groupBy,
   reference,
@@ -103,7 +106,10 @@ function ChoiceDetails({ choice, detachment }: { choice: Choice; detachment: Det
 }
 
 export function DetachmentPage({ detachment }: { detachment: Detachment }) {
-  const { search } = useLocation();
+  const { search, hash, state } = useLocation();
+  const navigate = useNavigate();
+  const query = new URLSearchParams(search).get('q') ?? '';
+  const sequence = browse(detachment.faction, query).lists;
   const back = {
     to: factionPath(detachment.faction) + '/detachments' + search,
     label: detachment.faction + ' detachments'
@@ -112,7 +118,7 @@ export function DetachmentPage({ detachment }: { detachment: Detachment }) {
   return (
     <AppLayout
       title={detachment.name + ' · Epic 40,000'}
-      back={back}
+      back={state?.epicReturnPath ? { ...back, to: state.epicReturnPath } : back}
       crumbs={[{ to: reference, label: 'Reference' }, back]}
       heading={{ title: detachment.name, subtitle: detachment.faction + ' · Detachments' }}
     >
@@ -185,6 +191,13 @@ export function DetachmentPage({ detachment }: { detachment: Detachment }) {
             </div>
           </section>
         ))}
+        <CardNavigation
+          ids={sequence.map((entry) => detachmentPath(entry))}
+          selectedId={detachmentPath(detachment)}
+          onSelect={(id) => navigate({ pathname: id, search, hash }, { replace: true, state })}
+          label="Epic detachment navigation"
+          currentLabel={detachment.name}
+        />
       </div>
     </AppLayout>
   );

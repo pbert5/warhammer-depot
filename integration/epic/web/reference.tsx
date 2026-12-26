@@ -46,7 +46,8 @@ const tile =
   'surface-card focus-ring-primary flex min-w-0 items-center justify-between gap-2 p-3 hover:border-border-accent';
 
 function Lists({ rows }: { rows: Detachment[] }) {
-  const { search } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const state = { epicReturnPath: pathname + search + hash };
   return rows.length ? (
     <div className="grid gap-2 md:grid-cols-2">
       {rows.map((d) => (
@@ -58,6 +59,7 @@ function Lists({ rows }: { rows: Detachment[] }) {
           />
           <Link
             to={detachmentPath(d) + search}
+            state={state}
             className="focus-ring-primary flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2"
             aria-label={d.name}
           >
@@ -129,7 +131,7 @@ function FactionIndex({ query }: { query: string }) {
               {!!units.length && (
                 <div className="grid gap-2 md:grid-cols-2">
                   {units.map((u) => (
-                    <UnitCard key={unitPath(u)} unit={u} />
+                    <UnitCard key={unitPath(u)} unit={u} sequence={units.map(unitPath)} />
                   ))}
                 </div>
               )}
@@ -151,6 +153,8 @@ function FactionPage({
   showLists: boolean;
 }) {
   const { units, lists } = browse(faction, query);
+  const unitGroups = groupBy(units, 'group');
+  const unitSequence = unitGroups.flatMap(([, members]) => members.map(unitPath));
   const { search } = useLocation();
   const navigate = useNavigate();
   return (
@@ -179,12 +183,12 @@ function FactionPage({
         ) : !units.length ? (
           empty
         ) : (
-          groupBy(units, 'group').map(([group, members]) => (
+          unitGroups.map(([group, members]) => (
             <section key={group} className="grid min-w-0 gap-2">
               <SectionHeader title={group} count={members.length} />
               <div className="grid gap-2 md:grid-cols-2">
                 {members.map((u) => (
-                  <UnitCard key={unitPath(u)} unit={u} />
+                  <UnitCard key={unitPath(u)} unit={u} sequence={unitSequence} />
                 ))}
               </div>
             </section>

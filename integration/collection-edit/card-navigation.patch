@@ -1,0 +1,211 @@
+--- a/packages/web/src/routes/collections/_components/collection-unit-card.tsx
++++ b/packages/web/src/routes/collections/_components/collection-unit-card.tsx
+@@ -1,10 +1,10 @@
+-import React, { useState } from 'react';
+-import type { MouseEvent } from 'react';
++import type { FC, KeyboardEvent, MouseEvent } from 'react';
+ import { useNavigate } from '@/lib/navigation';
+ import { Copy, Maximize2, Minimize2, Trash2 } from 'lucide-react';
+ import type { depot } from '@depot/core';
+
+ import { IconButton } from '@/components/ui';
++import { CardNavigation } from '@/components/shared/card-navigation';
+ import { RosterUnitCardCompact, RosterUnitProfilePanel } from '@/components/shared/roster';
+
+ interface CollectionUnitCardProps {
+@@ -18,9 +18,13 @@
+   selected?: boolean;
+   onToggleSelection?: (unitId: string) => void;
+   readOnly?: boolean;
++  isExpanded: boolean;
++  onToggleExpand: () => void;
++  visibleIds: readonly string[];
++  onNavigate: (unitId: string) => void;
+ }
+
+-const CollectionUnitCard: React.FC<CollectionUnitCardProps> = ({
++const CollectionUnitCard: FC<CollectionUnitCardProps> = ({
+   unit,
+   collectionId,
+   onRemove,
+@@ -30,10 +34,13 @@
+   selectionMode = false,
+   selected = false,
+   onToggleSelection,
+-  readOnly = false
++  readOnly = false,
++  isExpanded,
++  onToggleExpand,
++  visibleIds,
++  onNavigate
+ }) => {
+   const navigate = useNavigate();
+-  const [isExpanded, setIsExpanded] = useState(false);
+
+   const handleCardClick = () => {
+     if (selectionMode) {
+@@ -43,7 +50,7 @@
+     if (!readOnly) navigate(`/collections/${collectionId}/units/${unit.id}/edit`);
+   };
+
+-  const handleCardKeyDown = (event: React.KeyboardEvent) => {
++  const handleCardKeyDown = (event: KeyboardEvent) => {
+     if (!selectionMode || (event.key !== 'Enter' && event.key !== ' ')) return;
+     event.preventDefault();
+     onToggleSelection?.(unit.id);
+@@ -51,37 +58,42 @@
+
+   const handleToggleExpand = (event: MouseEvent) => {
+     event.stopPropagation();
+-    setIsExpanded((previous) => !previous);
++    onToggleExpand();
+   };
+
+   const actions = (
+     <div className="flex items-center gap-2">
+-      <IconButton
+-        onClick={(event) => {
+-          event.stopPropagation();
+-          onDuplicate(unit);
+-        }}
+-        aria-label="Duplicate unit"
+-        variant="ghost"
+-        size="sm"
+-        className="text-info-fg hover:bg-info-surface"
+-      >
+-        <Copy size={16} />
+-      </IconButton>
+-      <IconButton
+-        onClick={(event) => {
+-          event.stopPropagation();
+-          onRemove(unit.id);
+-        }}
+-        aria-label="Remove unit from collection"
+-        variant="ghost"
+-        size="sm"
+-        className="text-danger-fg hover:bg-danger-surface"
+-      >
+-        <Trash2 size={16} />
+-      </IconButton>
++      {!readOnly && (
++        <>
++          <IconButton
++            onClick={(event) => {
++              event.stopPropagation();
++              onDuplicate(unit);
++            }}
++            aria-label="Duplicate unit"
++            variant="ghost"
++            size="sm"
++            className="text-info-fg hover:bg-info-surface"
++          >
++            <Copy size={16} />
++          </IconButton>
++          <IconButton
++            onClick={(event) => {
++              event.stopPropagation();
++              onRemove(unit.id);
++            }}
++            aria-label="Remove unit from collection"
++            variant="ghost"
++            size="sm"
++            className="text-danger-fg hover:bg-danger-surface"
++          >
++            <Trash2 size={16} />
++          </IconButton>
++        </>
++      )}
+       <IconButton
+         onClick={handleToggleExpand}
++        aria-expanded={isExpanded}
+         aria-label={isExpanded ? 'Collapse unit details' : 'Expand unit details'}
+         variant="ghost"
+         size="sm"
+@@ -97,7 +109,7 @@
+     <RosterUnitCardCompact
+       id={`collection-unit-${unit.id}`}
+       unit={unit}
+-      actions={selectionMode || readOnly ? undefined : actions}
++      actions={selectionMode ? undefined : actions}
+       onClick={readOnly ? undefined : handleCardClick}
+       onKeyDown={handleCardKeyDown}
+       role={selectionMode ? 'checkbox' : undefined}
+@@ -116,6 +128,15 @@
+           }}
+         >
+           <RosterUnitProfilePanel unit={unit} abilitiesTestId="collection-unit-abilities" />
++          {!selectionMode && (
++            <CardNavigation
++              ids={visibleIds}
++              selectedId={unit.id}
++              onSelect={onNavigate}
++              label="Collection unit navigation"
++              currentLabel={unit.datasheet.name}
++            />
++          )}
+         </div>
+       ) : null}
+     </RosterUnitCardCompact>
+--- a/packages/web/src/routes/collections/[collectionId]/index.tsx
++++ b/packages/web/src/routes/collections/[collectionId]/index.tsx
+@@ -1,4 +1,4 @@
+-import React, { useMemo, useState } from 'react';
++import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+ import { useParams } from 'react-router-dom';
+ import { useNavigate } from '@/lib/navigation';
+ import { createId } from '@/utils/id';
+@@ -50,6 +50,8 @@
+   const trimmedName = draftName?.trim();
+   const [refreshing, setRefreshing] = useState(false);
+   const [selectionMode, setSelectionMode] = useState(false);
++  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
++  const focusId = useRef<string | null>(null);
+   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+   const [bulkBusy, setBulkBusy] = useState(false);
+   const [statePickerOpen, setStatePickerOpen] = useState(false);
+@@ -103,6 +105,34 @@
+
+     return collection.items.filter((item) => item.state === activeStateFilter);
+   }, [activeStateFilter, collection]);
++  const visibleIds = filteredItems.map(({ id }) => id);
++
++  useLayoutEffect(() => {
++    const id = focusId.current;
++    if (!id) return;
++    focusId.current = null;
++    document.getElementById(`collection-unit-${id}`)
++      ?.querySelector<HTMLButtonElement>('[data-testid="collection-unit-toggle-details"]')?.focus();
++  }, [expandedIds]);
++
++  function toggleDetails(id: string) {
++    setExpandedIds((previous) => {
++      const next = new Set(previous);
++      if (next.has(id)) next.delete(id);
++      else next.add(id);
++      return next;
++    });
++  }
++
++  function stepDetails(from: string, to: string) {
++    focusId.current = to;
++    setExpandedIds((previous) => {
++      const next = new Set(previous);
++      next.delete(from);
++      next.add(to);
++      return next;
++    });
++  }
+
+   const clearSelection = () => setSelectedIds(new Set());
+   const cancelSelection = () => {
+@@ -422,6 +452,10 @@
+                 <CollectionUnitCard
+                   key={item.id}
+                   unit={item}
++                  isExpanded={expandedIds.has(item.id)}
++                  onToggleExpand={() => toggleDetails(item.id)}
++                  visibleIds={visibleIds}
++                  onNavigate={(id) => stepDetails(item.id, id)}
+                   collectionId={collection.id}
+                   onRemove={handleRemove}
+                   onDuplicate={handleDuplicate}

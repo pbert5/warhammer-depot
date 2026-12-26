@@ -282,13 +282,17 @@ diff --git a/packages/web/src/components/ui/sheet/index.tsx b/packages/web/src/c
  import IconButton from '../icon-button';
  
  interface SheetProps {
-@@ -10,29 +15,45 @@
+@@ -10,29 +15,51 @@
    title: string;
    /** Rendered under the title (e.g. a Tag). */
    subtitle?: ReactNode;
 +  /** Supply a trigger point for settings-controlled desktop context popups. */
 +  anchor?: PopupAnchor;
 +  fullScreen?: boolean;
++  /** Optional content below the scrolling body. */
++  footer?: ReactNode;
++  /** Change for a new card to reset the body and its scroll position. */
++  bodyKey?: string;
    children: ReactNode;
    'data-testid'?: string;
  }
@@ -302,6 +306,8 @@ diff --git a/packages/web/src/components/ui/sheet/index.tsx b/packages/web/src/c
    subtitle,
 +  anchor,
 +  fullScreen = false,
++  footer,
++  bodyKey,
    children,
    'data-testid': testId
  }) => {
@@ -338,16 +344,17 @@ diff --git a/packages/web/src/components/ui/sheet/index.tsx b/packages/web/src/c
            <div className="flex flex-col gap-2">
              <h2 id={titleId} className="text-lg font-semibold text-foreground">
                {title}
-@@ -48,7 +69,11 @@
+@@ -48,7 +75,12 @@
              <X size={18} />
            </IconButton>
          </div>
 -        <div className="flex min-h-0 flex-col overflow-y-auto p-4">{children}</div>
-+        <div className={fullScreen
++        <div key={bodyKey} className={fullScreen
 +          ? 'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-4 sm:px-5 lg:px-8'
 +          : 'flex min-h-0 flex-col overflow-y-auto p-4'}>
 +          {children}
 +        </div>
++        {footer}
        </div>
      </Drawer>
    );

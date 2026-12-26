@@ -12,6 +12,7 @@ import { presetsFor, type Preset } from './presets';
 import { Profile, Resource } from './reference';
 import { Glyph, type GlyphKind } from './glyph';
 import { GorkComparison } from './gork-comparison';
+import { CardNavigation } from '@/components/shared/card-navigation';
 
 const viewIcons: Record<string, GlyphKind> = {
   Fighters: 'fighter', Equipment: 'equipment', Vehicles: 'vehicle', 'Mob rules': 'gang', Keywords: 'trait'
@@ -168,7 +169,8 @@ function FighterCard({
   house,
   variant,
   onSelect,
-  onVariant
+  onVariant,
+  navigationIds
 }: {
   f: Preset;
   close: () => void;
@@ -176,11 +178,29 @@ function FighterCard({
   variant: string;
   onSelect: (fighter: Preset) => void;
   onVariant: (variant: string) => void;
+  navigationIds: readonly string[];
 }) {
   const gear = gorkGear(f.house, f.name);
   const choices = startingChoices(f);
   return (
-    <Sheet open onClose={close} title={f.name}>
+    <Sheet
+      open
+      onClose={close}
+      title={f.name}
+      bodyKey={f.name}
+      footer={(
+        <CardNavigation
+          ids={navigationIds}
+          selectedId={f.name}
+          onSelect={(name) => {
+            const selected = presetsFor(house, '2026', variant).find((fighter) => fighter.name === name);
+            if (selected) onSelect(selected);
+          }}
+          label="Fighter navigation"
+          currentLabel={f.name}
+        />
+      )}
+    >
       <div className="grid min-w-0 gap-4 text-sm [overflow-wrap:anywhere]">
         <MobPhoto model={portraitFor(f.name)!} name={f.name} className="h-52 w-full" />
         <div>
@@ -381,6 +401,7 @@ function Fighters({ house }: { house: string }) {
           close={() => show(undefined)}
           onSelect={show}
           onVariant={change}
+            navigationIds={fighters.map((fighter) => fighter.name)}
         />
       )}
     </>

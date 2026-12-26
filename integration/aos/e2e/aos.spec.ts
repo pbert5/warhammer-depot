@@ -133,6 +133,36 @@ test.describe('Age of Sigmar', () => {
     await expect(page.getByRole('heading', { name })).toBeVisible();
   });
 
+  test('pages through Age of Sigmar unit details in roster order', async ({ page }) => {
+    const name = `AoS pager ${Date.now()}`;
+    await page.goto('/age-of-sigmar');
+    await page.getByRole('button', { name: /new army/i }).click();
+    await page.getByLabel('Army name').fill(name);
+    await page.getByRole('combobox', { name: 'Faction', exact: true }).selectOption({ label: 'Stormcast Eternals' });
+    await page.getByRole('button', { name: 'Create army', exact: true }).click();
+
+    const addUnit = async (profile: string) => {
+      await page.getByRole('button', { name: 'Add unit', exact: true }).click();
+      await page.getByLabel('Search units').fill(profile);
+      await page.getByRole('button', { name: new RegExp(`^${profile}\\b`, 'i') }).first().click();
+      await page.getByRole('button', { name: 'Save unit', exact: true }).click();
+    };
+    await addUnit('Liberators');
+    await addUnit('Vindictors');
+
+    const first = page.getByRole('button', { name: 'Liberators', exact: true });
+    await first.click();
+    const details = page.getByRole('dialog', { name: 'Liberators', exact: true });
+    await expect(details.getByRole('button', { name: 'Previous', exact: true })).toHaveAttribute('aria-disabled', 'true');
+    await expect(details.getByRole('status')).toContainText('1 of 2');
+    await details.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Vindictors', exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Vindictors', exact: true }).getByRole('status')).toContainText('2 of 2');
+    await expect(page.getByRole('dialog', { name: 'Vindictors', exact: true }).getByRole('button', { name: 'Next', exact: true })).toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press('Escape');
+    await expect(first).toBeVisible();
+  });
+
   test('creates, reloads, and exports a separate AoS army', async ({ page }) => {
     const name = `AoS browser army ${Date.now()}`;
     await page.goto('/age-of-sigmar');

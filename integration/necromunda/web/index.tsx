@@ -32,6 +32,7 @@ import AppLayout from '@/components/layout';
 import { Alert, Button, Card, Loader, SectionHeader, Sheet, Tag } from '@/components/ui';
 import ImportButton from '@/components/shared/import-button';
 import InfoChip from '@/components/shared/info-chip';
+import { CardNavigation } from '@/components/shared/card-navigation';
 import { useProfileContext } from '@/contexts/profile/context';
 import { Link, useNavigate } from '@/lib/navigation';
 import { downloadFile } from '@/utils/file';
@@ -264,6 +265,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
     panel?.title === 'Fighter details'
       ? gang?.fighters.find((fighter) => fighter.id === panel.fighterId)
       : undefined;
+  const fighterNavigationIds = gang?.fighters.map((fighter) => fighter.id) ?? [];
   const returnPanel: Panel | undefined =
     (panel?.title === 'Edit fighter' || panel?.title === 'Add XP') && panel.fromDetails
       ? { title: 'Fighter details', fighterId: panel.fighter.id }
@@ -662,6 +664,16 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             if (!busy) show(returnPanel);
           }}
           title={viewedFighter?.name ?? panel.title}
+          bodyKey={viewedFighter?.id}
+          footer={gang && viewedFighter ? (
+            <CardNavigation
+              ids={fighterNavigationIds}
+              selectedId={viewedFighter.id}
+              onSelect={(fighterId) => show({ title: 'Fighter details', fighterId })}
+              label="Gang fighter navigation"
+              currentLabel={viewedFighter.name}
+            />
+          ) : undefined}
           fullScreen={
             panel.title === 'Edit gang' ||
             panel.title === 'Trading Post' ||

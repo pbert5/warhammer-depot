@@ -1,8 +1,9 @@
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { ProfileMark } from '@/battle/profile-mark';
 import AppLayout from '@/components/layout';
 import InfoChip from '@/components/shared/info-chip';
+import { CardNavigation } from '@/components/shared/card-navigation';
 import { Card, SectionHeader } from '@/components/ui';
 import { Link } from '@/lib/navigation';
 import { profiles } from './profiles.json';
@@ -10,8 +11,10 @@ import type { EpicProfile } from './relations';
 import { terms, type EpicTerm } from './terms';
 import {
   abilities,
+  browse,
   detachmentPath,
   factionPath,
+  groupBy,
   listedChoices,
   reference,
   statLabel,
@@ -174,8 +177,8 @@ export function ProfileStats({ unit, large = false }: { unit: EpicProfile; large
   );
 }
 
-export function UnitCard({ unit }: { unit: EpicProfile }) {
-  const { search } = useLocation();
+export function UnitCard({ unit, sequence }: { unit: EpicProfile; sequence: string[] }) {
+  const { pathname, search, hash } = useLocation();
   return (
     <Card
       padding="sm"
@@ -189,6 +192,7 @@ export function UnitCard({ unit }: { unit: EpicProfile }) {
         />
         <Link
           to={unitPath(unit) + search}
+          state={{ epicUnitSequence: sequence, epicReturnPath: pathname + search + hash }}
           aria-label={unit.name}
           className="focus-ring-primary flex min-h-11 min-w-0 flex-1 items-center justify-between gap-1 break-words text-sm font-bold text-foreground after:absolute after:inset-0 hover:text-accent"
         >
@@ -269,8 +273,13 @@ function Variants({ unit }: { unit: EpicProfile }) {
 }
 
 export function UnitPage({ unit }: { unit: EpicProfile }) {
-  const { search } = useLocation();
-  const back = { to: factionPath(unit.faction) + search, label: unit.faction };
+  const { search, hash, state } = useLocation();
+  const navigate = useNavigate();
+  const query = new URLSearchParams(search).get('q') ?? '';
+  const sequenceIds: string[] = state?.epicUnitSequence ?? groupBy(browse(unit.faction, query).units, 'group')
+    .flatMap(([, members]) => members.map(unitPath));
+  const faction = { to: factionPath(unit.faction) + search, label: unit.faction };
+  const back = state?.epicReturnPath ? { ...faction, to: state.epicReturnPath } : faction;
   const choices = listedChoices(unit);
   const models = profileModels(unit);
   const peers = profiles.filter(
@@ -280,7 +289,7 @@ export function UnitPage({ unit }: { unit: EpicProfile }) {
     <AppLayout
       title={unit.name + ' · Epic 40,000'}
       back={back}
-      crumbs={[{ to: reference, label: 'Reference' }, back]}
+      crumbs={[{ to: reference, label: 'Reference' }, faction]}
       heading={{ title: unit.name, subtitle: unit.faction + ' · ' + unit.group }}
     >
       <div className="grid min-w-0 gap-5 [overflow-wrap:anywhere]">
@@ -365,6 +374,13 @@ export function UnitPage({ unit }: { unit: EpicProfile }) {
             </div>
           </section>
         )}
+        <CardNavigation
+          ids={sequenceIds}
+          selectedId={unitPath(unit)}
+          onSelect={(id) => navigate({ pathname: id, search, hash }, { replace: true, state })}
+          label="Epic unit navigation"
+          currentLabel={unit.name}
+        />
       </div>
     </AppLayout>
   );

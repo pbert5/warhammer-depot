@@ -122,6 +122,26 @@ test('browse Epic reference by faction and open unit rules in-app', async ({ pag
   await fits(page);
 });
 
+test('pages through the visible Epic unit profiles without losing the reference filter', async ({ page }) => {
+  const listUrl = '/epic-40k/reference/imperium?q=land';
+  await page.goto(listUrl);
+  const first = page.locator('main a[href*="/units/"]').first();
+  const second = page.locator('main a[href*="/units/"]').nth(1);
+  await expect(first).toBeVisible();
+  const nextPath = await second.getAttribute('href');
+  await first.click();
+  await expect(page.getByRole('navigation', { name: 'Epic unit navigation' })).toBeVisible();
+  const pager = page.getByRole('navigation', { name: 'Epic unit navigation' });
+  await expect(pager).toContainText('1 of');
+  await expect(pager.getByRole('button', { name: 'Previous', exact: true })).toHaveAttribute('aria-disabled', 'true');
+  await pager.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page).toHaveURL(nextPath!);
+  await expect(page.getByRole('navigation', { name: 'Epic unit navigation' })).toContainText('2 of');
+  await page.goBack();
+  await expect(page).toHaveURL(listUrl);
+  await expect(page.locator('main a[href*="/units/"]').first()).toBeVisible();
+});
+
 test('shows Epic range and melee marks and links roster choices to reference', async ({ page }) => {
   await page.goto('/epic-40k/reference/imperium');
   await page.getByLabel('Search Epic reference').fill('Land Raider');

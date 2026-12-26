@@ -3,6 +3,7 @@ import { useLocation, useParams } from 'react-router-dom';
 import { Download, Pencil, Plus } from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Alert, Button, Loader, Sheet } from '@/components/ui';
+import { CardNavigation } from '@/components/shared/card-navigation';
 import ImportButton from '@/components/shared/import-button';
 import { useProfileContext } from '@/contexts/profile/context';
 import { Link, useNavigate } from '@/lib/navigation';
@@ -14,7 +15,7 @@ import { ArmyEditor, UnitEditor } from './editors';
 import { ArmyDetail, UnitDetails } from './army-detail';
 import Reference from './reference';
 import { AosPortrait, aosPhotoFor } from './aos-art';
-import { rosterText } from './roster';
+import { groups, rosterText } from './roster';
 
 import { requestArmy as request, requestCollection } from './request';
 import { Collections, collectionHome } from './collections';
@@ -77,6 +78,9 @@ function Armies({
     panel?.title === 'Unit details'
       ? army?.units.find((unit) => unit.id === panel.unitId)
       : undefined;
+  const unitOrder = army
+    ? groups(army).flatMap(({ members }) => members.map((unit) => unit.id))
+    : [];
   useEffect(() => {
     active.current = true;
     const controller = new AbortController();
@@ -244,6 +248,18 @@ function Armies({
         <Sheet
           key={panel.title}
           open
+          bodyKey={panel.title === 'Unit details' ? panel.unitId : undefined}
+          footer={
+            panel.title === 'Unit details' && selectedUnit ? (
+              <CardNavigation
+                ids={unitOrder}
+                selectedId={selectedUnit.id}
+                onSelect={(unitId) => show({ title: 'Unit details', unitId })}
+                label="Age of Sigmar unit navigation"
+                currentLabel={selectedUnit.name}
+              />
+            ) : undefined
+          }
           title={selectedUnit?.name ?? panel.title}
           onClose={() => {
             if (!busy) {
