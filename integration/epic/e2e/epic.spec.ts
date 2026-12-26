@@ -134,9 +134,17 @@ test('pages through the visible Epic unit profiles without losing the reference 
   const pager = page.getByRole('navigation', { name: 'Epic unit navigation' });
   await expect(pager).toContainText('1 of');
   await expect(pager.getByRole('button', { name: 'Previous', exact: true })).toHaveAttribute('aria-disabled', 'true');
-  await pager.getByRole('button', { name: 'Next', exact: true }).click();
+  const next = pager.getByRole('button', { name: 'Next', exact: true });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  const position = () => next.evaluate((element) => {
+    const { x, y } = element.getBoundingClientRect();
+    return [Math.round(x), Math.round(y)];
+  });
+  const anchor = await position();
+  await next.click();
   await expect(page).toHaveURL(nextPath!);
   await expect(page.getByRole('navigation', { name: 'Epic unit navigation' })).toContainText('2 of');
+  await expect.poll(position).toEqual(anchor);
   await page.goBack();
   await expect(page).toHaveURL(listUrl);
   await expect(page.locator('main a[href*="/units/"]').first()).toBeVisible();
