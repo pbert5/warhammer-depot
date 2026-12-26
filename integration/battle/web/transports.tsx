@@ -28,9 +28,12 @@ export function useTransports(roster: depot.Roster, squads: BattleUnit[]) {
     if (!entry) return null;
     const aboard = plan.rides.filter(({ ride }) => ride.transportId === id);
     const rides = plan.rides.filter(({ ride }) => ride.unitId === id);
-    const canPlace = editable && (rides.length > 0 || entry.bodyguard ||
-      attachmentTargets(plan, id).length > 0 ||
-      plan.entries.some(item => item.carrier && movePassengers(plan, id, undefined, item.id)));
+    const canPlace =
+      editable &&
+      (rides.length > 0 ||
+        entry.bodyguard ||
+        attachmentTargets(plan, id).length > 0 ||
+        plan.entries.some((item) => item.carrier && movePassengers(plan, id, undefined, item.id)));
     if (!entry.carrier && !aboard.length && !rides.length && !canPlace) return null;
     const passengers = aboard.map(
       ({ passenger, selected }) => passenger.label + (selected.length ? ' ×' + selected.length : '')
@@ -60,23 +63,24 @@ export function useTransports(roster: depot.Roster, squads: BattleUnit[]) {
             </span>
           </button>
         )}
-        {rides.map(({carrier, selected, ride}) => (
-            <button key={carrier.id}
-              type="button"
-              className="transport-tag focus-ring-primary"
-              data-testid="transport-ride"
-              aria-haspopup="dialog"
-              onClick={(event) => {
-                event.stopPropagation();
-                setOpen(carrier.id);
-              }}
-            >
-              <Truck size={16} aria-hidden />
-              <span>
-                {duplicate && entry.label + ' · '}Riding in {carrier.label}
-                {ride.models && ` · ${selected.length}/${entry.models.length}`}
-              </span>
-            </button>
+        {rides.map(({ carrier, selected, ride }) => (
+          <button
+            key={carrier.id}
+            type="button"
+            className="transport-tag focus-ring-primary"
+            data-testid="transport-ride"
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              event.stopPropagation();
+              setOpen(carrier.id);
+            }}
+          >
+            <Truck size={16} aria-hidden />
+            <span>
+              {duplicate && entry.label + ' · '}Riding in {carrier.label}
+              {ride.models && ` · ${selected.length}/${entry.models.length}`}
+            </span>
+          </button>
         ))}
         {canPlace && (
           <button
@@ -106,24 +110,35 @@ export function useTransports(roster: depot.Roster, squads: BattleUnit[]) {
         dismiss={() => setOpen(undefined)}
       />
     ) : moving && editable ? (
-      <PlacementDialog
-        plan={plan}
-        passengerId={moving}
-        dismiss={() => setMoving(undefined)}
-      />
+      <PlacementDialog plan={plan} passengerId={moving} dismiss={() => setMoving(undefined)} />
     ) : null
   };
 }
 
-function PlacementDialog({ plan, passengerId, dismiss }: { plan: Plan; passengerId: string; dismiss: () => void }) {
+function PlacementDialog({
+  plan,
+  passengerId,
+  dismiss
+}: {
+  plan: Plan;
+  passengerId: string;
+  dismiss: () => void;
+}) {
   const { saveTransports, setUnitAttachment, persistChanges } = useRoster();
   const dialog = useRef<HTMLDialogElement>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const passenger = plan.byId.get(passengerId);
-  const destinations = plan.entries.filter((entry) => entry.carrier && entry.id !== passengerId && !!movePassengers(plan, passengerId, undefined, entry.id));
+  const destinations = plan.entries.filter(
+    (entry) =>
+      entry.carrier &&
+      entry.id !== passengerId &&
+      !!movePassengers(plan, passengerId, undefined, entry.id)
+  );
   const attachmentDestinations = attachmentTargets(plan, passengerId);
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
   if (!passenger) return null;
   async function place(destination: string | null) {
     const next = movePassengers(plan, passengerId, undefined, destination);
@@ -151,25 +166,83 @@ function PlacementDialog({ plan, passengerId, dismiss }: { plan: Plan; passenger
     }
   }
   return (
-    <dialog ref={dialog} className="battle-dialog fixed inset-0 m-auto rounded-lg border border-border-subtle bg-surface-elevated text-foreground shadow-xl backdrop:bg-black/70" aria-labelledby="place-title" onClose={dismiss} onCancel={(event) => { if (saving) event.preventDefault(); }}>
-      <header className="flex items-center gap-2 p-4"><Truck size={20} aria-hidden className="shrink-0 text-accent" /><h2 id="place-title" className="font-bold leading-tight">Place {passenger.label}</h2></header>
+    <dialog
+      ref={dialog}
+      className="battle-dialog fixed inset-0 m-auto rounded-lg border border-border-subtle bg-surface-elevated text-foreground shadow-xl backdrop:bg-black/70"
+      aria-labelledby="place-title"
+      onClose={dismiss}
+      onCancel={(event) => {
+        if (saving) event.preventDefault();
+      }}
+    >
+      <header className="flex items-center gap-2 p-4">
+        <Truck size={20} aria-hidden className="shrink-0 text-accent" />
+        <h2 id="place-title" className="font-bold leading-tight">
+          Place {passenger.label}
+        </h2>
+      </header>
       <div className="grid gap-2 overflow-y-auto bg-surface-muted p-3 text-sm">
         {plan.rides.some(({ passenger }) => passenger.id === passengerId) && (
-          <button type="button" className="transport-destination focus-ring-primary" disabled={saving} onClick={() => place(null)}>On foot</button>
+          <button
+            type="button"
+            className="transport-destination focus-ring-primary"
+            disabled={saving}
+            onClick={() => place(null)}
+          >
+            On foot
+          </button>
         )}
-        {destinations.map(destination => (
-          <button key={destination.id} type="button" className="transport-destination focus-ring-primary" disabled={saving} onClick={() => place(destination.id)}>Place in {destination.label}</button>
+        {destinations.map((destination) => (
+          <button
+            key={destination.id}
+            type="button"
+            className="transport-destination focus-ring-primary"
+            disabled={saving}
+            onClick={() => place(destination.id)}
+          >
+            Place in {destination.label}
+          </button>
         ))}
         {passenger.bodyguard && (
-          <button type="button" className="transport-destination focus-ring-primary" disabled={saving} onClick={() => attach(null)}>Detach from {passenger.bodyguard.name}</button>
+          <button
+            type="button"
+            className="transport-destination focus-ring-primary"
+            disabled={saving}
+            onClick={() => attach(null)}
+          >
+            Detach from {passenger.bodyguard.name}
+          </button>
         )}
-        {attachmentDestinations.length > 0 && <p className="mt-2 text-xs font-semibold text-muted">Attach leader</p>}
+        {attachmentDestinations.length > 0 && (
+          <p className="mt-2 text-xs font-semibold text-muted">Attach leader</p>
+        )}
         {attachmentDestinations.map((destination) => (
-          <button key={destination.id} type="button" className="transport-destination focus-ring-primary" disabled={saving} onClick={() => attach(destination.id)}>Attach to {destination.label}</button>
+          <button
+            key={destination.id}
+            type="button"
+            className="transport-destination focus-ring-primary"
+            disabled={saving}
+            onClick={() => attach(destination.id)}
+          >
+            Attach to {destination.label}
+          </button>
         ))}
-        {failed && <p role="alert" className="text-danger-fg">Couldn’t save this placement. Try again.</p>}
+        {failed && (
+          <p role="alert" className="text-danger-fg">
+            Couldn’t save this placement. Try again.
+          </p>
+        )}
       </div>
-      <footer className="flex justify-end p-3"><Button type="button" variant="secondary" disabled={saving} onClick={() => dialog.current?.close()}>Cancel</Button></footer>
+      <footer className="flex justify-end p-3">
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={saving}
+          onClick={() => dialog.current?.close()}
+        >
+          Cancel
+        </Button>
+      </footer>
     </dialog>
   );
 }
@@ -257,7 +330,9 @@ function PassengerDialog({
             <PassengerRow
               key={passenger.id}
               passenger={passenger}
-              issueFor={(keys) => passengerIssue(plan, carrier.id, new Map(draft).set(passenger.id, keys))}
+              issueFor={(keys) =>
+                passengerIssue(plan, carrier.id, new Map(draft).set(passenger.id, keys))
+              }
               selected={draft.get(passenger.id)}
               editable={editable}
               otherRides={plan.rides.filter(
@@ -296,7 +371,11 @@ function PassengerDialog({
           {editable ? 'Cancel' : 'Close'}
         </Button>
         {editable && (
-          <Button type="button" disabled={saving || !passengers.length || !!restriction} onClick={save}>
+          <Button
+            type="button"
+            disabled={saving || !passengers.length || !!restriction}
+            onClick={save}
+          >
             {saving ? 'Saving…' : 'Save passengers'}
           </Button>
         )}

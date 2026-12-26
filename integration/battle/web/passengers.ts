@@ -54,10 +54,11 @@ export function excludedPassengers(plan: Plan, id: string) {
 export function attachmentTargets(plan: Plan, unitId: string) {
   const leader = plan.roster.units.find((unit) => unit.id === unitId);
   if (!leader?.datasheet.leaders.length) return [];
-  return plan.entries.filter(({ id }) =>
-    id !== leader.attachedToUnitId &&
-    getUnitAttachmentEligibility(plan.roster, unitId, id).eligible &&
-    !excludedPassengers(plan, id).has(unitId)
+  return plan.entries.filter(
+    ({ id }) =>
+      id !== leader.attachedToUnitId &&
+      getUnitAttachmentEligibility(plan.roster, unitId, id).eligible &&
+      !excludedPassengers(plan, id).has(unitId)
   );
 }
 
@@ -70,12 +71,14 @@ export function passengerIssue(plan: Plan, transportId: string, draft: Map<strin
   const passengers = [];
   for (const [id, selected] of draft) {
     const passenger = plan.byId.get(id);
-    if (!passenger || excluded.has(id)) return 'A unit cannot ride inside itself or its passengers.';
+    if (!passenger || excluded.has(id))
+      return 'A unit cannot ride inside itself or its passengers.';
     if (
       (!selected.length && passenger.models.length) ||
       new Set(selected).size !== selected.length ||
       selected.some((key) => !passenger.models.some((model) => model.key === key))
-    ) return 'Choose models from the current unit.';
+    )
+      return 'Choose models from the current unit.';
     passengers.push({ passenger, selected });
   }
   return transportIssue(carrier, passengers);
