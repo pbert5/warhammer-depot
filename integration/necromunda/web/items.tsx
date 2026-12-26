@@ -81,6 +81,7 @@ function RecruitmentGear({
             const count = items.filter((gear) => gear.name === item.name).length;
             return (
               <EquipmentCard
+                quick={layout === 'quick'}
                 key={item.name}
                 compact
                 item={item}

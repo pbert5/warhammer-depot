@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useGridSettings } from '@/unit-art/grid-settings';
+import { useState, type ReactNode } from 'react';
 import { Check, ChevronRight, ExternalLink } from 'lucide-react';
 import { Tag } from '@/components/ui';
 import { useSettingsContext } from '@/contexts/settings/context';
@@ -235,6 +236,7 @@ function availabilityInfo(entry: EquipmentEntry) {
 }
 
 interface CardProps {
+  quick?: boolean;
   item: Item;
   entry?: EquipmentEntry;
   house?: string;
@@ -249,6 +251,7 @@ interface CardProps {
 }
 
 export function EquipmentCard({
+  quick = false,
   item,
   entry: offer,
   edition,
@@ -261,6 +264,8 @@ export function EquipmentCard({
   compact = false
 }: CardProps) {
   const explain = useExplain();
+  const [expanded, setExpanded] = useState(false);
+  const { icons, thumbnails, details } = useGridSettings('equipmentQuick');
   const entry = vehicle ? undefined : (offer ?? equipmentFor(item.name, edition, house));
   const chassis = vehicle && catalogue.vehicles.find((v) => v.name === item.name);
   const base = entry ? unqualifiedName(entry) : item.name;
@@ -345,11 +350,11 @@ export function EquipmentCard({
       </>
     )
   };
-  return (
+  const card = (
     <div
       data-testid="equipment-card"
       className={
-        '@container grid min-w-0 content-start rounded-sm border bg-surface-muted text-sm text-body [overflow-wrap:anywhere] ' +
+        'equipment-card @container grid min-w-0 content-start rounded-sm border bg-surface-muted text-sm text-body [overflow-wrap:anywhere] ' +
         (compact ? 'gap-1.5 p-1.5' : 'gap-2 p-2') +
         ' ' +
         (choice?.selected ? 'border-accent' : 'border-border-subtle')
@@ -507,6 +512,24 @@ export function EquipmentCard({
       )}
       {actions}
     </div>
+  );
+  if (!quick) return card;
+  return (
+    <details
+      className="equipment-quick-item min-w-0 open:col-span-full"
+      open={expanded}
+      onToggle={event => setExpanded(event.currentTarget.open)}
+    >
+      <summary className="quick-unit focus-ring-primary">
+        {thumbnails && <Picture name={base} size="thumbnail" interactive={false} fallback={null} />}
+        {icons && <span className="text-lg text-accent"><EquipmentIcon name={base} entry={entry} vehicle={vehicle} /></span>}
+        {item.name}
+        {showCost && <span className="text-accent">{price}</span>}
+        {details && <small className="text-muted">{subtitle}</small>}
+        {choice?.selected && <span>Selected</span>}
+      </summary>
+      {expanded && card}
+    </details>
   );
 }
 

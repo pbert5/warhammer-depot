@@ -1,0 +1,17 @@
+.equipment-quick-grid {
+  grid-template-columns: var(--equipment-quick-tiles, repeat(auto-fill, minmax(min(100%, 8rem), 1fr)));
+  gap: .375rem;
+}
+.equipment-quick-item:not([open]) > summary { height: 100%; }
+.equipment-quick-item[open] > summary {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: .25rem;
+}
+
+[data-equipment-list-thumbnails="false"] .equipment-list-grid .equipment-card > div:first-child > :is(.unit-photo-frame, span:has(.unit-photo-frame)),
+[data-equipment-list-icons="false"] .equipment-list-grid .equipment-card > div:first-child > :is(span, button):has([data-munda-glyph]),
+[data-equipment-list-icons="false"] .equipment-list-grid .equipment-card [data-munda-glyph="equipment"] {
+  display: none;
+}

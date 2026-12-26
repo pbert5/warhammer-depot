@@ -74,6 +74,7 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
   })).toBe(true);
   const results = editor.getByTestId('equipment-results');
   const view = editor.getByRole('group', { name: 'Equipment view' });
+  await expect(view.getByRole('button', { name: /settings/i })).toHaveCount(0);
   await expect(view.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
   await expect(results.locator(':scope > details > summary')).toHaveText([
     /^Weapons · /,
@@ -95,7 +96,8 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
     expect((await bolt.boundingBox())!.x).not.toBe((await boltgun.boundingBox())!.x);
   }
   await noOverflow(page);
-  const settings = view.getByRole('button', { name: 'Grid settings' });
+  // Settings is adjacent to the mode group and intentionally has no group membership.
+  const settings = editor.getByRole('button', { name: 'Grid settings' });
   await settings.click();
   const popup = page.getByRole('dialog', { name: 'Grid settings' });
   await popup.getByRole('button', { name: '1 per row' }).click();
@@ -108,7 +110,13 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
   expect(await boltCards.first().evaluate(card =>
     getComputedStyle(card.parentElement!).gridTemplateColumns.split(' ').length
   )).toBe(1);
+  await view.getByRole('button', { name: 'Quick', exact: true }).click();
+  await expect(view.getByRole('button', { name: 'Quick', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(results.locator('.equipment-quick-grid').first()).toBeVisible();
+  await expect(editor.getByRole('button', { name: 'Quick view settings' })).toBeVisible();
+  await noOverflow(page);
   await page.getByLabel('Filter recruitment gear').fill('salvo');
+  await results.locator('summary.quick-unit').filter({ hasText: 'Combat shotgun' }).first().click();
   const shotgun = page.getByTestId('equipment-card').filter({ hasText: 'Combat shotgun' });
   await expect(shotgun.getByTestId('weapon-profile')).toHaveCount(2);
   await expect(shotgun).toContainText('shredder ammo');

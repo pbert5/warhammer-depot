@@ -294,6 +294,7 @@ export function EquipmentBrowser({
         expanded={expand && filtered.length <= autoExpandLimit}
         render={(entry) => (
           <EquipmentCard
+            quick={layout === 'quick'}
             key={entry.name}
             compact
             item={entry}

@@ -188,6 +188,7 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
               .map((fighter) => fighter.name);
             return (
               <EquipmentCard
+                quick={layout === 'quick'}
                 key={item.name}
                 item={item}
                 entry={item}

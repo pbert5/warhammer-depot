@@ -1,8 +1,9 @@
 import { GridSettings } from '@/unit-art/grid-settings';
-import { LayoutGrid, List } from 'lucide-react';
+import { ViewSwitch, type View } from '@/unit-art/unit-view';
+import './equipment-layout.css';
 import { useState, type ReactNode } from 'react';
 
-export type EquipmentLayout = 'list' | 'grid';
+export type EquipmentLayout = View | 'quick';
 
 export function EquipmentLayoutToggle({
   layout,
@@ -12,33 +13,18 @@ export function EquipmentLayoutToggle({
   onLayout: (layout: EquipmentLayout) => void;
 }) {
   return (
-    <div
-      role="group"
-      aria-label="Equipment view"
-      className="inline-flex shrink-0 self-start rounded-sm border border-border-subtle bg-surface-muted p-0.5"
-    >
-      {([
-        ['list', List, 'List'],
-        ['grid', LayoutGrid, 'Grid']
-      ] as const).map(([value, Icon, label]) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={layout === value}
-          className={
-            'focus-ring-primary inline-flex min-h-10 items-center gap-1.5 rounded-sm px-2.5 text-sm font-semibold ' +
-            (layout === value
-              ? 'bg-surface-base text-accent shadow-sm'
-              : 'text-muted hover:bg-surface-soft hover:text-foreground')
-          }
-          onClick={() => onLayout(value)}
-        >
-          <Icon size={15} aria-hidden="true" />
-          {label}
-        </button>
-      ))}
-      {layout === 'grid' && <GridSettings mode="equipment" />}
-    </div>
+    <ViewSwitch
+      view={layout === 'quick' ? 'list' : layout}
+      choose={onLayout}
+      quickNav={{ active: layout === 'quick', setActive: active => onLayout(active ? 'quick' : 'list') }}
+      settings={layout === 'quick'
+        ? <GridSettings mode="equipmentQuick" features={['icons', 'thumbnails', 'details']} selector=".equipment-quick-grid" />
+        : layout === 'grid'
+          ? <GridSettings mode="equipment" selector=".equipment-grid" />
+          : <GridSettings mode="equipmentList" selector=".equipment-list-grid" />}
+      label="Equipment view"
+      shortLabels
+    />
   );
 }
 
@@ -46,7 +32,9 @@ export function equipmentResultsClass(layout: EquipmentLayout) {
   return 'grid min-w-0 gap-2 ' +
     (layout === 'grid'
       ? 'equipment-grid'
-      : 'grid-cols-1');
+      : layout === 'quick'
+        ? 'quick-tiles equipment-quick-grid'
+        : 'equipment-list-grid grid-cols-1');
 }
 
 export function equipmentKind(itemClass: string, category: string) {
