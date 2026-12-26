@@ -139,7 +139,7 @@ export const moveModels = (
   lots: InventoryLot[],
   id: string,
   quantity: number,
-  target: Omit<InventoryLot, 'id' | 'quantity' | 'datasheet'>
+  target: Omit<InventoryLot, 'id' | 'quantity' | 'datasheet'> & { datasheet?: InventoryLot['datasheet'] }
 ): InventoryLot[] => {
   if (!isPositiveInteger(quantity))
     throw new Error('Move quantity must be a positive whole number.');
@@ -148,7 +148,7 @@ export const moveModels = (
   if (quantity > source.quantity) throw new Error('Cannot move more models than the lot contains.');
   const remaining = removeModels(lots, id, quantity);
   return addModels(remaining, {
-    datasheet: source.datasheet,
+    datasheet: target.datasheet ?? source.datasheet,
     quantity,
     state: target.state,
     role: target.role,

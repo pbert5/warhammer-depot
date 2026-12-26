@@ -66,3 +66,15 @@ it('keeps visual details separate when splitting, moving and importing models', 
   );
   expect(() => normalizeInventoryLots([{ ...moved[0], details: 3 }])).toThrow();
 });
+
+it('moves only the selected models to a shared role on another datasheet', () => {
+  const start = addModels([], { ...base(3), role: 'Boss Nob' });
+  const nobz = { ...datasheet, id: 'nobz', slug: 'nobz', name: 'Nobz' };
+  const moved = moveModels(start, start[0].id, 1, {
+    datasheet: nobz, role: 'Nob', state: 'built', loadout: 'Standard', equipment: []
+  });
+  expect(moved).toMatchObject([
+    { datasheet, role: 'Boss Nob', quantity: 2 },
+    { datasheet: nobz, role: 'Nob', quantity: 1 }
+  ]);
+});
