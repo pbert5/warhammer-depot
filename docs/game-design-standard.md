@@ -65,7 +65,8 @@ Escape dismisses only the top layer. Restore focus, scroll, search, filters,
 selection and any unsaved draft.
 
 When a card opens a summary from a list, put **Previous** and **Next** at the
-bottom. Follow the visible card order after filtering, sorting and grouping.
+bottom and keep the controls in place as the summary changes height. Follow
+the visible card order after filtering, sorting and grouping.
 Stop at the first and last cards. Closing the summary returns to the opening
 card and preserves the list's state.
 

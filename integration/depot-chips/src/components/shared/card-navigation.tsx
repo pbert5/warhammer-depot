@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import './card-navigation.css';
 
 export interface CardNavigationProps {
   ids: readonly string[];
@@ -18,13 +19,13 @@ export function CardNavigation({ ids, selectedId, onSelect, label = 'Card naviga
   const next = ids[index + 1];
 
   return (
-    <nav aria-label={label} className="flex shrink-0 items-center justify-between gap-2 border-t border-border-subtle bg-surface-card px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <nav data-card-navigation aria-label={label} className="flex shrink-0 items-center justify-between gap-2 border-t border-border-subtle bg-surface-card px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <button type="button" className={buttonClass} aria-disabled={previous === undefined} onClick={() => {
         if (previous !== undefined) onSelect(previous);
       }}>
         <ChevronLeft size={16} aria-hidden /> Previous
       </button>
-      <span role="status" className="text-center text-sm text-muted tabular-nums">
+      <span role="status" className="whitespace-nowrap text-center text-sm text-muted tabular-nums">
         {currentLabel && <span className="sr-only">{currentLabel}, </span>}{index + 1} of {ids.length}
       </span>
       <button type="button" className={buttonClass} aria-disabled={next === undefined} onClick={() => {

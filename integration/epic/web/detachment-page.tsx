@@ -110,6 +110,7 @@ export function DetachmentPage({ detachment }: { detachment: Detachment }) {
   const navigate = useNavigate();
   const query = new URLSearchParams(search).get('q') ?? '';
   const sequence = browse(detachment.faction, query).lists;
+  const sequenceIds = sequence.map(detachmentPath);
   const back = {
     to: factionPath(detachment.faction) + '/detachments' + search,
     label: detachment.faction + ' detachments'
@@ -121,6 +122,17 @@ export function DetachmentPage({ detachment }: { detachment: Detachment }) {
       back={state?.epicReturnPath ? { ...back, to: state.epicReturnPath } : back}
       crumbs={[{ to: reference, label: 'Reference' }, back]}
       heading={{ title: detachment.name, subtitle: detachment.faction + ' · Detachments' }}
+      footer={sequenceIds.length > 1 && sequenceIds.includes(detachmentPath(detachment)) && (
+        <div className="w-full">
+          <CardNavigation
+            ids={sequenceIds}
+            selectedId={detachmentPath(detachment)}
+            onSelect={(id) => navigate({ pathname: id, search, hash }, { replace: true, state })}
+            label="Epic detachment navigation"
+            currentLabel={detachment.name}
+          />
+        </div>
+      )}
     >
       <div className="grid min-w-0 gap-5 [overflow-wrap:anywhere]">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -191,13 +203,6 @@ export function DetachmentPage({ detachment }: { detachment: Detachment }) {
             </div>
           </section>
         ))}
-        <CardNavigation
-          ids={sequence.map((entry) => detachmentPath(entry))}
-          selectedId={detachmentPath(detachment)}
-          onSelect={(id) => navigate({ pathname: id, search, hash }, { replace: true, state })}
-          label="Epic detachment navigation"
-          currentLabel={detachment.name}
-        />
       </div>
     </AppLayout>
   );

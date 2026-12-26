@@ -291,6 +291,17 @@ export function UnitPage({ unit }: { unit: EpicProfile }) {
       back={back}
       crumbs={[{ to: reference, label: 'Reference' }, faction]}
       heading={{ title: unit.name, subtitle: unit.faction + ' · ' + unit.group }}
+      footer={sequenceIds.length > 1 && sequenceIds.includes(unitPath(unit)) && (
+        <div className="w-full">
+          <CardNavigation
+            ids={sequenceIds}
+            selectedId={unitPath(unit)}
+            onSelect={(id) => navigate({ pathname: id, search, hash }, { replace: true, state })}
+            label="Epic unit navigation"
+            currentLabel={unit.name}
+          />
+        </div>
+      )}
     >
       <div className="grid min-w-0 gap-5 [overflow-wrap:anywhere]">
         <section className="grid gap-2">
@@ -374,13 +385,6 @@ export function UnitPage({ unit }: { unit: EpicProfile }) {
             </div>
           </section>
         )}
-        <CardNavigation
-          ids={sequenceIds}
-          selectedId={unitPath(unit)}
-          onSelect={(id) => navigate({ pathname: id, search, hash }, { replace: true, state })}
-          label="Epic unit navigation"
-          currentLabel={unit.name}
-        />
       </div>
     </AppLayout>
   );

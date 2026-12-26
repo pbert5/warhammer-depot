@@ -1,0 +1,13 @@
+[data-drawer-position='center']:has(> [data-card-navigation], > [data-sheet-content] > [data-card-navigation]) {
+  height: min(85dvh, calc(100dvh - 2rem));
+}
+
+[data-drawer-position='bottom']:has(> [data-sheet-content] > [data-card-navigation]) {
+  height: 85dvh;
+  max-height: 85dvh;
+}
+
+[data-sheet-content]:has(> [data-card-navigation]),
+[data-sheet-content]:has(> [data-card-navigation]) > [data-sheet-body] {
+  flex: 1;
+}

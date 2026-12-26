@@ -1,26 +1,18 @@
 --- a/packages/web/src/routes/collections/_components/collection-unit-card.tsx
 +++ b/packages/web/src/routes/collections/_components/collection-unit-card.tsx
-@@ -1,10 +1,10 @@
+@@ -1,5 +1,4 @@
 -import React, { useState } from 'react';
 -import type { MouseEvent } from 'react';
 +import type { FC, KeyboardEvent, MouseEvent } from 'react';
  import { useNavigate } from '@/lib/navigation';
  import { Copy, Maximize2, Minimize2, Trash2 } from 'lucide-react';
  import type { depot } from '@depot/core';
-
- import { IconButton } from '@/components/ui';
-+import { CardNavigation } from '@/components/shared/card-navigation';
- import { RosterUnitCardCompact, RosterUnitProfilePanel } from '@/components/shared/roster';
-
- interface CollectionUnitCardProps {
-@@ -18,9 +18,13 @@
+@@ -18,9 +17,11 @@
    selected?: boolean;
    onToggleSelection?: (unitId: string) => void;
    readOnly?: boolean;
 +  isExpanded: boolean;
 +  onToggleExpand: () => void;
-+  visibleIds: readonly string[];
-+  onNavigate: (unitId: string) => void;
  }
 
 -const CollectionUnitCard: React.FC<CollectionUnitCardProps> = ({
@@ -28,23 +20,21 @@
    unit,
    collectionId,
    onRemove,
-@@ -30,10 +34,13 @@
+@@ -30,10 +31,11 @@
    selectionMode = false,
    selected = false,
    onToggleSelection,
 -  readOnly = false
 +  readOnly = false,
 +  isExpanded,
-+  onToggleExpand,
-+  visibleIds,
-+  onNavigate
++  onToggleExpand
  }) => {
    const navigate = useNavigate();
 -  const [isExpanded, setIsExpanded] = useState(false);
 
    const handleCardClick = () => {
      if (selectionMode) {
-@@ -43,7 +50,7 @@
+@@ -43,7 +45,7 @@
      if (!readOnly) navigate(`/collections/${collectionId}/units/${unit.id}/edit`);
    };
 
@@ -53,7 +43,7 @@
      if (!selectionMode || (event.key !== 'Enter' && event.key !== ' ')) return;
      event.preventDefault();
      onToggleSelection?.(unit.id);
-@@ -51,37 +58,42 @@
+@@ -51,37 +53,42 @@
 
    const handleToggleExpand = (event: MouseEvent) => {
      event.stopPropagation();
@@ -121,7 +111,7 @@
          aria-label={isExpanded ? 'Collapse unit details' : 'Expand unit details'}
          variant="ghost"
          size="sm"
-@@ -97,7 +109,7 @@
+@@ -97,7 +104,7 @@
      <RosterUnitCardCompact
        id={`collection-unit-${unit.id}`}
        unit={unit}
@@ -130,22 +120,6 @@
        onClick={readOnly ? undefined : handleCardClick}
        onKeyDown={handleCardKeyDown}
        role={selectionMode ? 'checkbox' : undefined}
-@@ -116,6 +128,15 @@
-           }}
-         >
-           <RosterUnitProfilePanel unit={unit} abilitiesTestId="collection-unit-abilities" />
-+          {!selectionMode && (
-+            <CardNavigation
-+              ids={visibleIds}
-+              selectedId={unit.id}
-+              onSelect={onNavigate}
-+              label="Collection unit navigation"
-+              currentLabel={unit.datasheet.name}
-+            />
-+          )}
-         </div>
-       ) : null}
-     </RosterUnitCardCompact>
 --- a/packages/web/src/routes/collections/[collectionId]/index.tsx
 +++ b/packages/web/src/routes/collections/[collectionId]/index.tsx
 @@ -1,4 +1,4 @@
@@ -154,7 +128,15 @@
  import { useParams } from 'react-router-dom';
  import { useNavigate } from '@/lib/navigation';
  import { createId } from '@/utils/id';
-@@ -50,6 +50,8 @@
+@@ -6,6 +6,7 @@
+ import type { depot } from '@depot/core';
+
+ import AppLayout from '@/components/layout';
++import { CardNavigation } from '@/components/shared/card-navigation';
+ import PillTabs from '@/components/shared/pill-tabs';
+ import { Loader, Button, Alert, Field, Sheet } from '@/components/ui';
+ import { TAG_VARIANT_CLASSES } from '@/components/ui/tag';
+@@ -50,6 +51,8 @@
    const trimmedName = draftName?.trim();
    const [refreshing, setRefreshing] = useState(false);
    const [selectionMode, setSelectionMode] = useState(false);
@@ -163,11 +145,14 @@
    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
    const [bulkBusy, setBulkBusy] = useState(false);
    const [statePickerOpen, setStatePickerOpen] = useState(false);
-@@ -103,6 +105,34 @@
+@@ -103,6 +106,38 @@
 
      return collection.items.filter((item) => item.state === activeStateFilter);
    }, [activeStateFilter, collection]);
 +  const visibleIds = filteredItems.map(({ id }) => id);
++  const activeId = [...expandedIds].reverse().find((id) => visibleIds.includes(id));
++  const activeUnit = filteredItems.find(({ id }) => id === activeId);
++  const navigationVisible = !selectionMode && activeUnit && visibleIds.length > 1;
 +
 +  useLayoutEffect(() => {
 +    const id = focusId.current;
@@ -191,6 +176,7 @@
 +    setExpandedIds((previous) => {
 +      const next = new Set(previous);
 +      next.delete(from);
++      next.delete(to);
 +      next.add(to);
 +      return next;
 +    });
@@ -198,14 +184,36 @@
 
    const clearSelection = () => setSelectedIds(new Set());
    const cancelSelection = () => {
-@@ -422,6 +452,10 @@
+@@ -330,9 +365,20 @@
+           : undefined
+       }
+       footer={
+-        <div className="flex flex-col gap-2">
+-          {canEdit ? <Button fullWidth onClick={() => navigate(addUnitsPath)} data-testid="add-collection-units-button"><Plus size={16} /> Add models</Button> : null}
+-        </div>
++        (canEdit || navigationVisible) && (
++          <div className="flex w-full flex-col gap-2">
++            {canEdit && <Button fullWidth onClick={() => navigate(addUnitsPath)} data-testid="add-collection-units-button"><Plus size={16} /> Add models</Button>}
++            {navigationVisible && (
++              <CardNavigation
++                ids={visibleIds}
++                selectedId={activeUnit.id}
++                onSelect={(id) => stepDetails(activeUnit.id, id)}
++                label="Collection unit navigation"
++                currentLabel={activeUnit.datasheet.name}
++              />
++            )}
++          </div>
++        )
+       }
+     >
+       <div className="flex flex-col gap-3">
+@@ -422,6 +468,8 @@
                  <CollectionUnitCard
                    key={item.id}
                    unit={item}
 +                  isExpanded={expandedIds.has(item.id)}
 +                  onToggleExpand={() => toggleDetails(item.id)}
-+                  visibleIds={visibleIds}
-+                  onNavigate={(id) => stepDetails(item.id, id)}
                    collectionId={collection.id}
                    onRemove={handleRemove}
                    onDuplicate={handleDuplicate}

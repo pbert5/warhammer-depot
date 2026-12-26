@@ -153,10 +153,20 @@ test.describe('Age of Sigmar', () => {
     const first = page.getByRole('button', { name: 'Liberators', exact: true });
     await first.click();
     const details = page.getByRole('dialog', { name: 'Liberators', exact: true });
+    const next = page.getByRole('navigation', { name: 'Age of Sigmar unit navigation' })
+      .getByRole('button', { name: 'Next', exact: true });
     await expect(details.getByRole('button', { name: 'Previous', exact: true })).toHaveAttribute('aria-disabled', 'true');
     await expect(details.getByRole('status')).toContainText('1 of 2');
-    await details.getByRole('button', { name: 'Next', exact: true }).click();
+    await details.evaluate((dialog) => Promise.allSettled(dialog.getAnimations().map((animation) => animation.finished)));
+    await expect(next).toBeInViewport({ ratio: 1 });
+    const position = () => next.evaluate((element) => {
+      const { x, y } = element.getBoundingClientRect();
+      return [Math.round(x), Math.round(y)];
+    });
+    const anchor = await position();
+    await next.click();
     await expect(page.getByRole('dialog', { name: 'Vindictors', exact: true })).toBeVisible();
+    await expect.poll(position).toEqual(anchor);
     await expect(page.getByRole('dialog', { name: 'Vindictors', exact: true }).getByRole('status')).toContainText('2 of 2');
     await expect(page.getByRole('dialog', { name: 'Vindictors', exact: true }).getByRole('button', { name: 'Next', exact: true })).toHaveAttribute('aria-disabled', 'true');
     await page.keyboard.press('Escape');

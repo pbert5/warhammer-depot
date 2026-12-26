@@ -7,6 +7,13 @@ const units = [
   { slug: 'beast-snagga-boyz', name: 'Beast Snagga Boyz' }
 ];
 
+function pagerPosition(button: ReturnType<Page['getByRole']>) {
+  return button.evaluate((element) => {
+    const { x, y } = element.getBoundingClientRect();
+    return [Math.round(x), Math.round(y)];
+  });
+}
+
 async function createOrkRoster(page: Page) {
   const roster = await createRoster(page, { factionLabel: 'Orks' });
   await page.getByTestId('add-units-button').click();
@@ -41,12 +48,14 @@ test('steps through roster unit sheets in visible order and returns to the openi
   const firstUrl = page.url();
   await expect(sheet).toHaveAccessibleName('Beast Snagga Boyz');
   await expect(sheet.getByRole('status').filter({ hasText: '1 of 3' })).toBeVisible();
+  const nextPosition = await pagerPosition(next);
   await expect(previous).toBeDisabled();
   await previous.press('Enter');
   await expect(page).toHaveURL(firstUrl);
 
   await next.press('Enter');
   await expect(sheet).toHaveAccessibleName('Boyz');
+  await expect.poll(() => pagerPosition(next)).toEqual(nextPosition);
   await expect(page).toHaveURL(/\?view=game&unit=[a-z0-9-]+#roster$/i);
   await expect(next).toBeFocused();
 
@@ -101,11 +110,14 @@ test('honors organized Quick Nav order in the preview and full unit sheet', asyn
   const preview = page.getByRole('dialog', { name: /^(Trukk|Beast Snagga Boyz|Boyz)$/ });
   const previewNext = preview.getByRole('button', { name: 'Next', exact: true });
   await expect(preview).toHaveAccessibleName('Trukk');
+  const previewPosition = await pagerPosition(previewNext);
   await expect(preview.getByRole('button', { name: 'Previous', exact: true })).toBeDisabled();
   await previewNext.click();
   await expect(preview).toHaveAccessibleName('Beast Snagga Boyz');
+  await expect.poll(() => pagerPosition(previewNext)).toEqual(previewPosition);
   await previewNext.click();
   await expect(preview).toHaveAccessibleName('Boyz');
+  await expect.poll(() => pagerPosition(previewNext)).toEqual(previewPosition);
   await expect(previewNext).toBeDisabled();
   await preview.getByRole('button', { name: 'Back to quick nav' }).click();
   await expect(page).toHaveURL(quickUrl);
@@ -162,14 +174,18 @@ test('pages through configured unit details in the current collection', async ({
   const toggle = 'collection-unit-toggle-details';
   await first.getByTestId(toggle).click();
   const pager = page.getByRole('navigation', { name: 'Collection unit navigation' });
+  const next = pager.getByRole('button', { name: 'Next', exact: true });
   await expect(pager.getByRole('status')).toContainText('1 of 2');
   await expect(pager.getByRole('button', { name: 'Previous', exact: true })).toBeDisabled();
-  await pager.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(next).toBeInViewport({ ratio: 1 });
+  const nextPosition = await pagerPosition(next);
+  await next.click();
   await expect(first.getByTestId(toggle)).toHaveAttribute('aria-expanded', 'false');
   await expect(second.getByTestId(toggle)).toHaveAttribute('aria-expanded', 'true');
   await expect(second.getByTestId(toggle)).toBeFocused();
   await expect(pager.getByRole('status')).toContainText('2 of 2');
-  await expect(pager.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
+  await expect(next).toBeDisabled();
+  await expect.poll(() => pagerPosition(next)).toEqual(nextPosition);
   await pager.getByRole('button', { name: 'Previous', exact: true }).click();
   await expect(first.getByTestId(toggle)).toBeFocused();
   await expect(page).toHaveURL(collectionUrl);
@@ -190,11 +206,15 @@ test('pages through faction datasheets and restores the filtered card list', asy
   const next = await second.getAttribute('href');
   await first.click();
   const pager = page.getByRole('navigation', { name: 'Datasheet navigation' });
+  const nextButton = pager.getByRole('button', { name: 'Next', exact: true });
   await expect(pager.getByRole('status')).toContainText('1 of');
   await expect(pager.getByRole('button', { name: 'Previous', exact: true })).toBeDisabled();
-  await pager.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(nextButton).toBeInViewport({ ratio: 1 });
+  const nextPosition = await pagerPosition(nextButton);
+  await nextButton.click();
   await expect(page).toHaveURL(next!);
   await expect(pager.getByRole('status')).toContainText('2 of');
+  await expect.poll(() => pagerPosition(nextButton)).toEqual(nextPosition);
   await page.goBack();
   await expect(page).toHaveURL('/faction/orks?q=Boyz');
   await expect(search).toHaveValue('Boyz');

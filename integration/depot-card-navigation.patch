@@ -205,19 +205,23 @@
    // Codex sheets carry a literal "None" supplement label — nothing to show.
    const supplement = datasheet.supplementLabel ?? datasheet.sourceName;
    const eyebrowSuffix =
-@@ -106,6 +118,15 @@
+@@ -106,6 +118,19 @@
++      footer={
++        pager && pager.ids.length > 1 && pager.ids.includes(currentPath) ? (
++          <div className="w-full">
++            <CardNavigation
++              ids={pager.ids}
++              selectedId={currentPath}
++              label="Datasheet navigation"
++              currentLabel={datasheet.name}
++              onSelect={(path) => navigate(path, { replace: true, state: { datasheetPager: pager } })}
++            />
++          </div>
++        ) : null
++      }
      >
        <div className="flex flex-col gap-3">
          <DatasheetProfile datasheet={datasheet} factionDatasheets={faction.datasheets} />
-+        {pager?.ids.includes(currentPath) ? (
-+          <CardNavigation
-+            ids={pager.ids}
-+            selectedId={currentPath}
-+            label="Datasheet navigation"
-+            currentLabel={datasheet.name}
-+            onSelect={(path) => navigate(path, { replace: true, state: { datasheetPager: pager } })}
-+          />
-+        ) : null}
        </div>
      </AppLayout>
    );
