@@ -219,6 +219,42 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(fallenNob.locator('.battle-skull')).toBeVisible();
   });
 
+  test('grid flows across battlefield roles and list restores headings', async ({ page }) => {
+    const roster = await createRoster(page, { factionLabel: 'Orks' });
+    await page.getByTestId('add-units-button').click();
+    for (const name of ['Warboss', 'Boyz']) {
+      await page.getByTestId('datasheet-search').fill(name);
+      await page.getByTestId('add-datasheet-' + name.toLowerCase()).click();
+    }
+    await page.getByRole('button', { name: /Review Selection/i }).click();
+    await page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Confirm' }).click();
+    await expect(page).toHaveURL(roster.rosterEditUrl);
+    const warboss = page.getByTestId('roster-unit-card-warboss');
+    const boyz = page.getByTestId('roster-unit-card-boyz');
+    for (const path of [roster.rosterEditUrl, roster.rosterBaseUrl]) {
+      await page.goto(path);
+      await expect(warboss).toBeVisible();
+      const headings = page.locator('.roster-role h2.type-section');
+      await expect(headings).toHaveCount(2);
+      await page.getByRole('button', { name: 'Grid view' }).click();
+      await expect(headings.first()).toBeHidden();
+      await page.getByRole('button', { name: 'Grid settings' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Grid settings' });
+      await dialog.getByRole('button', { name: '2 per row' }).click();
+      await dialog.getByLabel('Show thumbnails').uncheck();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(warboss.locator('.unit-thumbnail').first()).toBeHidden();
+      const grid = page.locator('.roster-tiles');
+      expect(await grid.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      if (page.viewportSize()!.width >= 1000) {
+        expect((await warboss.boundingBox())!.y).toBe((await boyz.boundingBox())!.y);
+      }
+      await page.getByRole('button', { name: 'List view' }).click();
+      await expect(headings.first()).toBeVisible();
+    }
+  });
+
   test('quick nav follows the selected Boyz through casualties, editing and Back', async ({ page }) => {
     const roster = await createRoster(page, { factionLabel: 'Orks' });
     await page.getByTestId('add-units-button').click();

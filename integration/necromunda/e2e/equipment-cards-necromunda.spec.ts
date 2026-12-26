@@ -84,8 +84,8 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
   expect(await results.evaluate((el) => getComputedStyle(el).overflowY)).toBe('visible');
   const filter = page.getByLabel('Filter recruitment gear');
   await filter.fill('bolt');
-  await view.getByRole('button', { name: 'Grid' }).click();
-  await expect(view.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-pressed', 'true');
+  await view.getByRole('button', { name: 'Grid', exact: true }).click();
+  await expect(view.getByRole('button', { name: 'Grid', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(filter).toHaveValue('bolt');
   const boltCards = results.getByTestId('equipment-kind-weapons').getByTestId('equipment-card');
   await expect(boltCards.first().getByTestId('weapon-profile')).toBeVisible();
@@ -95,6 +95,19 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
     expect((await bolt.boundingBox())!.x).not.toBe((await boltgun.boundingBox())!.x);
   }
   await noOverflow(page);
+  const settings = view.getByRole('button', { name: 'Grid settings' });
+  await settings.click();
+  const popup = page.getByRole('dialog', { name: 'Grid settings' });
+  await popup.getByRole('button', { name: '1 per row' }).click();
+  await popup.getByLabel('Show thumbnails').uncheck();
+  await popup.getByLabel('Show icons').uncheck();
+  await popup.getByRole('button', { name: 'Done' }).click();
+  await expect(settings).toBeFocused();
+  await expect(filter).toHaveValue('bolt');
+  await expect(boltCards.first().getByTestId('weapon-profile')).toBeVisible();
+  expect(await boltCards.first().evaluate(card =>
+    getComputedStyle(card.parentElement!).gridTemplateColumns.split(' ').length
+  )).toBe(1);
   await page.getByLabel('Filter recruitment gear').fill('salvo');
   const shotgun = page.getByTestId('equipment-card').filter({ hasText: 'Combat shotgun' });
   await expect(shotgun.getByTestId('weapon-profile')).toHaveCount(2);

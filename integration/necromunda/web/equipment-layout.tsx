@@ -1,3 +1,4 @@
+import { GridSettings } from '@/unit-art/grid-settings';
 import { LayoutGrid, List } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
@@ -36,6 +37,7 @@ export function EquipmentLayoutToggle({
           {label}
         </button>
       ))}
+      {layout === 'grid' && <GridSettings mode="equipment" />}
     </div>
   );
 }
@@ -43,7 +45,7 @@ export function EquipmentLayoutToggle({
 export function equipmentResultsClass(layout: EquipmentLayout) {
   return 'grid min-w-0 gap-2 ' +
     (layout === 'grid'
-      ? 'grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]'
+      ? 'equipment-grid'
       : 'grid-cols-1');
 }
 

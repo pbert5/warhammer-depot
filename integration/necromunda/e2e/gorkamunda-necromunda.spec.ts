@@ -218,7 +218,7 @@ test('Gorkamunda field guide separates equipment, chassis and campaign rules', a
   await expect(armoury.getByRole('region', { name: 'Weapons', exact: true })).toBeVisible();
   await expect(armoury.getByRole('region', { name: 'Armour', exact: true })).toBeVisible();
   await page.getByLabel('Search Equipment').fill('Shokk Attackgun');
-  await view.getByRole('button', { name: 'Grid' }).click();
+  await view.getByRole('button', { name: 'Grid', exact: true }).click();
   await expect(page.getByLabel('Search Equipment')).toHaveValue('Shokk Attackgun');
   await page.getByText('Shokk Attackgun', { exact: true }).click();
   await expect(page.getByText(/Bigmek only/)).toBeVisible();

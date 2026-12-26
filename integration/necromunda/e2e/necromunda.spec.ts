@@ -365,7 +365,7 @@ test('stage purchases and settle a sale against campaign credits', async ({ page
   await gear.getByLabel('Equipment quantity').fill('3');
   await expect(gear.getByRole('button', { name: /^Buy/ })).toBeDisabled();
   const view = gear.getByRole('group', { name: 'Equipment view' });
-  await view.getByRole('button', { name: 'Grid' }).click();
+  await view.getByRole('button', { name: 'Grid', exact: true }).click();
   await expect(gear.getByLabel('Search equipment')).toHaveValue('lasgun');
   await expect(gear.getByRole('button', { name: 'Select Lasgun', exact: true })).toHaveAttribute(
     'aria-pressed',

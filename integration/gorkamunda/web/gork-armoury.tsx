@@ -217,7 +217,7 @@ export function Armoury({ house, stock }: Props) {
               models.
             </p>
           </div>
-          <div className="flex shrink-0 items-start gap-3 text-right">
+          <div className="flex min-w-0 flex-wrap items-start gap-3 text-right">
             <EquipmentLayoutToggle layout={layout} onLayout={setLayout} />
             <div>
               <p className="type-label">Available entries</p>

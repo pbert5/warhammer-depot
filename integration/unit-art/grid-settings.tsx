@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Minus, Plus, Search } from 'lucide-react';
 import { Drawer } from '@/components/ui';
 
@@ -77,8 +77,18 @@ function visibleColumns(trigger: HTMLElement, mode: Mode) {
 export function GridSettings({ mode }: { mode: Mode }) {
   const grids = useContext(GridContext);
   const settings = grids[mode];
-  const [automatic, setAutomatic] = useState(0);
-  const count = settings.columns || automatic;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [actual, setActual] = useState(1);
+  useLayoutEffect(() => {
+    if (!open || !trigger.current) return;
+    const button = trigger.current;
+    const measure = () => setActual(visibleColumns(button, mode));
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [open, settings.columns, mode]);
+  const count = settings.columns || actual;
   function change(patch: Partial<Settings>) {
     grids.update(mode, { ...settings, ...patch });
   }
@@ -90,16 +100,17 @@ export function GridSettings({ mode }: { mode: Mode }) {
         aria-label="Grid settings"
         title="Grid settings"
         aria-haspopup="dialog"
-        aria-expanded={!!automatic}
-        onClick={event => setAutomatic(visibleColumns(event.currentTarget, mode))}
+        ref={trigger}
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
       >
         <Search size={20} aria-hidden />
       </button>
-      <Drawer isOpen={!!automatic} onClose={() => setAutomatic(0)} position="center" aria-label="Grid settings">
+      <Drawer isOpen={open} onClose={() => setOpen(false)} position="center" aria-label="Grid settings">
         <div className="grid-settings overflow-y-auto p-4 text-left text-sm text-foreground">
           <header className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-bold">Grid settings</h2>
-            <button type="button" className="focus-ring-primary" onClick={() => setAutomatic(0)}>Done</button>
+            <button type="button" className="focus-ring-primary" onClick={() => setOpen(false)}>Done</button>
           </header>
           <div className="my-2 flex items-center justify-between gap-2">
             <button type="button" className="focus-ring-primary" aria-label="Fewer columns" disabled={count <= 1}
@@ -117,7 +128,7 @@ export function GridSettings({ mode }: { mode: Mode }) {
               </button>
             ))}
           </div>
-          <p className="my-2 text-xs text-muted">Fewer entries fit on narrow screens.</p>
+          <p className="my-2 text-xs text-muted">{count > actual ? `Only ${actual} fit per row at this width.` : 'Use fewer columns for larger cards.'}</p>
           <label>
             <input type="checkbox" checked={settings.icons} onChange={e => change({ icons: e.target.checked })} />
             Show icons

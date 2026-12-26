@@ -36,8 +36,11 @@ export function UnitViewProvider({ children }: { children: ReactNode }) {
 function GridRoot({ children }: { children: ReactNode }) {
   const { view } = useContext(ViewContext);
   const cards = useGridSettings('cards');
+  const equipment = useGridSettings('equipment');
   return (
-    <div className="contents" data-unit-view={view} style={gridStyle(cards.columns, 'cards')}
+    <div className="contents" data-unit-view={view}
+      style={{ ...gridStyle(cards.columns, 'cards'), ...gridStyle(equipment.columns, 'equipment') }}
+      data-equipment-icons={equipment.icons} data-equipment-thumbnails={equipment.thumbnails}
       data-card-icons={cards.icons} data-card-thumbnails={cards.thumbnails}>
       {children}
     </div>
