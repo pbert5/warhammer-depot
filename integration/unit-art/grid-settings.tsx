@@ -49,13 +49,16 @@ export function useGridSettings(mode: Mode) {
 
 export function gridStyle(columns: number, mode: Mode): CSSProperties {
   if (!columns) return {};
-  // Account for gaps and let auto-fill drop tracks below the safe card width.
-  const gap = mode === 'quick' ? '0.375rem' : mode === 'equipment' ? '0.5rem' : '0.75rem';
-  const width = `calc((100% + ${gap}) / ${columns} - ${gap})`;
-  const tiles = (min: string) => `repeat(auto-fill, minmax(min(100%, max(${min}, ${width})), 1fr))`;
+  if (mode === 'quick') {
+    const width = `calc((100% + 0.375rem) / ${columns} - 0.375rem)`;
+    return {
+      '--quick-tiles': `repeat(auto-fill, minmax(min(100%, max(4.25rem, ${width})), 1fr))`
+    } as CSSProperties;
+  }
   return {
-    ['--' + mode + '-tiles']: tiles(mode === 'quick' ? '4.25rem' : mode === 'equipment' ? '13rem' : '9rem'),
-    ...(mode === 'cards' && { '--battle-tiles': tiles('18rem') })
+    ['--' + mode + '-columns']: columns,
+    ['--' + mode + '-tiles']: `repeat(${columns}, minmax(0, 1fr))`,
+    ['--' + mode + '-container']: 'inline-size'
   } as CSSProperties;
 }
 

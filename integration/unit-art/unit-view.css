@@ -49,9 +49,22 @@
   .detachment-tiles, .faction-tiles {
     display: grid;
     grid-template-columns: var(--cards-tiles, var(--tiles));
-    gap: 0.75rem;
+    container-type: var(--cards-container, normal);
+    --tile-gap: min(0.75rem, 20vw / var(--cards-columns, 1));
+    gap: var(--tile-gap);
     align-content: start;
+
+    /* Scale only tiles, leaving the roster toolbar and other full rows at native size.
+       tan(atan2(width, minimum)) converts the two lengths to a unitless ratio.
+       With no manual count the expression is unset and Auto keeps native sizing. */
+    &:not(.roster-tiles) > :not(.unit-view-switch, section, h2, input, p, dialog),
+    > section > div[id] {
+      --tile-width: calc((100cqi + var(--tile-gap)) / var(--cards-columns) - var(--tile-gap));
+      zoom: min(1, tan(atan2(var(--tile-width), var(--tile-min, 9rem))));
+    }
   }
+
+  .unit-group > .battle-card { --tile-min: 17rem; }
 
   /* Preserve component state and role order while tiling across section boundaries. */
   #datasheet-results > section,
@@ -201,8 +214,16 @@
 }
 
 .equipment-grid {
+  container-type: var(--equipment-container, normal);
+  --tile-gap: min(0.5rem, 20vw / var(--equipment-columns, 1));
+  gap: var(--tile-gap);
   grid-template-columns: var(--equipment-tiles, repeat(auto-fill, minmax(min(100%, 15rem), 1fr)));
 }
+.equipment-grid > * {
+  --tile-width: calc((100cqi + var(--tile-gap)) / var(--equipment-columns) - var(--tile-gap));
+  zoom: min(1, tan(atan2(var(--tile-width), 13rem)));
+}
+
 [data-equipment-thumbnails="false"] .equipment-grid > * > div:first-child > :is(.unit-photo-frame, span:has(.unit-photo-frame)),
 [data-equipment-icons="false"] .equipment-grid > * > div:first-child > :is(span, button):has([data-munda-glyph]),
 [data-equipment-icons="false"] .equipment-grid [data-munda-glyph="equipment"] {
