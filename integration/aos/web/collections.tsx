@@ -1,20 +1,23 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Boxes, Copy, Download, Pencil, Plus, Swords, Trash2 } from 'lucide-react';
 import AppLayout from '@/components/layout';
+import { CollectionPointEstimate } from '@/components/shared/collection-point-estimate';
 import ImportButton from '@/components/shared/import-button';
 import { Alert, Button, Card, Loader, Search, Sheet } from '@/components/ui';
 import { Link, useNavigate } from '@/lib/navigation';
 import { downloadFile } from '@/utils/file';
 import { AosPortrait, aosPhotoFor } from './aos-art';
 import {
+  buildStates,
   newId,
   validateArmy,
   validateCollection,
   type AosCollection,
   type Army
 } from './army-model';
-import { normalize } from './catalogue';
-import { collectionTotal, copyCollection } from './collection-model';
+import { date, edition, normalize } from './catalogue';
+import { collectionTotal, copyCollection, stateLabel } from './collection-model';
+import { estimateAosCollectionPoints } from './collection-points';
 import { CollectionStock } from './collection-stock';
 import { ArmyEditor, FactionOptions } from './editors';
 import { detail, home } from './library';
@@ -22,6 +25,27 @@ import { requestArmy, requestCollection } from './request';
 
 export const collectionHome = home + '/collections';
 const collectionPath = (id: string) => collectionHome + '/' + encodeURIComponent(id);
+const states = buildStates.map((value) => ({ value, label: stateLabel[value] }));
+
+function AosCollectionPoints({ collection }: { collection: AosCollection }) {
+  const load = useCallback(
+    async (state: string) =>
+      estimateAosCollectionPoints(
+        collection,
+        state,
+        (unit) => home + '/reference?' + new URLSearchParams({ faction: collection.faction, unit })
+      ),
+    [collection]
+  );
+  return (
+    <CollectionPointEstimate
+      load={load}
+      states={states}
+      description={`Uses ${edition} battle profiles (${date}) to price complete units. Check composition and paid options when building an army.`}
+      className="justify-self-start"
+    />
+  );
+}
 
 function CollectionEditor({
   initial,
@@ -326,6 +350,7 @@ export function Collections({
             {collection.notes && (
               <p className="text-sm whitespace-pre-wrap text-body">{collection.notes}</p>
             )}
+            <AosCollectionPoints key={collection.id} collection={collection} />
             <CollectionStock
               collection={collection}
               busy={busy}

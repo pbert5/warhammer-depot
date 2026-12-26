@@ -1,14 +1,15 @@
 --- a/packages/web/src/routes/collections/[collectionId]/index.tsx
 +++ b/packages/web/src/routes/collections/[collectionId]/index.tsx
-@@ -29,5 +29,6 @@
+@@ -29,5 +29,7 @@
    getCollectionStateCounts
  } from '@depot/core/utils/collection';
 -import { COLLECTION_STATE_META, getCollectionChartCopy } from '@/utils/collection';
 +import { COLLECTION_STATE_META, collectionProgress, getCollectionChartCopy } from '@/utils/collection';
 +import Stock from '@/inventory/stock';
++import { DepotCollectionPointEstimate } from '@/inventory/depot-collection-point-estimate';
  import CollectionStateChart from '@/routes/collections/_components/collection-state-chart';
  import BulkActionBar from '@/components/shared/bulk-action-bar';
-@@ -54,8 +55,11 @@
+@@ -54,8 +56,11 @@
      (value) => value === 'all' || COLLECTION_UNIT_STATES.includes(value)
    );
 -  const stateCounts = useMemo(
@@ -24,28 +25,28 @@
 +  const totalCount = progress.reduce((sum, item) => sum + item.quantity, 0);
 
    const stateFilters = useMemo(
-@@ -63,5 +67,5 @@
+@@ -63,5 +68,5 @@
        collection
          ? [
 -            { value: 'all' as const, label: 'All', count: collection.items.length },
 +            { value: 'all' as const, label: 'All', count: totalCount },
              ...COLLECTION_UNIT_STATES.map((state) => ({
                value: state,
-@@ -72,5 +76,5 @@
+@@ -72,5 +77,5 @@
            ]
          : [],
 -    [collection, stateCounts]
 +    [collection, stateCounts, totalCount]
    );
 
-@@ -234,4 +238,6 @@
+@@ -234,4 +239,6 @@
    const totalUnits = collection?.items.length ?? 0;
    const hasUnits = totalUnits > 0;
 +  const hasModels = Boolean(collection?.inventory?.length);
 +  const hasContents = hasUnits || hasModels;
    const addUnitsPath =
      activeStateFilter === 'all'
-@@ -265,5 +271,7 @@
+@@ -265,5 +272,7 @@
 
    const factionLabel = collection.faction?.name || collection.factionSlug || 'Unknown faction';
 -  const subtitle = `${factionLabel} - ${points} point${points === 1 ? '' : 's'}`;
@@ -54,7 +55,7 @@
 +    : `${factionLabel} - ${points} point${points === 1 ? '' : 's'}`;
    return (
      <AppLayout
-@@ -277,12 +285,12 @@
+@@ -277,12 +286,12 @@
        heading={{ title: collection.name, subtitle }}
        actions={
 -        hasUnits
@@ -70,14 +71,14 @@
 +              }] : []),
                {
                  icon: <ClipboardPlus size={16} />,
-@@ -307,5 +315,5 @@
+@@ -307,5 +316,5 @@
          >
            <Plus size={16} />
 -          Add units
 +          Add models
          </Button>
        }
-@@ -350,11 +358,11 @@
+@@ -350,11 +359,13 @@
          ) : null}
 
 -        {hasUnits ? (
@@ -86,6 +87,8 @@
 +          <CollectionStateChart progress={progress} heading={collectionHeading} />
          ) : null}
 
++        <DepotCollectionPointEstimate collection={collection} />
++
          <RosterSection
 -          title="Units"
 -          count={totalUnits}
@@ -93,7 +96,7 @@
 +          count={hasModels ? totalCount : totalUnits}
            data-testid="collection-units-section"
            className="gap-4"
-@@ -364,11 +372,19 @@
+@@ -364,11 +375,19 @@
                active={activeStateFilter}
                onChange={handleStateFilterChange}
 -              ariaLabel="Filter units by build state"
@@ -114,7 +117,7 @@
 +              )}
                {filteredItems.map((item) => (
                  <CollectionUnitCard
-@@ -386,10 +402,10 @@
+@@ -386,10 +405,10 @@
                ))}
              </div>
 -          ) : (
@@ -128,7 +131,7 @@
 +                label: 'Add models',
                  onClick: () => navigate(addUnitsPath),
                  icon: <Plus size={14} />,
-@@ -397,5 +413,5 @@
+@@ -397,5 +416,5 @@
                }}
              />
 -          )}
