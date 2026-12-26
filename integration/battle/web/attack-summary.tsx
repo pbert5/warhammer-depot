@@ -15,7 +15,8 @@ import {
   weaponIconReference,
   weaponStatReference
 } from '@/components/shared/wargear-table/weapon-stat-reference';
-import { attackRows, modelInvulnerableSave, modelRole, modelWounds, type AttackRow, type BattleUnit } from './attacks';
+import { ARMOUR_SAVE, INVULNERABLE_SAVE } from '@/components/shared/wargear-table/model-stat-reference';
+import { attackRows, modelArmourSave, modelInvulnerableSave, modelRole, modelWounds, type AttackRow, type BattleUnit } from './attacks';
 import { RangeArrow, rapidFireBranches } from './range-arrow';
 
 export function WeaponRangePicker() {
@@ -423,10 +424,12 @@ export function AttackSummary({
           {modelRoles.map((role) => {
             const wounds = showModelWounds ? modelWounds(profiles, role) : undefined;
             const showWounds = wounds !== undefined && (wounds > 1 || !settings.hideSingleWoundLabels);
-            const save = showModelWounds ? modelInvulnerableSave(profiles, role) : undefined;
+            const invulnerable = showModelWounds ? modelInvulnerableSave(profiles, role) : undefined;
+            const armour = showModelWounds ? modelArmourSave(profiles, role) : undefined;
             const stats = [
               showWounds && `${wounds} ${wounds === 1 ? 'wound' : 'wounds'} per model`,
-              save && `${save.threshold} invulnerable save${save.conditional ? ' with conditions' : ''}`
+              invulnerable && `${invulnerable.threshold} invulnerable save${invulnerable.conditional ? ' with conditions' : ''}`,
+              armour && `${armour} armour save`
             ].filter(Boolean).join(', ');
             const RoleGlyph = (roleCounts.get(role) ?? 0) > 1 ? GroupModelGlyph : ModelGlyph;
             return (
@@ -442,7 +445,9 @@ export function AttackSummary({
                   model: { role },
                   paragraphs: [
                     'This miniature icon identifies the model type. Numbers beside the icon show how many surviving models of that type carry the weapon.',
-                    ...(save?.description ? [save.description] : [])
+                    ...(invulnerable ? [INVULNERABLE_SAVE] : []),
+                    ...(invulnerable?.description ? [invulnerable.description] : []),
+                    ...(armour ? [ARMOUR_SAVE] : [])
                   ]
                 }}
               >
@@ -450,11 +455,14 @@ export function AttackSummary({
                   size={faction === 'orks' ? 26 : 24} />
                 <span className="flex min-w-0 flex-col leading-tight">
                   {role}
-                  {(showWounds || save) && (
+                  {(showWounds || invulnerable || armour) && (
                     <span className="flex flex-wrap items-baseline gap-x-2 font-mono text-xs text-muted">
                       {showWounds && <span>W{wounds}</span>}
-                      {save && (
-                        <span className="whitespace-nowrap">INV {save.threshold}{save.conditional ? '*' : ''}</span>
+                      {(invulnerable || armour) && (
+                        <span className="inline-flex gap-x-2 whitespace-nowrap">
+                          {invulnerable && <span>INV {invulnerable.threshold}{invulnerable.conditional ? '*' : ''}</span>}
+                          {armour && <span>Sv {armour}</span>}
+                        </span>
                       )}
                     </span>
                   )}

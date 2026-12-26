@@ -55,6 +55,9 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(page).toHaveURL(`${rosterBaseUrl}#${id}`);
     await expect(card).toBeVisible();
     await expect(page.getByTestId('unit-sheet')).toHaveCount(0);
+    const modelRoles = card.getByTestId('attack-model-roles');
+    await expect(modelRoles.getByText('Sv 5+', { exact: true }).first()).toBeVisible();
+    await expect(modelRoles.getByText(/^INV /)).toHaveCount(0);
     await card.getByTestId('unit-move').getByRole('button').click();
     await expect(page.getByRole('dialog', { name: 'Move', exact: true })).toContainText('Normal Move');
     await page.keyboard.press('Escape');
@@ -160,24 +163,44 @@ test.describe('Roster casualties and attack summary', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
-  test('places invulnerable saves beside wounds and keeps them when W1 labels are hidden', async ({ page }) => {
+  test('places armour saves to the right of invulnerable saves on cards and model profiles', async ({ page }) => {
     const { rosterBaseUrl } = await addBoyz(page);
-    const roles = page.getByTestId('roster-unit-card-beast-snagga-boyz').getByTestId('attack-model-roles');
+    const card = page.getByTestId('roster-unit-card-beast-snagga-boyz');
+    const roles = card.getByTestId('attack-model-roles');
     const boy = roles.getByRole('button', { name: /^Beast Snagga Boy,/ });
     const nob = roles.getByRole('button', { name: /^Nob,/ });
     const wound = boy.getByText('W1', { exact: true });
-    const save = boy.getByText('INV 6+', { exact: true });
+    const invulnerable = boy.getByText('INV 6+', { exact: true });
+    const armour = boy.getByText('Sv 5+', { exact: true });
     await expect(nob.getByText('INV 6+', { exact: true })).toBeVisible();
-    for (const width of [1280, 360]) {
+    await expect(nob.getByText('Sv 5+', { exact: true })).toBeVisible();
+    for (const width of [1280, 390, 360]) {
       await page.setViewportSize({ width, height: 844 });
       await expect(wound).toBeVisible();
-      await expect(save).toBeVisible();
-      expect(await save.evaluate((label) => {
-        const wound = label.previousElementSibling!.getBoundingClientRect();
-        const invulnerable = label.getBoundingClientRect();
-        return invulnerable.left >= wound.right && invulnerable.top === wound.top;
+      await expect(invulnerable).toBeVisible();
+      await expect(armour).toBeVisible();
+      expect(await armour.evaluate((label) => {
+        const invulnerable = label.previousElementSibling!.getBoundingClientRect();
+        const armour = label.getBoundingClientRect();
+        return armour.left >= invulnerable.right && armour.top === invulnerable.top;
       })).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
+
+    await card.getByRole('button', { name: 'Unit sheet for Beast Snagga Boyz' }).click();
+    const profile = page.getByTestId('unit-sheet').getByTestId('model-invulnerable-save').filter({ has: page.getByRole('button', { name: 'Invulnerable Save, 6+, Beast Snagga Boy', exact: true }) });
+    const profileArmour = profile.getByRole('button', { name: 'Armour Save, 5+, Beast Snagga Boy' });
+    await expect(profileArmour).toBeVisible();
+    expect(await profileArmour.evaluate((button) => {
+      const invulnerable = button.previousElementSibling!.getBoundingClientRect();
+      const armour = button.getBoundingClientRect();
+      return armour.left >= invulnerable.right && armour.top < invulnerable.bottom;
+    })).toBe(true);
+    await profileArmour.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Armour Save', exact: true })).toContainText('AP');
+    await page.keyboard.press('Escape');
+    await expect(profileArmour).toBeFocused();
+    await page.keyboard.press('Escape');
 
     await page.goto('/settings');
     const toggle = page.getByRole('switch', { name: 'Hide W1 labels' });
@@ -188,9 +211,10 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(toggle).toBeChecked();
 
     await page.goto(rosterBaseUrl);
-    await expect(boy).toHaveAccessibleName('Beast Snagga Boy, 6+ invulnerable save, Beast Snagga Boyz');
+    await expect(boy).toHaveAccessibleName('Beast Snagga Boy, 6+ invulnerable save, 5+ armour save, Beast Snagga Boyz');
     await expect(wound).toHaveCount(0);
-    await expect(save).toBeVisible();
+    await expect(invulnerable).toBeVisible();
+    await expect(armour).toBeVisible();
     await expect(roles.getByText('W3', { exact: true })).toBeVisible();
 
     await page.goto('/settings');

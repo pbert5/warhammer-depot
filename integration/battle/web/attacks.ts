@@ -53,9 +53,15 @@ export function modelWounds(profiles: depot.Model[], role: string) {
     : undefined;
 }
 
+export function modelArmourSave(profiles: depot.Model[], role: string) {
+  const saves = modelProfiles(profiles, role).map(({ sv }) => sv?.trim());
+  const save = saves[0];
+  return save && saves.every((other) => other === save) ? save : undefined;
+}
+
 export function modelInvulnerableSave(profiles: depot.Model[], role: string) {
   const saves = modelProfiles(profiles, role).map(({ invSv, invSvDescr }) => {
-    const value = invSv?.trim().match(/^([2-6])\+?\s*(\*)?$/);
+    const value = invSv?.trim().match(/^([2-6])\+{0,2}\s*(\*)?$/);
     if (!value) return undefined;
     const description = invSvDescr?.trim();
     return {
