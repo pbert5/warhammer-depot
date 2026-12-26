@@ -18,6 +18,7 @@ type Props = {
   expandOnPhotoClick?: boolean;
   assetId?: string;
   fallback?: ReactNode;
+  caption?: string;
 };
 
 const sizes = {
@@ -67,7 +68,7 @@ function UnitPhotoDialog({ name, path, thumbnail, dismiss }: {
   );
 }
 
-export default function UnitArt({ sheet, variant = 'compact', interactive = true, expandOnPhotoClick = false, assetId, fallback = null }: Props) {
+export default function UnitArt({ sheet, variant = 'compact', interactive = true, expandOnPhotoClick = false, assetId, fallback = null, caption }: Props) {
   const { values } = useConfiguration();
   const path = `${sheet.factionSlug}/${sheet.slug}`;
   const configuredId = assetId ?? values[`cover:${path}`];
@@ -91,7 +92,7 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
       />
     </span>
   );
-  return (
+  const thumbnail = (
     <span
       className={`unit-thumbnail relative block shrink-0 ${sizes[variant]}`}
       data-testid={interactive ? 'unit-photo' : undefined}
@@ -132,4 +133,10 @@ export default function UnitArt({ sheet, variant = 'compact', interactive = true
       )}
     </span>
   );
+  return caption ? (
+    <span className="block w-full">
+      {thumbnail}
+      <span className="block text-center text-xs text-muted">{caption}</span>
+    </span>
+  ) : thumbnail;
 }

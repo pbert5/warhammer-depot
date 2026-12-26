@@ -3,7 +3,8 @@ import type { depot } from '@depot/core';
 import { groupBy } from '@depot/core/utils/common';
 import { inventoryOptions } from '@depot/core/utils/collection';
 import { Button } from '@/components/ui';
-import { ModelPortrait } from '@/unit-art/model-glyph';
+import { ModelGlyph, ModelPortrait } from '@/unit-art/model-glyph';
+import UnitArt from '@/unit-art/unit-art';
 import { UnitViewSwitch } from '@/unit-art/unit-view';
 import { QuickEntry } from '@/unit-art/quick-entry';
 import { InventoryCard } from './stock';
@@ -74,6 +75,7 @@ export default function ModelPicker({
       <div className="model-picker-tiles grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {groups.map(([name, rows]) => {
           const first = rows[0];
+          const photoSheet = rows.find(({ sheet }) => sheet.name === name)?.sheet ?? first.sheet;
           const owned = (collection.inventory ?? []).reduce(
             (sum, lot) => (modelName(lot.datasheet, lot.role) === name ? sum + lot.quantity : sum),
             0
@@ -85,12 +87,30 @@ export default function ModelPicker({
               className="surface-card flex min-w-0 flex-col gap-2 p-3"
             >
               <div className="flex items-center gap-3">
-                <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-muted">
+                <span className="grid min-h-16 w-16 shrink-0 place-items-center [&>.model-portrait-trigger]:size-16">
                   <ModelPortrait
                     sheet={first.sheet}
                     modelKey={first.role}
                     role={first.role}
                     roles={first.roles}
+                    interactive
+                    fallback={
+                      <UnitArt
+                        sheet={photoSheet}
+                        variant="cover"
+                        expandOnPhotoClick
+                        caption="Unit photo"
+                        fallback={
+                          <ModelGlyph
+                            faction={first.sheet.factionSlug}
+                            role={first.role}
+                            unitName={first.sheet.name}
+                            roles={first.roles}
+                            size={40}
+                          />
+                        }
+                      />
+                    }
                   />
                 </span>
                 <div className="min-w-0 break-words">

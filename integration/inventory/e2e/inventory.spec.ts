@@ -5,6 +5,48 @@ async function fits(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 
+test('shows exact model portraits and labeled unit photos in the collection picker', async ({ page }) => {
+  test.skip(process.env.DEPOT_EXPECT_MODEL_PHOTOS !== '1', 'Requires the packaged photo library');
+  await resetClientState(page);
+  await page.goto('/collections');
+  await page.getByTestId('create-collection-button').click();
+  await page.getByLabel('Name', { exact: true }).fill('Ork picker photos');
+  await page.getByLabel('Faction').selectOption('orks');
+  await page.getByTestId('create-collection-submit').click();
+  await page.getByTestId('add-collection-units-button').click();
+
+  const search = page.getByRole('searchbox', { name: 'Search model types' });
+  await search.fill('Boyz');
+  const boy = page.getByTestId('model-type-Boy');
+  const portrait = boy.getByRole('button', { name: /Enlarge Boy \d+ portrait/ });
+  await expect.poll(() => portrait.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(boy.getByText('Unit photo', { exact: true })).toHaveCount(0);
+
+  await search.fill('Painboy');
+  const painboy = page.getByTestId('model-type-Painboy');
+  const photo = painboy.getByRole('button', { name: 'Enlarge photo of Painboy' });
+  const thumbnail = photo.locator('img');
+  await expect.poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(painboy.getByText('Unit photo', { exact: true })).toBeVisible();
+  await fits(page);
+
+  await photo.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Painboy' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(photo).toBeFocused();
+
+  await thumbnail.dispatchEvent('error');
+  await expect(painboy.locator('[data-glyph="ork-painboy"]')).toBeVisible();
+  await expect(painboy.getByText('Unit photo', { exact: true })).toHaveCount(0);
+  await painboy.getByRole('button', { name: 'Add Painboy from Painboy' }).click();
+  await expect(page.getByTestId('inventory-editor')).toBeVisible();
+});
+
 test('sort loose models into kits, assemble two units, and retain the original inventory', async ({
   page
 }) => {
