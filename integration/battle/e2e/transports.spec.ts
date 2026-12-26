@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import type { Locator } from '@playwright/test';
 import { createRoster, resetClientState } from './utils';
 
 const addUnit = async (page: Page, datasheet: string, label: string) => {
@@ -34,6 +35,26 @@ const savePassengers = async (page: Page, carrier: string, passenger?: string) =
   if (passenger) await dialog.getByRole('checkbox', { name: passenger, exact: true }).check();
   await dialog.getByRole('button', { name: 'Save passengers' }).click();
   await expect(dialog).toBeHidden();
+};
+
+const holdDrag = async (page: Page, source: Locator, target: Locator) => {
+  const sourceBox = await source.boundingBox();
+  const targetBox = await target.boundingBox();
+  expect(sourceBox).toBeTruthy();
+  expect(targetBox).toBeTruthy();
+  const from = { x: sourceBox!.x + sourceBox!.width / 2, y: sourceBox!.y + sourceBox!.height / 2 };
+  const to = { x: targetBox!.x + targetBox!.width / 2, y: targetBox!.y + targetBox!.height / 2 };
+  const client = await page.context().newCDPSession(page);
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+  await expect(page.locator('.quick-ghost')).toBeVisible();
+  for (let index = 1; index <= 8; index += 1) {
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: from.x + (to.x - from.x) * index / 8, y: from.y + (to.y - from.y) * index / 8 }]
+    });
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await client.detach();
 };
 
 test.describe('Roster transports', () => {
@@ -199,6 +220,8 @@ test('organizes a squad into a transport and drags one model back on foot from Q
   await expect(quick).toBeVisible();
 
   await page.getByRole('button', { name: 'Organize' }).click();
+  await expect(quick.locator('.quick-nav')).toHaveCSS('display', 'grid');
+  await expect(quick.locator('.quick-unit')).toHaveCount(3);
   const boyz = page.getByRole('button', { name: 'Boyz, 10/10 alive' });
   const trukk = page.getByRole('button', { name: 'Trukk, 1/1 alive' });
   const saved = page.waitForResponse(
@@ -207,21 +230,26 @@ test('organizes a squad into a transport and drags one model back on foot from Q
   // Bring both endpoints into view before mouse-down. Scrolling between
   // mouse-down and the first movement cancels native drag in Chromium.
   await trukk.scrollIntoViewIfNeeded();
-  await boyz.dragTo(trukk);
+  if ((await page.evaluate(() => innerWidth)) <= 600) await holdDrag(page, boyz, trukk);
+  else await boyz.dragTo(trukk);
   await saved;
-  await expect(boyz).toContainText('In Trukk');
+  await expect(quick.locator('.quick-child')).toContainText('Boyz');
 
   await page.getByRole('button', { name: 'Finish organizing' }).click();
   await page.reload();
   await expect(quick.locator('.quick-child')).toContainText('Boyz');
   await page.getByRole('button', { name: 'Organize' }).click();
-  await page.getByRole('button', { name: /Models in Boyz/ }).click();
+  await expect(quick.locator('.quick-nav')).toHaveCSS('display', 'grid');
+  await boyz.click();
+  await quick.getByRole('button', { name: /Models in Boyz/ }).click();
   const model = page.getByTestId('quick-model').first();
+  await model.scrollIntoViewIfNeeded();
   const onFoot = page.getByRole('button', { name: 'On foot' });
   const moved = page.waitForResponse(
     (response) => response.url().includes('/api/rosters/') && response.request().method() === 'PUT' && response.ok()
   );
-  await model.dragTo(onFoot);
+  if ((await page.evaluate(() => innerWidth)) <= 600) await holdDrag(page, model, onFoot);
+  else await model.dragTo(onFoot);
   await moved;
   await expect(model).toContainText('On foot');
   await page.getByRole('button', { name: 'Finish organizing' }).click();
@@ -249,4 +277,23 @@ test('offers legal destinations from the passenger and blocks vehicle passengers
   await choices.getByRole('button', { name: 'On foot' }).click();
   await expect(choices).toBeHidden();
   await expect(boyz.getByTestId('transport-ride')).toHaveCount(0);
+});
+
+test('reorders the same Quick View tiles when a drag lands beside a sibling', async ({ page }) => {
+  const roster = await addOrkTransportRoster(page);
+  await page.goto(`${roster.rosterBaseUrl}?view=quick`);
+  const quick = page.getByRole('group', { name: 'Quick nav units' });
+  await page.getByRole('button', { name: 'Organize' }).click();
+  await expect(quick.locator('.quick-nav')).toHaveCSS('display', 'grid');
+  const trukk = quick.getByRole('button', { name: 'Trukk, 1/1 alive' });
+  const boyz = quick.getByRole('button', { name: 'Boyz, 10/10 alive' });
+  await trukk.scrollIntoViewIfNeeded();
+  await boyz.scrollIntoViewIfNeeded();
+  if ((await page.evaluate(() => innerWidth)) <= 600) await holdDrag(page, trukk, boyz);
+  else await trukk.dragTo(boyz);
+  await page.getByRole('button', { name: 'Finish organizing' }).click();
+  await page.reload();
+  const tiles = page.getByRole('group', { name: 'Quick nav units' }).locator('.quick-unit');
+  await expect(tiles).toHaveCount(3);
+  await expect(tiles.nth(0)).toHaveAccessibleName('Trukk, 1/1 alive');
 });

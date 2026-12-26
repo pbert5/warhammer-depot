@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Skull } from 'lucide-react';
+import { ArrowLeft, LockOpen } from 'lucide-react';
 import type { depot } from '@depot/core';
 import { transportPlan } from './passengers';
 import { quickGroups, readOrder } from './quick-groups';
 import { Organizer } from './quick-organizer';
 import { Drawer } from '@/components/ui';
-import { gridStyle, useGridSettings } from '@/unit-art/grid-settings';
-import UnitArt from '@/unit-art/unit-art';
-import { UnitGlyph } from '@/unit-art/model-glyph';
-import { modelRole, modelWounds, type BattleUnit } from './attacks';
+import type { BattleUnit } from './attacks';
 import { CardNavigation } from '@/components/shared/card-navigation';
+import { QuickGrid } from './quick-grid';
 import './quick-nav.css';
 
 // Keep the shared List/Grid preference untouched. Only drilling into a unit adds history.
@@ -117,7 +115,6 @@ export function QuickNav({
   setOrder: (ids: string[]) => void;
   temporary?: boolean;
 }) {
-  const { columns, icons, thumbnails } = useGridSettings('quick');
   const picker = useRef<HTMLDivElement>(null);
   const [organizing, setOrganizing] = useState(false);
   const activePreviewRef = useRef(navigation.previewId);
@@ -148,67 +145,11 @@ export function QuickNav({
     summaryRef.current?.scrollTo({ top: 0 });
   }, [navigation.previewId]);
 
-  function tile(id: string): ReactNode {
-    const { unit, models, dead, wounds } = byId.get(id)!;
-    const { label } = plan.byId.get(id)!;
-    const total = models.length;
-    const alive = total - dead.size;
-    const count = total ? `${alive}/${total}` : '';
-    const leader = groups.attached.get(id);
-    const rides = groups.partial.filter(r => r.passenger.id === id);
-    return (
-      <div key={id} className="quick-group">
-        <button
-          type="button"
-          id={'quick-' + unit.id}
-          className="quick-unit focus-ring-primary"
-          aria-haspopup="dialog"
-          aria-label={count ? `${label}, ${count} alive` : label}
-          onClick={() => navigation.open(unit.id)}
-        >
-          {thumbnails && <UnitArt sheet={unit.datasheet} variant="cover" interactive={false} />}
-          <span className="quick-strength">
-            {icons && <UnitGlyph sheet={unit.datasheet} />}
-            {total > 0 && (
-              <span className={alive === 0 ? 'text-danger-fg' : dead.size ? 'text-warning-fg' : 'text-accent'}>
-                {alive === 0 && <Skull size={14} aria-hidden />}
-                {count}
-              </span>
-            )}
-          </span>
-          <span>{label}</span>
-          {Object.entries(wounds ?? {}).map(([key, value]) => !dead.has(key) && (
-            <small key={key} className="text-warning-fg">
-              {total > 1 && key + ' · '}♥ {value}/{modelWounds(unit.datasheet.models ?? [], modelRole(key))}
-            </small>
-          ))}
-          {leader && <small>Leads {plan.byId.get(leader)?.label}</small>}
-          {rides.map(({ carrier, selected }) => (
-            <small key={carrier.id}>{selected.length}/{total} in {carrier.label}</small>
-          ))}
-        </button>
-        {groups.children(id).map(child => (
-          <div className="quick-child" key={child}>
-            <span>{groups.attached.get(child) === id ? 'Leader' : 'Aboard'}</span>
-            {tile(child)}
-          </div>
-        ))}
-        {groups.partial.filter(r => r.carrier.id === id).map(({ passenger, selected }) => (
-          <button type="button" key={passenger.id} className="quick-child focus-ring-primary"
-            onClick={() => navigation.open(passenger.id)}>
-            <span>Aboard · {passenger.label}</span>
-            {selected.join(', ')}
-          </button>
-        ))}
-      </div>
-    );
-  }
-
   return (
     <>
       {editable && !organizing && (
         <button type="button" className="battle-open focus-ring-primary" onClick={() => setOrganizing(true)}>
-          Organize
+          <LockOpen size={15} aria-hidden /> Organize
         </button>
       )}
       {temporary && <p role="alert">Tile order will be lost when you leave this view.</p>}
@@ -216,9 +157,7 @@ export function QuickNav({
         <Organizer roster={roster} squads={byId} plan={plan} groups={groups} reorder={setOrder}
           finish={() => setOrganizing(false)} />
       ) : (
-        <div ref={picker} className="quick-nav" style={gridStyle(columns, 'quick')} role="group" aria-label="Quick nav units">
-          {groups.children().map(tile)}
-        </div>
+        <QuickGrid plan={plan} groups={groups} squads={byId} open={navigation.open} pickerRef={picker} />
       )}
       {preview && (
         <Drawer isOpen position="center" className="flex flex-col" aria-label={plan.byId.get(preview.unit.id)?.label} onClose={navigation.close}>

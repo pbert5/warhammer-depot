@@ -44,7 +44,9 @@ In a 40K roster, tap the **Quick nav** stopwatch beside **List** and **Grid** on
 
 Tap a chip to scroll through that unit’s roster card. Tap **Unit sheet** for the full details. **Back** takes you from the sheet to the card, then back to the same chip. Tap the stopwatch again to resume your previous layout, or choose **List** or **Grid**.
 
-To track casualties, tap the skull beside a unit’s alive count, then tap each miniature removed from play. Tap it again to restore it. The tiles reuse the unit photo, with the model’s role, number and assigned equipment to distinguish it. **All dead** and **All alive** affect only that unit. **Done** and Escape close the grid. Changes take effect immediately.
+Tap **Organize** to unlock the same grid. Hold a tile until it lifts, then drag it onto another tile to reorder. Aim for the center of an eligible transport or bodyguard to embark or attach, or the edge to reorder. Drop passengers on **On foot** to disembark. Tap a squad and choose **Models** to move individual passengers. Tap **Done** to lock the grid. Tile order stays in this browser. Passenger and leader assignments save to the roster.
+
+To track casualties, tap the skull beside a unit’s alive count, then tap each miniature removed from play. Tap it again to restore it. For models with multiple wounds, tap the heart matching the number left. The third heart leaves three wounds, including the one you tapped. The tiles reuse the unit photo, with the model’s role, number and assigned equipment to distinguish it. **All dead** and **All alive** affect only that unit. **Done** and Escape close the grid. Changes take effect immediately.
 
 On a **Unit sheet**, tap a name under **Models and equipment** to switch between a shield for alive and a skull for dead. The sheet and roster share the same counts and attacks. **All dead** leaves the sheet open so you can restore any model without going back.
 

@@ -1,21 +1,18 @@
 import { useState, type DragEvent } from 'react';
-import { GripVertical, Truck } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import type { depot } from '@depot/core';
 import { useRoster } from '@/contexts/roster/context';
 import type { BattleUnit } from './attacks';
 import { attachmentTargets, type Plan } from './passengers';
 import type { quickGroups } from './quick-groups';
 import { movePassengers } from './quick-moves';
+import { QuickGrid } from './quick-grid';
+import { useHoldDrag } from './hold-drag';
 
 type Picked = { id: string; key?: string };
+type Drop = { label: string; run: () => void };
 
-export function Organizer({
-  plan,
-  groups,
-  squads,
-  reorder,
-  finish
-}: {
+export function Organizer({ plan, groups, squads, reorder, finish }: {
   roster: depot.Roster;
   plan: Plan;
   groups: ReturnType<typeof quickGroups>;
@@ -24,60 +21,21 @@ export function Organizer({
   finish: () => void;
 }) {
   const { saveTransports, setUnitAttachment, persistChanges } = useRoster();
-  const [picked, pick] = useState<Picked>();
+  const [choice, pick] = useState<Picked>();
   const [expanded, expand] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [dragging, setDragging] = useState<Picked>();
+  const picked = dragging ?? choice;
   const [hover, setHover] = useState('');
-  const { sorted, attached } = groups;
   const selected = picked && plan.byId.get(picked.id);
-
+  const models = expanded && plan.byId.get(expanded);
+  const { sorted, attached, parent } = groups;
   const attachments = picked && !picked.key ? attachmentTargets(plan, picked.id) : [];
-  const [dragging, setDragging] = useState(false);
-
-  function source(item: Picked) {
-    const active = picked?.id === item.id && picked.key === item.key;
-    return {
-      draggable: !saving,
-      'aria-pressed': active,
-      disabled: saving,
-      onDragStart(event: DragEvent) {
-        event.dataTransfer.setData('text/plain', item.key ?? item.id);
-        event.dataTransfer.effectAllowed = 'move';
-        setDragging(true);
-        pick(item);
-        setError('');
-      },
-      onDragEnd() {
-        setDragging(false);
-        setHover('');
-      },
-      onClick() {
-        pick(active ? undefined : item);
-        setError('');
-      }
-    };
-  }
-
-  function target(name: string, action?: () => void) {
-    return {
-      'data-over': hover === name || undefined,
-      onDragOver(event: DragEvent) {
-        if (!action || saving) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = 'move';
-        setHover(name);
-      },
-      onDragLeave: () => setHover(''),
-      onDrop(event: DragEvent) {
-        event.preventDefault();
-        setDragging(false);
-        setHover('');
-        if (!saving) action?.();
-      },
-      ...(action && { onClick: action })
-    };
-  }
+  const aboard = picked && plan.rides.some(({ passenger, selected }) =>
+    passenger.id === picked.id && (!picked.key || selected.includes(picked.key))
+  );
+  const detachable = picked && !picked.key && attached.has(picked.id);
 
   async function save(write: () => Promise<void>) {
     setSaving(true);
@@ -86,202 +44,192 @@ export function Organizer({
       await write();
       pick(undefined);
     } catch {
+      pick(picked);
       setError('Could not save. Choose the destination again to retry.');
     } finally {
       setSaving(false);
     }
   }
 
-  function ride(destination: string | null) {
+  function ride(destination: string | null): Drop | undefined {
     if (!picked) return;
-    const next = movePassengers(
-      plan,
-      picked.id,
-      picked.key ? [picked.key] : undefined,
-      destination
-    );
-    if (next) return () => save(() => saveTransports(next));
+    const next = movePassengers(plan, picked.id, picked.key ? [picked.key] : undefined, destination);
+    if (next) return { label: destination ? 'Embark' : 'On foot', run: () => save(() => saveTransports(next)) };
   }
 
-  function attach(destination: string | null) {
-    if (!picked || picked.key) return;
-    if (destination && !attachments.some(({ id }) => id === destination)) return;
-    return () =>
-      save(() => {
+  function attach(destination: string | null): Drop | undefined {
+    if (!picked || picked.key || (destination && !attachments.some(e => e.id === destination))) return;
+    return {
+      label: destination ? 'Attach' : 'Detach',
+      run: () => save(() => {
         setUnitAttachment(picked.id, destination);
         return persistChanges();
-      });
+      })
+    };
   }
 
-  function position(before?: string) {
-    const move =
-      picked && !picked.key && before !== picked.id
-        ? () => {
-            const ids = sorted.filter((id) => id !== picked.id);
-            ids.splice(before ? ids.indexOf(before) : ids.length, 0, picked.id);
-            reorder(ids);
-            pick(undefined);
-          }
-        : undefined;
-    return (
-      <button
-        type="button"
-        className="quick-position focus-ring-primary"
-        disabled={!move || saving}
-        {...target('before-' + before, move)}
-      >
-        {before ? 'Move before ' + plan.byId.get(before)?.label : 'Move to end'}
-      </button>
-    );
+  function position(id: string): Drop | undefined {
+    if (!picked || picked.key || picked.id === id || parent.get(id) !== parent.get(picked.id)) return;
+    const index = sorted.indexOf(id);
+    return {
+      label: sorted.indexOf(picked.id) < index ? 'After' : 'Before',
+      run() {
+        const ids = sorted.filter(key => key !== picked.id);
+        ids.splice(index, 0, picked.id);
+        reorder(ids);
+        pick(undefined);
+        setError('');
+      }
+    };
   }
 
-  const disembark =
-    picked &&
-    plan.rides.some(
-      ({ passenger, selected }) =>
-        passenger.id === picked.id && (!picked.key || selected.includes(picked.key))
-    )
-      ? ride(null)
-      : undefined;
+  const foot = aboard ? ride(null) : undefined;
+  const detach = detachable ? attach(null) : undefined;
+  function nest(id: string) {
+    return plan.byId.get(id)?.carrier ? ride(id) : attach(id);
+  }
+
+  // The middle of a legal destination nests the token. Its edges still allow sorting.
+  function dropAt(target: HTMLElement | null, x: number) {
+    if (!target || saving || !picked) return;
+    const id = target.dataset.token;
+    if (!id) return target.dataset.drop === 'foot' ? foot : detach;
+    const bounds = target.getBoundingClientRect();
+    const fraction = (x - bounds.left) / bounds.width;
+    const move = position(id);
+    if (move && (fraction < 0.2 || fraction > 0.8)) return move;
+    return nest(id) ?? move;
+  }
+
+  function start(item: Picked) {
+    setDragging(item);
+    setError('');
+  }
+
+  function over(target: HTMLElement | null, x: number) {
+    const action = dropAt(target, x);
+    setHover(action ? target!.dataset.drop + ':' + action.label : '');
+    return action;
+  }
+
+  function end(target: HTMLElement | null, x: number) {
+    const action = dropAt(target, x);
+    setDragging(undefined);
+    setHover('');
+    if (action) action.run();
+    else pick(undefined);
+  }
+
+  const root = useHoldDrag({
+    start: source => start({ id: source.dataset.token!, key: source.dataset.model }),
+    over, end
+  });
+
+  function target(name: string) {
+    return {
+      'data-drop': name,
+      'data-over': hover.startsWith(name + ':') ? hover.slice(name.length + 1) : undefined,
+      onDragOver(event: DragEvent<HTMLButtonElement>) {
+        if (!dragging || !over(event.currentTarget, event.clientX)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+      },
+      onDragLeave: () => setHover(''),
+      onDrop(event: DragEvent<HTMLButtonElement>) {
+        event.preventDefault();
+        if (dragging) end(event.currentTarget, event.clientX);
+      }
+    };
+  }
+
+  function source(item: Picked) {
+    const active = picked?.id === item.id && picked.key === item.key;
+    return {
+      'data-token': item.id,
+      'data-model': item.key,
+      'aria-pressed': active,
+      draggable: !saving,
+      disabled: saving,
+      onDragStart(event: DragEvent<HTMLButtonElement>) {
+        event.dataTransfer.setData('text/plain', item.key ?? item.id);
+        event.dataTransfer.effectAllowed = 'move';
+        start(item);
+      },
+      onDragEnd() {
+        setDragging(undefined);
+        setHover('');
+      },
+      onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
+      onClick() {
+        setError('');
+        const destination = !item.key && nest(item.id);
+        if (destination) destination.run();
+        else pick(active ? undefined : item);
+      }
+    };
+  }
+
+  const siblings = picked && !picked.key ? groups.children(parent.get(picked.id)) : [];
+  const first = siblings[0];
+  const last = siblings.at(-1);
+  const current = picked ? siblings.indexOf(picked.id) : -1;
   return (
-    <div role="group" aria-label="Quick nav units" className="quick-organizer">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong>Organize units</strong>
-        <button
-          type="button"
-          className="battle-open focus-ring-primary"
-          disabled={saving}
-          onClick={finish}
-        >
-          Finish organizing
+    <div className="quick-organizer" ref={root} role="group" aria-label="Quick nav units">
+      <div className="quick-toolbar">
+        <button type="button" aria-label="Finish organizing" disabled={saving} onClick={finish}>
+          <Lock size={15} aria-hidden /> Done
         </button>
-      </div>
-      <p>Drag or tap a unit or model, then choose a destination.</p>
-      <p>Moves save to the roster. Tile order stays on this device.</p>
-      <div className="quick-destinations">
         <span role="status">
-          {saving
-            ? 'Saving…'
-            : selected
-              ? [selected.label, picked?.key].filter(Boolean).join(' · ')
-              : 'Choose a unit'}
+          {saving ? 'Saving…' : selected ? picked?.key ?? selected.label : 'Hold to drag'}
         </span>
-        <button type="button" disabled={!disembark || saving} {...target('foot', disembark)}>
-          On foot
-        </button>
-        {!dragging &&
-          picked &&
-          plan.entries
-            .filter(({ carrier }) => carrier)
-            .map((entry) => {
-              const action = ride(entry.id);
-              if (!action) return null;
-              return (
-                <button
-                  key={'ride-' + entry.id}
-                  type="button"
-                  disabled={saving}
-                  {...target('ride-' + entry.id, action)}
-                >
-                  Place in {entry.label}
-                </button>
-              );
-            })}
-        {!dragging &&
-          attachments.map((entry) => {
-            const action = attach(entry.id);
-            if (!action) return null;
-            return (
-              <button
-                key={'attach-' + entry.id}
-                type="button"
-                disabled={saving}
-                {...target('attach-' + entry.id, action)}
-              >
-                Attach to {entry.label}
+        <button type="button" disabled={!foot || saving} {...target('foot')} onClick={foot?.run}>On foot</button>
+        {detach && <button type="button" disabled={saving} {...target('detach')} onClick={detach.run}>Detach leader</button>}
+      </div>
+      {error && <p role="alert" className="text-danger-fg">{error}</p>}
+      {choice && selected && !saving && (
+        <div className="quick-options" inert={!!dragging}>
+          {selected.models.length > 0 && (
+            <button type="button" aria-label={'Models in ' + selected.label} aria-expanded={expanded === selected.id}
+              onClick={() => expand(expanded === selected.id ? undefined : selected.id)}>
+              Models ({selected.models.length})
+            </button>
+          )}
+          {plan.entries.map(entry => {
+            const action = nest(entry.id);
+            return action && (
+              <button type="button" key={entry.id} onClick={action.run}>
+                {entry.carrier ? 'Place in ' : 'Attach to '}{entry.label}
               </button>
             );
           })}
-        {picked && !picked.key && attached.has(picked.id) && (
-          <button type="button" disabled={saving} {...target('detach', attach(null))}>
-            Detach leader
-          </button>
-        )}
-      </div>
-      {error && (
-        <p role="alert" className="text-danger-fg">
-          {error}
-        </p>
+          {first && position(first) && <button type="button" aria-label={'Move before ' + plan.byId.get(first)?.label} onClick={position(first)?.run}>Move to start</button>}
+          {current > 1 && <button type="button" onClick={position(siblings[current - 1])?.run}>Move earlier</button>}
+          {current >= 0 && current < siblings.length - 2 && <button type="button" onClick={position(siblings[current + 1])?.run}>Move later</button>}
+          {last && position(last) && <button type="button" onClick={position(last)?.run}>Move to end</button>}
+        </div>
       )}
-      {sorted.map((id) => {
-        const { label, carrier, models } = plan.byId.get(id)!;
-        const { dead } = squads.get(id)!;
-        const rides = plan.rides.filter((r) => r.passenger.id === id);
-        const destination = carrier ? ride(id) : attach(id);
-        const leader = attached.get(id);
-        return (
-          <div key={id}>
-            {position(id)}
-            <div className="quick-organizer-row">
-              <button
-                type="button"
-                className="quick-drag focus-ring-primary"
-                aria-label={
-                  models.length
-                    ? `${label}, ${models.length - dead.size}/${models.length} alive`
-                    : label
-                }
-                {...source({ id })}
-                {...target(id, destination)}
-              >
-                <GripVertical size={18} aria-hidden />
-                <span>
-                  <strong>{label}</strong>
-                  {leader && <small>Leads {plan.byId.get(leader)?.label}</small>}
-                  {rides.map((r) => (
-                    <small key={r.carrier.id}>
-                      In {r.carrier.label}
-                      {r.ride.models && ` · ${r.selected.length}/${models.length}`}
-                    </small>
-                  ))}
-                </span>
-                {carrier && <Truck size={18} aria-label="Transport" />}
-                {destination && <strong>{carrier ? 'Embark' : 'Attach'}</strong>}
+      {models && (
+        <div className="quick-models" aria-label={'Models in ' + models.label} role="group">
+          {models.models.map(({ key }) => {
+            const entry = plan.rides.find(r => r.passenger.id === models.id && r.selected.includes(key));
+            return (
+              <button type="button" className="quick-unit focus-ring-primary" key={key} data-testid="quick-model"
+                {...source({ id: models.id, key })}>
+                {key}{squads.get(models.id)?.dead.has(key) && ' · Dead'}
+                <small>{entry ? 'In ' + entry.carrier.label : 'On foot'}</small>
               </button>
-              {models.length > 0 && (
-                <button
-                  type="button"
-                  aria-label={'Models in ' + label}
-                  aria-expanded={expanded === id}
-                  onClick={() => expand(expanded === id ? undefined : id)}
-                >
-                  Models ({models.length})
-                </button>
-              )}
-            </div>
-            {expanded === id && (
-              <div className="quick-models">
-                {models.map(({ key }) => {
-                  const entry = rides.find((r) => r.selected.includes(key));
-                  return (
-                    <button
-                      type="button"
-                      key={key}
-                      data-testid="quick-model"
-                      {...source({ id, key })}
-                    >
-                      {key}
-                      {dead.has(key) && ' · Dead'}
-                      <small>{entry ? 'In ' + entry.carrier.label : 'On foot'}</small>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        );
-      })}
-      {position()}
+            );
+          })}
+        </div>
+      )}
+      <QuickGrid plan={plan} groups={groups} squads={squads} organizing
+        open={id => { pick({ id }); expand(id); }}
+        tileProps={id => ({
+          ...source({ id }),
+          ...target('unit-' + id),
+          'data-nest': nest(id)?.label
+        })}
+      />
     </div>
   );
 }
