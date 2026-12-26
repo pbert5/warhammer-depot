@@ -6,6 +6,8 @@ COPY vendor/mundamanager/ ./
 COPY --from=node:22-bookworm /usr/bin/patch /usr/bin/patch
 COPY integration/necromunda/munda-edition-order.patch /tmp/munda-edition-order.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/munda-edition-order.patch
+COPY integration/necromunda/munda-card-navigation.patch /tmp/munda-card-navigation.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/munda-card-navigation.patch
 ARG MUNDA_BUILD_SUPABASE_URL=http://localhost:54321
 ARG MUNDA_BUILD_SUPABASE_ANON_KEY=local-build-anon-key
 ENV NEXT_PUBLIC_SUPABASE_URL=$MUNDA_BUILD_SUPABASE_URL
