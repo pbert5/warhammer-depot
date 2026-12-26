@@ -67,15 +67,68 @@
  import { sortByName } from '@depot/core/utils/common';
  import {
    BATTLEFIELD_ROLES,
-@@ -163,6 +163,7 @@
+@@ -163,15 +163,19 @@
    catalogueMode = false,
    effectiveKeywordAbilities = []
  }: DatasheetBrowserProps<T>) => {
 +  const { pathname, search, hash } = useLocation();
    const [searchParams, setSearchParams] = useSearchParams();
++  const referenceList = !renderDatasheet;
    const initialCatalogueState = useMemo(() => readCatalogueState(searchParams), [searchParams]);
    const [selectedSupplement, setSelectedSupplement] = useState(() =>
-@@ -258,15 +259,6 @@
+-    catalogueMode ? initialCatalogueState.filter : 'all'
++    catalogueMode ? initialCatalogueState.filter : referenceList ? searchParams.get('filter') ?? 'all' : 'all'
+   );
+   const [selectedRole, setSelectedRole] = useState<RoleTab>(() =>
+-    catalogueMode ? initialCatalogueState.group : 'all'
++    catalogueMode ? initialCatalogueState.group : referenceList ? BATTLEFIELD_ROLES.find((role) => role === searchParams.get('group')) ?? 'all' : 'all'
++  );
++  const [query, setQuery] = useState(() =>
++    catalogueMode ? initialCatalogueState.query : referenceList ? searchParams.get('q') ?? '' : ''
+   );
+-  const [query, setQuery] = useState(() => (catalogueMode ? initialCatalogueState.query : ''));
+   const [catalogueSort, setCatalogueSort] = useState<CatalogueSort>(() =>
+     catalogueMode ? initialCatalogueState.sort : 'name'
+   );
+@@ -179,20 +183,29 @@
+   const debouncedQuery = useDebounce(query, 300);
+
+   useEffect(() => {
+-    if (!catalogueMode) return;
+-    const values = { q: query, group: selectedRole, sort: catalogueSort, filter: selectedSupplement };
+-    try {
+-      sessionStorage.setItem(CATALOGUE_SESSION_KEY, JSON.stringify(values));
+-    } catch {
+-      // URL state remains the durable fallback when session storage is unavailable.
++    if (!catalogueMode && !referenceList) return;
++    if (catalogueMode) {
++      try {
++        sessionStorage.setItem(CATALOGUE_SESSION_KEY, JSON.stringify({
++          q: query, group: selectedRole, sort: catalogueSort, filter: selectedSupplement
++        }));
++      } catch {
++        // URL state remains the durable fallback when session storage is unavailable.
++      }
+     }
+     const next = new URLSearchParams(searchParams);
++    const values = {
++      q: query,
++      group: selectedRole === 'all' ? '' : selectedRole,
++      filter: selectedSupplement === 'all' ? '' : selectedSupplement,
++      ...(catalogueMode ? { sort: catalogueSort === 'relevance' ? '' : catalogueSort } : {})
++    };
+     for (const [key, value] of Object.entries(values)) {
+-      if (value && value !== 'all' && !(key === 'sort' && value === 'relevance')) next.set(key, value);
++      if (value) next.set(key, value);
+       else next.delete(key);
+     }
+     if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true });
+-  }, [catalogueMode, catalogueSort, query, selectedRole, selectedSupplement, searchParams, setSearchParams]);
++  }, [catalogueMode, referenceList, catalogueSort, query, selectedRole, selectedSupplement, searchParams, setSearchParams]);
+
+   const supplement = useMemo(
+     () => deriveSupplementState(datasheets, filters, selectedSupplement),
+@@ -258,15 +271,6 @@
      });
    }, [catalogueMode, catalogueSort, filteredBySettings, normalizedQuery, supplement.selected, supplement.hasSupplements]);
 
@@ -91,7 +144,7 @@
    // Role pills only on the default card grid. Custom renderers (the add-units
    // picker) stay a flat list. Manifests generated before `role` existed report
    // everything as "other"; stay unfiltered rather than showing one meaningless pill.
-@@ -301,6 +293,19 @@
+@@ -301,6 +305,19 @@
      );
    }, [catalogueMode, effectiveKeywordAbilities, roleTabs, selectedRole, searchedDatasheets]);
 

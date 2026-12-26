@@ -175,11 +175,17 @@ test('pages through configured unit details in the current collection', async ({
   await expect(page).toHaveURL(collectionUrl);
 });
 
-test('pages through faction datasheets and returns to the original card list', async ({ page }) => {
+test('pages through faction datasheets and restores the filtered card list', async ({ page }) => {
   await page.goto('/faction/orks');
+  const search = page.getByTestId('datasheet-search');
   const cards = page.locator('main a[href^="/faction/orks/datasheet/"]');
   const first = cards.first();
   const second = cards.nth(1);
+  await expect(first).toBeVisible();
+  const unfilteredCount = await cards.count();
+  await search.fill('Boyz');
+  await expect(page).toHaveURL('/faction/orks?q=Boyz');
+  await expect.poll(() => cards.count()).toBeLessThan(unfilteredCount);
   await expect(first).toBeVisible();
   const next = await second.getAttribute('href');
   await first.click();
@@ -190,6 +196,7 @@ test('pages through faction datasheets and returns to the original card list', a
   await expect(page).toHaveURL(next!);
   await expect(pager.getByRole('status')).toContainText('2 of');
   await page.goBack();
-  await expect(page).toHaveURL('/faction/orks');
+  await expect(page).toHaveURL('/faction/orks?q=Boyz');
+  await expect(search).toHaveValue('Boyz');
   await expect(first).toBeVisible();
 });
