@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { UnitViewSwitch, useUnitView } from '@/unit-art/unit-view';
+import { useGridSettings } from '@/unit-art/grid-settings';
 import type { depot } from '@depot/core';
 import { Link } from '@/lib/navigation';
 import { RuleDefinitions, RuleText } from './roster-rule-definitions';
@@ -14,7 +18,7 @@ import {
 } from './roster-rules-data';
 import { prose, ruleContentLabel, term } from './roster-rules-text';
 
-const card = 'min-w-0 space-y-3 rounded-lg border border-border-subtle bg-surface-card p-3 sm:p-4';
+const card = '@container min-w-0 [overflow-wrap:anywhere] space-y-3 rounded-lg border border-border-subtle bg-surface-card p-3 sm:p-4';
 const sectionTitle = 'scroll-mt-20 text-lg font-semibold';
 const referenceLink = 'text-accent underline underline-offset-2 focus-ring-primary';
 
@@ -22,7 +26,7 @@ function RuleChoices({ choices }: { choices: readonly RuleChoice[] }) {
   return (
     <dl className="divide-y divide-border-subtle text-sm leading-relaxed">
       {choices.map(({ label, text }) => (
-        <div key={ruleContentLabel(label)} className="grid gap-x-4 py-2 first:pt-0 last:pb-0 sm:grid-cols-[10rem_minmax(0,1fr)]">
+        <div key={ruleContentLabel(label)} className="grid gap-x-4 py-2 first:pt-0 last:pb-0 @lg:grid-cols-[10rem_minmax(0,1fr)]">
           <dt className="min-w-0 font-semibold"><RuleText content={label} /></dt>
           <dd className="min-w-0"><RuleText content={text} /></dd>
         </div>
@@ -78,12 +82,20 @@ export function RosterRulesTab({ roster }: { roster: depot.Roster }) {
 }
 
 function RulesGuide({ roster }: { roster: depot.Roster }) {
+  // The battle tab's ?view=quick link stays intact while browsing this guide.
+  const { view } = useUnitView();
+  const quick = view === 'quick';
+  const { details, columns } = useGridSettings(view === 'grid' ? 'cards' : view);
+  const { hash } = useLocation();
+  const [topic, setTopic] = useState(hash.replace(/^#rules-/, ''));
   const isOrks = roster.factionId === 'ORK';
   const sections = [
     ...(isOrks ? [{ id: 'waaagh', title: 'Waaagh!' }] : []),
     { id: 'setup', title: 'Setup' },
     ...turnPhases
   ];
+  const current = sections.find(section => section.id === topic) ?? sections[0];
+  const phases = quick ? turnPhases.filter(phase => phase.id === current.id) : turnPhases;
   const sources = isOrks ? [coreRulesSource, orkRulesSource, orkLeadersSource] : [coreRulesSource];
 
   return (
@@ -95,6 +107,20 @@ function RulesGuide({ roster }: { roster: depot.Roster }) {
         </h2>
         <p className="mt-1 text-sm text-muted">Select any underlined term to see its rule.</p>
       </header>
+      <UnitViewSwitch selector={quick ? '.rules-topics' : '#rules-phase-grid'} features={['details']} />
+      {quick ? (
+        <nav aria-label="Rules sections" className="rules-topics quick-tiles">
+          {sections.map(({ id, title }) => (
+            <button key={id} type="button" className="quick-unit focus-ring-primary"
+              aria-pressed={current.id === id} onClick={() => setTopic(id)}>
+              {title}
+              {details && <small className="text-muted">
+                {(turnPhases.find(phase => phase.id === id)?.choices ?? (id === 'setup' ? battleSetup : waaagh.choices)).length} choices
+              </small>}
+            </button>
+          ))}
+        </nav>
+      ) : (
       <nav aria-label="Rules sections" className="flex flex-wrap gap-2">
         {sections.map(({ id, title }) => (
           <a
@@ -106,20 +132,25 @@ function RulesGuide({ roster }: { roster: depot.Roster }) {
           </a>
         ))}
       </nav>
-      {isOrks && <OrkRules units={roster.units} />}
-      <section className={card} aria-labelledby="rules-setup">
+      )}
+      {isOrks && (!quick || current.id === 'waaagh') && <OrkRules units={roster.units} />}
+      {(!quick || current.id === 'setup') && <section className={card} aria-labelledby="rules-setup">
         <h3 id="rules-setup" tabIndex={-1} className={sectionTitle}>Setup and scoring</h3>
         <RuleChoices choices={battleSetup} />
-      </section>
-      <section className="space-y-3" aria-labelledby="rules-turn-sequence">
+      </section>}
+      {phases.length > 0 && <section className="space-y-3" aria-labelledby="rules-turn-sequence">
         <h3 id="rules-turn-sequence" className="text-lg font-semibold">Turn sequence</h3>
-        <ol className="space-y-3" role="list">
-          {turnPhases.map(({ id, title, summary, choices }) => (
+        <ol id="rules-phase-grid" role="list" className={view === 'grid' ? 'grid gap-3' : 'space-y-3'}
+          style={view === 'grid' ? {
+            gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${columns
+              ? `max(15rem, calc((100% + .75rem) / ${columns} - .75rem))` : '20rem'}), 1fr))`
+          } : undefined}>
+          {phases.map(({ id, title, summary, choices }) => (
             <li key={id} className={card}>
               <h4 id={`rules-${id}`} tabIndex={-1} className={sectionTitle}>
                 <RuleText content={term(`${id}-phase`, `${title} phase`)} />
               </h4>
-              <p className="text-sm leading-relaxed"><RuleText content={summary} /></p>
+              {(quick || details) && <p className="text-sm leading-relaxed"><RuleText content={summary} /></p>}
               {isOrks && (
                 <p className="rounded-md border-l-2 border-border-accent bg-surface-muted px-3 py-2 text-sm leading-relaxed">
                   <strong className="block">For Orks</strong>
@@ -130,7 +161,7 @@ function RulesGuide({ roster }: { roster: depot.Roster }) {
             </li>
           ))}
         </ol>
-      </section>
+      </section>}
       <footer className="space-y-2 text-sm text-muted">
         <p>Faction guides for the other armies are still to come.</p>
         <ul className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Rules sources" role="list">

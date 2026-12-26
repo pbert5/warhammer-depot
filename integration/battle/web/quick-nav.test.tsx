@@ -53,9 +53,9 @@ it('remembers quick nav density and artwork independently of card grids', async 
     </TestWrapper>
   );
   const first = renderRoster();
-  const open = async () => {
-    fireEvent.click(await screen.findByRole('button', { name: 'Grid settings' }));
-    return within(await screen.findByRole('dialog', { name: 'Grid settings' }));
+  const open = async (name = 'Quick view settings') => {
+    fireEvent.click(await screen.findByRole('button', { name }));
+    return within(await screen.findByRole('dialog', { name }));
   };
   const settings = await open();
   fireEvent.click(settings.getByRole('button', { name: '1 per row' }));
@@ -63,6 +63,7 @@ it('remembers quick nav density and artwork independently of card grids', async 
   fireEvent.click(settings.getByRole('button', { name: 'More columns' }));
   expect(settings.getByRole('button', { name: '2 per row', pressed: true })).toBeVisible();
   fireEvent.click(settings.getByLabelText('Show icons'));
+  fireEvent.click(settings.getByLabelText('Show points'));
   fireEvent.click(settings.getByLabelText('Show thumbnails'));
   first.unmount();
 
@@ -70,10 +71,11 @@ it('remembers quick nav density and artwork independently of card grids', async 
   const saved = await open();
   expect(saved.getByLabelText('Show icons')).not.toBeChecked();
   expect(saved.getByLabelText('Show thumbnails')).toBeChecked();
+  expect(saved.getByLabelText('Show points')).toBeChecked();
   expect(saved.getByRole('button', { name: '2 per row', pressed: true })).toBeVisible();
   fireEvent.click(saved.getByRole('button', { name: 'Done' }));
   fireEvent.click(screen.getByRole('button', { name: 'Grid view' }));
-  const cards = await open();
+  const cards = await open('Grid settings');
   expect(cards.getByRole('button', { name: 'Auto', pressed: true })).toBeVisible();
   expect(cards.getByLabelText('Show icons')).toBeChecked();
   localStorage.removeItem('depot:grid:quick');

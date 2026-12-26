@@ -21,7 +21,7 @@ it('keeps the magnifier before the mode group and remembers the layout and its o
   fireEvent.click(screen.getByLabelText('Show details'));
   click('Done');
   click('Quick nav');
-  click('Grid settings');
+  click('Quick view settings');
   expect(screen.getByLabelText('Show thumbnails')).not.toBeChecked();
   expect(screen.getByLabelText('Show details')).toBeChecked();
   click('3 per row');
@@ -29,7 +29,7 @@ it('keeps the magnifier before the mode group and remembers the layout and its o
   first.unmount();
   mount();
   expect(screen.getByRole('button', { name: 'Quick nav', pressed: true })).toBeVisible();
-  click('Grid settings');
+  click('Quick view settings');
   expect(screen.getByLabelText('Show thumbnails')).toBeChecked();
   expect(screen.getByRole('button', { name: '3 per row', pressed: true })).toBeVisible();
   click('Reset this view');

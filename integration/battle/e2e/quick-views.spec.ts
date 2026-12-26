@@ -14,7 +14,7 @@ async function switchToQuick(page: Page) {
   if (await quick.getAttribute('aria-pressed') !== 'true') await quick.click();
   await expect(quick).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-unit-view]').first()).toHaveAttribute('data-unit-view', 'quick');
-  const settings = page.getByRole('button', { name: /^(Grid|Quick|List) settings$/ }).first();
+  const settings = page.getByRole('button', { name: 'Quick view settings' }).first();
   await expect(settings).toBeVisible();
   await expect(page.getByRole('group', { name: 'Card layout' }).getByRole('button', { name: /settings/i })).toHaveCount(0);
   const separation = await settings.evaluate((button) => {
@@ -61,6 +61,7 @@ test('Quick View is available across Home, libraries, and Rules at phone widths'
   await page.getByTestId('add-units-button').click();
   await page.getByTestId('datasheet-search').fill('Boyz');
   const picker = page.getByTestId('datasheet-card-boyz');
+  await expect(page.getByTestId("datasheet-results").locator(":scope > section")).toHaveCount(0);
   const [size] = await picker.getByRole('combobox').selectOption({ index: 1 });
   await switchToQuick(page);
   await page.getByTestId('datasheet-results').locator('.quick-entry > button').filter({ hasText: /^Boyz/ }).first().click();
@@ -104,6 +105,13 @@ test('Quick View is available across Home, libraries, and Rules at phone widths'
   await expect(page.getByRole('group', { name: 'Quick nav units' })).toBeVisible();
   await noHorizontalOverflow(page);
 
+  await page.getByTestId('roster-tabs').getByRole('button', { name: 'Rules', exact: true }).click();
+  const guide = page.getByTestId('roster-rules-tab');
+  await guide.getByRole('button', { name: /^Movement/ }).click();
+  await expect(guide.getByRole('heading', { name: 'Movement phase' })).toBeVisible();
+  await guide.locator('[data-rule-term="movement-phase"]').click();
+  await expect(page.getByTestId('roster-rule-definition')).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.goto('/factions');
   await switchToQuick(page);
   await expect(page.locator('a[href^="/faction/"]').first()).toBeVisible();
@@ -117,11 +125,21 @@ test('Quick View is available across Home, libraries, and Rules at phone widths'
   await page.getByRole('button', { name: 'Grid view' }).click();
   await expect(page.getByTestId('datasheet-search')).toHaveValue('Boyz');
   await switchToQuick(page);
+  await page.goto('/faction/orks/symbols');
+  await switchToQuick(page);
+  await page.locator('.symbol-results summary').first().click();
+  await expect(page.locator('.symbol-results details[open]').first()).toBeVisible();
+  await noHorizontalOverflow(page);
   await page.goto('/faction/orks/detachments');
   await switchToQuick(page);
   await expect(page.getByTestId('faction-detachments')).toBeVisible();
   await noHorizontalOverflow(page);
 
+  await page.getByTestId('detachment-card').first().click();
+  const ability = page.getByTestId('detachment-abilities').locator('.quick-unit').first();
+  await ability.click();
+  await page.getByRole('button', { name: 'Back to rules' }).click();
+  await expect(ability).toBeFocused();
   for (const width of [1280, 390, 360]) {
     await page.setViewportSize({ width, height: 844 });
     await expect(page.locator('[data-unit-view]').first()).toHaveAttribute('data-unit-view', 'quick');

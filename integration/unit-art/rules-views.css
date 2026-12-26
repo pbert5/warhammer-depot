@@ -73,3 +73,9 @@
   .rules-reference-grid .ShowFluff, .rules-reference-grid .type-section,
   [data-testid="detachment-legend"] { display: none; }
 }
+
+.rules-topics button[aria-pressed="true"] {
+  background: var(--surface-accent);
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: -2px;
+}

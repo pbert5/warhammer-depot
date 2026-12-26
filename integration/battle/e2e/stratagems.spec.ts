@@ -27,8 +27,8 @@ test('browses roster stratagems at desktop and phone widths', async ({ page }) =
       await expect(tab.getByRole('button', { name, pressed: true })).toBeVisible();
       expect(await tab.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     }
-    await tab.getByRole('button', { name: 'Grid settings' }).click();
-    const settings = page.getByRole('dialog', { name: 'Grid settings' });
+    await tab.getByRole('button', { name: 'Quick view settings' }).click();
+    const settings = page.getByRole('dialog', { name: 'Quick view settings' });
     await settings.getByRole('button', { name: '2 per row' }).click();
     await settings.getByRole('button', { name: 'Done' }).click();
     await expect.poll(() => core.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);

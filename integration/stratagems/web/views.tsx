@@ -66,7 +66,7 @@ export function StratagemViews({ children, testId }: { children: ReactNode; test
           quickNav={{ active: quick, setActive: quick => update({ quick }) }}
           settings={(
             <ColumnSettings columns={details.columns} onChange={columns => customize({ columns })}
-              selector=".stratagem-grid" hideColumns={!quick && view === 'list'}
+              selector=".stratagem-grid" description={quick ? 'Quick view settings' : undefined} hideColumns={!quick && view === 'list'}
               onReset={() => update({ [mode]: { ...defaults[mode] } })}>
               <label>
                 <input type="checkbox" checked={details.timing} onChange={e => customize({ timing: e.target.checked })} />

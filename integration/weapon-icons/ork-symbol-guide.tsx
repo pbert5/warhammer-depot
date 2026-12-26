@@ -1,5 +1,7 @@
 import { symbolColor } from './symbol-color';
 import { useState } from 'react';
+import { UnitViewSwitch, useUnitView } from '@/unit-art/unit-view';
+import { useGridSettings } from '@/unit-art/grid-settings';
 import { Search, SelectField } from '@/components/ui';
 import { DefaultModelGlyph } from '@/unit-art/model-glyph';
 import { orkGlyphRoles } from '@/unit-art/ork-glyph';
@@ -44,6 +46,8 @@ const normalize = (value: string) => value.toLowerCase().replace(/[’']/g, '').
 
 export function OrkSymbolGuide() {
   const { data } = useAssignments();
+  const { view } = useUnitView();
+  const { details } = useGridSettings(view === 'grid' ? 'cards' : view);
   const assigned = new Map<string, string[]>();
   for (const group of ['models', 'weapons'] as const) {
     for (const [name, value] of Object.entries(data[group])) {
@@ -83,6 +87,7 @@ export function OrkSymbolGuide() {
           options={[{ value: '', label: 'All categories' }, ...categories]}
         />
       </div>
+      <UnitViewSwitch features={['details']} selector=".symbol-results" />
       {results.length === 0 && <p role="status" className="text-muted">No symbols match your search.</p>}
       {categories.map(({ value, label }) => {
         const group = results.filter((entry) => entry.category === value);
@@ -90,21 +95,31 @@ export function OrkSymbolGuide() {
         return (
           <div key={value} className="flex flex-col gap-2">
             <h3 className="font-semibold text-foreground">{label}</h3>
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {group.map((entry) => (
-                <li key={entry.id} className="flex flex-col gap-2 rounded-sm border border-border-subtle bg-surface-soft p-3">
-                  {entry.symbol}
-                  <div className="flex flex-col gap-0.5">
-                    <span className="font-medium text-foreground">{entry.label}</span>
+            <ul className={'symbol-results ' + (view === 'quick' ? 'quick-tiles' : 'rules-reference-grid')}>
+              {group.map(entry => {
+                const usage = assigned.get(entry.assignmentKey);
+                const description = (
+                  <>
                     {entry.meaning && <span className="text-sm text-muted">{entry.meaning}</span>}
-                    {assigned.has(entry.assignmentKey) && (
-                      <span className="text-sm text-accent [overflow-wrap:anywhere]">
-                        Assigned to {assigned.get(entry.assignmentKey)?.join(', ')}
-                      </span>
-                    )}
-                  </div>
-                </li>
-              ))}
+                    {usage && <span className="text-sm text-accent">Assigned to {usage.join(', ')}</span>}
+                  </>
+                );
+                return (
+                  <li key={entry.id} className="min-w-0 rounded-sm border border-border-subtle bg-surface-card [overflow-wrap:anywhere]">
+                    <details open={view !== 'quick' && details}>
+                      <summary className="focus-ring-primary min-h-11 cursor-pointer p-2 text-sm font-semibold">
+                        {entry.symbol}
+                        {entry.label}
+                        {view === 'quick' && details && usage && <span className="block text-xs text-accent">{usage.length} assigned</span>}
+                      </summary>
+                      <div className="flex flex-col px-2 pb-2">
+                        {description}
+                        {!entry.meaning && !usage && <span className="text-sm text-muted">No assignments</span>}
+                      </div>
+                    </details>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         );

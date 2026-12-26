@@ -74,7 +74,7 @@ it('remembers independent grid and quick details without changing unit settings'
   expect(await screen.findByText('Shooting phase')).toBeVisible();
   click('Back to stratagems');
   click('Quick nav');
-  click('Grid settings');
+  click('Quick view settings');
   expect(screen.getByLabelText('Show timing')).toBeChecked();
   click('3 per row');
   fireEvent.click(screen.getByLabelText('Show stratagem type'));
@@ -82,7 +82,7 @@ it('remembers independent grid and quick details without changing unit settings'
   mount();
   expect(screen.getByRole('button', { name: 'Quick nav', pressed: true })).toBeVisible();
   expect(screen.getByRole('button', { name: /rapid fire.*battle tactic/i })).toBeVisible();
-  click('Grid settings');
+  click('Quick view settings');
   expect(screen.getByRole('button', { name: '3 per row', pressed: true })).toBeVisible();
   click('Done');
   click('Grid view');

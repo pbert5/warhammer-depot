@@ -100,7 +100,7 @@ export interface ColumnSettingsProps {
 export function ColumnSettings({
   columns, onChange, selector, children, hideColumns = false, onReset, description
 }: ColumnSettingsProps) {
-  const label = hideColumns ? 'List settings' : 'Grid settings';
+  const label = description ?? (hideColumns ? 'List settings' : 'Grid settings');
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [actual, setActual] = useState(1);
@@ -119,7 +119,7 @@ export function ColumnSettings({
         type="button"
         className="focus-ring-primary grid size-11 shrink-0 place-items-center rounded-sm text-muted hover:bg-surface-soft"
         aria-label={label}
-        title={description ?? label}
+        title={label}
         aria-haspopup="dialog"
         ref={trigger}
         aria-expanded={open}
@@ -130,7 +130,7 @@ export function ColumnSettings({
       <Drawer isOpen={open} onClose={() => setOpen(false)} position="center" aria-label={label}>
         <div className="grid-settings overflow-y-auto p-4 text-left text-sm text-foreground">
           <header className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-bold">{description ?? label}</h2>
+            <h2 className="text-lg font-bold">{label}</h2>
             <button type="button" className="focus-ring-primary" onClick={() => setOpen(false)}>Done</button>
           </header>
           {!hideColumns && <>
