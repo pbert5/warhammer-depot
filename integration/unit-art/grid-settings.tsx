@@ -63,10 +63,9 @@ export function gridStyle(columns: number, mode: Mode): CSSProperties {
 }
 
 // Start the stepper at the responsive layout's current count, including inside a drawer.
-function visibleColumns(trigger: HTMLElement, mode: Mode) {
+function visibleColumns(trigger: HTMLElement, selector: string) {
   const scope = trigger.closest('dialog') ?? document;
-  const grids = scope.querySelectorAll<HTMLElement>(mode === 'quick' ? '.quick-nav' : mode === 'equipment' ? '.equipment-grid' :
-    '#datasheet-results, .roster-tiles, .unit-summary, .unit-draft, [data-library-grid], [data-testid="collection-inventory"], [data-testid="collection-unit-cards"], [data-testid$="-previews"], [data-testid^="armies-recent-"] > .grid, .detachment-tiles, .faction-tiles');
+  const grids = scope.querySelectorAll<HTMLElement>(selector);
   for (const grid of grids) {
     if (!grid.clientWidth) continue;
     const style = getComputedStyle(grid);
@@ -77,24 +76,27 @@ function visibleColumns(trigger: HTMLElement, mode: Mode) {
   return 1;
 }
 
-export function GridSettings({ mode }: { mode: Mode }) {
-  const grids = useContext(GridContext);
-  const settings = grids[mode];
+export interface ColumnSettingsProps {
+  columns: number;
+  onChange: (columns: number) => void;
+  selector: string;
+  children?: ReactNode;
+}
+
+/** Grid column controls shared by card views, including catalogue-specific cards. */
+export function ColumnSettings({ columns, onChange, selector, children }: ColumnSettingsProps) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [actual, setActual] = useState(1);
   useLayoutEffect(() => {
     if (!open || !trigger.current) return;
     const button = trigger.current;
-    const measure = () => setActual(visibleColumns(button, mode));
+    const measure = () => setActual(visibleColumns(button, selector));
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [open, settings.columns, mode]);
-  const count = settings.columns || actual;
-  function change(patch: Partial<Settings>) {
-    grids.update(mode, { ...settings, ...patch });
-  }
+  }, [open, columns, selector]);
+  const count = columns || actual;
   return (
     <>
       <button
@@ -117,21 +119,38 @@ export function GridSettings({ mode }: { mode: Mode }) {
           </header>
           <div className="my-2 flex items-center justify-between gap-2">
             <button type="button" className="focus-ring-primary" aria-label="Fewer columns" disabled={count <= 1}
-              onClick={() => change({ columns: count - 1 })}><Minus aria-hidden size={18} /></button>
+              onClick={() => onChange(count - 1)}><Minus aria-hidden size={18} /></button>
             <output className="font-semibold tabular-nums">{count} per row</output>
             <button type="button" className="focus-ring-primary" aria-label="More columns" disabled={count >= limit}
-              onClick={() => change({ columns: count + 1 })}><Plus aria-hidden size={18} /></button>
+              onClick={() => onChange(count + 1)}><Plus aria-hidden size={18} /></button>
           </div>
           <div className="grid grid-cols-4 gap-2">
-            {[0, 1, 2, 3].map(columns => (
-              <button key={columns} type="button" className="focus-ring-primary"
-                aria-label={columns ? columns + ' per row' : 'Auto'}
-                aria-pressed={settings.columns === columns} onClick={() => change({ columns })}>
-                {columns || 'Auto'}
+            {[0, 1, 2, 3].map(value => (
+              <button key={value} type="button" className="focus-ring-primary"
+                aria-label={value ? value + ' per row' : 'Auto'}
+                aria-pressed={columns === value} onClick={() => onChange(value)}>
+                {value || 'Auto'}
               </button>
             ))}
           </div>
           <p className="my-2 text-xs text-muted">{count > actual ? `Only ${actual} fit per row at this width.` : 'Use fewer columns for larger cards.'}</p>
+          {children}
+        </div>
+      </Drawer>
+    </>
+  );
+}
+
+export function GridSettings({ mode }: { mode: Mode }) {
+  const grids = useContext(GridContext);
+  const settings = grids[mode];
+  function change(patch: Partial<Settings>) {
+    grids.update(mode, { ...settings, ...patch });
+  }
+  const selector = mode === 'quick' ? '.quick-nav' : mode === 'equipment' ? '.equipment-grid' :
+    '#datasheet-results, .roster-tiles, .unit-summary, .unit-draft, [data-library-grid], [data-testid="collection-inventory"], [data-testid="collection-unit-cards"], [data-testid$="-previews"], [data-testid^="armies-recent-"] > .grid, .detachment-tiles, .faction-tiles';
+  return (
+    <ColumnSettings columns={settings.columns} onChange={columns => change({ columns })} selector={selector}>
           <label>
             <input type="checkbox" checked={settings.icons} onChange={e => change({ icons: e.target.checked })} />
             Show icons
@@ -140,8 +159,6 @@ export function GridSettings({ mode }: { mode: Mode }) {
             <input type="checkbox" checked={settings.thumbnails} onChange={e => change({ thumbnails: e.target.checked })} />
             Show thumbnails
           </label>
-        </div>
-      </Drawer>
-    </>
+    </ColumnSettings>
   );
 }

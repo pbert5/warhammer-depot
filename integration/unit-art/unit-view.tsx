@@ -5,7 +5,7 @@ import UnitArt from './unit-art';
 import './unit-view.css';
 
 const preference = 'depot:unit-view';
-type View = 'list' | 'grid';
+export type View = 'list' | 'grid';
 const ViewContext = createContext<{ view: View; choose: (view: View) => void }>({
   view: 'list', choose: () => {}
 });
@@ -47,10 +47,15 @@ function GridRoot({ children }: { children: ReactNode }) {
   );
 }
 
-export function UnitViewSwitch({ quickNav }: {
+export interface ViewSwitchProps {
+  view: View;
+  choose: (view: View) => void;
   quickNav?: { active: boolean; setActive: (active: boolean) => void };
-}) {
-  const { view, choose } = useContext(ViewContext);
+  settings?: ReactNode;
+}
+
+/** Shared list/grid controls. The caller supplies any view-specific settings. */
+export function ViewSwitch({ view, choose, quickNav, settings }: ViewSwitchProps) {
   return (
     <div className="unit-view-switch" role="group" aria-label="Card layout">
       {(['list', 'grid'] as const).map(mode => {
@@ -87,8 +92,22 @@ export function UnitViewSwitch({ quickNav }: {
           <span className="hidden sm:inline">Quick nav</span>
         </button>
       )}
-      {quickNav?.active ? <GridSettings mode="quick" /> : view === 'grid' && <GridSettings mode="cards" />}
+      {settings}
     </div>
+  );
+}
+
+export function UnitViewSwitch({ quickNav }: {
+  quickNav?: { active: boolean; setActive: (active: boolean) => void };
+}) {
+  const { view, choose } = useContext(ViewContext);
+  return (
+    <ViewSwitch
+      view={view}
+      choose={choose}
+      quickNav={quickNav}
+      settings={quickNav?.active ? <GridSettings mode="quick" /> : view === 'grid' ? <GridSettings mode="cards" /> : undefined}
+    />
   );
 }
 
