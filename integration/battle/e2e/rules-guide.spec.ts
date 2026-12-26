@@ -47,9 +47,10 @@ test('walks through an Ork turn from Quick View', async ({ page }) => {
   await rules.getByRole('navigation', { name: 'Rules sections' })
     .getByRole('link', { name: /^Movement(?: phase)?$/ }).press('Enter');
   await expect(page).toHaveURL(`${quickUrl}&tab=rules#rules-movement`);
+  await expect(rules.locator('#rules-movement')).toBeInViewport();
   await page.reload();
   await expect(rulesButton).toHaveAttribute('aria-current', 'page');
-  await expect(rules.locator('#rules-movement')).toBeVisible();
+  await expect(rules.locator('#rules-movement')).toBeInViewport();
 
   for (const width of [1280, 390, 360]) {
     await page.setViewportSize({ width, height: 844 });
@@ -63,10 +64,14 @@ test('walks through an Ork turn from Quick View', async ({ page }) => {
   await expect(unitsButton).toHaveAttribute('aria-current', 'page');
   await expect.poll(() => new URL(page.url()).search).toBe('?view=quick');
   await expect(tile).toBeVisible();
+
+  await page.goto(`${quickUrl}&tab=unknown`);
+  await expect(unitsButton).toHaveAttribute('aria-current', 'page');
+  await expect(tile).toBeVisible();
 });
 
 test('shows the core walkthrough and coverage note for another faction', async ({ page }) => {
-  const { rosterBaseUrl } = await createRoster(page);
+  const { rosterBaseUrl } = await createRoster(page, { factionLabel: 'Drukhari' });
   await page.goto(`${rosterBaseUrl}?view=quick&tab=rules`);
   const rules = page.getByTestId('roster-rules-tab');
   await expect(rules.getByRole('heading', { name: 'Turn sequence' })).toBeVisible();
