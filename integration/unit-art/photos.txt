@@ -739,6 +739,7 @@ orks/big-mek-in-mega-armour.jpg 62824fd309631c9ca5b933d8950b559b3aa37ed5b1017cf7
 orks/big-mek-with-kustom-force-field.webp a8a51d83c8828f875aec23be74284f01ec0b09ee3a401c474da4c1ca673da928 https://minicompare.info/assets/collection/warhammer-40k/orks/big-mek/big-mek-2006-kustom-force-field.webp
 orks/big-mek-with-shokk-attack-gun.jpg df068edbbb45828b08a18bf6b73a326935050d57460778f590fa8bf348ddad00 https://www.adeptusars.com/wp-content/uploads/2023/07/Big-Mek-with-Shokk-Attack-Gun-300x300.jpg
 orks/big-mek.jpg ee90072a73dd2f93ff2ebd11ecb18a0cbf9a18213f9be1f42ef3ff388552d636 https://www.adeptusars.com/wp-content/uploads/2024/03/Big-Mek-2024-Model-300x300.jpg
+orks/big-trakk.jpg 1a324ba08005e8c2d861a2ebbf4f89395b6693e325751ead9159418f8f129508 https://miniset.net/files/set/gw-99590103068-0.jpg
 orks/bigboss.webp 27a5960c79c42963bc154f799a21ff092e275936a4a955b9603eb40148859df8 https://assets.warhammer-community.com/img/image1-01-05-hyeljpau2f.jpg?width=320&format=webp
 orks/blitza-bommer.jpg e04952d027afa2f7f4f15ec5541573231f29c12e4052aee4feb81bb6e19bb276 https://www.adeptusars.com/wp-content/uploads/2023/07/Blitza-Bommer-300x300.jpg
 orks/bomb-squig.webp 692295ee980317e91efe57a47a1483a66b4ff4052db9275c63f6dc9d380dcf62 https://minicompare.info/assets/collection/warhammer-40k/orks/kommando/kommando-squigg.webp
@@ -754,17 +755,22 @@ orks/deff-dread.jpg eed149d4f3154855783c00e66f51b94c0bc2e07d797be5ec2b41f8d99ebb
 orks/deffkilla-wartrike.jpg 493a530b2afbd7a9b22eca68c3a7c0b1755cf035383e9a5c9ac110768e1988dc https://www.adeptusars.com/wp-content/uploads/2023/07/Deffkilla-Wartrike-300x300.jpg
 orks/deffkoptas.jpg ddd59bc0c66d393a0824c03b5ce7508f5229684de6e456f61fc5ae36f2822afc https://www.adeptusars.com/wp-content/uploads/2023/07/Deffkoptas-300x300.jpg
 orks/flash-gitz.jpg af5ab07d365f36b0caabf70c1fe41b6864127948874933b9905a71e14c824146 https://www.adeptusars.com/wp-content/uploads/2023/07/Flash-Gitz-300x300.jpg
+orks/gargantuan-squiggoth.jpg 4c8120e2be9c12ca24d4ad1f9d83c32ce9222b79c036e745c1a8f537ce89943b https://wh40k.lexicanum.com/mediawiki/images/8/86/Squiggoth_FW.jpg
 orks/ghazghkull-thraka.jpg fb3ec5448e8a77faf8aa4c85a0b94804523b59bac1435df0e753aa7cee4204de https://www.adeptusars.com/wp-content/uploads/2023/07/Ghazghkull-Thraka-300x300.jpg
 orks/goblin-with-horn.webp 520c5e63220a6707429a47cff5e1684b9d6437bda6c09f137edd5f7d0ab4aa28 https://minicompare.info/assets/collection/bloodbowl/teams/night-goblins-eight-peaks-loonatics/bb-night-goblin-h-squig-herder-horn.webp
 orks/goblin-with-leashed-squig.webp f6b53b5fc96b99174977f47bb97e318d3e1aa04b4a1aa7c67a4b2dfa11f21765 https://minicompare.info/assets/collection/bloodbowl/teams/night-goblins-eight-peaks-loonatics/bb-night-goblin-k-squig-wrangler.webp
 orks/goblin-with-squig-prod.webp e31430013dca46800019df9652dbeb3e5130041de06db9973932ddadfe508e69 https://minicompare.info/assets/collection/bloodbowl/teams/night-goblins-eight-peaks-loonatics/bb-night-goblin-g-squig-herder-stick.webp
 orks/gorkanaut.jpg ee5e75cd596da4abd9d930da517afcf385f22fb2871b414f4fd8d2847845f730 https://www.adeptusars.com/wp-content/uploads/2023/04/Gorkanaut-Miniature-300x300.jpg
 orks/grot-kommando.webp 00ae63e7c54b6bf13a0d9172f9acb132ee2d144f7ce1d7a3177d9b9ff21c8d72 https://minicompare.info/assets/collection/warhammer-40k/orks/kommando/kommando-grot.webp
+orks/grot-mega-tank.jpg da1a5816d16c530df0d154084e2ad75446b908d8f54a7bb04065af04685a7bc1 https://miniset.net/files/set/gw-99590103093-0.jpg
 orks/gunwagon.jpg ef28de5b370fe04371b9f811263bf5d1df6665451a6d286d9af521bd51f74214 https://www.adeptusars.com/wp-content/uploads/2023/07/Gunwagon-300x300.jpg
 orks/hunta-rig.jpg b5944b3b252f0c186bd537bd2782f8ed311c48aaa42cf216ac56533c6e74636b https://www.adeptusars.com/wp-content/uploads/2023/07/Hunta-Rig-300x300.jpg
+orks/kaptin-badrukk.webp d084e0be5b9e77afdc1277dee11da79cfbe63efbcde3f022bb8ee68206765974 https://assets.warhammer-community.com/img/sundaypreview-feb22-40k_mto1-4wyphbvedd.jpg?width=320&format=webp
 orks/kill-rig.jpg 255c15c522377cb66825aaa129c646ab518add18e9f9cabffbfcee77a7e49fbe https://www.adeptusars.com/wp-content/uploads/2023/07/Kill-Rig-300x300.jpg
+orks/kill-tank.jpg d09add890d129c7e22ed777fe7bf6267e9a8d43a486ef2975b0f41da4e0fd07e https://wh40k.lexicanum.com/mediawiki/images/a/a1/KillBursta.jpg
 orks/killa-kans.jpg dc41e681f97734f0faed265cfd60a5b3212fe77f6043e7c56f6a1e6fec1c629d https://www.adeptusars.com/wp-content/uploads/2023/07/Killa-Kans-300x300.jpg
 orks/kommandos.jpg ed2899039acd8146e06f3648f9003b3f276b1406b16585ac4de4db652732cf36 https://www.adeptusars.com/wp-content/uploads/2023/07/Kill-Team_-Kommandos-300x300.jpg
+orks/lifta-wagon.jpg 830efda7a02c8ea3987f234c5ee9533e6b92e22ecea573eba7d5e9129d76ed84 https://wh40k.lexicanum.com/mediawiki/images/4/42/LDWagon.jpg
 orks/lootas.jpg a270f9dc9c6c381ad4bf766770c28531f9ce307b3ee43791ae81846a3744f670 https://www.adeptusars.com/wp-content/uploads/2023/07/Ork-Lootas-Miniatures-300x300.jpg
 orks/mad-dok-grotsnik.webp 97801de16cdfe1d0ed66b5dcb9a6b42b4829affdb10faaee78e2f588ef6cb133 https://assets.warhammer-community.com/img/articles/0-2026/september/wc14-09/sundaypraview-sep20-40k_mto5-6ryowpdaur.png?width=320&format=webp
 orks/makari-with-banner.webp ab196edca92fcb1cf2c433d5e356c6eda738eb9026b43261ffec3936c8346772 https://minicompare.info/assets/collection/warhammer-40k/orks/ghazghkull-thraka/makari.webp
@@ -773,6 +779,7 @@ orks/meganobz.jpg 7b2601b3bede4fe64e45ad68db283d94a08e90251507a56ec689e06f835ecf
 orks/mek-gunz.jpg a94a7ecf9c25891d5387c568ff256b93bf958b6cb4766ae9cdf62ffb6a744984 https://www.adeptusars.com/wp-content/uploads/2023/07/Mek-Gunz_-Smasha-Gun-300x300.jpg
 orks/mek-with-kustom-mega-blasta.webp ff23656af9c44f1d09fc6d126d82c7b6fc2458034cf80b855880467f41dcaa5e https://minicompare.info/assets/collection/warhammer-40k/orks/burna/burna-mek-kustom-mega-blasta.webp
 orks/mek.jpg d038443ad7ae2c2a2788829ec9adeb1fd378a95434eb8bda24fda7b59b7fb3b0 https://www.adeptusars.com/wp-content/uploads/2023/04/Ork-Mek-300x300.jpg
+orks/mekboy-workshop.jpg 0fe7a1a5c75f0deb643696c992e42f7ea87f41bf6956370d431f640c93d2c59c https://miniset.net/files/set/gw-99120103061-0.jpg
 orks/morkanaut.jpg aa5a3144b1764f85b77ed6bef87f4aa11d46c947d821555e594f5137575ef9cd https://www.adeptusars.com/wp-content/uploads/2023/07/Morkanaut-300x300.jpg
 orks/mozrog-skragbad.jpg 72c12b20959105bb6a14dd0432168674386cf3d0751ba3b254d90ffe70242bcf https://www.adeptusars.com/wp-content/uploads/2023/07/Mozrog-Skragbad-300x300.jpg
 orks/nazdreg.webp 7dd418f226dced252a947259c0b6c41593b2aa0d0e870126e1e399c43456080e https://assets.warhammer-community.com/img/articles/0-2026/july/wc20-07/image1-diw4w7rdj4.jpg?width=320&format=webp
@@ -804,6 +811,7 @@ orks/trukk.jpg 7dff344e46eab39a25335a3666ef63d2df3a851f1913495c68f0ec933b7bee19 
 orks/warbiker.webp 901fe11f9b4d94fd41169ebb993427d78aa427fb41058a353a9dcc055ad2fa17 https://minicompare.info/assets/collection/warhammer-40k/orks/warbiker/warbiker-b.webp
 orks/warbikers.jpg d60d34040ddb7bc8e487b6bc5467b3f8bcd894eda9352b170df73ce3ee1a307d https://www.adeptusars.com/wp-content/uploads/2023/07/Ork-Warbiker-Mob-300x300.jpg
 orks/warboss-in-mega-armour.jpg f7625bfc01d6c71a504f97b2d10aab10247743e1b85bffb5f33d7a8f1a8fe735 https://www.adeptusars.com/wp-content/uploads/2023/04/Warboss-in-Mega-Armour-300x300.jpg
+orks/warboss-on-warbike.jpg fe0799c60d7b93bf1a1b114f463b6e0f7625929c82fd91adf7332c2640e08fb1 https://wh40k.lexicanum.com/mediawiki/images/e/eb/FWWarboss.jpg
 orks/warboss.jpg 321fdeb99e9fec1b4f9600bed189c76ae79decf14658e4634b7f1e43ededafcf https://www.adeptusars.com/wp-content/uploads/2023/07/Ork-Warboss-with-Attack-Squig-300x300.jpg
 orks/warbuggies.jpg 56ff440bf786546d2880beaa845b0190724214286ca87614316ee125a734377d https://www.adeptusars.com/wp-content/uploads/2023/04/Boomdakka-Snazzwagon-300x300.jpg
 orks/wartrakks.webp 597fb3dbb2028a6a9a0be3a804e246dc5664d7685083be37958b6f251f4424c9 https://assets.warhammer-community.com/img/image8-pkqh8jvrzw.jpg?width=320&format=webp

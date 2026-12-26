@@ -758,6 +758,7 @@ large/orks/ghazghkull-thraka.jpg d51d7972030db52f9db558ec5d347b37e673e8af7334fa4
 large/orks/gorkanaut.jpg c4f0fc10d9d19eb85ec8709723c81bdb4d8e286bee983c8fe3abe6d452563907 https://www.adeptusars.com/wp-content/uploads/2023/04/Gorkanaut-Miniature.jpg
 large/orks/gunwagon.jpg 884ff624275c4a8c9da3eddd409556353381c11d19ddd8b5d8c1b8754ec0a404 https://www.adeptusars.com/wp-content/uploads/2023/07/Gunwagon.jpg
 large/orks/hunta-rig.jpg b9afb277362dc5760874f441dbada28f2bc57e72cc57a6a62149cd1841d29157 https://www.adeptusars.com/wp-content/uploads/2023/07/Hunta-Rig.jpg
+large/orks/kaptin-badrukk.jpg 26338729904e78b2c070c9401e80a13507e7f622ac878263c87f04347d8bf09e https://miniset.net/files/set/gw-99060103145-0.jpg
 large/orks/kill-rig.jpg ad8329076d312aefcc37e26f0606744401763df1eeca0f0895b8939d8289ec01 https://www.adeptusars.com/wp-content/uploads/2023/07/Kill-Rig.jpg
 large/orks/killa-kans.jpg 7b27ce980bff013c92dd198c805c296dfce223186168ba7327db847025a11465 https://www.adeptusars.com/wp-content/uploads/2023/07/Killa-Kans.jpg
 large/orks/kommandos.jpg ebc58620acd52f7bda794cfac5c9e3cf77d21347b6117ec6c4158e8ad9f24e31 https://www.adeptusars.com/wp-content/uploads/2023/07/Kill-Team_-Kommandos.jpg
