@@ -302,6 +302,37 @@ test.describe('Roster casualties and attack summary', () => {
     }
   });
 
+  test('duplicates a configured card from Quick nav without copying casualties', async ({ page }) => {
+    const { rosterBaseUrl } = await addBoyz(page, true);
+    await casualtyButton(page).click();
+    const dialog = page.getByRole('dialog', { name: 'Boyz', exact: true });
+    await dialog.getByRole('button', { name: /^Boy 4, alive/ }).click();
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: 'Quick nav', exact: true }).click();
+    const picker = page.getByRole('group', { name: 'Quick nav units' });
+    await picker.getByRole('button', { name: 'Boyz, 9/10 alive' }).click();
+    const saved = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === '/api' + new URL(rosterBaseUrl).pathname &&
+      response.request().method() === 'PUT'
+    );
+    await page.getByRole('button', { name: 'Duplicate Boyz', exact: true }).press('Enter');
+    await expect(page.getByTestId('unit-sheet')).toHaveCount(0);
+    const response = await saved;
+    expect(response.ok()).toBe(true);
+    const { units } = response.request().postDataJSON();
+    expect(units).toHaveLength(2);
+    expect(units[1].id).not.toBe(units[0].id);
+    expect(units[1].selectedWargear).toEqual(units[0].selectedWargear);
+    await page.getByRole('button', { name: 'Back to quick nav' }).click();
+    await page.reload();
+    await expect(picker.getByRole('button', { name: 'Boyz #1, 9/10 alive' })).toBeVisible();
+    await picker.getByRole('button', { name: 'Boyz #2, 10/10 alive' }).click();
+    await expect(page.getByTestId('attack-summary')).toContainText('Big Shoota');
+    await page.getByRole('button', { name: 'Back to quick nav' }).click();
+    await page.getByRole('button', { name: 'List view' }).click();
+    await expect(page.getByRole('button', { name: 'Duplicate Boyz', exact: true })).toHaveCount(2);
+  });
+
   test('removes only the confirmed character from its quick nav card', async ({ page }) => {
     const roster = await createRoster(page, { factionLabel: 'Orks' });
     await page.getByTestId('add-units-button').click();

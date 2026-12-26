@@ -404,23 +404,22 @@
 +import { useMemo, useState, type FC } from 'react';
  import { useParams } from 'react-router-dom';
  import { Link, useNavigate } from '@/lib/navigation';
-@@ -7,6 +7,7 @@
+@@ -7,6 +7,5 @@
  import { RosterProvider } from '@/contexts/roster/context';
  import { useRoster } from '@/contexts/roster/context';
 -import { offlineStorage } from '@/data/offline-storage';
 -import useAsync from '@/hooks/use-async';
-+import { useToast } from '@/contexts/toast/context';
-+import { CollectionValidation, unavailable, useRosterCollection } from '@/inventory/roster-stock';
-+import { collectionFit } from '@/inventory/collection-fit';
++import { CollectionValidation, useDuplicateUnit, useRosterCollection } from '@/inventory/roster-stock';
  import { useScrollToHash } from '@/hooks/use-scroll-to-hash';
 
-@@ -28,23 +29,27 @@
+@@ -28,23 +27,16 @@
  import { unitPoints } from '@depot/core/utils/model-costs';
  import RosterIssues from '@/routes/rosters/_components/roster-issues';
 -import { isRosterCollectionCompatible } from '@/routes/rosters/_components/roster-collection';
 
  const RosterEdit: FC = () => {
-   const { state: roster, loadError, duplicateUnit, removeUnit } = useRoster();
+-  const { state: roster, loadError, duplicateUnit, removeUnit } = useRoster();
++  const { state: roster, loadError, removeUnit } = useRoster();
    const navigate = useNavigate();
 -  const { collectionId } = roster;
 -  const { data: collectionResult, error: collectionError } = useAsync(
@@ -437,23 +436,12 @@
 -  const hasCollection =
 -    collection && collection.id === collectionId && isRosterCollectionCompatible(roster, collection);
 +  const { source, loading: resolvingCollection, refresh } = useRosterCollection(roster);
-+  const { showToast } = useToast();
++  const duplicate = useDuplicateUnit(source, resolvingCollection);
 +  const [checked, setChecked] = useState(false);
 +  const hasCollection = !!source;
 +  const validate = () => {
 +    setChecked(true);
 +    void refresh();
-+  };
-+  const duplicate = (unit: depot.RosterUnit) => {
-+    if (roster.defineFromCollection) {
-+      const problem = !source || resolvingCollection ? unavailable :
-+        collectionFit(source, [...roster.units, unit]).issues[0]?.message;
-+      if (problem) {
-+        showToast({ type: 'warning', title: 'Cannot duplicate unit', message: problem });
-+        return;
-+      }
-+    }
-+    duplicateUnit(unit);
 +  };
 
    const sections = useMemo(() => {
@@ -504,14 +492,15 @@
 @@ -26,4 +26,5 @@
    getRosterSubtitle
  } from '@depot/core/utils/roster';
-+import { CollectionValidation } from '@/inventory/roster-stock';
++import { CollectionValidation, useDuplicateUnit } from '@/inventory/roster-stock';
  import RosterIssues from '@/routes/rosters/_components/roster-issues';
  import UnitsTab from './_components/units-tab';
-@@ -50,5 +51,5 @@
+@@ -50,5 +51,6 @@
      error: coreStratagemsError
    } = useCoreStratagems();
 -  const { collections } = useCollections();
 +  const { collections, loading: loadingCollections } = useCollections();
++  const duplicate = useDuplicateUnit(collections.find(item => item.id === roster.collectionId), loadingCollections);
    const [refreshingRoster, setRefreshingRoster] = useState(false);
    const [exportOpen, setExportOpen] = useState(false);
 @@ -286,4 +287,7 @@

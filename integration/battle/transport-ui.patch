@@ -36,8 +36,8 @@
 +  transport?: React.ReactNode;
    squad: BattleUnit;
 @@ -22,1 +23,1 @@
--const ViewRosterUnitCard = ({ squad, edit, editPath, onRemove, heroicIntervention, detachmentStratagems, ...metadata }: ViewRosterUnitCardProps) => {
-+const ViewRosterUnitCard = ({ squad, edit, editPath, onRemove, heroicIntervention, detachmentStratagems, transport, ...metadata }: ViewRosterUnitCardProps) => {
+-const ViewRosterUnitCard = ({ squad, edit, editPath, onDuplicate, onRemove, heroicIntervention, detachmentStratagems, ...metadata }: ViewRosterUnitCardProps) => {
++const ViewRosterUnitCard = ({ squad, edit, editPath, onDuplicate, onRemove, heroicIntervention, detachmentStratagems, transport, ...metadata }: ViewRosterUnitCardProps) => {
 @@ -77,2 +78,3 @@
 +      {transport}
        <AttackSummary squad={squad} showModelWounds />

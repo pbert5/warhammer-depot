@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import type { depot } from '@depot/core';
+import { useRoster } from '@/contexts/roster/context';
+import { useToast } from '@/contexts/toast/context';
 import { Link } from '@/lib/navigation';
 import { isRosterCollectionCompatible } from '@/routes/rosters/_components/roster-collection';
 import useCollection from '@/hooks/use-collection';
@@ -49,6 +51,27 @@ export function useRosterCollection(roster: depot.Roster) {
 
 export const unavailable =
   'Collection unavailable. Choose another collection in roster details or turn off Define from collection.';
+
+// Keep the editor and preview on the same inventory and duplication path.
+export function useDuplicateUnit(source: depot.Collection | null | undefined, loading: boolean) {
+  const { state: roster, duplicateUnit } = useRoster();
+  const { showToast } = useToast();
+  return (unit: depot.RosterUnit) => {
+    if (roster._sharing?.access === 'view') return;
+    if (roster.defineFromCollection) {
+      const problem =
+        loading || !source || source.id !== roster.collectionId || !isRosterCollectionCompatible(roster, source)
+          ? unavailable
+          : collectionFit(source, [...roster.units, unit]).issues[0]?.message;
+      if (problem) {
+        showToast({ type: 'warning', title: 'Cannot duplicate unit', message: problem });
+        return;
+      }
+    }
+    duplicateUnit(unit);
+    showToast({ type: 'success', title: `${unit.datasheet.name} duplicated` });
+  };
+}
 
 export function CollectionValidation({
   roster,

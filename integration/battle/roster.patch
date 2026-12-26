@@ -72,7 +72,7 @@
        {state || actions ? (
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
-@@ -4,26 +4,49 @@
+@@ -4,26 +4,50 @@
  import { BATTLEFIELD_ROLES, BATTLEFIELD_ROLE_LABELS } from '@depot/core/utils/datasheets';
  import { unitPoints } from '@depot/core/utils/model-costs';
 +import { rosterUnitLabel } from '@depot/core/utils/roster';
@@ -88,6 +88,7 @@
    roster: depot.Roster;
 +  heroicIntervention?: depot.Stratagem;
 +  detachmentStratagems?: depot.Stratagem[];
++  duplicateUnit?: (unit: depot.RosterUnit) => void;
 +  removeUnit?: (unitId: string) => void;
  }
  
@@ -98,7 +99,7 @@
 +  return <BattleRoster key={storageKey} storageKey={storageKey} {...props} />;
 +};
 +
-+const BattleRoster = ({ roster, storageKey, heroicIntervention, detachmentStratagems, removeUnit }: UnitsTabProps & { storageKey: string }) => {
++const BattleRoster = ({ roster, storageKey, heroicIntervention, detachmentStratagems, duplicateUnit, removeUnit }: UnitsTabProps & { storageKey: string }) => {
    const { units } = roster;
 +  const { current, destroyed, controls, edit, update, quickNav } = useBattle(storageKey, units);
 +  const { search, hash, state } = useLocation();
@@ -129,7 +130,7 @@
  
    // Legality issues carry an optional unitId — surface those on the unit itself
    // rather than only in the roster-level summary.
-@@ -45,17 +66,69 @@
+@@ -45,17 +67,70 @@
      return <RosterEmptyState title="No units in this roster" dataTestId="empty-roster-message" />;
    }
  
@@ -159,6 +160,7 @@
 +      heroicIntervention={heroicIntervention}
 +      detachmentStratagems={detachmentStratagems}
 +      edit={() => edit(squad.unit.id)}
++      onDuplicate={duplicateUnit && roster._sharing?.access !== 'view' ? () => duplicateUnit(squad.unit) : undefined}
 +      onRemove={canRemove ? () => handleRemove(squad.unit.id) : undefined}
 +      {...metadata(squad.unit)}
 +    />
@@ -207,12 +209,12 @@
  };
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
-@@ -1,54 +1,113 @@
+@@ -1,54 +1,127 @@
 -import React, { useState } from 'react';
 -import { Maximize2, Minimize2 } from 'lucide-react';
 +import { useEffect, useRef } from 'react';
 +import { useLocation, useNavigate } from 'react-router-dom';
-+import { Maximize2, Pencil, Trash2 } from 'lucide-react';
++import { Copy, Maximize2, Pencil, Trash2 } from 'lucide-react';
 +import { Link } from '@/lib/navigation';
 +import { Button } from '@/components/ui';
  import type { depot } from '@depot/core';
@@ -227,6 +229,7 @@
 +  squad: BattleUnit;
 +  edit: () => void;
 +  editPath?: string;
++  onDuplicate?: () => void;
 +  onRemove?: () => void;
 +  heroicIntervention?: depot.Stratagem;
 +  detachmentStratagems?: depot.Stratagem[];
@@ -250,7 +253,7 @@
 -      {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
 -    </div>
 -  );
-+const ViewRosterUnitCard = ({ squad, edit, editPath, onRemove, heroicIntervention, detachmentStratagems, ...metadata }: ViewRosterUnitCardProps) => {
++const ViewRosterUnitCard = ({ squad, edit, editPath, onDuplicate, onRemove, heroicIntervention, detachmentStratagems, ...metadata }: ViewRosterUnitCardProps) => {
 +  const { unit, dead, models, weapons } = squad;
 +  const { search, hash, state } = useLocation();
 +  const navigate = useNavigate();
@@ -333,6 +336,19 @@
 +              <Pencil size={15} aria-hidden /> Edit
 +            </Link>
 +          )}
++          {onDuplicate && (
++            <button
++              type="button"
++              className="battle-open focus-ring-primary"
++              aria-label={`Duplicate ${unit.datasheet.name}`}
++              onClick={(event) => {
++                event.stopPropagation();
++                onDuplicate();
++              }}
++            >
++              <Copy size={15} aria-hidden /> Duplicate
++            </button>
++          )}
 +          {onRemove && (
 +            <Button
 +              type="button"
@@ -367,7 +383,7 @@
 -  const { state: roster, setRoster } = useRoster();
 +  const { state: roster, setRoster, removeUnit } = useRoster();
    const { showToast } = useToast();
-@@ -169,5 +169,19 @@
+@@ -169,5 +169,20 @@
    const detachments = getRosterDetachments(roster);
 +  // The catalogue includes both editions of this Core stratagem.
 +  const heroicIntervention = coreStratagems?.find(({ id }) => id === '000010810011');
@@ -380,6 +396,7 @@
 +        <UnitsTab
 +          key="units"
 +          roster={roster}
++          duplicateUnit={duplicate}
 +          removeUnit={removeUnit}
 +          heroicIntervention={heroicIntervention}
 +          detachmentStratagems={detachmentStratagems}
