@@ -228,7 +228,7 @@ test.describe('Roster casualties and attack summary', () => {
     await addBoyz(page, true);
     await casualtyButton(page).click();
     const dialog = page.getByRole('dialog', { name: 'Boyz' });
-    const nob = dialog.getByRole('button', { name: /^Nob 1, alive, 3 wounds/ });
+    const nob = dialog.getByRole('button', { name: /^Nob 1, alive, 3 of 3 wounds/ });
     const boy = dialog.getByRole('button', { name: /^Boy 4, alive/ });
     const shoota = boy.getByText('Big Shoota', { exact: true }).locator('..');
     await expect(shoota.locator('[data-weapon-glyph]')).toBeVisible();
@@ -238,9 +238,32 @@ test.describe('Roster casualties and attack summary', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(shoota.locator('[data-weapon-glyph]')).toBeVisible();
     await nob.click();
-    const fallenNob = dialog.getByRole('button', { name: /^Nob 1, dead, 3 wounds/ });
+    const fallenNob = dialog.getByRole('button', { name: /^Nob 1, dead, 0 of 3 wounds/ });
     await expect(fallenNob.locator('.battle-wounds')).toBeVisible();
     await expect(fallenNob.locator('.battle-skull')).toBeVisible();
+  });
+
+  test('tracks individual wounds for a multi-wound model and restores them after reload', async ({ page }) => {
+    const { rosterBaseUrl } = await addBoyz(page, true);
+    await casualtyButton(page).click();
+    const dialog = page.getByRole('dialog', { name: 'Boyz' });
+    const nob = dialog.getByTestId('battle-model').filter({ hasText: 'Nob 1' });
+
+    await expect(dialog.getByRole('group', { name: 'Nob 1 wounds remaining' })).toBeVisible();
+    const lost = dialog.getByRole('button', { name: 'Nob 1 wound 3 remaining' });
+    await lost.click();
+    await expect(dialog.getByRole('button', { name: 'Nob 1 wound 3 lost' })).toBeVisible();
+    await expect(nob).toHaveAccessibleName(/Nob 1, alive, 2 of 3 wounds remaining/);
+    await dialog.getByRole('button', { name: 'Done' }).click();
+
+    await expect(casualtyButton(page)).toHaveText('10/10 alive');
+    await page.reload();
+    await casualtyButton(page).click();
+    const restored = page.getByRole('dialog', { name: 'Boyz' }).getByTestId('battle-model').filter({ hasText: 'Nob 1' });
+    await expect(restored).toHaveAccessibleName(/Nob 1, alive, 2 of 3 wounds remaining/);
+    await expect(dialog.getByRole('button', { name: 'Nob 1 wound 3 lost' })).toBeVisible();
+    await page.getByRole('dialog', { name: 'Boyz' }).getByRole('button', { name: 'Done' }).click();
+    await expect(page).toHaveURL(rosterBaseUrl);
   });
 
   test('grid flows across battlefield roles and list restores headings', async ({ page }) => {

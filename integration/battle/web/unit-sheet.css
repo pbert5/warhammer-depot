@@ -217,6 +217,13 @@
 .unit-sheet-model-key[aria-pressed='true'] .unit-sheet-model-glyph {
   color: var(--fg-muted);
 }
+.unit-sheet-model-entry {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .25rem;
+}
 .unit-sheet-equipment {
   display: flex;
   flex-wrap: wrap;

@@ -12,17 +12,25 @@ import './battle.css';
 
 export type { BattleUnit } from './attacks';
 
-type Losses = Record<string, string[]>;
+type LossState = { dead: string[]; wounds: Record<string, number> };
+type Losses = Record<string, LossState>;
 
 function readLosses(storageKey: string): Losses {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
-    return Object.fromEntries(
-      Object.entries(saved).filter(
-        (entry): entry is [string, string[]] =>
-          Array.isArray(entry[1]) && entry[1].every((key) => typeof key === 'string')
-      )
-    );
+    return Object.fromEntries(Object.entries(saved).flatMap(([id, value]) => {
+      // Migrate the original casualty-only format in place.
+      if (Array.isArray(value) && value.every((key) => typeof key === 'string')) {
+        return [[id, { dead: value, wounds: {} }]] as const;
+      }
+      if (!value || typeof value !== 'object') return [];
+      const record = value as { dead?: unknown; wounds?: unknown };
+      const dead = Array.isArray(record.dead) ? record.dead.filter((key): key is string => typeof key === 'string') : [];
+      const wounds = record.wounds && typeof record.wounds === 'object'
+        ? Object.fromEntries(Object.entries(record.wounds).filter(([, n]) => typeof n === 'number' && Number.isFinite(n)))
+        : {};
+      return dead.length || Object.keys(wounds).length ? [[id, { dead, wounds }]] as const : [];
+    }));
   } catch {
     return {};
   }
@@ -39,9 +47,15 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
     () =>
       squads.map((squad) => {
         const { unit, models } = squad;
-        const saved = new Set(Object.hasOwn(losses, unit.id) ? losses[unit.id] : []);
-        const dead = new Set(models.map((m) => m.key).filter((key) => saved.has(key)));
-        return { ...squad, dead };
+        const saved = Object.hasOwn(losses, unit.id) ? losses[unit.id] : { dead: [], wounds: {} };
+        const wounds: Record<string, number> = {};
+        for (const m of models) {
+          const maximum = modelWounds(unit.datasheet.models ?? [], modelRole(m.key)) ?? 1;
+          const value = saved.wounds[m.key];
+          if (Number.isFinite(value) && value >= 0 && value < maximum) wounds[m.key] = Math.floor(value);
+        }
+        const dead = new Set(models.map((m) => m.key).filter((key) => saved.dead.includes(key) || wounds[key] === 0));
+        return { ...squad, dead, wounds };
       }),
     [squads, losses]
   );
@@ -57,11 +71,13 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
     }
   }
 
-  function update(squad: BattleUnit, dead: Set<string>) {
+  function update(squad: BattleUnit, dead: Set<string>, wounds?: Record<string, number>) {
+    const woundState = wounds ?? {};
     const next = Object.fromEntries(
-      current.filter((s) => s.dead.size && s !== squad).map((s) => [s.unit.id, [...s.dead]])
+      current.filter((s) => (s.dead.size || Object.keys(s.wounds ?? {}).length) && s !== squad)
+        .map((s) => [s.unit.id, { dead: [...s.dead], wounds: s.wounds ?? {} }])
     );
-    if (dead.size) next[squad.unit.id] = [...dead];
+    if (dead.size || Object.keys(woundState).length) next[squad.unit.id] = { dead: [...dead], wounds: woundState };
     save(next);
   }
 
@@ -71,9 +87,10 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
     [current]
   );
   const lost = current.reduce((sum, squad) => sum + squad.dead.size, 0);
+  const damaged = current.some((squad) => Object.keys(squad.wounds ?? {}).length > 0);
   const controls = (
     <div className="flex flex-wrap items-center gap-2">
-      {lost > 0 && (
+      {(lost > 0 || damaged) && (
         <Button
           type="button"
           variant="secondary"
@@ -102,7 +119,7 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
               ?.querySelector<HTMLButtonElement>('[data-testid="casualties"]')
               ?.focus({ preventScroll: true });
           }}
-          update={(dead) => update(selected, dead)}
+          update={(dead, wounds) => update(selected, dead, wounds)}
         />
       )}
     </div>
@@ -110,10 +127,55 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
   return { current, destroyed, controls, edit: setEditing, update, quickNav };
 }
 
-export function toggleCasualty(dead: Set<string>, key: string) {
-  const next = new Set(dead);
-  if (!next.delete(key)) next.add(key);
-  return next;
+
+export function setModelWounds(squad: BattleUnit, key: string, remaining: number) {
+  const role = modelRole(key);
+  const maximum = modelWounds(squad.unit.datasheet.models ?? [], role) ?? 1;
+  const value = Math.max(0, Math.min(maximum, Math.floor(remaining)));
+  const wounds = { ...(squad.wounds ?? {}) };
+  if (value === maximum) delete wounds[key];
+  else wounds[key] = value;
+  const dead = new Set(squad.dead);
+  if (wounds[key] === 0) dead.add(key);
+  else dead.delete(key);
+  return { dead, wounds };
+}
+
+export function toggleModelCasualty(squad: BattleUnit, key: string) {
+  const dead = new Set(squad.dead);
+  const wounds = { ...(squad.wounds ?? {}) };
+  if (!dead.delete(key)) dead.add(key);
+  delete wounds[key];
+  return { dead, wounds };
+}
+
+export function WoundControls({ squad, modelKey, update }: {
+  squad: BattleUnit;
+  modelKey: string;
+  update: (dead: Set<string>, wounds?: Record<string, number>) => void;
+}) {
+  const maximum = modelWounds(squad.unit.datasheet.models ?? [], modelRole(modelKey)) ?? 1;
+  if (maximum <= 1) return null;
+  const remaining = squad.dead.has(modelKey) ? 0 : (squad.wounds?.[modelKey] ?? maximum);
+  return (
+    <span className="battle-hearts" role="group" aria-label={`${modelKey} wounds remaining`}>
+      <strong>{remaining}/{maximum} W</strong>
+      {Array.from({ length: maximum }, (_, index) => {
+        const alive = index < remaining;
+        return (
+          <button key={index} type="button" className="battle-heart focus-ring-primary"
+            aria-label={`${modelKey} wound ${index + 1} ${alive ? 'remaining' : 'lost'}`}
+            aria-pressed={alive}
+            onClick={() => {
+              const next = setModelWounds(squad, modelKey, alive ? index : index + 1);
+              update(next.dead, next.wounds);
+            }}>
+            {alive ? '♥' : '♡'}
+          </button>
+        );
+      })}
+    </span>
+  );
 }
 
 export function CasualtyButton({ squad, edit }: { squad: BattleUnit; edit: () => void }) {
@@ -144,7 +206,7 @@ function CasualtyDialog({
 }: {
   squad: BattleUnit;
   dismiss: () => void;
-  update: (dead: Set<string>) => void;
+  update: (dead: Set<string>, wounds?: Record<string, number>) => void;
 }) {
   const { unit, models, dead, roles, weapons } = squad;
   const ref = useRef<HTMLDialogElement>(null);
@@ -185,16 +247,15 @@ function CasualtyDialog({
           const role = modelRole(key);
           const wounds = modelWounds(unit.datasheet.models ?? [], role);
           const multiWound = wounds !== undefined && wounds > 1;
+          const remaining = removed ? 0 : (squad.wounds?.[key] ?? wounds ?? 1);
           return (
-            <button
+            <div
               key={key}
-              type="button"
-              data-testid="battle-model"
-              className="battle-model focus-ring-primary"
-              aria-pressed={removed}
-              aria-label={`${key}, ${removed ? 'dead' : 'alive'}${multiWound ? `, ${wounds} wounds` : ''}. ${equipment.join(', ')}`}
-              onClick={() => update(toggleCasualty(dead, key))}
+              className="battle-model-shell"
             >
+              <button type="button" className="battle-model focus-ring-primary" data-testid="battle-model" aria-pressed={removed}
+                aria-label={`${key}, ${removed ? 'dead' : 'alive'}${multiWound ? `, ${remaining} of ${wounds} wounds remaining` : ''}. ${equipment.join(', ')}`}
+                onClick={() => { const next = toggleModelCasualty(squad, key); update(next.dead, next.wounds); }}>
               <span className="battle-photo">
                 <ModelPortrait
                   sheet={unit.datasheet}
@@ -241,7 +302,9 @@ function CasualtyDialog({
                   })}
                 </span>
               )}
-            </button>
+              </button>
+              {multiWound && <WoundControls squad={squad} modelKey={key} update={update} />}
+            </div>
           );
         })}
       </div>
@@ -257,7 +320,7 @@ export function CasualtyActions({
   update
 }: {
   squad: BattleUnit;
-  update: (dead: Set<string>) => void;
+  update: (dead: Set<string>, wounds?: Record<string, number>) => void;
 }) {
   const { models, dead } = squad;
   return (
@@ -265,7 +328,7 @@ export function CasualtyActions({
       <Button
         type="button"
         variant="secondary"
-        disabled={!dead.size}
+        disabled={!dead.size && !Object.keys(squad.wounds ?? {}).length}
         onClick={() => update(new Set())}
       >
         All alive

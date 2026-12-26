@@ -168,13 +168,13 @@
 +          key={selected.unit.id}
 +          squad={selected}
 +          label={quickNav.active ? rosterUnitLabel(units, selected.unit.id) : undefined}
-+          update={(dead) => update(selected, dead)}
++          update={(dead, wounds) => update(selected, dead, wounds)}
 +          {...metadata(selected.unit)}
 +        />
 +      )}
 -      {sections.map(({ role, units: grouped, points }) => (
 +      {quickNav.active ? (
-+        <QuickNav squads={current} navigation={quickNav} renderUnit={renderUnit} />
++        <QuickNav roster={roster} storageKey={storageKey} squads={current} navigation={quickNav} renderUnit={renderUnit} />
 +      ) : sections.map(({ role, units: grouped, points }) => (
          <RosterSection key={role} title={BATTLEFIELD_ROLE_LABELS[role]} count={`${grouped.length} · ${points} PTS`}>
 -          <div className="flex flex-col gap-4">

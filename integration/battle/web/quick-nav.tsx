@@ -1,12 +1,15 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Skull } from 'lucide-react';
-import { rosterUnitLabel } from '@depot/core/utils/roster';
+import type { depot } from '@depot/core';
+import { transportPlan } from './passengers';
+import { quickGroups, readOrder } from './quick-groups';
+import { Organizer } from './quick-organizer';
 import { Drawer } from '@/components/ui';
 import { gridStyle, useGridSettings } from '@/unit-art/grid-settings';
 import UnitArt from '@/unit-art/unit-art';
 import { UnitGlyph } from '@/unit-art/model-glyph';
-import type { BattleUnit } from './attacks';
+import { modelRole, modelWounds, type BattleUnit } from './attacks';
 import './quick-nav.css';
 
 // Keep the shared List/Grid preference untouched. Only drilling into a unit adds history.
@@ -39,22 +42,37 @@ export function useQuickNav() {
 }
 
 export function QuickNav({
+  roster, storageKey,
   squads,
   navigation,
   renderUnit
 }: {
+  roster: depot.Roster;
+  storageKey: string;
   squads: BattleUnit[];
   navigation: ReturnType<typeof useQuickNav>;
   renderUnit: (squad: BattleUnit) => ReactNode;
 }) {
   const { columns, icons, thumbnails } = useGridSettings('quick');
   const picker = useRef<HTMLDivElement>(null);
-  // Number copies in saved roster order, before sorting. Losses never move a chip.
-  const units = squads.map(({ unit }) => unit);
-  const entries = squads
-    .map((squad) => ({ squad, label: rosterUnitLabel(units, squad.unit.id) }))
-    .sort((a, b) => a.squad.unit.datasheet.name.localeCompare(b.squad.unit.datasheet.name));
-  const preview = entries.find(({ squad }) => squad.unit.id === navigation.previewId);
+  const orderKey = storageKey + ':order';
+  const [order, setOrder] = useState(() => readOrder(orderKey));
+  const [organizing, setOrganizing] = useState(false);
+  const [temporary, setTemporary] = useState(false);
+  const plan = transportPlan(roster, squads);
+  const groups = quickGroups(roster, plan, order);
+  const byId = new Map(squads.map(squad => [squad.unit.id, squad]));
+  const preview = navigation.previewId && byId.get(navigation.previewId);
+  const editable = roster._sharing?.access !== 'view';
+  function reorder(ids: string[]) {
+    setOrder(ids);
+    try {
+      localStorage.setItem(orderKey, JSON.stringify(ids));
+      setTemporary(false);
+    } catch {
+      setTemporary(true);
+    }
+  }
 
   useEffect(() => {
     if (!navigation.previewId) return;
@@ -65,49 +83,89 @@ export function QuickNav({
     };
   }, [navigation.previewId]);
 
+  function tile(id: string): ReactNode {
+    const { unit, models, dead, wounds } = byId.get(id)!;
+    const { label } = plan.byId.get(id)!;
+    const total = models.length;
+    const alive = total - dead.size;
+    const count = total ? `${alive}/${total}` : '';
+    const leader = groups.attached.get(id);
+    const rides = groups.partial.filter(r => r.passenger.id === id);
+    return (
+      <div key={id} className="quick-group">
+        <button
+          type="button"
+          id={'quick-' + unit.id}
+          className="quick-unit focus-ring-primary"
+          aria-haspopup="dialog"
+          aria-label={count ? `${label}, ${count} alive` : label}
+          onClick={() => navigation.open(unit.id)}
+        >
+          {thumbnails && <UnitArt sheet={unit.datasheet} variant="cover" interactive={false} />}
+          <span className="quick-strength">
+            {icons && <UnitGlyph sheet={unit.datasheet} />}
+            {total > 0 && (
+              <span className={alive === 0 ? 'text-danger-fg' : dead.size ? 'text-warning-fg' : 'text-accent'}>
+                {alive === 0 && <Skull size={14} aria-hidden />}
+                {count}
+              </span>
+            )}
+          </span>
+          <span>{label}</span>
+          {Object.entries(wounds ?? {}).map(([key, value]) => !dead.has(key) && (
+            <small key={key} className="text-warning-fg">
+              {total > 1 && key + ' · '}♥ {value}/{modelWounds(unit.datasheet.models ?? [], modelRole(key))}
+            </small>
+          ))}
+          {leader && <small>Leads {plan.byId.get(leader)?.label}</small>}
+          {rides.map(({ carrier, selected }) => (
+            <small key={carrier.id}>{selected.length}/{total} in {carrier.label}</small>
+          ))}
+        </button>
+        {groups.children(id).map(child => (
+          <div className="quick-child" key={child}>
+            <span>{groups.attached.get(child) === id ? 'Leader' : 'Aboard'}</span>
+            {tile(child)}
+          </div>
+        ))}
+        {groups.partial.filter(r => r.carrier.id === id).map(({ passenger, selected }) => (
+          <button type="button" key={passenger.id} className="quick-child focus-ring-primary"
+            onClick={() => navigation.open(passenger.id)}>
+            <span>Aboard · {passenger.label}</span>
+            {selected.join(', ')}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <>
-      <div ref={picker} className="quick-nav" style={gridStyle(columns, 'quick')} role="group" aria-label="Quick nav units">
-        {entries.map(({ squad: { unit, models, dead }, label }) => {
-          const total = models.length;
-          const alive = total - dead.size;
-          const count = total ? `${alive}/${total}` : '';
-          return (
-            <button
-              type="button"
-              key={unit.id}
-              id={'quick-' + unit.id}
-              className="quick-unit focus-ring-primary"
-              aria-haspopup="dialog"
-              aria-label={count ? `${label}, ${count} alive` : label}
-              onClick={() => navigation.open(unit.id)}
-            >
-              {thumbnails && <UnitArt sheet={unit.datasheet} variant="cover" interactive={false} />}
-              <span className="quick-strength">
-                {icons && <UnitGlyph sheet={unit.datasheet} />}
-                {total > 0 && (
-                  <span className={alive === 0 ? 'text-danger-fg' : dead.size ? 'text-warning-fg' : 'text-accent'}>
-                    {alive === 0 && <Skull size={14} aria-hidden />}
-                    {count}
-                  </span>
-                )}
-              </span>
-              <span>{label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {editable && !organizing && (
+        <button type="button" className="battle-open focus-ring-primary" onClick={() => setOrganizing(true)}>
+          Organize
+        </button>
+      )}
+      {temporary && <p role="alert">Tile order will be lost when you leave this view.</p>}
+      {editable && organizing ? (
+        <Organizer roster={roster} squads={byId} plan={plan} groups={groups} reorder={reorder}
+          finish={() => setOrganizing(false)} />
+      ) : (
+        <div ref={picker} className="quick-nav" style={gridStyle(columns, 'quick')} role="group" aria-label="Quick nav units">
+          {groups.children().map(tile)}
+        </div>
+      )}
       {preview && (
-        <Drawer isOpen position="center" aria-label={preview.label} onClose={navigation.close}>
+        <Drawer isOpen position="center" aria-label={plan.byId.get(preview.unit.id)?.label} onClose={navigation.close}>
           <header className="flex shrink-0 items-center gap-2 px-2 py-1">
             <button type="button" className="battle-open focus-ring-primary" onClick={navigation.close}>
               <ArrowLeft size={18} aria-hidden /> Back to quick nav
             </button>
             <strong className="ml-auto min-w-0 text-right text-sm [overflow-wrap:anywhere]">
-              {preview.label}
+              {plan.byId.get(preview.unit.id)?.label}
             </strong>
           </header>
-          <div className="overflow-y-auto overscroll-contain">{renderUnit(preview.squad)}</div>
+          <div className="overflow-y-auto overscroll-contain">{renderUnit(preview)}</div>
         </Drawer>
       )}
     </>

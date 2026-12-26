@@ -15,12 +15,12 @@ import { categorizeAbilities } from '@depot/core/utils/abilities';
 import WargearTable from '@/components/shared/wargear-table';
 import { type BattleUnit, modelRole } from './attacks';
 import { AttackSummary, WeaponKey } from './attack-summary';
-import { CasualtyActions, toggleCasualty } from './battle';
+import { CasualtyActions, toggleModelCasualty, WoundControls } from './battle';
 import './unit-sheet.css';
 
 export interface UnitSheetProps {
   squad: BattleUnit;
-  update: (dead: Set<string>) => void;
+  update: (dead: Set<string>, wounds?: Record<string, number>) => void;
   label?: string;
   editPath?: string;
   isWarlord?: boolean;
@@ -210,15 +210,15 @@ export default function UnitSheet({
                   <div className="unit-sheet-model-group" key={group.keys[0]}>
                     <div className="unit-sheet-model-keys">
                       {group.keys.map((key, position) => (
+                        <span key={key} className="unit-sheet-model-entry">
                         <button
                           type="button"
-                          key={key}
                           className="unit-sheet-model-key focus-ring-primary"
                           data-testid="unit-sheet-model"
                           aria-describedby={group.equipment.length ? `unit-gear-${index}` : undefined}
                           aria-pressed={dead.has(key)}
                           aria-label={`${key}, ${dead.has(key) ? 'dead' : 'alive'}`}
-                          onClick={() => update(toggleCasualty(dead, key))}
+                          onClick={() => { const next = toggleModelCasualty(squad, key); update(next.dead, next.wounds); }}
                         >
                           <span className="unit-sheet-model-glyph">
                             <ModelGlyph
@@ -232,6 +232,8 @@ export default function UnitSheet({
                           </span>
                           {position === 0 ? key : key.slice(group.role.length).trim() || key}
                         </button>
+                        <WoundControls squad={squad} modelKey={key} update={update} />
+                        </span>
                       ))}
                       {group.keys.length > 1 && group.alive < group.keys.length && (
                         <span className="unit-sheet-casualty">

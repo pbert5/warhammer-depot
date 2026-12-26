@@ -144,7 +144,11 @@ export function battleLoadout(unit: depot.RosterUnit) {
   return { unit, models, weapons, roles, restoredStartingWargear, missingRequiredWeapons };
 }
 
-export type BattleUnit = ReturnType<typeof battleLoadout> & { dead: Set<string> };
+export type BattleUnit = ReturnType<typeof battleLoadout> & {
+  dead: Set<string>;
+  /** Remaining wounds for multi-wound models, keyed by model identity. */
+  wounds?: Record<string, number>;
+};
 
 function total(quantity: number, attacks: string) {
   if (!attacks || attacks === 'N/A') return '—';

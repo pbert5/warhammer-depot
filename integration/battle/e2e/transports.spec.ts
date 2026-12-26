@@ -189,3 +189,35 @@ test('distinguishes duplicate Trukks and allows view-only inspection', async ({ 
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(second).toBeFocused();
 });
+
+test('organizes a squad into a transport and drags one model back on foot from Quick view', async ({ page }) => {
+  const roster = await addOrkTransportRoster(page);
+  await page.goto(`${roster.rosterBaseUrl}?view=quick`);
+  const quick = page.getByRole('group', { name: 'Quick nav units' });
+  await expect(quick).toBeVisible();
+
+  await page.getByRole('button', { name: 'Organize' }).click();
+  const boyz = page.getByRole('button', { name: 'Boyz, 10/10 alive' });
+  const trukk = page.getByRole('button', { name: 'Trukk, 1/1 alive' });
+  const saved = page.waitForResponse(
+    (response) => response.url().includes('/api/rosters/') && response.request().method() === 'PUT' && response.ok()
+  );
+  await boyz.dragTo(trukk);
+  await saved;
+  await expect(boyz).toContainText('In Trukk');
+
+  await page.getByRole('button', { name: 'Finish organizing' }).click();
+  await page.reload();
+  await expect(quick.locator('.quick-child')).toContainText('Boyz');
+  await page.getByRole('button', { name: 'Organize' }).click();
+  await page.getByRole('button', { name: /Models in Boyz/ }).click();
+  const model = page.getByTestId('quick-model').first();
+  const onFoot = page.getByRole('button', { name: 'On foot' });
+  const moved = page.waitForResponse(
+    (response) => response.url().includes('/api/rosters/') && response.request().method() === 'PUT' && response.ok()
+  );
+  await model.dragTo(onFoot);
+  await moved;
+  await expect(model).toContainText('On foot');
+  await page.getByRole('button', { name: 'Finish organizing' }).click();
+});

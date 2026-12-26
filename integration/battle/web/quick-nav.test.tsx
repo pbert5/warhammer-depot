@@ -78,3 +78,24 @@ it('remembers quick nav density and artwork independently of card grids', async 
   expect(cards.getByLabelText('Show icons')).toBeChecked();
   localStorage.removeItem('depot:grid:quick');
 });
+
+it('nests a leader with passengers and protects a shared roster from organization', async () => {
+  const units = ['Truck', 'Squad', 'Leader'].map((id) => createMockRosterUnit({
+    id, datasheet: createMockDatasheet({ name: id }),
+    attachedToUnitId: id === 'Leader' ? 'Squad' : null
+  }));
+  const roster = createMockRoster({
+    units, transports: [{ transportId: 'Truck', unitId: 'Squad' }],
+    _sharing: { ownerId: 'owner', ownerName: 'Player', revision: '1', access: 'view' }
+  });
+  render(
+    <TestWrapper initialEntries={['/rosters/example?view=quick']}>
+      <UnitsTab roster={roster} />
+    </TestWrapper>
+  );
+  const picker = await screen.findByRole('group', { name: 'Quick nav units' });
+  expect(picker.querySelectorAll(':scope > .quick-group')).toHaveLength(1);
+  expect(picker.querySelector('.quick-child .quick-child')).toHaveTextContent('Leader');
+  expect(picker).toHaveTextContent('Aboard');
+  expect(screen.queryByRole('button', { name: 'Organize' })).toBeNull();
+});

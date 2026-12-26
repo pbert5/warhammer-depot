@@ -61,6 +61,37 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
+.battle-model-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.battle-hearts {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  justify-content: center;
+  align-items: center;
+  padding-block: .25rem;
+}
+.battle-hearts strong {
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+  padding-inline: .25rem;
+}
+.battle-model-shell .battle-hearts strong { width: 100%; text-align: center; }
+.battle-heart {
+  min-width: 1.875rem;
+  min-height: 2.25rem;
+  border-radius: .25rem;
+  color: var(--fg-muted);
+  font-size: 1.375rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.battle-heart[aria-pressed=true] { color: var(--fg-danger, #d34456); }
 
 .battle-model[aria-pressed='true'] {
   background: var(--surface-soft);

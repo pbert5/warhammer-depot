@@ -11,11 +11,14 @@ import {
   type Entry,
   type Plan
 } from './passengers';
+import { movePassengers } from './quick-moves';
+import { passengerIssue } from './passengers';
 import './transports.css';
 
 export function useTransports(roster: depot.Roster, squads: BattleUnit[]) {
   const plan = useMemo(() => transportPlan(roster, squads), [roster, squads]);
   const [open, setOpen] = useState<string>();
+  const [moving, setMoving] = useState<string>();
   const carrier = open && plan.byId.get(open);
   const editable = roster._sharing?.access !== 'view';
 
@@ -54,24 +57,53 @@ export function useTransports(roster: depot.Roster, squads: BattleUnit[]) {
           </button>
         )}
         {rides.map(({ carrier, selected, ride }) => (
+          <span key={carrier.id} className="transport-ride-actions">
+            <button
+              type="button"
+              className="transport-tag focus-ring-primary"
+              data-testid="transport-ride"
+              aria-haspopup="dialog"
+              onClick={(event) => {
+                event.stopPropagation();
+                setOpen(carrier.id);
+              }}
+            >
+              <Truck size={16} aria-hidden />
+              <span>
+                {duplicate && entry.label + ' · '}Riding in {carrier.label}
+                {ride.models && ` · ${selected.length}/${entry.models.length}`}
+              </span>
+            </button>
+            {editable && !entry.carrier && (
+              <button
+                type="button"
+                className="transport-tag transport-place focus-ring-primary"
+                data-testid="transport-move"
+                aria-haspopup="dialog"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setMoving(id);
+                }}
+              >
+                Place in…
+              </button>
+            )}
+          </span>
+        ))}
+        {editable && !entry.carrier && !rides.length && plan.entries.some((item) => item.carrier) && (
           <button
             type="button"
-            key={carrier.id}
-            className="transport-tag focus-ring-primary"
-            data-testid="transport-ride"
+            className="transport-tag transport-place focus-ring-primary"
+            data-testid="transport-move"
             aria-haspopup="dialog"
             onClick={(event) => {
               event.stopPropagation();
-              setOpen(carrier.id);
+              setMoving(id);
             }}
           >
-            <Truck size={16} aria-hidden />
-            <span>
-              {duplicate && entry.label + ' · '}Riding in {carrier.label}
-              {ride.models && ` · ${selected.length}/${entry.models.length}`}
-            </span>
+            Place in…
           </button>
-        ))}
+        )}
       </div>
     );
   }
@@ -85,8 +117,55 @@ export function useTransports(roster: depot.Roster, squads: BattleUnit[]) {
         editable={editable && carrier.carrier}
         dismiss={() => setOpen(undefined)}
       />
+    ),
+    moveDialog: moving && (
+      <PlacementDialog
+        plan={plan}
+        passengerId={moving}
+        dismiss={() => setMoving(undefined)}
+      />
     )
   };
+}
+
+function PlacementDialog({ plan, passengerId, dismiss }: { plan: Plan; passengerId: string; dismiss: () => void }) {
+  const { saveTransports } = useRoster();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const passenger = plan.byId.get(passengerId);
+  const destinations = plan.entries.filter((entry) => entry.carrier && entry.id !== passengerId);
+  useEffect(() => { dialog.current?.showModal(); }, []);
+  if (!passenger) return null;
+  async function place(destination: string | null) {
+    const next = movePassengers(plan, passengerId, undefined, destination);
+    if (!next) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      await saveTransports(next);
+      dialog.current?.close();
+    } catch {
+      setSaving(false);
+      setFailed(true);
+    }
+  }
+  return (
+    <dialog ref={dialog} className="battle-dialog fixed inset-0 m-auto rounded-lg border border-border-subtle bg-surface-elevated text-foreground shadow-xl backdrop:bg-black/70" aria-labelledby="place-title" onClose={dismiss} onCancel={(event) => { if (saving) event.preventDefault(); }}>
+      <header className="flex items-center gap-2 p-4"><Truck size={20} aria-hidden className="shrink-0 text-accent" /><h2 id="place-title" className="font-bold leading-tight">Place {passenger.label}</h2></header>
+      <div className="grid gap-2 overflow-y-auto bg-surface-muted p-3 text-sm">
+        <p className="text-xs text-muted">Choose a transport for this unit.</p>
+        <button type="button" className="transport-destination focus-ring-primary" disabled={saving} onClick={() => place(null)}>On foot</button>
+        {destinations.map((destination) => {
+          const allowed = !!movePassengers(plan, passengerId, undefined, destination.id);
+          return <button key={destination.id} type="button" className="transport-destination focus-ring-primary" disabled={saving || !allowed} title={allowed ? undefined : 'This unit cannot be placed in this transport'} onClick={() => place(destination.id)}>Place in {destination.label}</button>;
+        })}
+        {!destinations.length && <p>No eligible transports are available.</p>}
+        {failed && <p role="alert" className="text-danger-fg">Couldn’t save this placement. Try again.</p>}
+      </div>
+      <footer className="flex justify-end p-3"><Button type="button" variant="secondary" disabled={saving} onClick={() => dialog.current?.close()}>Cancel</Button></footer>
+    </dialog>
+  );
 }
 
 function PassengerDialog({

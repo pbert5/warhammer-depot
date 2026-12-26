@@ -44,3 +44,81 @@
 
 .quick-strength:empty { display: none; }
 .quick-unit > .unit-thumbnail { max-width: 9rem; }
+
+.quick-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: .25rem;
+}
+.quick-group > .quick-unit { width: 100%; }
+.quick-group > .quick-unit:only-child { height: 100%; }
+.quick-group:has(> .quick-child) {
+  background: var(--surface-soft);
+  border-radius: .5rem;
+  padding-bottom: .375rem;
+}
+.quick-child {
+  margin-inline: .375rem .125rem;
+  border-left: 2px solid var(--color-accent-500);
+  padding-left: .25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: .75rem;
+}
+.quick-child > span {
+  display: block;
+  color: var(--fg-accent);
+  font-weight: 700;
+  text-align: center;
+  padding-block: .125rem;
+}
+button.quick-child { min-height: 2.75rem; cursor: pointer; }
+.quick-organizer { font-size: .875rem; overflow-wrap: anywhere; }
+.quick-organizer button:not(.quick-position) {
+  border-radius: .5rem;
+  padding: .5rem;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-card);
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.quick-organizer button:disabled { opacity: .6; cursor: default; }
+.quick-organizer button[aria-pressed=true],
+.quick-organizer button[data-over] {
+  outline: 2px solid var(--color-accent-500);
+  background: var(--surface-accent);
+  color: var(--fg-accent);
+}
+.quick-organizer-row, .quick-destinations, .quick-drag {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.quick-destinations {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex-wrap: wrap;
+  background: var(--surface-elevated);
+  padding: .5rem;
+  margin-top: .5rem;
+}
+.quick-destinations > span, .quick-drag, .quick-drag > span { flex: 1; min-width: 0; }
+.quick-drag { text-align: left; flex-wrap: wrap; }
+.quick-organizer button[draggable=true] { cursor: grab; }
+.quick-organizer small { display: block; color: var(--fg-accent); }
+.quick-models {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(8rem,100%),1fr));
+  gap: .375rem;
+  padding: .5rem;
+}
+.quick-position {
+  width: 100%;
+  min-height: 2rem;
+  font-size: .75rem;
+  color: var(--fg-accent);
+  cursor: pointer;
+}
+.quick-position:disabled { visibility: hidden; }
