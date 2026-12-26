@@ -28,6 +28,7 @@ describe('weapon glyphs', () => {
     ['Twin-linked heavy flamer', 'ranged', 'skorch'],
     ['Bolt rifle', 'ranged', 'eavy-weapon'],
     ['Power Klaw', 'melee', 'snaga'],
+    ['Kustom Krumpa', 'melee', 'snaga'],
     ['Astartes chainsword', 'melee', 'buzz'],
     ['Unlisted ranged profile', 'ranged', 'dakka'],
     ['Unlisted melee profile', 'melee', 'dreg'],
@@ -40,6 +41,7 @@ describe('weapon glyphs', () => {
   it.each([
     ['Choppa', 'dreg', 0],
     ['Kustom Choppa', 'dreg', 1],
+    ['Kustom Krumpa', 'snaga', 0],
     ['Slugga', 'slug', 2],
     ['Stikka Kannon', 'kannon', 2],
     ['Killkannon', 'kannon', 2],

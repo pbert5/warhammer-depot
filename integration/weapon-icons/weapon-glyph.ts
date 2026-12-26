@@ -8,6 +8,7 @@ const kombiSkorcha = /\bkombi[\s-]+skorcha\b/;
 // Named profiles take precedence over the broader weapon families.
 const named: readonly GlyphRule[] = [
   [/\b(?:kustom|custom) choppa\b/, 'dreg', 1],
+  [/\bkustom krumpa\b/, 'snaga'],
   [/\b(?:mek guns?\w*|smasha gun|bubblechukka|kustom mega[- ]kannon|traktor kannon)\b/, 'kannon', 1],
   [/\bsavage horns\b/, 'gof'],
   [/\b(?:eavy lobba|heavy lobber)\b/, 'chukk'],
