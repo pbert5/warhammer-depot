@@ -279,6 +279,54 @@ test.describe('Roster casualties and attack summary', () => {
     }
   });
 
+  test('removes only the confirmed character from its quick nav card', async ({ page }) => {
+    const roster = await createRoster(page, { factionLabel: 'Orks' });
+    await page.getByTestId('add-units-button').click();
+    await page.getByTestId('datasheet-search').fill('Warboss');
+    const warboss = page.getByTestId('add-datasheet-warboss');
+    await warboss.click();
+    await warboss.click();
+    await page.getByRole('button', { name: /Review Selection/i }).click();
+    await page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Confirm' }).click();
+    await expect(page).toHaveURL(roster.rosterEditUrl);
+    await page.goto(roster.rosterBaseUrl);
+
+    const cards = page.getByTestId('roster-unit-card-warboss');
+    const survivorId = (await cards.first().getAttribute('id'))!;
+    await expect(cards.getByRole('button', { name: 'Remove Warboss from roster' })).toHaveCount(2);
+    await page.getByRole('button', { name: 'Quick nav', exact: true }).click();
+    const picker = page.getByRole('group', { name: 'Quick nav units' });
+    await picker.getByRole('button', { name: /^Warboss #2,/ }).click();
+    const preview = page.getByRole('dialog', { name: 'Warboss #2', exact: true });
+    const trash = preview.getByRole('button', { name: 'Remove Warboss from roster' });
+
+    page.once('dialog', async (dialog) => {
+      expect(dialog.message()).toBe('Remove "Warboss #2" from this roster?');
+      await dialog.dismiss();
+    });
+    await trash.click();
+    await expect(preview).toBeVisible();
+    await expect(page.getByTestId('unit-sheet')).toHaveCount(0);
+
+    const saved = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === `/api${new URL(roster.rosterBaseUrl).pathname}` &&
+      response.request().method() === 'PUT'
+    );
+    page.once('dialog', (dialog) => dialog.accept());
+    await trash.press('Enter');
+    await expect(preview).toBeHidden();
+    await expect(page).toHaveURL(/\?view=quick$/);
+    await expect(picker.getByRole('button')).toHaveCount(1);
+    await expect(picker.locator(`#quick-${survivorId.slice('unit-'.length)}`)).toBeFocused();
+    expect((await saved).ok()).toBe(true);
+
+    await page.reload();
+    await expect(picker.getByRole('button')).toHaveCount(1);
+    await page.getByRole('button', { name: 'List view' }).click();
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toHaveAttribute('id', survivorId);
+  });
+
   test('quick nav follows the selected Boyz through casualties, editing and Back', async ({ page }) => {
     const roster = await createRoster(page, { factionLabel: 'Orks' });
     await page.getByTestId('add-units-button').click();

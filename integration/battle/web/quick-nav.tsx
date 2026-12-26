@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Skull } from 'lucide-react';
 import { rosterUnitLabel } from '@depot/core/utils/roster';
@@ -48,6 +48,7 @@ export function QuickNav({
   renderUnit: (squad: BattleUnit) => ReactNode;
 }) {
   const { columns, icons, thumbnails } = useGridSettings('quick');
+  const picker = useRef<HTMLDivElement>(null);
   // Number copies in saved roster order, before sorting. Losses never move a chip.
   const units = squads.map(({ unit }) => unit);
   const entries = squads
@@ -58,12 +59,15 @@ export function QuickNav({
   useEffect(() => {
     if (!navigation.previewId) return;
     const trigger = document.getElementById('quick-' + navigation.previewId);
-    return () => trigger?.focus({ preventScroll: true });
+    return () => {
+      const target = trigger?.isConnected ? trigger : picker.current?.querySelector('button');
+      target?.focus({ preventScroll: true });
+    };
   }, [navigation.previewId]);
 
   return (
     <>
-      <div className="quick-nav" style={gridStyle(columns, 'quick')} role="group" aria-label="Quick nav units">
+      <div ref={picker} className="quick-nav" style={gridStyle(columns, 'quick')} role="group" aria-label="Quick nav units">
         {entries.map(({ squad: { unit, models, dead }, label }) => {
           const total = models.length;
           const alive = total - dead.size;

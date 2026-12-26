@@ -474,8 +474,8 @@ index 0f076f6..a41dee4 100644
 +import ShareSheet, { portableDocument } from '@/components/shared/profile-sharing/profile-sharing';
  
  const RosterView: FC = () => {
--  const { state: roster, setRoster } = useRoster();
-+  const { state: roster, loadError, setRoster, reloadRoster } = useRoster();
+-  const { state: roster, setRoster, removeUnit } = useRoster();
++  const { state: roster, loadError, setRoster, reloadRoster, removeUnit } = useRoster();
 +  const sharing = roster._sharing;
 +  const canEdit = !sharing || sharing.access !== 'view';
    const { showToast } = useToast();
