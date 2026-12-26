@@ -1,6 +1,8 @@
+import { prose, restriction, term, timing, type RuleContent } from './roster-rules-text';
+
 export type RuleChoice = {
-  label: string;
-  text: string;
+  label: RuleContent;
+  text: RuleContent;
 };
 
 export const coreRulesSource = {
@@ -21,15 +23,24 @@ export const orkLeadersSource = {
 export const battleSetup: readonly RuleChoice[] = [
   {
     label: 'Before the battle',
-    text: 'Pick a mission and check its deployment map, terrain, objectives and scoring. Declare leader attachments, passengers and reserves at the mission’s required steps, then deploy and determine who goes first.'
+    text: prose`Pick a ${term('mission', 'mission')} and check its ${term('deployment', 'deployment map')},
+      ${term('terrain', 'terrain')}, ${term('objective', 'objectives')} and scoring. Declare
+      ${term('leader', 'leader attachments')}, ${term('embark', 'passengers')} and ${term('reserves', 'reserves')}
+      at the ${term('mission', 'mission')}’s required steps, then ${term('deployment', 'deploy')} and determine who goes first.`
   },
   {
-    label: 'Battle round',
-    text: 'Each player takes one turn in the same order each round. Resolve start-of-round and start-of-turn effects before the first phase. Both players can fight during either turn.'
+    label: term('battle-round', 'Battle round'),
+    text: prose`Each player takes one ${term('player-turn', 'turn')} in the same order each ${term('battle-round', 'round')}.
+      Resolve ${timing('start-of-round and start-of-turn effects')} before the first phase.
+      Both players can fight during either ${term('player-turn', 'turn')}.`
   },
   {
-    label: 'Objectives and scoring',
-    text: 'At the end of each phase and turn, total each side’s Objective Control (OC) in range. The higher total controls the objective. For terrain objectives, count models inside the terrain area. Check your mission for when to score and when the battle ends.'
+    label: prose`${term('objective', 'Objectives')} and scoring`,
+    text: prose`${timing('At the end of each phase and turn')}, total each side’s
+      ${term('objective-control', 'Objective Control (OC)')} in ${term('range', 'range')}.
+      The higher total controls the ${term('objective', 'objective')}.
+      For ${term('terrain-objective', 'terrain objectives')}, count models inside the ${term('terrain', 'terrain')} area.
+      Check your ${term('mission', 'mission')} for when to score and when the battle ends.`
   }
 ];
 
@@ -37,156 +48,266 @@ export const turnPhases = [
   {
     id: 'command',
     title: 'Command',
-    summary: 'Use start-of-phase abilities, gain Command Points and check Battle-shock.',
+    summary: prose`Use ${timing('start-of-phase abilities')}, gain ${term('command-points', 'Command Points')}
+      and check ${term('battle-shock', 'Battle-shock')}.`,
     choices: [
       {
-        label: 'Command Points',
-        text: 'Each player gains 1 CP in this phase. Spend CP on Stratagems at their listed timing, including reactions during your opponent’s turn.'
+        label: term('command-points', 'Command Points'),
+        text: prose`Each player gains ${term('command-points', '1 CP')} in this phase. Spend ${term('command-points', 'CP')}
+          on ${term('stratagem', 'Stratagems')} at their listed timing, including reactions during your opponent’s turn.`
       },
       {
-        label: 'Battle-shock',
-        text: 'Test each of your units that is already Battle-shocked or at or below half strength. Roll 2D6 and meet or beat a Leadership value in the unit to pass and clear Battle-shock. A Battle-shocked unit contributes no OC, cannot perform mission actions and cannot be targeted by your Stratagems.'
+        label: term('battle-shock', 'Battle-shock'),
+        text: prose`Test each of your units that is already ${term('battle-shock', 'Battle-shocked')} or at or below
+          ${term('half-strength', 'half strength')}. Roll ${term('dice', '2D6')} and meet or beat a
+          ${term('leadership', 'Leadership')} value in the unit to pass and clear ${term('battle-shock', 'Battle-shock')}.
+          A ${term('battle-shock', 'Battle-shocked')} unit contributes ${restriction('no')} ${term('objective-control', 'OC')},
+          ${restriction('cannot perform')} ${term('mission-action', 'mission actions')}
+          and ${restriction('cannot be targeted')} by your ${term('stratagem', 'Stratagems')}.`
       },
       {
-        label: 'Command abilities and scoring',
-        text: 'Resolve other Command abilities after Battle-shock. At the end of the phase, check Command-phase effects and any scoring your mission calls for.'
+        label: prose`${term('command-phase', 'Command abilities')} and scoring`,
+        text: prose`Resolve other ${term('command-phase', 'Command abilities')} after ${term('battle-shock', 'Battle-shock')}.
+          ${timing('At the end of the phase')}, check ${term('command-phase', 'Command-phase effects')}
+          and any scoring your ${term('mission', 'mission')} calls for.`
       }
     ]
   },
   {
     id: 'movement',
     title: 'Movement',
-    summary: 'Choose an eligible move for each unit. Check coherency, terrain and what the move allows later in the turn.',
+    summary: prose`Choose an eligible move for each unit. Check ${term('coherency', 'coherency')},
+      ${term('terrain', 'terrain')} and what the move allows later in the turn.`,
     choices: [
       {
-        label: 'Remain Stationary',
-        text: 'Leave the unit in place. Useful when it already holds an objective, is positioned to shoot or wants to stay engaged.'
+        label: term('remain-stationary', 'Remain Stationary'),
+        text: prose`Leave the unit in place. Useful when it already holds an ${term('objective', 'objective')},
+          is positioned to shoot or wants to stay ${term('engaged', 'engaged')}.`
       },
       {
-        label: 'Normal Move',
-        text: 'An unengaged unit can move up to its Move (M) value in inches and must finish unengaged. This generally keeps shooting, charging and mission actions available.'
+        label: term('normal-move', 'Normal Move'),
+        text: prose`An ${term('unengaged', 'unengaged')} unit can move up to its ${term('move', 'Move (M)')} value in inches
+          and ${restriction('must finish')} ${term('unengaged', 'unengaged')}.
+          This generally keeps shooting, ${term('charge', 'charging')} and ${term('mission-action', 'mission actions')} available.`
       },
       {
-        label: 'Advance',
-        text: 'An unengaged unit can roll 1D6 and add the result to its Move. Finish unengaged. Shooting normally requires Assault afterward, and charging or starting a mission action needs a specific exception.'
+        label: term('advance', 'Advance'),
+        text: prose`An ${term('unengaged', 'unengaged')} unit can roll ${term('dice', '1D6')} and add the result to
+          its ${term('move', 'Move')}. Finish ${term('unengaged', 'unengaged')}. Shooting normally requires
+          ${term('assault', 'Assault')} afterward, and ${term('charge', 'charging')} or starting a
+          ${term('mission-action', 'mission action')} ${restriction('needs a specific exception')}.`
       },
       {
-        label: 'Fall Back',
-        text: 'An engaged unit can move up to its Move value to get clear. Choose Ordered Retreat or Desperate Escape. A Battle-shocked unit must use Desperate Escape. You can pass through enemies that way, but roll a D6 per model first. Each 1–2 inflicts one mortal wound, or three if every model is a Monster or Vehicle. Test for Battle-shock afterward if the unit is unshocked. Falling Back normally prevents shooting, charging and starting mission actions this turn.'
+        label: term('fall-back', 'Fall Back'),
+        text: prose`An ${term('engaged', 'engaged')} unit can move up to its ${term('move', 'Move')} value to get clear.
+          Choose ${term('ordered-retreat', 'Ordered Retreat')} or ${term('desperate-escape', 'Desperate Escape')}.
+          A ${term('battle-shock', 'Battle-shocked')} unit ${restriction('must use')} ${term('desperate-escape', 'Desperate Escape')}.
+          That mode lets you pass through enemies, but first make a ${term('hazard-roll', 'hazard roll')} of
+          ${term('dice', '1D6')} per model. Each ${term('hazard-roll', '1–2')} inflicts ${term('mortal-wound', 'one mortal wound')},
+          or ${term('mortal-wound', 'three')} if every model is a ${term('monster', 'Monster')} or ${term('vehicle', 'Vehicle')}.
+          Test for ${term('battle-shock', 'Battle-shock')} afterward if the unit was unshocked.
+          ${term('fall-back', 'Falling Back')} normally prevents shooting, ${term('charge', 'charging')}
+          and starting ${term('mission-action', 'mission actions')} this turn.`
       },
       {
-        label: 'Disembark or bring in reserves',
-        text: 'Passengers can usually disembark before their transport moves and then make a Normal Move or Advance. Getting out after the transport’s Normal Move normally rules out charging. To bring in reserves, check the unit’s arrival rule and the mission’s round, board edge and enemy distance limits.'
+        label: prose`${term('disembark', 'Disembark')} or bring in ${term('reserves', 'reserves')}`,
+        text: prose`${term('embark', 'Passengers')} can usually ${term('disembark', 'disembark')}
+          before their ${term('transport', 'transport')} moves and then make a ${term('normal-move', 'Normal Move')}
+          or ${term('advance', 'Advance')}. ${term('disembark', 'Disembarking')} after the
+          ${term('transport', 'transport')}’s ${term('normal-move', 'Normal Move')} normally rules out ${term('charge', 'charging')}.
+          To bring in ${term('reserves', 'reserves')}, check the arrival round, board edge and enemy distance
+          allowed by the unit’s arrival rule and the ${term('mission', 'mission')}.`
       }
     ]
   },
   {
     id: 'shooting',
     title: 'Shooting',
-    summary: 'Take one eligible unit at a time. Pick its shooting type, weapons and targets before rolling.',
+    summary: prose`Take one eligible unit at a time. Pick its shooting type, ${term('weapon', 'weapons')}
+      and ${term('target', 'targets')} before rolling.`,
     choices: [
       {
         label: 'Choose how to shoot',
-        text: 'Use Normal Shooting when unengaged and you did not Advance or Fall Back. After Advancing, use Assault Shooting with Assault weapons. Close-quarters, Indirect Fire and eligible Monsters or Vehicles have their own conditions. If a unit needs to start a mission action, check that action’s timing before shooting.'
+        text: prose`Use ${term('normal-shooting', 'Normal Shooting')} when ${term('unengaged', 'unengaged')}
+          and you did not ${term('advance', 'Advance')} or ${term('fall-back', 'Fall Back')}.
+          After ${term('advance', 'Advancing')}, use ${term('assault-shooting', 'Assault Shooting')}
+          with ${term('assault', 'Assault')} ${term('weapon', 'weapons')}.
+          ${term('close-quarters-shooting', 'Close-quarters Shooting')} uses ${term('close-quarters', 'Close-quarters')}
+          ${term('weapon', 'weapons')}, with added options for eligible ${term('monster', 'Monsters')} or ${term('vehicle', 'Vehicles')}.
+          ${term('indirect-shooting', 'Indirect Shooting')} lets ${term('weapon', 'weapons')} with
+          ${term('indirect-fire', 'Indirect Fire')} attack some ${term('target', 'targets')} they cannot see.
+          If a unit needs to start a ${term('mission-action', 'mission action')}, check that action’s timing before shooting.`
       },
       {
-        label: 'Declare targets',
-        text: 'Pick one enemy unit per ranged weapon. You can split different weapons between enemy units. Normally each target must be visible, in range and unengaged. Finish resolving the unit’s attacks against one target before moving on to its next target.'
+        label: term('target', 'Declare targets'),
+        text: prose`Pick one enemy unit per ${term('weapon', 'ranged weapon')}. You can split different
+          ${term('weapon', 'weapons')} between enemy units. Normally each ${term('target', 'target')}
+          must be ${term('visibility', 'visible')}, in ${term('range', 'range')} and ${term('unengaged', 'unengaged')}.
+          Finish resolving the unit’s attacks against one ${term('target', 'target')}
+          before moving on to its next ${term('target', 'target')}.`
       },
       {
-        label: 'Resolve attacks',
-        text: 'Roll the weapon’s Attacks (A) in dice and use Ballistic Skill (BS) to hit. Roll hits to wound by comparing Strength to Toughness. Each save roll can pass on the invulnerable save or on the armour save after armour penetration (AP). Apply the weapon’s Damage for failed saves.'
+        label: term('attack-sequence', 'Resolve attacks'),
+        text: prose`Roll the ${term('weapon', 'weapon')}’s ${term('attacks', 'Attacks (A)')} in dice and use
+          ${term('ballistic-skill', 'Ballistic Skill (BS)')} for the ${term('hit-roll', 'hit rolls')}. Make
+          ${term('wound-roll', 'wound rolls')} for hits by comparing ${term('strength', 'Strength')} to ${term('toughness', 'Toughness')}.
+          Your opponent makes a ${term('save', 'save roll')} for each wound. It succeeds if it meets the
+          ${term('armour-save', 'armour save')} after ${term('armour-penetration', 'armour penetration (AP)')},
+          or meets an available ${term('invulnerable-save', 'invulnerable save')}. Apply the
+          ${term('weapon', 'weapon')}’s ${term('damage', 'Damage')} for each failed ${term('save', 'save')}.`
       }
     ]
   },
   {
     id: 'charge',
     title: 'Charge',
-    summary: 'Declare with an eligible unit, roll 2D6 for distance, then decide where to charge.',
+    summary: prose`Declare a ${term('charge', 'charge')} with an eligible unit, roll
+      ${term('charge-roll', '2D6')} for distance, then choose your ${term('target', 'targets')}.`,
     choices: [
       {
-        label: 'Choose a charging unit',
-        text: 'Normally the unit must be unengaged, within 12″ of an enemy and have neither Advanced nor Fallen Back this turn. Resolve each unit’s charge separately.'
+        label: prose`Choose a ${term('charge', 'charging')} unit`,
+        text: prose`Normally the unit must be ${term('unengaged', 'unengaged')}, within ${term('charge', '12″')} of an enemy,
+          and have neither ${term('advance', 'Advanced')} nor ${term('fall-back', 'Fallen Back')} this turn.
+          Resolve each unit’s ${term('charge', 'charge')} separately.`
       },
       {
-        label: 'Choose reachable targets',
-        text: 'After seeing the roll, you can choose enemy units within both 12″ and the rolled distance. Finish engaged with every chosen target and clear of other enemies. Engagement Range is 2″ horizontally and 5″ vertically. If you cannot reach a legal target or choose to pass, leave the unit in place.'
+        label: prose`Choose reachable ${term('target', 'targets')}`,
+        text: prose`After seeing the ${term('charge-roll', 'charge roll')}, you can choose enemy units within
+          both ${term('charge', '12″')} and the ${term('charge-roll', 'rolled distance')}.
+          Finish ${term('engaged', 'engaged')} with every chosen ${term('target', 'target')} and clear of other enemies.
+          ${term('engagement-range', 'Engagement Range')} is ${term('engagement-range', '2″ horizontally and 5″ vertically')}.
+          If you cannot reach a legal ${term('target', 'target')} or choose to pass, leave the unit in place.`
       }
     ]
   },
   {
     id: 'fight',
     title: 'Fight',
-    summary: 'Both armies pile in first, then fight, then consolidate.',
+    summary: prose`Both armies ${term('pile-in', 'pile in')} first, then fight, then ${term('consolidate', 'consolidate')}.`,
     choices: [
       {
-        label: 'Pile in',
-        text: 'The active player can make eligible pile-in moves up to 3″, then the opponent can do the same. Move legal models toward their pile-in targets to bring more fighters into range.'
+        label: term('pile-in', 'Pile in'),
+        text: prose`The ${term('active-player', 'active player')} can make eligible ${term('pile-in', 'pile-in moves up to 3″')},
+          then the opponent can do the same. Move legal models toward their ${term('pile-in', 'pile-in targets')}
+          to bring more fighters into ${term('engagement-range', 'Engagement Range')}.`
       },
       {
         label: 'Choose who fights next',
-        text: 'Start with the active player and alternate eligible Fights First units, including units that successfully charged. When no eligible Fights First units remain, the player whose pick is due starts the remaining fights. Every unit that can fight must do so. Pick melee profiles and engaged targets, then use Weapon Skill (WS) for hit rolls.'
+        text: prose`Start with the ${term('active-player', 'active player')} and alternate eligible ${term('fights-first', 'Fights First')}
+          units, including units that successfully ${term('charge', 'charged')}. When no eligible
+          ${term('fights-first', 'Fights First')} units remain, the player whose pick is due starts the remaining fights.
+          ${restriction('Every unit that can fight must do so')}. Pick ${term('melee', 'melee profiles')}
+          and ${term('engaged', 'engaged')} ${term('target', 'targets')}, then use ${term('weapon-skill', 'Weapon Skill (WS)')}
+          for ${term('hit-roll', 'hit rolls')}.`
       },
       {
-        label: 'Overrun and consolidate',
-        text: 'An eligible unit that lost its opponent can sometimes pile in again with an Overrun Fight. After fighting is resolved, eligible units can consolidate up to 3″, active player first. Check the mode for ongoing combat, a nearby enemy or an objective. Moving into a new enemy may let it fight back.'
+        label: prose`${term('overrun-fight', 'Overrun')} and ${term('consolidate', 'consolidate')}`,
+        text: prose`An eligible unit that lost its opponent can sometimes ${term('pile-in', 'pile in')} again
+          with an ${term('overrun-fight', 'Overrun Fight')}. After fighting is resolved, eligible units can
+          ${term('consolidate', 'consolidate up to 3″')}, ${term('active-player', 'active player')} first.
+          Check the mode for ongoing combat, a nearby enemy or an ${term('objective', 'objective')}.
+          Moving into a new enemy may let it fight back.`
       }
     ]
   }
 ] as const satisfies ReadonlyArray<{
   id: string;
   title: string;
-  summary: string;
+  summary: RuleContent;
   choices: readonly RuleChoice[];
 }>;
 
-export const waaagh: { intro: string; choices: readonly RuleChoice[]; example: string } = {
-  intro: 'Check for Waaagh! under a unit’s army rules. Friendly Orks with it can re-roll their Advance dice throughout the battle. War Cry and certain unit abilities are how they become riled up.',
+export const waaagh: { intro: RuleContent; choices: readonly RuleChoice[]; example: RuleContent } = {
+  intro: prose`Check for ${term('waaagh', 'Waaagh!')} under a unit’s army rules. Friendly Orks with it can
+    ${term('re-roll', 're-roll')} their ${term('advance', 'Advance')} dice ${timing('throughout the battle')}.
+    ${term('war-cry', 'War Cry')} and certain unit abilities are how they become ${term('riled-up', 'riled up')}.`,
   choices: [
     {
-      label: 'War Cry · once per battle for the army',
-      text: 'Choose to use it at the start of either player’s Command phase. All friendly Orks with Waaagh! become riled up until the end of the next player turn. Mark War Cry used. A unit riled up by another source follows that source’s timing too.'
+      label: prose`${term('war-cry', 'War Cry')} · ${term('once-per-battle', 'once per battle')} for the army`,
+      text: prose`Choose to use it ${timing('at the start of either player’s')} ${term('command-phase', 'Command phase')}.
+        All friendly Orks with ${term('waaagh', 'Waaagh!')} become ${term('riled-up', 'riled up')}
+        ${timing('until the end of the next')} ${term('player-turn', 'player turn')}. Mark ${term('war-cry', 'War Cry')} used.
+        A unit ${term('riled-up', 'riled up')} by another source follows that source’s timing too.`
     },
     {
-      label: 'While riled up',
-      text: 'The unit gets a 5+ invulnerable save that ignores armour penetration (AP), and its ranged attacks gain Assault. It can Advance in Movement, shoot in Shooting and still declare a legal charge in Charge. Falling Back, disembarking and mission actions still have their usual restrictions.'
+      label: prose`While ${term('riled-up', 'riled up')}`,
+      text: prose`The unit gets a ${term('invulnerable-save', '5+ invulnerable save')} that ignores
+        ${term('armour-penetration', 'armour penetration (AP)')}, and its ranged attacks gain ${term('assault', 'Assault')}.
+        It can ${term('advance', 'Advance')}, fire with ${term('assault-shooting', 'Assault Shooting')}
+        and still declare a legal ${term('charge', 'charge')}. ${term('fall-back', 'Falling Back')},
+        ${term('disembark', 'disembarking')} and ${term('mission-action', 'mission actions')} still have their usual restrictions.`
     },
     {
       label: 'When to use it',
-      text: 'Save the army-wide War Cry for when several mobs can reach a fight or need the save. Calling it in your opponent’s Command phase can protect exposed Orks through their attacks and set up your own turn. Check unit abilities for ways to rile up a smaller group on a different turn.'
+      text: prose`Save the army-wide ${term('war-cry', 'War Cry')} for when several mobs can reach a fight or need the
+        ${term('invulnerable-save', 'invulnerable save')}. Calling it in your opponent’s ${term('command-phase', 'Command phase')}
+        can protect exposed Orks through their attacks and set up your own turn.
+        Check unit abilities for ways to ${term('riled-up', 'rile up')} a smaller group on a different turn.`
     }
   ],
-  example: 'Your 6″ Move Boyz are riled up. They roll a 2 to Advance and re-roll it to a 4, giving them up to 10″ of movement. They can fire their guns, then roll 2D6 to try a legal charge. If a target 7″ away is still there and they roll an 8, choose it and check that the path and final positions are legal.'
+  example: prose`Your ${term('move', '6″ Move')} Boyz are ${term('riled-up', 'riled up')}.
+    They roll a ${term('dice', '2')} to ${term('advance', 'Advance')} and ${term('re-roll', 're-roll it to a 4')},
+    giving them up to ${term('advance', '10″ of movement')}. They can use ${term('assault-shooting', 'Assault Shooting')},
+    then roll ${term('charge-roll', '2D6')} to try a legal ${term('charge', 'charge')}.
+    If a ${term('target', 'target')} ${term('charge', '7″ away')} is still there and they roll an
+    ${term('charge-roll', '8')}, choose it and check that the path and final positions are legal.`
 };
 
-export const orkPhaseTips: Record<(typeof turnPhases)[number]['id'], string> = {
-  command: 'Decide on War Cry before gaining CP or testing Battle-shock. Check which mobs can reach a useful fight and which objective holders need their OC this turn.',
-  movement: 'Re-roll a low Advance die when extra distance matters and keep the new result. Rile up a mob before its Advance if it needs to charge afterward. A Normal Move often suits a mob assigned to a mission action.',
-  shooting: 'Use Assault Shooting with a riled-up mob that Advanced. If you want to charge a particular unit, consider shooting a different target so casualties leave your intended charge within reach.',
-  charge: 'Position riled-up mobs during Movement for a short charge. Pick which mobs go in first so a successful charge leaves room for the rest.',
-  fight: 'Use Fights First to put your most exposed charging mob into combat before it loses models. Check datasheet and detachment bonuses, such as the Meganobz’ +1 to hit in the Fight phase while riled up.'
+export const orkPhaseTips: Record<(typeof turnPhases)[number]['id'], RuleContent> = {
+  command: prose`Decide on ${term('war-cry', 'War Cry')} before gaining ${term('command-points', 'CP')}
+    or testing ${term('battle-shock', 'Battle-shock')}. Check which mobs can reach a useful fight and
+    which ${term('objective', 'objective')} holders need their ${term('objective-control', 'OC')} this turn.`,
+  movement: prose`${term('re-roll', 'Re-roll')} a low ${term('advance', 'Advance')} die when extra distance matters
+    and keep the new result. ${term('riled-up', 'Rile up')} a mob before its ${term('advance', 'Advance')}
+    if it needs to ${term('charge', 'charge')} afterward. A ${term('normal-move', 'Normal Move')}
+    often suits a mob assigned to a ${term('mission-action', 'mission action')}.`,
+  shooting: prose`Use ${term('assault-shooting', 'Assault Shooting')} with a ${term('riled-up', 'riled-up')}
+    mob that ${term('advance', 'Advanced')}. If you want to ${term('charge', 'charge')} a particular unit,
+    consider shooting a different ${term('target', 'target')} so casualties leave your intended ${term('charge', 'charge')} within reach.`,
+  charge: prose`Position ${term('riled-up', 'riled-up')} mobs during the ${term('movement-phase', 'Movement phase')}
+    for a short ${term('charge', 'charge')}. Pick which mobs go in first so a successful ${term('charge', 'charge')}
+    leaves room for the rest.`,
+  fight: prose`Use ${term('fights-first', 'Fights First')} to put your most exposed ${term('charge', 'charging')}
+    mob into combat before it loses models. Check ${term('datasheet', 'datasheet')} and ${term('detachment', 'detachment')}
+    bonuses. For example, Meganobz’ ${term('krumpin-time', 'Krumpin’ Time')} gives ${term('hit-roll', '+1 to hit')}
+    in the ${term('fight-phase', 'Fight phase')} while ${term('riled-up', 'riled up')}.`
 };
 
 const intimidatingMotivation: RuleChoice = {
-  label: 'Intimidating Motivation',
-  text: 'Once per battle round for the army, at the start or end of this unit’s move in your Movement phase, pick one friendly Orks unit within 6″. That unit clears Battle-shock and is riled up until your next turn starts. Move the boss before a mob that needs this to Advance and charge.'
+  label: term('intimidating-motivation', 'Intimidating Motivation'),
+  text: prose`${term('once-per-battle-round', 'Once per battle round')} for the army,
+    ${timing('at the start or end of this unit’s move')} in your ${term('movement-phase', 'Movement phase')},
+    pick one friendly Orks unit ${term('intimidating-motivation', 'within 6″')}.
+    That unit clears ${term('battle-shock', 'Battle-shock')} and is ${term('riled-up', 'riled up')}
+    ${timing('until your next turn starts')}. Move the boss before a mob that needs this to
+    ${term('advance', 'Advance')} and ${term('charge', 'charge')}.`
 };
 
 export const orkRileUpUnits: Readonly<Record<string, readonly RuleChoice[]>> = {
   'ghazghkull-thraka': [
     {
-      label: 'Makari, Hoist Dat Banner!',
-      text: 'Once per battle for the army, use this in your Movement phase to rile up a number of friendly Orks units up to the current battle round number. In round 3, pick up to three. Pick mobs before their Advances if they plan to charge, remove the Makari token, and clear their status when your next turn starts.'
+      label: term('makari-banner', 'Makari, Hoist Dat Banner!'),
+      text: prose`${term('once-per-battle', 'Once per battle')} for the army, use this in your
+        ${term('movement-phase', 'Movement phase')} to ${term('riled-up', 'rile up')} a number of friendly Orks units
+        up to the current ${term('battle-round', 'battle round')} number. In ${term('battle-round', 'round 3')},
+        pick ${term('makari-banner', 'up to three')}. Pick mobs before their ${term('advance', 'Advances')} if they plan to
+        ${term('charge', 'charge')}, remove the ${term('makari-banner', 'Makari token')},
+        and clear their status ${timing('when your next turn starts')}.`
     }
   ],
   stompa: [
     {
-      label: 'Waaagh! Effigy',
-      text: 'The Stompa is always riled up, so it can Advance, shoot and charge when otherwise eligible. Save the army’s War Cry for other mobs.'
+      label: term('waaagh-effigy', 'Waaagh! Effigy'),
+      text: prose`The Stompa is ${timing('always')} ${term('riled-up', 'riled up')}, so it can
+        ${term('advance', 'Advance')}, shoot and ${term('charge', 'charge')} when otherwise eligible.
+        Save the army’s ${term('war-cry', 'War Cry')} for other mobs.`
     },
     {
-      label: 'Idol of Belligerence',
-      text: 'When passengers are selected to disembark from the Stompa in your Movement phase, they become riled up until your next turn starts. If they need to charge, get them out before the Stompa moves and check the disembark restrictions.'
+      label: term('idol-of-belligerence', 'Idol of Belligerence'),
+      text: prose`When ${term('embark', 'passengers')} are selected to ${term('disembark', 'disembark')}
+        from the Stompa in your ${term('movement-phase', 'Movement phase')}, they become ${term('riled-up', 'riled up')}
+        ${timing('until your next turn starts')}. If they need to ${term('charge', 'charge')}, get them out
+        before the Stompa moves and check the ${term('disembark', 'disembark restrictions')}.`
     }
   ],
   warboss: [intimidatingMotivation],
