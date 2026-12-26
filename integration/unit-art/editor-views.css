@@ -1,0 +1,62 @@
+.quick-entry { min-width: 0; }
+.quick-entry > .quick-unit { width: 100%; height: 100%; }
+.quick-entry[data-expanded="true"] {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+}
+.quick-entry[data-expanded="true"] > .quick-unit {
+  height: auto;
+  flex-direction: row;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+[data-unit-view="quick"] {
+  :is([data-testid="collection-unit-cards"], [data-testid="collection-inventory"],
+      .unit-draft, .unit-summary, .model-picker-tiles, .roster-role .unit-group, #datasheet-results) {
+    display: grid;
+    grid-template-columns: var(--quick-tiles, repeat(auto-fill, minmax(min(100%, 7rem), 1fr)));
+    gap: .375rem;
+    align-content: start;
+  }
+
+  [data-testid="collection-inventory"] > p, [data-testid="collection-unit-cards"] > h2,
+  #datasheet-results > section > h2 { grid-column: 1 / -1; }
+  #datasheet-results > section { display: contents; }
+  #datasheet-results div[id]:has(> .quick-entry[data-expanded="true"]) { grid-column: 1 / -1; }
+  .unit-summary > .quick-entry { margin: 0; }
+  .quick-entry > .contents > .surface-card { height: auto; }
+  .quick-entry .unit-compact > .mt-auto { flex-wrap: wrap; }
+  :is(.unit-compact[role="checkbox"], [data-testid^="collection-selection-"].unit-compact) {
+    padding: .5rem;
+    min-height: 2.75rem;
+    overflow-wrap: anywhere;
+    .unit-compact-head { flex-direction: column; align-items: stretch; }
+    .unit-thumbnail { width: 100%; height: auto; aspect-ratio: 1; }
+    > .mt-auto { flex-wrap: wrap; }
+  }
+}
+[data-card-details="false"] {
+  .unit-compact:not(.battle-card) [data-testid="unit-loadout"],
+  .unit-draft p, .unit-picker-details [data-testid="faction-keywords"],
+  [data-testid="collection-inventory"] [data-testid="inventory-lot"] p.text-muted {
+    display: none;
+  }
+}
+[data-unit-view="quick"] [data-testid="collection-unit-cards"] > .unit-compact:has([data-testid="roster-unit-profile"]) {
+  grid-column: 1 / -1;
+  height: auto;
+}
+
+[data-unit-view="grid"] .model-picker-tiles article {
+  padding: .5rem;
+  overflow-wrap: anywhere;
+  > div { flex-wrap: wrap; }
+}
+[data-card-thumbnails="false"] .model-picker-tiles article > div:first-child > span:has(img),
+[data-card-icons="false"] .model-picker-tiles article > div:first-child > span:has([data-glyph]),
+[data-card-details="false"] .model-picker-tiles article p.text-muted {
+  display: none;
+}

@@ -3,7 +3,10 @@ import type { depot } from '@depot/core';
 import { groupBy } from '@depot/core/utils/common';
 import { inventoryOptions } from '@depot/core/utils/collection';
 import { Button } from '@/components/ui';
-import { ModelPortrait } from '@/unit-art/model-glyph';
+import { ModelGlyph, ModelPortrait } from '@/unit-art/model-glyph';
+import UnitArt from '@/unit-art/unit-art';
+import { UnitViewSwitch } from '@/unit-art/unit-view';
+import { QuickEntry } from '@/unit-art/quick-entry';
 import { InventoryCard } from './stock';
 import { matchesModel, modelName } from './model-identity';
 
@@ -56,6 +59,7 @@ export default function ModelPicker({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
+      <UnitViewSwitch selector=".model-picker-tiles" />
       {sheets[0]?.factionSlug === 'orks' && !query && (
         <p className="text-sm text-muted">
           Try Burna Boy, Rocket Boy or backpack. Search Boyz to add a mixed batch.
@@ -68,7 +72,7 @@ export default function ModelPicker({
         </div>
       ))}
       {!groups.length && <p>No matching models.</p>}
-      <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="model-picker-tiles grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {groups.map(([name, rows]) => {
           const first = rows[0];
           const owned = (collection.inventory ?? []).reduce(
@@ -76,18 +80,36 @@ export default function ModelPicker({
             0
           );
           return (
+            <QuickEntry key={name} sheet={first.sheet} name={name} detail={owned + ' on hand'}>
             <article
-              key={name}
               data-testid={'model-type-' + name}
               className="surface-card flex min-w-0 flex-col gap-2 p-3"
             >
               <div className="flex items-center gap-3">
-                <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-muted">
+                <span className="grid min-h-16 w-16 shrink-0 place-items-center [&>.model-portrait-trigger]:size-16">
                   <ModelPortrait
                     sheet={first.sheet}
                     modelKey={first.role}
                     role={first.role}
                     roles={first.roles}
+                    interactive
+                    fallback={
+                      <UnitArt
+                        sheet={first.sheet}
+                        variant="cover"
+                        expandOnPhotoClick
+                        caption="Unit photo"
+                        fallback={
+                          <ModelGlyph
+                            faction={first.sheet.factionSlug}
+                            role={first.role}
+                            unitName={first.sheet.name}
+                            roles={first.roles}
+                            size={40}
+                          />
+                        }
+                      />
+                    }
                   />
                 </span>
                 <div className="min-w-0 break-words">
@@ -135,6 +157,7 @@ export default function ModelPicker({
                 );
               })}
             </article>
+            </QuickEntry>
           );
         })}
       </div>

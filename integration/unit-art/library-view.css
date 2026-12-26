@@ -1,0 +1,52 @@
+[data-card-icons="false"] .library-mark,
+[data-card-details="false"] :is(.library-meta, [data-testid="bookmark-card"] > div:last-child,
+    [data-testid="roster-preview-card"] .mt-0\.5, [data-testid="collection-preview-card"] .mt-2) {
+  display: none;
+}
+
+[data-unit-view="quick"] {
+  :is([data-library-grid], [data-testid="bookmark-previews"], [data-testid="roster-previews"],
+      [data-testid="collection-previews"], [data-testid^="armies-recent-"] > .grid) {
+    display: grid;
+    grid-template-columns: var(--quick-tiles, repeat(auto-fill, minmax(min(100%, 8rem), 1fr)));
+    gap: .375rem;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  :is([data-library-grid] > .surface-card, [data-testid$="-preview-card"], [data-testid="bookmark-card"]) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    min-height: 2.75rem;
+    width: auto;
+    gap: .375rem;
+    padding: .5rem .25rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+
+    .unit-thumbnail {
+      width: 100%;
+      max-width: 8rem;
+      height: auto;
+      aspect-ratio: 1;
+      margin: 0;
+    }
+    .truncate, .line-clamp-2 { display: block; white-space: normal; overflow: visible; }
+    .text-right { text-align: center; }
+    .flex { justify-content: center; flex-wrap: wrap; }
+    > div { max-width: 100%; }
+    .library-meta { font-size: .6875rem; }
+  }
+  .unit-library-heading { flex-direction: column; align-items: center; gap: .25rem; }
+  .library-actions {
+    width: 100%;
+    font-size: .8125rem;
+    border-top: 1px solid var(--line-strong);
+    summary { padding-block: .75rem; }
+    button { min-width: 2.75rem; min-height: 2.75rem; }
+  }
+  [data-testid="unit-preview"] { display: none; }
+}

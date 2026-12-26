@@ -1,3 +1,5 @@
+import { installRulesViews } from './install-rules-views.mjs';
+import { installEditorViews } from './install-editor-views.mjs';
 // Apply to the disposable build tree only. Fail loudly on upstream markup changes.
 import { copyFileSync, cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { installEpicArt } from './install-epic-art.mjs';
@@ -93,7 +95,8 @@ integrate('unit-edit/unit-edit-shell.tsx', [
 
 // A bookmark is a single navigation link. Keep its thumbnail inside that link.
 integrate('../../routes/home/_components/bookmark-card.tsx', [
-  ['    <div className="line-clamp-2', `    {bookmark.kind === 'datasheet' && bookmark.factionSlug && bookmark.datasheetSlug && (
+  ['    <div className="line-clamp-2', `    <LibraryMark kind="bookmark" />
+    {bookmark.kind === 'datasheet' && bookmark.factionSlug && bookmark.datasheetSlug && (
       <UnitArt
         interactive={false}
         variant="bookmark"
@@ -101,7 +104,8 @@ integrate('../../routes/home/_components/bookmark-card.tsx', [
       />
     )}
     <div className="line-clamp-2`]
-]);
+], `import UnitArt from '@/unit-art/unit-art';
+import { LibraryMark } from '@/unit-art/library-view';`);
 
 // Keep the same React children mounted across layout changes. In particular,
 // the picker owns its current size, and expanded units own their open state.
@@ -113,9 +117,9 @@ function layout(file, replacements, symbols = 'UnitViewSwitch') {
 layout('index', [['<Routes />', '<UnitViewProvider><Routes /></UnitViewProvider>']], 'UnitViewProvider');
 
 layout('components/shared/datasheet/datasheet-browser', [
-  ['        <Search\n', '        <div className="flex items-center gap-2">\n          <Search\n'],
+  ['        <Search\n', '        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">\n          <Search\n'],
   ['          clearTestId="datasheet-search-clear"\n        />',
-   '          clearTestId="datasheet-search-clear"\n          />\n          <UnitViewSwitch />\n        </div>']
+   '          clearTestId="datasheet-search-clear"\n          />\n          <UnitViewSwitch selector="#datasheet-results" />\n        </div>']
 ]);
 
 layout('routes/collections/[collectionId]/index', [
@@ -160,9 +164,10 @@ for (const noun of ['collection', 'roster']) {
     [`{${noun}s.map((${noun}) => {`, `<UnitViewSwitch />\n          {${noun}s.map((${noun}) => {`],
     [`key={${noun}.id}\n`, `key={${noun}.id}\n                cover={<UnitCover sheet={${source}} />}\n`]
   ], 'UnitCover, UnitViewSwitch');
-  layout(`routes/home/_components/${noun}-row`, [
-    ['      <div className="min-w-0 flex-1">', `      <UnitCover sheet={${source}} />\n      <div className="min-w-0 flex-1">`]
-  ], 'UnitCover');
+  integrate(`../../routes/home/_components/${noun}-row.tsx`, [
+    ['      <div className="min-w-0 flex-1">', `      <LibraryMark kind="${noun}" />\n      <UnitCover sheet={${source}} />\n      <div className="min-w-0 flex-1">`]
+  ], `import { UnitCover } from '@/unit-art/unit-view';
+import { LibraryMark } from '@/unit-art/library-view';`);
 }
 
 integrate('../../routes/home/_components/collection-row.tsx', [
@@ -181,8 +186,15 @@ integrate('../../routes/home/_components/roster-row.tsx', [
 integrate('library-card.tsx', [
   ['  name: string;', '  name: string;\n  cover?: ReactNode;'],
   ['  name,\n', '  name,\n  cover,\n'],
-  ['      <div className="flex items-start gap-2.5">', '      {cover}\n      <div className="unit-library-heading flex items-start gap-2.5">']
-], '');
+  ['      <div className="flex items-start gap-2.5">', `      {cover}
+      <div className="unit-library-heading flex items-start gap-2.5">
+        <LibraryMark kind={noun === 'roster' ? 'roster' : 'collection'} />`],
+  ['>{name}</h3>', '><Link to={viewPath} className="focus-ring-primary" onClick={event => event.stopPropagation()}>{name}</Link></h3>'],
+  ['<span className="truncate font-mono', '<span className="library-meta truncate font-mono'],
+  ['      <div className="mt-auto flex justify-end">', '      <LibraryActions name={name} readOnly={readOnly}>'],
+  ['      </div>\n    </Card>', '      </LibraryActions>\n    </Card>']
+], `import { LibraryActions, LibraryMark } from '@/unit-art/library-view';
+import { Link } from '@/lib/navigation';`);
 
 layout('routes/factions/index', [
   ['        <Filters', '        <UnitViewSwitch />\n        <Filters']
@@ -194,7 +206,7 @@ layout('routes/factions/_components/faction-card', [
   ['    <h3 ', '    <FactionCover faction={faction} />\n    <h3 ']
 ], 'FactionCover');
 layout('routes/factions/[factionSlug]/_components/faction-detachments', [
-  ['      <Grid>', '      <UnitViewSwitch />\n      <Grid className="detachment-tiles">']
+  ['      <Grid>', '      <UnitViewSwitch features={["details"]} />\n      <Grid className="detachment-tiles">']
 ]);
 
 // Rules cards use the lightweight catalogue. Full profiles pair each stat
@@ -248,3 +260,5 @@ integrate('../ui/collapsible-section/index.tsx', [
   ['className="text-subtle transition-transform duration-200 group-open:rotate-180"',
    "className={cx('text-subtle transition-transform duration-200', open && 'rotate-180')}"]
 ], '');
+installEditorViews(integrate);
+installRulesViews(integrate);

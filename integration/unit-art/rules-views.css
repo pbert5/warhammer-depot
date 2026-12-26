@@ -1,0 +1,75 @@
+.rules-reference-grid {
+  display: grid;
+  gap: .75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-unit-view="grid"] .rules-reference-grid {
+  grid-template-columns: var(--cards-tiles, repeat(auto-fill, minmax(min(100%, 19rem), 1fr)));
+  container-type: var(--cards-container, normal);
+  gap: min(.75rem, 20vw / var(--cards-columns, 1));
+  > * {
+    min-width: 0;
+    zoom: min(1, tan(atan2(calc(100cqi / var(--cards-columns) - .75rem), 17rem)));
+  }
+}
+
+[data-unit-view="quick"] {
+  :is(#datasheet-results:has(.unit-catalogue-card), .faction-tiles, .detachment-tiles, .rules-reference-grid) {
+    display: grid;
+    grid-template-columns: var(--quick-tiles, repeat(auto-fill, minmax(min(100%, 7rem), 1fr)));
+    gap: .375rem;
+    align-content: start;
+    > * { min-width: 0; }
+  }
+  .unit-catalogue-card, .faction-tiles a, .detachment-tiles .surface-card {
+    min-width: 0;
+    min-height: 2.75rem;
+    overflow-wrap: anywhere;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+  }
+  .unit-catalogue-card > .catalogue-photo {
+    position: relative;
+    top: auto;
+    left: auto;
+    translate: none;
+    width: 100%;
+    max-width: 8rem;
+    margin-inline: auto;
+  }
+  .unit-catalogue-card > .surface-card,
+  .unit-catalogue-card:has(> .catalogue-photo) .surface-card,
+  .faction-tiles a, .detachment-tiles .surface-card {
+    padding: .5rem .25rem;
+    min-height: 2.75rem;
+  }
+  .unit-catalogue-card > .surface-card {
+    height: auto;
+    flex: 1;
+  }
+  .unit-catalogue-card .surface-card > div:last-child, .detachment-tiles .flex-wrap {
+    justify-content: center;
+    gap: .25rem;
+  }
+  .detachment-tiles a > div > span { display: none; }
+  .detachment-tiles h2, .unit-catalogue-card h2, .unit-catalogue-card h2 span, .faction-tiles h3 {
+    white-space: normal;
+    font-size: .8125rem;
+    overflow-wrap: anywhere;
+  }
+  :is(.unit-catalogue-card, .detachment-tiles) button > span {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :is(.unit-catalogue-card, .detachment-tiles) button { max-width: 100%; }
+}
+[data-card-details="false"] {
+  .faction-tiles a > div, .detachment-tiles [data-testid="detachment-meta"],
+  .unit-catalogue-card .surface-card > .pointer-events-none,
+  .rules-reference-grid .ShowFluff, .rules-reference-grid .type-section,
+  [data-testid="detachment-legend"] { display: none; }
+}

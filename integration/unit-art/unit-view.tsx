@@ -4,6 +4,7 @@ import { GridProvider, GridSettings, gridStyle, useGridSettings, type Feature } 
 import UnitArt from './unit-art';
 import '@/battle/quick-nav.css';
 import './unit-view.css';
+import './rules-views.css';
 
 const preference = 'depot:unit-view';
 export type View = 'list' | 'grid';
