@@ -116,8 +116,16 @@ test('Gorkamunda mob recruitment, vehicle exchange and portable roster', async (
   await button('Choose Dakkaboss').click();
   await page.getByLabel('Fighter name').fill('Gorkamunda test boss');
   await page.getByLabel('Free starting skill').selectOption('Backstab');
-  await page.getByRole('combobox', { name: 'Equipment', exact: true }).selectOption('Choppa');
-  await button('Add equipment').click();
+  const gear = page.getByTestId('gork-equipment-results');
+  await expect(gear).toHaveAttribute('data-layout', 'list');
+  await expect(gear.getByRole('heading')).toHaveText(['Weapons', 'Armour', 'Wargear']);
+  await page.getByLabel('Search Equipment', { exact: true }).fill('Choppa');
+  await page.getByRole('button', { name: 'Grid', exact: true }).click();
+  await expect(gear).toHaveAttribute('data-layout', 'grid');
+  await expect(page.getByLabel('Search Equipment', { exact: true })).toHaveValue('Choppa');
+  const equip = gear.getByRole('button', { name: 'Equip Choppa', exact: true });
+  await expect(gear.getByTestId('gork-equipment-card').filter({ has: equip })).toContainText('S+1');
+  await equip.click();
   await fits();
   await button('Save fighter').click();
   await expect(page.getByText('840 Teef remaining')).toBeVisible();
@@ -204,7 +212,14 @@ test('Gorkamunda field guide separates equipment, chassis and campaign rules', a
   await button('Roll scrap sale').click();
   await expect(page.locator('output')).toContainText(/= (10|20|30) Teef after Wrap-up/);
   await button('Equipment').click();
+  const armoury = page.getByRole('region', { name: 'Ork Mobs armoury' });
+  const view = armoury.getByRole('group', { name: 'Equipment view' });
+  await expect(view.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(armoury.getByRole('region', { name: 'Weapons', exact: true })).toBeVisible();
+  await expect(armoury.getByRole('region', { name: 'Armour', exact: true })).toBeVisible();
   await page.getByLabel('Search Equipment').fill('Shokk Attackgun');
+  await view.getByRole('button', { name: 'Grid' }).click();
+  await expect(page.getByLabel('Search Equipment')).toHaveValue('Shokk Attackgun');
   await page.getByText('Shokk Attackgun', { exact: true }).click();
   await expect(page.getByText(/Bigmek only/)).toBeVisible();
   await page

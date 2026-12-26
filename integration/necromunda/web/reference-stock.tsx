@@ -2,6 +2,7 @@ import { useEquipment, availabilityLabel, autoExpandLimit, type Source } from '.
 import { useState } from 'react';
 import { EquipmentCard } from './equipment-card';
 import catalogue from './catalogue.json';
+import { EquipmentGroupList, EquipmentLayoutToggle, type EquipmentLayout } from './equipment-layout';
 
 const gangs = [...new Set(catalogue.equipment.flatMap((item) => item.houses))].sort();
 const lists = [
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }: Props) {
+  const [layout, setLayout] = useState<EquipmentLayout>('list');
   const [source, setSource] = useState<Source>(fighterType ? 'fighter' : 'all');
   const [availability, setAvailability] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
@@ -163,96 +165,64 @@ export function ReferenceStock({ query, fighterType, onFighterChange, onTrade }:
           Reset filters
         </button>
       </div>
-      <p role="status" className="text-xs text-muted">
-        {stockFiltered.length} listings of {catalogue.equipment.length}
-        {groupResults && ' · Open a category or narrow your search'}
-      </p>
-      {stockFiltered.length === 0
-        ? none
-        : [...groups.entries()].map(([kind, categories]) => (
-            <details
-              key={`${kind}-${fighterType}-${normalizedQuery}-${source}-${availability}-${maxPrice}-${edition}-${market}-${gang}`}
-              open={autoExpand}
-            >
-              <summary className="cursor-pointer py-2 text-xs font-bold uppercase tracking-wide text-accent">
-                {kind}
-              </summary>
-              {[...categories.entries()].map(([category, items]) => (
-                <StockCategory
-                  key={category}
-                  expanded={autoExpand && !groupResults}
-                  category={category}
-                  count={items.length}
-                >
-                  {() => (
-                    <div className="grid gap-2 pb-2 lg:grid-cols-2">
-                      {items.map((item) => {
-                        const eligible = item.fighterTypes;
-                        const defaults = catalogue.fighters
-                          .filter((fighter) => fighter.equipment.includes(item.name))
-                          .map((fighter) => fighter.name);
-                        return (
-                          <EquipmentCard
-                            key={item.name}
-                            item={item}
-                            entry={item}
-                            actions={
-                              <>
-                                {eligible.length > 0 && (
-                                  <details className="text-xs text-muted">
-                                    <summary className="cursor-pointer py-1 font-semibold text-foreground">
-                                      Fighter lists ({eligible.length})
-                                    </summary>
-                                    {eligible.join(', ')}
-                                  </details>
-                                )}
-                                {defaults.length > 0 && (
-                                  <p className="text-xs text-muted">
-                                    Starting gear · {defaults.join(', ')}
-                                  </p>
-                                )}
-                                {onTrade && (
-                                  <button
-                                    type="button"
-                                    className="focus-ring-primary min-h-10 justify-self-start text-sm font-bold text-accent hover:underline"
-                                    onClick={() => onTrade(item.name)}
-                                  >
-                                    Trade {item.name}
-                                  </button>
-                                )}
-                              </>
-                            }
-                          />
-                        );
-                      })}
-                    </div>
-                  )}
-                </StockCategory>
-              ))}
-            </details>
-          ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p role="status" className="text-xs text-muted">
+          {stockFiltered.length} listings of {catalogue.equipment.length}
+          {groupResults && ' · Open a category or narrow your search'}
+        </p>
+        <EquipmentLayoutToggle layout={layout} onLayout={setLayout} />
+      </div>
+      {stockFiltered.length === 0 ? (
+        none
+      ) : (
+        <EquipmentGroupList
+          key={JSON.stringify([fighterType, normalizedQuery, source, availability, maxPrice, edition, market, gang])}
+          groups={groups}
+          layout={layout}
+          open={autoExpand}
+          expanded={autoExpand && !groupResults}
+          render={(item) => {
+            const eligible = item.fighterTypes;
+            const defaults = catalogue.fighters
+              .filter((fighter) => fighter.equipment.includes(item.name))
+              .map((fighter) => fighter.name);
+            return (
+              <EquipmentCard
+                key={item.name}
+                item={item}
+                entry={item}
+                compact
+                actions={
+                  <>
+                    {eligible.length > 0 && (
+                      <details className="text-xs text-muted">
+                        <summary className="focus-ring-primary cursor-pointer py-1 font-semibold text-foreground">
+                          Fighter lists ({eligible.length})
+                        </summary>
+                        {eligible.join(', ')}
+                      </details>
+                    )}
+                    {defaults.length > 0 && (
+                      <p className="text-xs text-muted">
+                        Starting gear · {defaults.join(', ')}
+                      </p>
+                    )}
+                    {onTrade && (
+                      <button
+                        type="button"
+                        className="focus-ring-primary min-h-10 justify-self-start text-sm font-bold text-accent hover:underline"
+                        onClick={() => onTrade(item.name)}
+                      >
+                        Trade {item.name}
+                      </button>
+                    )}
+                  </>
+                }
+              />
+            );
+          }}
+        />
+      )}
     </div>
-  );
-}
-
-export function StockCategory({
-  expanded,
-  category,
-  count,
-  children
-}: {
-  expanded: boolean;
-  category: string;
-  count: number;
-  children: () => React.ReactNode;
-}) {
-  const [open, setOpen] = useState(expanded);
-  return (
-    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)} className="ml-2">
-      <summary className="cursor-pointer py-2 text-sm font-semibold text-foreground">
-        {category} <span className="text-xs font-normal text-muted">({count})</span>
-      </summary>
-      {open && children()}
-    </details>
   );
 }

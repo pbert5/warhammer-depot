@@ -8,6 +8,12 @@ import { MobPhoto, portraitFor } from './gork-photos';
 import { Glyph } from './glyph';
 import { WeaponRangeMark } from './details';
 import { weaponType } from '../necromunda/glyphs';
+import {
+  EquipmentLayoutToggle,
+  equipmentKindOrder,
+  equipmentResultsClass,
+  type EquipmentLayout
+} from '../necromunda/equipment-layout';
 
 type Props = { house: string; stock: GorkGear[] };
 
@@ -23,6 +29,13 @@ const categoryLabels: Record<GorkGearCategory, string> = {
   mount: 'Mounts',
   pet: 'Pets'
 };
+
+export const gorkEquipmentKind = (category?: GorkGearCategory) =>
+  category === 'armour'
+    ? 'Armour'
+    : category && ['melee', 'pistol', 'basic', 'special', 'heavy', 'grenade'].includes(category)
+      ? 'Weapons'
+      : 'Wargear';
 
 export function GorkProfile({ item }: { item: Pick<GorkGear, 'category' | 'detail'> }) {
   const type = weaponType({ kind: 'equipment', name: '', category: item.category });
@@ -76,32 +89,31 @@ function GearCard({ item, house }: { item: GorkGear; house: string }) {
     (f) => f.house === house && gorkGear(house, f.name).some((i) => i.name === item.name)
   );
   const model = item.category === 'pet' ? portraitFor(item.name) : models[item.name];
+  const fallback = (
+    <span className="grid size-11 shrink-0 place-items-center rounded-sm border border-border-subtle bg-surface-card text-accent">
+      <Glyph kind="equipment" name={item.name} category={item.category} className="size-6" />
+    </span>
+  );
   return (
     <Card
       className="group grid min-w-0 overflow-hidden border-border-subtle transition-shadow hover:shadow-md"
       padding="none"
     >
-      <div className="flex min-h-28 items-center gap-3 bg-surface-muted p-3">
+      <div className="flex min-w-0 items-center gap-2 bg-surface-muted px-2 pt-2">
         {model ? (
           <MobPhoto
             model={model}
             name={item.name}
-            className="h-24 w-24 shrink-0 rounded-sm object-cover"
+            className="size-11 shrink-0 rounded-sm"
+            fallback={fallback}
           />
-        ) : (
-          <span
-            className="grid h-24 w-24 shrink-0 place-items-center rounded-sm border border-border-subtle bg-surface-card text-accent"
-            aria-hidden="true"
-          >
-            <Glyph kind="equipment" name={item.name} category={item.category} className="size-8" />
-          </span>
-        )}
+        ) : fallback}
         <div className="min-w-0 flex-1">
           <p className="type-label text-accent">{categoryLabels[item.category]}</p>
-          <h3 className="mt-1 break-words text-base font-bold text-foreground">
+          <h3 className="text-sm font-bold text-foreground [overflow-wrap:anywhere]">
             <button
               type="button"
-              className="focus-ring-primary cursor-pointer text-left hover:underline"
+              className="focus-ring-primary min-h-7 cursor-pointer text-left text-accent hover:underline"
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}
             >
@@ -113,16 +125,18 @@ function GearCard({ item, house }: { item: GorkGear; house: string }) {
               {item.name}
             </button>
           </h3>
-          <p className="mt-1 flex items-center gap-1 text-lg font-bold tabular-nums text-foreground">
-            <Glyph kind="cost" name="Teef" />
-            <span>{item.cost} Teef</span>
-          </p>
         </div>
+        <p className="shrink-0 text-right text-xs font-bold tabular-nums text-foreground">
+          {item.cost} Teef
+        </p>
+      </div>
+      <div className="px-2 pb-1 font-mono text-xs leading-relaxed text-body">
+        <GorkProfile item={item} />
       </div>
       <details
         open={expanded}
         onToggle={(e) => setExpanded(e.currentTarget.open)}
-        className="group/details min-w-0 border-t border-border-subtle p-3"
+        className="group/details min-w-0 border-t border-border-subtle px-2 py-1"
       >
         <summary className="focus-ring-primary flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-accent [&::-webkit-details-marker]:hidden">
           <span>Profile and restrictions</span>
@@ -134,7 +148,6 @@ function GearCard({ item, house }: { item: GorkGear; house: string }) {
           </span>
         </summary>
         <div className="mt-3 grid gap-2 text-sm">
-          <div className="font-mono text-xs leading-relaxed text-body"><GorkProfile item={item} /></div>
           {item.restriction && <strong className="text-accent">{item.restriction}</strong>}
           {item.category === 'pet' ? (
             <p className="text-xs text-muted">Recruit this pet as a fighter and assign its owner.</p>
@@ -166,6 +179,7 @@ function GearCard({ item, house }: { item: GorkGear; house: string }) {
 export function Armoury({ house, stock }: Props) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<GorkGearCategory | ''>('');
+  const [layout, setLayout] = useState<EquipmentLayout>('list');
   const categories = useMemo(() => [...new Set(stock.map((item) => item.category))], [stock]);
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -177,8 +191,18 @@ export function Armoury({ house, stock }: Props) {
             .join(' ')
             .toLowerCase()
             .includes(needle))
-    );
+    ).sort((a, b) => a.name.localeCompare(b.name));
   }, [category, query, stock]);
+  const grouped = useMemo(() => {
+    const groups = new Map<string, GorkGear[]>();
+    filtered.forEach((item) => {
+      const kind = gorkEquipmentKind(item.category);
+      const entries = groups.get(kind) ?? [];
+      entries.push(item);
+      groups.set(kind, entries);
+    });
+    return [...groups.entries()].sort(([a], [b]) => equipmentKindOrder(a) - equipmentKindOrder(b));
+  }, [filtered]);
   return (
     <section aria-label={`${house} armoury`} className="grid min-w-0 gap-4">
       <Card className="grid gap-3 border-border-accent bg-surface-accent/30" padding="md">
@@ -193,9 +217,12 @@ export function Armoury({ house, stock }: Props) {
               models.
             </p>
           </div>
-          <div className="shrink-0 text-right">
-            <p className="type-label">Available entries</p>
-            <p className="text-2xl font-bold tabular-nums text-foreground">{filtered.length}</p>
+          <div className="flex shrink-0 items-start gap-3 text-right">
+            <EquipmentLayoutToggle layout={layout} onLayout={setLayout} />
+            <div>
+              <p className="type-label">Available entries</p>
+              <p className="text-2xl font-bold tabular-nums text-foreground">{filtered.length}</p>
+            </div>
           </div>
         </div>
         <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
@@ -232,9 +259,17 @@ export function Armoury({ house, stock }: Props) {
         </div>
       </Card>
       {filtered.length ? (
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3 items-start">
-          {filtered.map((item) => (
-            <GearCard key={item.name} item={item} house={house} />
+        <div className="grid min-w-0 gap-5">
+          {grouped.map(([kind, entries]) => (
+            <section key={kind} aria-label={kind} className="grid min-w-0 gap-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="type-label text-accent">{kind}</h3>
+                <span className="type-label">{entries.length}</span>
+              </div>
+              <div className={equipmentResultsClass(layout)}>
+                {entries.map((item) => <GearCard key={item.name} item={item} house={house} />)}
+              </div>
+            </section>
           ))}
         </div>
       ) : (

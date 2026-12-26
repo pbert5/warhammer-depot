@@ -511,6 +511,11 @@ export function Library({ profileId, gangId, initial }: { profileId: string; gan
             if (!busy) show();
           }}
           title={panel.title}
+          fullScreen={
+            panel.title === 'Edit gang' ||
+            panel.title === 'Add fighter' ||
+            panel.title === 'Edit fighter'
+          }
         >
           {panel.title === 'Import gang' && (
             <div className="grid gap-3 text-sm [overflow-wrap:anywhere]">

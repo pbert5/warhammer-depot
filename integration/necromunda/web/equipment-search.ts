@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import catalogue from './catalogue.json';
+import { equipmentKind } from './equipment-layout';
 type CatalogueEquipment = (typeof catalogue.equipment)[number];
 export type Source = 'fighter' | 'trading' | 'all';
 const entries = catalogue.equipment;
@@ -99,8 +100,8 @@ export function useEquipment(
   const groups = useMemo(() => {
     const grouped = new Map<string, Map<string, CatalogueEquipment[]>>();
     filtered.forEach((entry) => {
-      const kind = entry.itemClass || 'Wargear';
       const category = entry.category || 'General';
+      const kind = equipmentKind(entry.itemClass, category);
       if (!grouped.has(kind)) grouped.set(kind, new Map());
       const categories = grouped.get(kind)!;
       if (!categories.has(category)) categories.set(category, []);

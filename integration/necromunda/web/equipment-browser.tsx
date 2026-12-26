@@ -1,49 +1,12 @@
 import { useEquipment, availabilityLabel, autoExpandLimit, type Source } from './equipment-search';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Button, Search } from '@/components/ui';
 import type { Fighter, Item } from './model';
 import catalogue from './catalogue.json';
 import { EquipmentCard } from './equipment-card';
-import { StockCategory } from './reference-stock';
+import { EquipmentGroupList, EquipmentLayoutToggle, type EquipmentLayout } from './equipment-layout';
 
 type CatalogueEquipment = (typeof catalogue.equipment)[number];
-export function EquipmentGroupList<T>({
-  groups,
-  expanded,
-  render
-}: {
-  groups: Map<string, Map<string, T[]>>;
-  expanded: boolean;
-  render: (entry: T) => ReactNode;
-}) {
-  const ordered = [...groups].sort(([a], [b]) => Number(b === 'Weapons') - Number(a === 'Weapons'));
-  return (
-    <div className="grid min-w-0 items-start gap-2 @min-[36rem]:grid-cols-2">
-      {ordered.map(([kind, categories]) => (
-        <details
-          key={kind}
-          open
-          className="min-w-0 only:col-span-full"
-          data-testid={'equipment-kind-' + kind.toLowerCase()}
-        >
-          <summary className="focus-ring-primary cursor-pointer rounded-sm bg-surface-muted px-2 py-2.5 text-xs font-bold uppercase tracking-wide text-accent">
-            {kind} · {[...categories.values()].reduce((total, rows) => total + rows.length, 0)}
-          </summary>
-          {[...categories].map(([category, entries]) => (
-            <StockCategory
-              key={category}
-              category={category}
-              count={entries.length}
-              expanded={expanded}
-            >
-              {() => <div className="grid min-w-0 gap-2 pb-2">{entries.map(render)}</div>}
-            </StockCategory>
-          ))}
-        </details>
-      ))}
-    </div>
-  );
-}
 
 interface Props {
   onAdd: (item: Item, quantity: number) => void;
@@ -51,6 +14,7 @@ interface Props {
   action?: string;
   tradingPost?: boolean;
   fighterType?: string;
+  fighter?: Pick<Fighter, 'stats'>;
   defaultEdition?: Fighter['edition'];
   house?: string;
   capacity: number;
@@ -64,6 +28,7 @@ export function EquipmentBrowser({
   action = 'Add',
   tradingPost,
   fighterType,
+  fighter,
   defaultEdition = '2023',
   house,
   capacity,
@@ -73,6 +38,7 @@ export function EquipmentBrowser({
     ? entries.find((entry) => entry.name === initialItem)
     : undefined;
   const [query, setQuery] = useState(initialItem ?? '');
+  const [layout, setLayout] = useState<EquipmentLayout>('list');
   const [availability, setAvailability] = useState('');
   const [selected, setSelected] = useState<CatalogueEquipment | null>(initialEntry ?? null);
   const [quantityText, setQuantity] = useState('1');
@@ -134,6 +100,36 @@ export function EquipmentBrowser({
     setCustomCost('0');
     setQuantity('1');
   };
+  const quantityControl = (
+    <>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <label className="flex items-center gap-1 text-xs text-muted">
+          Qty
+          <input
+            aria-label="Equipment quantity"
+            className="input-base h-9 w-16 text-sm"
+            type="number"
+            min={1}
+            max={capacity}
+            value={quantityText}
+            onChange={(event) => setQuantity(event.target.value)}
+          />
+        </label>
+        <Button type="button" variant="secondary" size="sm" disabled={!canAdd} onClick={add}>
+          {action}
+          {cost ? ' · ' + cost * quantity + ' cr' : ''}
+        </Button>
+      </div>
+      {credits !== undefined && cost * quantity > credits && (
+        <p role="status" className="text-xs text-danger-fg">
+          Short by {cost * quantity - credits} cr
+        </p>
+      )}
+      {capacity > 0 && quantity > capacity && (
+        <p className="text-xs text-danger-fg">Choose {capacity} or fewer.</p>
+      )}
+    </>
+  );
   return (
     <div
       className="grid min-w-0 gap-2"
@@ -143,9 +139,9 @@ export function EquipmentBrowser({
           event.preventDefault();
       }}
     >
-      <div className="grid min-w-0 gap-2 grid-cols-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Search
-          className="col-span-2 min-w-0"
+          className="min-w-0 flex-1 basis-48"
           clearable
           label="Search equipment"
           placeholder="Search by name, class, trait or house"
@@ -155,10 +151,13 @@ export function EquipmentBrowser({
             setQuery(value);
           }}
         />
+        <EquipmentLayoutToggle layout={layout} onLayout={setLayout} />
+      </div>
+      <div className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6">
         {!tradingPost && (
           <select
             aria-label="Equipment source"
-            className="input-base col-span-2 text-sm"
+            className="input-base col-span-2 text-sm md:col-span-1"
             value={source}
             onChange={(event) => {
               setSelected(null);
@@ -250,114 +249,88 @@ export function EquipmentBrowser({
           {house} offers · Check the fighter’s profile for eligibility before adding gear.
         </p>
       )}
-      <div className="@container max-h-[min(48dvh,24rem)] min-w-0 overflow-y-auto rounded-sm border border-border-subtle p-1">
-        <EquipmentGroupList
-          key={JSON.stringify([query, availability, maxPrice, source, edition, market])}
-          groups={groups}
-          expanded={expand && filtered.length <= autoExpandLimit}
-          render={(entry) => (
-            <EquipmentCard
-              key={entry.name}
-              item={entry}
-              entry={entry}
-              choice={{
-                selected: selected === entry,
-                select: () => {
-                  setSelected(entry);
-                  setSelectedPrice(entry.variable ? '' : String(entry.cost));
-                  setCustom(false);
-                }
-              }}
-            />
-          )}
-        />
-        {!filtered.length && <p className="p-3 text-sm text-muted">No matching equipment.</p>}
-      </div>
       <button
         type="button"
-        className="text-left text-xs font-semibold text-accent hover:underline"
+        className="focus-ring-primary min-h-9 justify-self-start text-left text-xs font-semibold text-accent hover:underline"
+        aria-expanded={custom}
         onClick={() => {
-          setCustom(true);
+          setCustom(!custom);
           setSelected(null);
         }}
       >
         + Add custom equipment
       </button>
-      {(selected || custom) && (
-        <div className="grid min-w-0 grid-cols-2 items-center gap-2 rounded-sm border border-border-subtle bg-surface-muted p-2">
-          <div className="col-span-2 min-w-0">
-            {custom ? (
-              <input
-                aria-label="Custom equipment"
-                className="input-base"
-                maxLength={100}
-                placeholder="Equipment name"
-                value={customName}
-                onChange={(event) => setCustomName(event.target.value)}
-              />
-            ) : (
-              selected && (
-                <EquipmentCard item={selected} entry={selected} showCost={!selected.variable} />
-              )
-            )}
-          </div>
-          {selected?.variable && (
-            <label className="col-span-2 flex items-center gap-2 text-xs text-muted">
-              Price required{' '}
-              <input
-                aria-label="Equipment price"
-                className="input-base h-9 w-28"
-                type="number"
-                min={0}
-                max={9999999}
-                value={selectedPrice}
-                onChange={(event) => setSelectedPrice(event.target.value.replace(/\D/g, ''))}
-              />{' '}
-              cr
-            </label>
-          )}
-          {custom && (
-            <label className="col-span-2 flex items-center gap-1 text-xs text-muted">
-              Cost{' '}
-              <input
-                aria-label="Custom equipment cost"
-                className="input-base h-9 w-24"
-                type="number"
-                min={0}
-                max={9999999}
-                value={customCost}
-                onChange={(event) => setCustomCost(event.target.value)}
-              />{' '}
-              cr
-            </label>
-          )}
+      {custom && (
+        <div className="grid min-w-0 gap-2 rounded-sm border border-border-subtle bg-surface-muted p-2">
+          <input
+            aria-label="Custom equipment"
+            className="input-base"
+            maxLength={100}
+            placeholder="Equipment name"
+            value={customName}
+            onChange={(event) => setCustomName(event.target.value)}
+          />
           <label className="flex items-center gap-1 text-xs text-muted">
-            Qty{' '}
+            Cost
             <input
-              aria-label="Equipment quantity"
-              className="input-base h-9 w-16"
+              aria-label="Custom equipment cost"
+              className="input-base h-9 w-24"
               type="number"
-              min={1}
-              max={capacity}
-              value={quantityText}
-              onChange={(event) => setQuantity(event.target.value)}
+              min={0}
+              max={9999999}
+              value={customCost}
+              onChange={(event) => setCustomCost(event.target.value.replace(/\D/g, ''))}
             />
+            cr
           </label>
-          <Button type="button" variant="secondary" size="sm" disabled={!canAdd} onClick={add}>
-            {action}
-            {cost ? ` · ${cost * quantity} cr` : ''}
-          </Button>
+          {quantityControl}
         </div>
       )}
-      {credits !== undefined && cost * quantity > credits && (
-        <p role="status" className="text-xs text-danger-fg">
-          Short by {cost * quantity - credits} cr
-        </p>
-      )}
       {!capacity && <p className="text-xs text-danger-fg">This roster is full.</p>}
-      {capacity > 0 && quantity > capacity && (
-        <p className="text-xs text-danger-fg">Choose {capacity} or fewer.</p>
-      )}
+      <EquipmentGroupList
+        key={JSON.stringify([query, availability, maxPrice, source, edition, market])}
+        groups={groups}
+        layout={layout}
+        expanded={expand && filtered.length <= autoExpandLimit}
+        render={(entry) => (
+          <EquipmentCard
+            key={entry.name}
+            compact
+            item={entry}
+            entry={entry}
+            fighter={fighter}
+            choice={{
+              selected: selected === entry,
+              select: () => {
+                setSelected(entry);
+                setSelectedPrice(entry.variable ? '' : String(entry.cost));
+                setCustom(false);
+              }
+            }}
+            actions={selected === entry && (
+              <div className="grid min-w-0 gap-2 border-t border-border-subtle pt-2">
+                {entry.variable && (
+                  <label className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                    Price required
+                    <input
+                      aria-label="Equipment price"
+                      className="input-base h-9 w-24"
+                      type="number"
+                      min={0}
+                      max={9999999}
+                      value={selectedPrice}
+                      onChange={(event) => setSelectedPrice(event.target.value.replace(/\D/g, ''))}
+                    />
+                    cr
+                  </label>
+                )}
+                {quantityControl}
+              </div>
+            )}
+          />
+        )}
+      />
+      {!filtered.length && <p className="p-3 text-sm text-muted">No matching equipment.</p>}
       {credits === undefined && (
         <p className="text-xs text-muted">Roster edits leave credits on hand unchanged.</p>
       )}

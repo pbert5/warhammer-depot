@@ -67,19 +67,34 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
   await button('Manage loadout for Bully').click();
   await expect(page.getByLabel('Filter recruitment gear')).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Edit fighter', exact: true })).toBeInViewport();
-  await expect(page.getByTestId('equipment-kind-weapons')).toBeVisible();
-  await expect(page.getByTestId('equipment-kind-wargear')).toBeVisible();
-  // Read both positions in the same frame while the sheet slides into view.
-  const [weaponBox, wargearBox] = await page
-    .locator('[data-testid^="equipment-kind-"]')
-    .evaluateAll((sections) => sections.map((section) => section.getBoundingClientRect().toJSON()));
+  const editor = page.getByRole('dialog', { name: 'Edit fighter', exact: true });
+  await expect.poll(() => editor.evaluate((el) => {
+    const { width, height } = el.getBoundingClientRect();
+    return width >= innerWidth - 1 && height >= innerHeight - 1;
+  })).toBe(true);
+  const results = editor.getByTestId('equipment-results');
+  const view = editor.getByRole('group', { name: 'Equipment view' });
+  await expect(view.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(results.locator(':scope > details > summary')).toHaveText([
+    /^Weapons · /,
+    /^Armour · /,
+    /^Wargear · /
+  ]);
+  await expect(results.getByTestId('equipment-kind-armour')).toContainText('Mesh armour');
+  expect(await results.evaluate((el) => getComputedStyle(el).overflowY)).toBe('visible');
+  const filter = page.getByLabel('Filter recruitment gear');
+  await filter.fill('bolt');
+  await view.getByRole('button', { name: 'Grid' }).click();
+  await expect(view.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(filter).toHaveValue('bolt');
+  const boltCards = results.getByTestId('equipment-kind-weapons').getByTestId('equipment-card');
+  await expect(boltCards.first().getByTestId('weapon-profile')).toBeVisible();
   if (page.viewportSize()!.width >= 768) {
-    expect(weaponBox.right).toBeLessThanOrEqual(wargearBox.left);
-    expect(weaponBox.top).toBe(wargearBox.top);
-  } else {
-    expect(weaponBox.left).toBe(wargearBox.left);
-    expect(weaponBox.bottom).toBeLessThanOrEqual(wargearBox.top);
+    const bolt = results.getByRole('button', { name: 'Equip Bolt pistol', exact: true });
+    const boltgun = results.getByRole('button', { name: 'Equip Boltgun', exact: true });
+    expect((await bolt.boundingBox())!.x).not.toBe((await boltgun.boundingBox())!.x);
   }
+  await noOverflow(page);
   await page.getByLabel('Filter recruitment gear').fill('salvo');
   const shotgun = page.getByTestId('equipment-card').filter({ hasText: 'Combat shotgun' });
   await expect(shotgun.getByTestId('weapon-profile')).toHaveCount(2);

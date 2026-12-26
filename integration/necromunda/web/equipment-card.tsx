@@ -80,13 +80,16 @@ export function ProfileLine({
   name,
   entry,
   multiple,
-  fighter
+  fighter,
+  compact = false
 }: {
   profile: WeaponProfile;
   name: string;
   entry: EquipmentEntry;
   multiple: boolean;
   fighter?: Pick<Fighter, 'stats'>;
+  /** Keep the same inspectable controls while allowing catalogue grids to be denser. */
+  compact?: boolean;
 }) {
   const { settings } = useSettingsContext();
   const traits = traitList(p);
@@ -133,7 +136,7 @@ export function ProfileLine({
     </ul>
   ) : null;
   return (
-    <div data-testid="weapon-profile" className="grid min-w-0 gap-1.5">
+    <div data-testid="weapon-profile" className={'grid min-w-0 ' + (compact ? 'gap-1' : 'gap-1.5')}>
       {(multiple || label !== 'Standard') && (
         <ContextButton
           className="flex min-h-6 flex-wrap items-center justify-between gap-x-1 text-left text-xs"
@@ -163,7 +166,10 @@ export function ProfileLine({
       )}
       <div className="flex min-w-0 flex-wrap items-center gap-1 tabular-nums">
         <ContextButton
-          className="inline-flex min-h-9 min-w-8 items-center justify-center gap-1 text-xs font-semibold text-accent hover:underline"
+          className={
+            'inline-flex min-w-8 items-center justify-center gap-1 text-xs font-semibold text-accent hover:underline ' +
+            (compact ? 'min-h-8' : 'min-h-9')
+          }
           label={'Range key for ' + subject}
           info={{
             title: 'Weapon key',
@@ -199,9 +205,10 @@ export function ProfileLine({
               info={{ title, subject, value: value || '–', details, source }}
               className={
                 hit || label === 'S'
-                  ? 'min-h-8 px-1 font-mono text-sm font-bold ' +
+                  ? (compact ? 'min-h-7' : 'min-h-8') +
+                    ' px-1 font-mono text-sm font-bold ' +
                     (hit ? 'text-accent' : 'text-foreground')
-                  : 'weapon-stat min-h-7'
+                  : 'weapon-stat ' + (compact ? 'min-h-6' : 'min-h-7')
               }
             >
               {label === 'Lethality' ? 'L' : label} {value || '–'}
@@ -236,6 +243,8 @@ interface CardProps {
   vehicle?: boolean;
   choice?: { selected: boolean; select: () => void };
   fighter?: Pick<Fighter, 'stats'>;
+  /** Dense, still-interactive summary for equipment lists and grids. */
+  compact?: boolean;
 }
 
 export function EquipmentCard({
@@ -247,7 +256,8 @@ export function EquipmentCard({
   showCost = true,
   vehicle,
   choice,
-  fighter
+  fighter,
+  compact = false
 }: CardProps) {
   const explain = useExplain();
   const entry = vehicle ? undefined : (offer ?? equipmentFor(item.name, edition, house));
@@ -338,27 +348,34 @@ export function EquipmentCard({
     <div
       data-testid="equipment-card"
       className={
-        '@container grid min-w-0 content-start gap-2 rounded-sm border bg-surface-muted p-2 text-sm text-body [overflow-wrap:anywhere] ' +
+        '@container grid min-w-0 content-start rounded-sm border bg-surface-muted text-sm text-body [overflow-wrap:anywhere] ' +
+        (compact ? 'gap-1.5 p-1.5' : 'gap-2 p-2') +
+        ' ' +
         (choice?.selected ? 'border-accent' : 'border-border-subtle')
       }
     >
       <div className="flex min-w-0 items-center gap-2">
         <Picture
           name={base}
-          size="item"
+          size={compact ? 'thumbnail' : 'item'}
           onInspect={choice ? undefined : (event) => explain(info, event)}
           fallback={
             <ContextButton
               info={info}
               label={'About ' + item.name}
-              className="grid size-10 shrink-0 place-items-center rounded-sm border border-border-subtle bg-surface-base text-[26px] hover:border-accent"
+              className={
+                'grid shrink-0 place-items-center rounded-sm border border-border-subtle bg-surface-base text-[26px] hover:border-accent ' +
+                (compact ? 'size-9' : 'size-10')
+              }
             >
               <EquipmentIcon name={base} entry={entry} vehicle={vehicle} />
             </ContextButton>
           }
         />
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold leading-snug text-foreground">
+          <h3
+            className={(compact ? 'text-[13px] ' : '') + 'font-bold leading-snug text-foreground'}
+          >
             {choice ? (
               <button
                 type="button"
@@ -427,6 +444,7 @@ export function EquipmentCard({
             entry={entry}
             multiple={profiles.length > 1}
             fighter={fighter}
+            compact={compact}
           />
         ))}
       {rule && (

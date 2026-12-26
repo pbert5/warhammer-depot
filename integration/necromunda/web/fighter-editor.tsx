@@ -488,6 +488,7 @@ export const FighterEditor = ({
           house={house}
           browser={!selectedGoliath && (!guided || showMarket)}
           fighterType={selectedPreset?.name}
+          fighter={fighter}
           options={
             selectedGoliath
               ? recruitmentGear(fighter.type, list, fighter.equipment)

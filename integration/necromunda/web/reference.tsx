@@ -541,7 +541,12 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                 </div>
               )}
               {gang && trade !== undefined && (
-                <Sheet open title={'Trading Post · ' + gang.name} onClose={closeTrade}>
+                <Sheet
+                  open
+                  title={'Trading Post · ' + gang.name}
+                  onClose={closeTrade}
+                  fullScreen
+                >
                   <fieldset disabled={busy} className="min-w-0">
                     <TradingPost
                       gang={gang}

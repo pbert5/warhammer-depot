@@ -1,4 +1,4 @@
-import { EquipmentBrowser, EquipmentGroupList } from './equipment-browser';
+import { EquipmentBrowser } from './equipment-browser';
 import { EquipmentCard } from './equipment-card';
 import { SkillButton } from './fighter-context';
 import { useState } from 'react';
@@ -6,6 +6,13 @@ import { Plus, X } from 'lucide-react';
 import { Button, Search } from '@/components/ui';
 import { gearGroup, profilesFor } from './equipment-profile';
 import type { Fighter, Item } from './model';
+import {
+  EquipmentGroupList,
+  EquipmentLayoutToggle,
+  equipmentKind,
+  equipmentKindOrder,
+  type EquipmentLayout
+} from './equipment-layout';
 
 interface Props {
   label: string;
@@ -18,6 +25,7 @@ interface Props {
   house?: string;
   edition?: Fighter['edition'];
   vehicle?: boolean;
+  fighter?: Pick<Fighter, 'stats'>;
 }
 
 // Use the recruit's actual offers, including their prices and prerequisites.
@@ -27,16 +35,19 @@ function RecruitmentGear({
   edition,
   options,
   items,
+  fighter,
   onChange
-}: Pick<Props, 'house' | 'edition' | 'options' | 'items' | 'onChange'>) {
+}: Pick<Props, 'house' | 'edition' | 'options' | 'items' | 'fighter' | 'onChange'>) {
   const [query, setQuery] = useState('');
+  const [layout, setLayout] = useState<EquipmentLayout>('list');
   const [custom, setCustom] = useState(false);
   const [customName, setCustomName] = useState('');
   const [customCost, setCustomCost] = useState('0');
   const groups = new Map<string, Map<string, Item[]>>();
   const search = query.trim().toLowerCase();
   for (const item of options) {
-    const { entry, itemClass: kind, category } = gearGroup(item.name, edition, house);
+    const { entry, itemClass, category } = gearGroup(item.name, edition, house);
+    const kind = equipmentKind(itemClass, category);
     const profiles = entry ? profilesFor(entry) : [];
     const terms = [item.name, kind, category, ...profiles.flatMap((p) => [p.name, p.traits])];
     if (search && !terms.join(' ').toLowerCase().includes(search)) continue;
@@ -48,28 +59,34 @@ function RecruitmentGear({
   }
   return (
     <div className="grid min-w-0 gap-2">
-      <Search
-        label="Filter recruitment gear"
-        placeholder="Search by weapon, category or trait"
-        value={query}
-        onChange={setQuery}
-        clearable
-      />
-      <div
-        className="@container grid max-h-[48dvh] min-w-0 gap-2 overflow-y-auto rounded-sm border border-border-subtle p-1"
-        key={query}
-      >
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <Search
+          className="min-w-0 flex-1 basis-48"
+          label="Filter recruitment gear"
+          placeholder="Search by weapon, category or trait"
+          value={query}
+          onChange={setQuery}
+          clearable
+        />
+        <EquipmentLayoutToggle layout={layout} onLayout={setLayout} />
+      </div>
+      <div className="grid min-w-0 gap-2">
         <EquipmentGroupList
+          key={query}
           groups={groups}
           expanded={Boolean(search)}
+          preview
+          layout={layout}
           render={(item) => {
             const count = items.filter((gear) => gear.name === item.name).length;
             return (
               <EquipmentCard
                 key={item.name}
+                compact
                 item={item}
                 house={house}
                 edition={edition}
+                fighter={fighter}
                 actions={
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs text-muted" role="status">
@@ -153,7 +170,8 @@ export function Items({
   fighterType,
   house,
   edition,
-  vehicle
+  vehicle,
+  fighter
 }: Props) {
   const [selected, select] = useState('');
   const [custom, setCustom] = useState('');
@@ -168,6 +186,14 @@ export function Items({
     select('');
     setCustom('');
   };
+  const equipped = items.map((item, index) => ({ item, index }));
+  if (!skills && !vehicle) {
+    const order = (item: Item) => {
+      const { itemClass, category } = gearGroup(item.name, edition, house);
+      return equipmentKindOrder(equipmentKind(itemClass, category));
+    };
+    equipped.sort((a, b) => order(a.item) - order(b.item));
+  }
   return (
     <div className="flex min-w-0 flex-col gap-2">
       {!browser && !vehicle && !skills ? (
@@ -176,6 +202,7 @@ export function Items({
           edition={edition}
           items={items}
           options={options}
+          fighter={fighter}
           onChange={onChange}
         />
       ) : browser ? (
@@ -183,6 +210,7 @@ export function Items({
           key={fighterType + ':' + edition}
           defaultEdition={edition}
           fighterType={fighterType}
+          fighter={fighter}
           house={house}
           capacity={200 - items.length}
           onAdd={(item, quantity) =>
@@ -237,7 +265,7 @@ export function Items({
           )}
         </>
       )}
-      {items.map((item, index) => {
+      {equipped.map(({ item, index }) => {
         const remove = (
           <button
             type="button"
@@ -261,9 +289,11 @@ export function Items({
         return (
           <EquipmentCard
             key={index}
+            compact={!vehicle}
             item={item}
             edition={edition}
             house={house}
+            fighter={fighter}
             vehicle={vehicle}
             showCost={false}
             actions={

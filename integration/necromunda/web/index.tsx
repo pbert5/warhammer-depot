@@ -662,6 +662,12 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             if (!busy) show(returnPanel);
           }}
           title={viewedFighter?.name ?? panel.title}
+          fullScreen={
+            panel.title === 'Edit gang' ||
+            panel.title === 'Trading Post' ||
+            panel.title === 'Add fighter' ||
+            panel.title === 'Edit fighter'
+          }
         >
           {gang && viewedFighter && (
             <div className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
