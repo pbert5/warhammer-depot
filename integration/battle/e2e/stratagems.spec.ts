@@ -9,6 +9,17 @@ test('browses roster stratagems at desktop and phone widths', async ({ page }) =
   const tab = page.getByTestId('stratagems-tab');
   const core = tab.getByTestId('core-stratagems-grid');
   await expect(core.getByTestId('stratagem-card').first()).toBeVisible();
+  for (const name of [/^command re-roll$/i, /^counter-?offensive$/i, /^epic challenge$/i]) {
+    await expect(core.getByText(name)).toHaveCount(1);
+  }
+  const counter = core.getByTestId('stratagem-card').filter({ hasText: /counter-offensive/i });
+  await expect(counter).toContainText('Fights First');
+  await counter.locator('summary').press('Enter');
+  await expect(counter.getByText(/Your unit fights next/)).toBeVisible();
+  await tab.getByRole('tab', { name: /Boarding Actions/ }).click();
+  await expect(counter).not.toContainText('Fights First');
+  await expect(counter.getByText(/Your unit fights next/)).toBeVisible();
+  await tab.getByRole('tab', { name: /All/ }).click();
   for (const width of [1280, 390, 360]) {
     await page.setViewportSize({ width, height: 844 });
     for (const name of ['List view', 'Grid view', 'Quick nav']) {
