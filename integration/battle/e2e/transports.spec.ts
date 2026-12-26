@@ -202,8 +202,6 @@ test('organizes a squad into a transport and drags one model back on foot from Q
   const saved = page.waitForResponse(
     (response) => response.url().includes('/api/rosters/') && response.request().method() === 'PUT' && response.ok()
   );
-  // Bring both endpoints into view before Chromium starts the drag gesture.
-  await trukk.scrollIntoViewIfNeeded();
   // Bring both endpoints into view before mouse-down. Scrolling between
   // mouse-down and the first movement cancels native drag in Chromium.
   await trukk.scrollIntoViewIfNeeded();
