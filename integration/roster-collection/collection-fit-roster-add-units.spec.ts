@@ -139,6 +139,13 @@ test('defines a roster from collection stock and validates loadout availability'
   await page.reload();
   await expect(page.getByTestId('collection-validation')).toContainText('All models accounted for');
 
+  await page.goto(rosterBaseUrl);
+  await expect(page.getByTestId('collection-validation')).toContainText('All models accounted for');
+  await page.getByRole('button', { name: 'Duplicate Boyz', exact: true }).click();
+  await expect(page.getByText('Cannot duplicate unit', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('roster-unit-card-boyz')).toHaveCount(1);
+  await expect(page.getByTestId('unit-sheet')).toHaveCount(0);
+  await page.goto(rosterEditUrl);
   await page.getByRole('button', { name: 'Duplicate unit' }).click();
   await expect(page.getByText('Cannot duplicate unit', { exact: true })).toBeVisible();
   await expect(page.getByTestId('roster-unit-card-boyz')).toHaveCount(1);

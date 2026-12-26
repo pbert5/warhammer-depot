@@ -182,6 +182,8 @@ test('distinguishes duplicate Trukks and allows view-only inspection', async ({ 
     });
   });
   await page.reload();
+  await expect(second).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Duplicate Trukk/ })).toHaveCount(0);
   await second.click();
   await expect(dialog).toContainText('Boyz');
   await expect(dialog.getByRole('checkbox')).toHaveCount(0);
