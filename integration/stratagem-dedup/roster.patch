@@ -1,0 +1,103 @@
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/stratagems-tab.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/stratagems-tab.tsx
+@@ -5,2 +5,3 @@
+ import PillTabs from '@/components/shared/pill-tabs';
++import { groupRules, type Entry } from '@/stratagem-dedup/group';
+ import { Alert, Loader } from '@/components/ui';
+@@ -30,8 +31,5 @@
+
+-const getStratagemKey = (stratagem: depot.Stratagem): string =>
+-  stratagem.id || stratagem.name.toLowerCase();
+-
+ const StratagemsTab: React.FC<StratagemsTabProps> = ({
+   coreStratagems,
+-  detachmentStratagems,
++  detachmentStratagems: selectedRules,
+   units,
+@@ -57,51 +55,29 @@
+
+-  const categoryTabs = useMemo(() => {
+-    if (!coreStratagems || coreStratagems.length === 0) {
+-      return [{ value: 'All', label: 'All', count: 0 }];
++  const detachmentStratagems = useMemo(
++    () => groupRules(selectedRules, availabilityMap), [selectedRules, availabilityMap]
++  );
++  const categories = useMemo(() => {
++    const rules = coreStratagems ?? [];
++    const byType = new Map<string, depot.Stratagem[]>();
++    for (const rule of rules) {
++      const category = getStratagemCategory(rule.type);
++      const entries = byType.get(category) ?? [];
++      entries.push(rule);
++      byType.set(category, entries);
+     }
++    const ordered = [
++      ...CORE_CATEGORY_ORDER.filter(category => byType.has(category)),
++      ...Array.from(byType.keys()).filter(category => !CORE_CATEGORY_ORDER.includes(category)).sort()
++    ];
++    return new Map(['All', ...ordered].map(category => [
++      category, groupRules(byType.get(category) ?? rules, availabilityMap)
++    ]));
++  }, [coreStratagems, availabilityMap]);
+
+-    const counts = coreStratagems.reduce<Record<string, number>>((acc, strat) => {
+-      const category = getStratagemCategory(strat.type);
+-      acc[category] = (acc[category] ?? 0) + 1;
+-      return acc;
+-    }, {});
+-
+-    const ordered = [
+-      ...CORE_CATEGORY_ORDER.filter((category) => counts[category]),
+-      ...Object.keys(counts)
+-        .filter((category) => !CORE_CATEGORY_ORDER.includes(category))
+-        .sort((a, b) => a.localeCompare(b))
+-    ];
+-
+-    const tabs = ordered.map((category) => ({
+-      value: category,
+-      label: category,
+-      count: counts[category]
+-    }));
+-
+-    return [{ value: 'All', label: 'All', count: coreStratagems.length }, ...tabs];
+-  }, [coreStratagems]);
+-
+-  const activeCategory = categoryTabs.some((tab) => tab.value === selectedCategory)
+-    ? selectedCategory
+-    : 'All';
+-
+-  const filteredCoreStratagems = useMemo(() => {
+-    if (!coreStratagems || activeCategory === 'All') {
+-      return coreStratagems ?? [];
+-    }
+-
+-    return coreStratagems.filter(
+-      (stratagem) => getStratagemCategory(stratagem.type) === activeCategory
+-    );
+-  }, [coreStratagems, activeCategory]);
+-
+-  const getUnitNamesForStratagem = (stratagem: depot.Stratagem): string[] => {
+-    const key = getStratagemKey(stratagem);
+-    const unitNames = availabilityMap.get(key);
+-    if (!unitNames) {
+-      return [];
+-    }
+-    return Array.from(unitNames).sort((a, b) => a.localeCompare(b));
+-  };
++  const categoryTabs = Array.from(categories, ([value, entries]) => ({
++    value, label: value, count: entries.length
++  }));
++  const activeCategory = categories.has(selectedCategory) ? selectedCategory : 'All';
++  const filteredCoreStratagems = categories.get(activeCategory) ?? [];
++  const getUnitNamesForStratagem = (stratagem: depot.Stratagem) => (stratagem as Entry).units;
+
+--- a/packages/web/src/components/shared/stratagem-card.tsx
++++ b/packages/web/src/components/shared/stratagem-card.tsx
+@@ -3,2 +3,3 @@
+ import { cx } from '@/utils/cx';
++import { Versions } from '@/stratagem-dedup/versions';
+ import Card from '@/components/ui/card';
+@@ -62,2 +63,3 @@
+         />
++        <Versions rule={stratagem} />
+         {unitNames.length > 0 ? (
