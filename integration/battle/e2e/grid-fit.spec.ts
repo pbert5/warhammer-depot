@@ -32,9 +32,12 @@ test('manual roster columns survive tablet rotation and phone widths without los
     })).toBe(true);
     await expect(cards.first().getByTestId('attack-summary')).toBeVisible();
     await expect(cards.first().getByTestId('casualties')).toContainText('10/10 alive');
-    await expect(cards.first().getByRole('link', { name: 'Edit Boyz' })).toBeVisible();
+    const actions = cards.first().getByRole('button', { name: 'More actions for Boyz' });
+    await expect(actions).toBeVisible();
+    await expect(actions).toHaveText('');
+    expect((await actions.boundingBox())!.width).toBeGreaterThanOrEqual(44);
   }
-  await cards.first().getByRole('button', { name: 'Unit sheet for Boyz' }).click();
+  await cards.first().click();
   await expect(page.getByTestId('unit-sheet')).toBeVisible();
   await page.keyboard.press('Escape');
   await settings.click();

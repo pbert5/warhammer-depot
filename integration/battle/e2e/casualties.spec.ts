@@ -49,7 +49,18 @@ test.describe('Roster casualties and attack summary', () => {
     const { rosterBaseUrl } = await addBoyz(page, true);
     const card = page.getByTestId('roster-unit-card-boyz');
     const id = await card.getAttribute('id');
-    await card.getByRole('link', { name: 'Edit Boyz' }).click();
+    const more = card.getByRole('button', { name: 'More actions for Boyz' });
+    const actions = page.getByRole('dialog', { name: 'Boyz actions' });
+    await expect(card.getByRole('link', { name: 'Edit Boyz' })).toBeHidden();
+    await expect(card.getByRole('button', { name: 'Remove Boyz from roster' })).toHaveCount(0);
+    await more.press('Enter');
+    await expect(actions.getByRole('button', { name: 'Duplicate Boyz' })).toBeVisible();
+    await expect(page.getByTestId('unit-sheet')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(actions).toBeHidden();
+    await expect(more).toBeFocused();
+    await more.click();
+    await actions.getByRole('link', { name: 'Edit Boyz' }).click();
     await expect(page.getByTestId('edit-unit-form')).toBeVisible();
     await page.getByTestId('cancel-button').click();
     await expect(page).toHaveURL(`${rosterBaseUrl}#${id}`);
@@ -61,7 +72,8 @@ test.describe('Roster casualties and attack summary', () => {
     await card.getByTestId('unit-move').getByRole('button').click();
     await expect(page.getByRole('dialog', { name: 'Move', exact: true })).toContainText('Normal Move');
     await page.keyboard.press('Escape');
-    await card.getByRole('link', { name: 'Edit Boyz' }).click();
+    await card.getByRole('button', { name: 'More actions for Boyz' }).click();
+    await page.getByRole('dialog', { name: 'Boyz actions' }).getByRole('link', { name: 'Edit Boyz' }).click();
     await page.getByRole('button', { name: 'Decrease Big Shoota', exact: true }).click();
     await page.getByTestId('save-button').click();
     await expect(page).toHaveURL(`${rosterBaseUrl}#${id}`);
@@ -334,7 +346,7 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(page.getByTestId('attack-summary')).toContainText('Big Shoota');
     await page.getByRole('button', { name: 'Back to quick nav' }).click();
     await page.getByRole('button', { name: 'List view' }).click();
-    await expect(page.getByRole('button', { name: 'Duplicate Boyz', exact: true })).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'More actions for Boyz', exact: true })).toHaveCount(2);
   });
 
   test('removes only the confirmed character from its quick nav card', async ({ page }) => {
@@ -351,7 +363,7 @@ test.describe('Roster casualties and attack summary', () => {
 
     const cards = page.getByTestId('roster-unit-card-warboss');
     const survivorId = (await cards.first().getAttribute('id'))!;
-    await expect(cards.getByRole('button', { name: 'Remove Warboss from roster' })).toHaveCount(2);
+    await expect(cards.getByRole('button', { name: 'More actions for Warboss', exact: true })).toHaveCount(2);
     await page.getByRole('button', { name: 'Quick nav', exact: true }).click();
     const picker = page.getByRole('group', { name: 'Quick nav units' });
     await picker.getByRole('button', { name: /^Warboss #2,/ }).click();
