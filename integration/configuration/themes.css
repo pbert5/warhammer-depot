@@ -155,7 +155,7 @@
   }
 
   & aside nav[aria-label='Primary'] a[aria-current='page']::after,
-  & h1:not(.truncate)::before {
+  & h1::before {
     content: '';
     display: inline-block;
     width: 1.15em;
@@ -170,9 +170,9 @@
     margin-inline-start: auto;
   }
 
-  & [data-testid='page-header'] h1 {
-    border-inline-start: 4px solid var(--line-accent);
-    padding-inline-start: 0.5rem;
+  & header:has([data-testid='page-header']) {
+    border-bottom: 0;
+    box-shadow: 0 2px 0 var(--line-accent);
   }
 
   & main ~ nav[aria-label='Primary'] {

@@ -1,12 +1,12 @@
 import { useLayoutEffect, useState } from 'react';
-import { Cog, PawPrint, Shield, Skull } from 'lucide-react';
+import { Cog, PawPrint, Shield } from 'lucide-react';
 import { useConfiguration } from './Provider';
 import { visualThemes, type VisualTheme } from './schema';
 import './machine-god.css';
 import './themes.css';
 import './theme-picker.css';
 
-const icons = { 'machine-god': Cog, ork: Skull, puppygirl: PawPrint, classic: Shield };
+const icons = { 'machine-god': Cog, ork: null, puppygirl: PawPrint, classic: Shield };
 
 export function ThemeStyle() {
   const { visualTheme } = useConfiguration().values;
@@ -61,7 +61,7 @@ export function VisualThemePicker() {
           return (
             <label key={id}>
               <span className="theme-sample" data-sample={id} aria-hidden="true">
-                <Icon size={24} strokeWidth={2.3} />
+                {Icon && <Icon size={24} strokeWidth={2.3} />}
               </span>
               <span>{name}</span>
               <input

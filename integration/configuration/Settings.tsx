@@ -161,7 +161,7 @@ export function ConfigurationLink() {
   }
   return (
     <section className="flex flex-col gap-2">
-      <VisualThemePicker key={profileId} />
+      <VisualThemePicker key={`theme-${profileId}`} />
       <Link
         to="/settings/configuration"
         className="surface-card focus-ring-primary flex items-center gap-3 p-4"

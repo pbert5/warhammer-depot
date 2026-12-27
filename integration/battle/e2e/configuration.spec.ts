@@ -196,6 +196,95 @@ test('shared defaults stay unpublished until reviewed and can be restored', asyn
   expect(await read()).toBe(original);
 });
 
+test('copies a browser opt-out only when the player chooses to import it', async ({
+  page,
+  request,
+  e2eProfileId
+}) => {
+  await page.addInitScript(() => localStorage.setItem('depot-machine-god', 'off'));
+  await page.goto('/settings');
+  const oldTheme = page.getByRole('checkbox', { name: /Visual theme .*Classic Depot/ });
+  await expect(oldTheme).toBeChecked();
+  expect((await readPersonal(request, e2eProfileId)).value.values.visualTheme).toBeUndefined();
+  await page.getByRole('button', { name: 'Copy selected' }).click();
+  await expect(page.getByRole('radio', { name: 'Classic Depot' })).toBeChecked();
+  expect((await readPersonal(request, e2eProfileId)).value.values.visualTheme).toBe('Classic Depot');
+});
+
+test('keeps visual themes with their profiles across switches and reloads', async ({
+  page,
+  request,
+  e2eProfileId
+}) => {
+  const initial = await readPersonal(request, e2eProfileId);
+  const invalid = await request.put('/api/profile-configuration', {
+    headers: profileHeaders(e2eProfileId, { 'if-match': initial.etag }),
+    data: { ...initial.value, values: { ...initial.value.values, visualTheme: 'neon' } }
+  });
+  expect(invalid.status()).toBe(400);
+
+  const displayName = 'Theme profile ' + Date.now();
+  const created = await request.post('/api/profiles', { data: { displayName, kind: 'e2e' } });
+  await expect(created).toBeOK();
+  const secondProfile = (await created.json()).id;
+  const second = await readPersonal(request, secondProfile);
+  const option = (name: string) => page.getByRole('radio', { name, exact: true });
+  const check = async (name: string, token: string) => {
+    await expect(option(name)).toBeEnabled();
+    await expect(option(name)).toBeChecked();
+    await expect(page.locator('html')).toHaveAttribute('data-depot-theme', token);
+  };
+  const fits = async () => {
+    const main = page.locator('#app-content');
+    expect(await main.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  };
+
+  // Use the fixture cookie alone so the profile selector can switch identities in place.
+  await page.context().setExtraHTTPHeaders({});
+  await page.goto('/settings');
+  await check('Machine God', 'machine-god');
+  await option('WAAAGH!').click();
+  await check('WAAAGH!', 'ork');
+  expect((await readPersonal(request, e2eProfileId)).value.values.visualTheme).toBe('WAAAGH!');
+  await page.reload();
+  await check('WAAAGH!', 'ork');
+
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await fits();
+    await page.getByRole('tab', { name: /E2E/ }).click();
+    // Repeated runs can create worker profiles with identical display names.
+    const profiles = page.locator('[aria-label="e2e profiles"] button');
+    const originalIndex = await profiles.evaluateAll((buttons) =>
+      buttons.findIndex((button) => button.getAttribute('aria-pressed') === 'true')
+    );
+    expect(originalIndex).toBeGreaterThanOrEqual(0);
+    await page.getByRole('button', { name: displayName }).click();
+    await check('Machine God', 'machine-god');
+    await option('Classic Depot').click();
+    await check('Classic Depot', 'classic');
+    await option('Classic Depot').press('ArrowLeft');
+    await check('Transfem Puppygirl', 'puppygirl');
+    await expect(option('Transfem Puppygirl')).toBeFocused();
+    expect((await readPersonal(request, secondProfile)).value.values.visualTheme).toBe(
+      'Transfem Puppygirl'
+    );
+
+    await page.setViewportSize({ width: 360, height: 844 });
+    await fits();
+    await profiles.nth(originalIndex).click();
+    await check('WAAAGH!', 'ork');
+    await fits();
+  } finally {
+    const current = await readPersonal(request, secondProfile);
+    const restored = await request.put('/api/profile-configuration', {
+      headers: profileHeaders(secondProfile, { 'if-match': current.etag }),
+      data: second.value
+    });
+    await expect(restored).toBeOK();
+  }
+});
+
 for (const width of [390, 360]) {
   test('edits a symbol pair on a narrow screen at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

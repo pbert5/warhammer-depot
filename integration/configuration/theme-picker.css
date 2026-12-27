@@ -66,6 +66,14 @@
   padding-block-end: 9px;
 }
 
+.theme-sample[data-sample='ork']::before {
+  content: '';
+  width: 1.65rem;
+  height: 1.65rem;
+  background: currentColor;
+  mask: url('./ork.svg') center / contain no-repeat;
+}
+
 .theme-sample[data-sample='puppygirl'] {
   color: #632953;
   background: linear-gradient(
