@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createMockDatasheet, createMockRosterUnit } from '@/test/mock-data';
 import { battleLoadout } from './attacks';
-import { setModelWounds, toggleModelCasualty } from './battle';
+import { allocateWounds, setModelWounds, toggleModelCasualty } from './battle';
 
 const squad = {
   ...battleLoadout(createMockRosterUnit({ datasheet: createMockDatasheet() })),
@@ -26,4 +26,22 @@ it('kills at zero hearts and revives on the first restored wound', () => {
   expect(revived.dead.size).toBe(0);
   expect(revived.wounds['Captain 1']).toBe(1);
   expect(setModelWounds({ ...squad, ...revived }, 'Captain 1', 4).wounds).toEqual(squad.wounds);
+});
+
+it('finishes the wounded model first, then carries damage across living models', () => {
+  const unit = {
+    ...squad,
+    models: ['Captain 1', 'Captain 2', 'Captain 3', 'Captain 4'].map(key => ({ key, equipment: [] })),
+    dead: new Set(['Captain 3'])
+  };
+  const hit = allocateWounds(unit, 7)!;
+  expect(hit.changed).toEqual(['Captain 2', 'Captain 1', 'Captain 4']);
+  expect(hit.dead).toEqual(new Set(['Captain 1', 'Captain 2', 'Captain 3']));
+  expect(hit.wounds['Captain 4']).toBe(3);
+  const healed = allocateWounds({ ...unit, ...hit }, 20, true)!;
+  expect(healed.applied).toBe(1);
+  expect(healed.dead).toEqual(hit.dead);
+  expect(healed.wounds['Captain 4']).toBeUndefined();
+  expect(allocateWounds(unit, 100)?.applied).toBe(10);
+  expect(unit.dead.size).toBe(1);
 });

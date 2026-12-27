@@ -71,7 +71,8 @@
 .battle-hearts {
   display: flex;
   flex-wrap: wrap;
-  max-width: 100%;
+  /* Keep a long wound track readable by capping each visual row at ten hearts. */
+  max-width: min(100%, 18.75rem);
   justify-content: center;
   align-items: center;
   padding-block: .25rem;
@@ -82,7 +83,70 @@
   padding-inline: .25rem;
 }
 .battle-model-shell .battle-hearts strong { width: 100%; text-align: center; }
+.battle-adjust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  padding: .5rem .75rem;
+  border-block: 1px solid var(--line-subtle, var(--line-strong));
+  background: var(--surface-muted);
+}
+.battle-adjust > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.battle-wound-stepper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+  width: auto;
+  margin: 0;
+}
+.battle-wound-stepper button,
+.battle-wound-stepper input {
+  min-height: 2rem;
+  border: 1px solid var(--line-strong);
+  border-radius: .25rem;
+  background: var(--surface-card);
+  color: var(--fg);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.battle-wound-stepper button {
+  flex: 0 0 2rem;
+  padding: 0;
+  font-size: 1.125rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.battle-wound-stepper input {
+  width: 3rem;
+  min-width: 0;
+  padding-inline: .125rem;
+}
+.battle-wound-stepper button:disabled { opacity: .45; cursor: default; }
+.battle-wound-stepper button:hover,
+.battle-wound-stepper input:focus {
+  border-color: var(--color-accent-500);
+}
+.battle-adjust > button {
+  flex: 1 1 8rem;
+  min-height: 2.75rem;
+}
+.battle-adjust > small {
+  flex: 0 0 100%;
+  color: var(--fg-muted);
+  font-size: .75rem;
+}
 .battle-heart {
+  flex: 0 0 1.875rem;
   min-width: 1.875rem;
   min-height: 2.25rem;
   border-radius: .25rem;

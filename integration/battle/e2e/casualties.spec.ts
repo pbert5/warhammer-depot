@@ -255,6 +255,50 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(fallenNob.locator('.battle-skull')).toBeVisible();
   });
 
+  test('adjusts Stompa wounds in bulk and fits at most ten hearts per row', async ({ page }) => {
+    const roster = await createRoster(page, { factionLabel: 'Orks' });
+    await page.getByTestId('add-units-button').click();
+    await page.getByTestId('datasheet-search').fill('Stompa');
+    await page.getByTestId('add-datasheet-stompa').click();
+    await page.getByRole('button', { name: /Review Selection/i }).click();
+    await page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Confirm' }).click();
+    await expect(page).toHaveURL(roster.rosterEditUrl);
+    await page.goto(roster.rosterBaseUrl);
+    await casualtyButton(page).click();
+    const track = page.getByRole('group', { name: /Stompa.*wounds remaining/ });
+    const count = page.getByLabel('Damage or healing amount');
+    const minus = page.getByRole('button', { name: 'Decrease amount' });
+    const plus = page.getByRole('button', { name: 'Increase amount' });
+    const apply = page.getByRole('button', { name: 'Apply damage' });
+    const heal = page.getByRole('button', { name: 'Heal', exact: true });
+    await expect(heal).toBeDisabled();
+    await expect(track).toBeVisible();
+    const maximum = await track.locator('.battle-heart').count();
+    expect(maximum).toBeGreaterThan(12);
+    for (const width of [1280, 390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      const positions = await track.locator('.battle-heart').evaluateAll((hearts) =>
+        hearts.map((heart) => heart.getBoundingClientRect().top)
+      );
+      expect(positions).toHaveLength(maximum);
+      for (const top of new Set(positions)) {
+        expect(positions.filter((y) => y === top).length).toBeLessThanOrEqual(10);
+      }
+    }
+    await count.fill('0');
+    await expect(apply).toBeDisabled();
+    await count.fill('12');
+    await minus.click();
+    await expect(count).toHaveValue('11');
+    await plus.click();
+    await expect(track).toHaveText(new RegExp(`^${maximum}/`));
+    await apply.click();
+    await expect(track).toContainText(`${maximum - 12}/${maximum} W`);
+    await count.fill('99');
+    await heal.click();
+    await expect(track).toContainText(`${maximum}/${maximum} W`);
+  });
+
   test('tracks individual wounds for a multi-wound model and restores them after reload', async ({ page }) => {
     const { rosterBaseUrl } = await addBoyz(page, true);
     await casualtyButton(page).click();
@@ -262,6 +306,11 @@ test.describe('Roster casualties and attack summary', () => {
     const nob = dialog.getByTestId('battle-model').filter({ hasText: 'Nob 1' });
 
     await expect(dialog.getByRole('group', { name: 'Nob 1 wounds remaining' })).toBeVisible();
+    await dialog.getByLabel('Damage or healing amount').fill('4');
+    await dialog.getByRole('button', { name: 'Apply damage' }).click();
+    await expect(dialog.getByRole('status')).toHaveText('6/10 alive');
+    await expect(nob).toHaveAccessibleName(/Nob 1, alive, 3 of 3/);
+    await dialog.getByRole('button', { name: 'All alive' }).click();
     await dialog.getByRole('button', { name: 'Nob 1 wound 1 remaining' }).click();
     await expect(nob).toHaveAccessibleName(/Nob 1, alive, 1 of 3 wounds remaining/);
     await dialog.getByRole('button', { name: 'Nob 1 wound 3 lost' }).click();

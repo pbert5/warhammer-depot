@@ -149,6 +149,85 @@ export function toggleModelCasualty(squad: BattleUnit, key: string) {
   return { dead, wounds };
 }
 
+// Allocate a pool of wounds, not an individual attack's damage characteristic.
+export function allocateWounds(squad: BattleUnit, amount: number, heal = false) {
+  const profiles = squad.unit.datasheet.models ?? [];
+  const targets = [];
+  for (const { key } of squad.models) {
+    if (squad.dead.has(key)) continue;
+    const max = modelWounds(profiles, modelRole(key));
+    if (!max) return null;
+    const current = squad.wounds?.[key] ?? max;
+    targets.push({ key, max, current, injured: current < max });
+  }
+
+  // Finish injured models first. Break ties by wound capacity, then roster order.
+  targets.sort((a, b) => Number(b.injured) - Number(a.injured) || a.max - b.max);
+  let state = { dead: squad.dead, wounds: squad.wounds ?? {} };
+  let left = amount;
+  const changed: string[] = [];
+  for (const { key, max, current } of targets) {
+    if (!left) break;
+    const delta = Math.min(left, heal ? max - current : current);
+    if (!delta) continue;
+    state = setModelWounds({ ...squad, ...state }, key, current + (heal ? delta : -delta));
+    changed.push(key);
+    left -= delta;
+  }
+  return { ...state, changed, applied: amount - left };
+}
+
+export function UnitDamage({ squad, update }: {
+  squad: BattleUnit;
+  update: (dead: Set<string>, wounds?: Record<string, number>) => void;
+}) {
+  const [draft, setDraft] = useState('1');
+  const amount = /^\d+$/.test(draft) && Number.isSafeInteger(Number(draft)) ? Number(draft) : 0;
+  const damage = allocateWounds(squad, amount);
+  const healing = allocateWounds(squad, amount, true);
+  if (!damage || !healing) return <small className="p-2">Unknown wounds. Mark casualties individually.</small>;
+
+  function commit(next: NonNullable<typeof damage>) {
+    if (!next.applied) return;
+    update(next.dead, next.wounds);
+    setDraft('1');
+  }
+
+  const killed = damage.dead.size - squad.dead.size;
+  return (
+    <div className="battle-adjust">
+      <span>Amount</span>
+      <span className="battle-wound-stepper">
+        <button type="button" className="focus-ring-primary" aria-label="Decrease amount"
+          disabled={amount <= 1} onClick={() => setDraft(String(amount - 1))}>−</button>
+        <input type="text" inputMode="numeric" className="focus-ring-primary"
+          aria-label="Damage or healing amount" value={draft}
+          onFocus={(event) => event.currentTarget.select()}
+          onChange={(event) => setDraft(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              event.currentTarget.blur();
+            }
+          }}
+        />
+        <button type="button" className="focus-ring-primary" aria-label="Increase amount"
+          disabled={amount >= Number.MAX_SAFE_INTEGER} onClick={() => setDraft(String(amount + 1))}>+</button>
+      </span>
+      <Button type="button" variant="error" disabled={!damage.applied}
+        onClick={() => commit(damage)}>Apply damage</Button>
+      <Button type="button" variant="secondary" disabled={!healing.applied}
+        onClick={() => commit(healing)}>Heal</Button>
+      <small aria-live="polite">
+        {!amount ? 'Enter a positive whole number.' : !damage.applied ? 'No living models.' : [
+          damage.applied && `Damage: −${damage.applied} W from ${damage.changed[0]}${damage.changed.length > 1 ? ' onward' : ''} · ${killed} killed`,
+          healing.applied && `Heal: +${healing.applied} W on living models`
+        ].filter(Boolean).join(' / ')}
+      </small>
+    </div>
+  );
+}
+
 export function WoundControls({ squad, modelKey, update }: {
   squad: BattleUnit;
   modelKey: string;
@@ -157,19 +236,21 @@ export function WoundControls({ squad, modelKey, update }: {
   const maximum = modelWounds(squad.unit.datasheet.models ?? [], modelRole(modelKey)) ?? 1;
   if (maximum <= 1) return null;
   const remaining = squad.dead.has(modelKey) ? 0 : (squad.wounds?.[modelKey] ?? maximum);
+  function apply(value: number) {
+    const next = setModelWounds(squad, modelKey, value);
+    update(next.dead, next.wounds);
+  }
+
   return (
     <span className="battle-hearts" role="group" aria-label={`${modelKey} wounds remaining`}>
-      <strong>{remaining}/{maximum} W</strong>
+      <strong aria-live="polite">{remaining}/{maximum} W</strong>
       {Array.from({ length: maximum }, (_, index) => {
         const alive = index < remaining;
         return (
           <button key={index} type="button" className="battle-heart focus-ring-primary"
             aria-label={`${modelKey} wound ${index + 1} ${alive ? 'remaining' : 'lost'}`}
             aria-pressed={alive}
-            onClick={() => {
-              const next = setModelWounds(squad, modelKey, index + 1);
-              update(next.dead, next.wounds);
-            }}>
+            onClick={() => apply(index + 1)}>
             {alive ? '♥' : '♡'}
           </button>
         );
@@ -241,6 +322,7 @@ function CasualtyDialog({
           Done
         </Button>
       </div>
+      <UnitDamage squad={squad} update={update} />
       <div className="battle-grid">
         {models.map(({ key, equipment }) => {
           const removed = dead.has(key);

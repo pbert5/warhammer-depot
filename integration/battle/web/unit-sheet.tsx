@@ -16,7 +16,7 @@ import { categorizeAbilities } from '@depot/core/utils/abilities';
 import WargearTable from '@/components/shared/wargear-table';
 import { type BattleUnit, modelRole } from './attacks';
 import { AttackSummary, WeaponKey } from './attack-summary';
-import { CasualtyActions, toggleModelCasualty, WoundControls } from './battle';
+import { CasualtyActions, toggleModelCasualty, UnitDamage, WoundControls } from './battle';
 import './unit-sheet.css';
 
 export interface UnitSheetProps {
@@ -208,6 +208,7 @@ export default function UnitSheet({
                   <CasualtyActions squad={squad} update={update} />
                 </div>
               </div>
+              <UnitDamage key={unit.id} squad={squad} update={update} />
               <div className="unit-sheet-model-groups">
                 {groups.map((group, index) => (
                   <div className="unit-sheet-model-group" key={group.keys[0]}>
