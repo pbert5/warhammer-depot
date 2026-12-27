@@ -1,3 +1,4 @@
+import { MachineGodStyle, MachineGodSwitch } from './MachineGod';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { ToggleSwitch } from '@/components/ui';
 import { AssignedSymbol } from '@/unit-art/model-glyph';
@@ -36,7 +37,7 @@ export function Presentation() {
       for (const name of Object.keys(variables)) style.removeProperty(name);
     };
   }, [values]);
-  return null;
+  return <MachineGodStyle />;
 }
 
 function BrowserPreferences() {
@@ -157,6 +158,7 @@ export function ConfigurationLink() {
   }
   return (
     <section className="flex flex-col gap-2">
+      <MachineGodSwitch />
       <Link
         to="/settings/configuration"
         className="surface-card focus-ring-primary flex items-center gap-3 p-4"
