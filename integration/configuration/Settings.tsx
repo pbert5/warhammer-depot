@@ -2,6 +2,7 @@ import { ThemeStyle, VisualThemePicker } from './VisualTheme';
 import { PuppyNet, PuppySwitch } from './PuppyNet';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { OrkRadio, OrkSwitch } from './OrkRadio';
+import { ThemeCredits } from './ThemeCredits';
 import { ToggleSwitch } from '@/components/ui';
 import { AssignedSymbol } from '@/unit-art/model-glyph';
 import { useEffect, useState } from 'react';
@@ -176,6 +177,7 @@ export function ConfigurationLink() {
       <VisualThemePicker key={`theme-${profileId}`} />
       <PuppySwitch key={`puppy-${profileId}`} />
       <OrkSwitch key={`ork-${profileId}`} />
+      <ThemeCredits />
       <Link
         to="/settings/configuration"
         className="surface-card focus-ring-primary flex items-center gap-3 p-4"

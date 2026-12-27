@@ -10,17 +10,22 @@ import { decorateThemeText } from './theme-text';
 import { orkText } from './ork-text';
 import './ork-extreme.css';
 import './ork-radio.css';
+import './ork-iron.css';
 
 export function OrkSwitch() {
   const { values, personal, profileId, savePersonal, loading } = useConfiguration();
   const [busy, setBusy] = useState(false);
   if (values.visualTheme !== 'WAAAGH!') return null;
   const enabled = personal.values.orkExtreme === 'true';
-  async function change(next: boolean) {
-    if (next) orkSound('horn', orkLevel(profileId));
+  const rust = personal.values.orkFinish === 'rust';
+  async function change(next: boolean, finish = rust ? 'rust' : 'comic') {
+    if (next) orkSound(finish === 'rust' ? 'clank' : 'horn', orkLevel(profileId));
     setBusy(true);
     try {
-      await savePersonal({ ...personal, values: { ...personal.values, orkExtreme: String(next) } });
+      await savePersonal({
+        ...personal,
+        values: { ...personal.values, orkExtreme: String(next), orkFinish: finish }
+      });
     } catch {
       /* ConfigurationLink shows the profile error. */
     } finally {
@@ -38,11 +43,41 @@ export function OrkSwitch() {
         <strong>Extreme WAAAGH!</strong>
         <p className="text-sm">
           {enabled
-            ? 'Radio WAAAGH! iz live. Switch off fer regular WAAAGH!'
+            ? rust
+              ? 'Rust & ruin • Vox channel open.'
+              : 'Radio WAAAGH! iz live. Switch off fer regular WAAAGH!'
             : 'Unleash da grotz, flyin’ scrap, red buggies, Ork talk an’ a dangerous amount of dakka.'}
         </p>
       </div>
-      <ToggleSwitch label="" ariaLabel="Extreme WAAAGH!" enabled={enabled} onChange={change} />
+      <ToggleSwitch
+        label=""
+        ariaLabel="Extreme WAAAGH!"
+        enabled={enabled}
+        onChange={(next) => change(next)}
+      />
+      {enabled && rust && (
+        <div className="ork-wagon" aria-hidden="true">
+          <div>
+            <span>BAD MOONS &nbsp; // &nbsp; ARMOURED KOLUMN</span>
+            <b>
+              DA IRON
+              <br />
+              HORDE
+            </b>
+            <small>NO BRAKES &nbsp; / &nbsp; NO MERCY</small>
+          </div>
+        </div>
+      )}
+      {enabled && (
+        <div className="ork-finishes" role="group" aria-label="WAAAGH! finish">
+          <button type="button" aria-pressed={!rust} onClick={() => change(true, 'comic')}>
+            Comic mayhem
+          </button>
+          <button type="button" aria-pressed={rust} onClick={() => change(true, 'rust')}>
+            Rust &amp; ruin
+          </button>
+        </div>
+      )}
     </fieldset>
   );
 }
@@ -56,6 +91,13 @@ const bulletins = [
   'ADVERT  //  BUY ONE CHOPPA, TAKE DA UVVER ONE BY FORCE',
   'BREAKIN’ NEWS  //  GROT FINDS BRAKE PEDAL. GROT SACKED.'
 ].join('   ✦   ');
+const orders = [
+  'WAR CHANNEL   //   DA GATES ARE DOWN. SEND IN DA LADZ.',
+  'MEK REPORT   //   HOT IRON. BLACK SMOKE. ENGINES READY.',
+  'BOSS ORDERS   //   LOOT DA WRECKS. LEAVE NUFFIN’ STANDIN’.',
+  'FRONT LINE   //   STOMPAS ON DA RIDGE. BRING UP DA BIG GUNZ.',
+  'TRANSMISSION   //   WE IZ DA STORM. WE IZ DA WAAAGH!'
+].join('    +++    ');
 const shouts = [
   'OI! DAT WUZ LOAD-BEARIN’!',
   'ONE TEEF FER DA BOSS!',
@@ -67,6 +109,7 @@ const shouts = [
 export function OrkRadio() {
   const { personal, profileId } = useConfiguration();
   const options = orkOptions(personal.values);
+  const rust = personal.values.orkFinish === 'rust';
   const [level, setLevel] = useState(() => orkLevel(profileId));
   const [panel, setPanel] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -78,6 +121,12 @@ export function OrkRadio() {
       delete document.documentElement.dataset.orkExtreme;
     };
   }, []);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.orkFinish = rust ? 'rust' : 'comic';
+    return () => {
+      delete document.documentElement.dataset.orkFinish;
+    };
+  }, [rust]);
   useLayoutEffect(() => {
     if (paused) document.documentElement.dataset.orkPaused = 'true';
     return () => {
@@ -108,10 +157,18 @@ export function OrkRadio() {
     <div className="ork-hud" data-ork-original="">
       <div className="ork-bar">
         <strong className="ork-brand">
-          <span>RADIO </span>WAAAGH!
+          <span>{rust ? 'VOX ' : 'RADIO '}</span>WAAAGH!
         </strong>
+        {rust && (
+          <span className="ork-meter" aria-hidden="true">
+            {Array.from({ length: 10 }, (_, index) => (
+              <i key={index} className={index < level ? 'lit' : ''} />
+            ))}
+          </span>
+        )}
         <div className="ork-news" aria-hidden="true">
-          {options.orkNews === 'true' && [0, 1].map((i) => <span key={i}>{bulletins}　✦　</span>)}
+          {options.orkNews === 'true' &&
+            [0, 1].map((i) => <span key={i}>{rust ? orders : bulletins}　✦　</span>)}
         </div>
         <button
           className="ork-krump"
@@ -163,25 +220,28 @@ export function OrkRadio() {
         </button>
       </div>
       {panel && <OrkPanel close={() => setPanel(false)} />}
-      {shout && (
+      {shout && !rust && (
         <div className="ork-shout" role="status">
           {shouts[(score - 1) % shouts.length]}
         </div>
       )}
-      <OrkParade
-        style={options.orkStyle}
-        pet={options.orkCompanion}
-        interval={Number(options.orkInterval)}
-        corners={options.orkCorners === 'true'}
-        paused={paused}
-        onRace={() => orkSound('boost', level)}
-        onPet={() => {
-          orkSound('squig', level);
-          setScore((count) => count + 1);
-        }}
-      />
+      {!rust && (
+        <OrkParade
+          style={options.orkStyle}
+          pet={options.orkCompanion}
+          interval={Number(options.orkInterval)}
+          corners={options.orkCorners === 'true'}
+          paused={paused}
+          onRace={() => orkSound('boost', level)}
+          onPet={() => {
+            orkSound('squig', level);
+            setScore((count) => count + 1);
+          }}
+        />
+      )}
       {!paused && (
         <OrkEffects
+          rust={rust}
           transitions={options.orkTransitions === 'true'}
           bursts={options.orkBursts === 'true'}
         />

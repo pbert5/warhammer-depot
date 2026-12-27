@@ -6,7 +6,15 @@ const warcry = ['WAAAGH!', 'KRUMP!', 'DAKKA!', 'GUBBINZ!', 'OI OI OI!', 'MOAR DA
 const scrap = ['⚙', '✚', '✦', '◆', '☠', '▰', '🔩', '💥'];
 
 /** A short, pointer-transparent route hand-off for Extreme WAAAGH! mode. */
-export function OrkEffects({ transitions, bursts }: { transitions: boolean; bursts: boolean }) {
+export function OrkEffects({
+  transitions,
+  bursts,
+  rust = false
+}: {
+  transitions: boolean;
+  bursts: boolean;
+  rust?: boolean;
+}) {
   const { pathname } = useLocation();
   const [show, setShow] = useState(transitions);
 
@@ -18,7 +26,7 @@ export function OrkEffects({ transitions, bursts }: { transitions: boolean; burs
     setShow(true);
     const timer = window.setTimeout(() => setShow(false), 760);
     return () => window.clearTimeout(timer);
-  }, [pathname, transitions]);
+  }, [pathname, transitions, rust]);
 
   useEffect(() => {
     if (!bursts) return;
@@ -35,29 +43,45 @@ export function OrkEffects({ transitions, bursts }: { transitions: boolean; burs
       const now = performance.now();
       if (now - last < 90) return;
       last = now;
-      const burst = document.createElement('span');
-      const number = Math.floor(Math.random() * warcry.length);
-      burst.className = `ork-burst ork-burst--${number % 3}`;
-      burst.textContent =
-        Math.random() > 0.45 ? warcry[number] : scrap[Math.floor(Math.random() * scrap.length)];
-      burst.style.left = `${event.clientX + Math.random() * 32 - 16}px`;
-      burst.style.top = `${event.clientY + Math.random() * 32 - 16}px`;
-      burst.style.setProperty('--burst-angle', `${Math.round(Math.random() * 56 - 28)}deg`);
-      burst.style.setProperty('--burst-hue', `${Math.round(Math.random() * 35 + 72)}`);
-      burst.setAttribute('aria-hidden', 'true');
-      document.body.append(burst);
-      window.setTimeout(() => burst.remove(), 900);
+      const sparks = rust ? 9 : 1;
+      for (let i = 0; i < sparks; i++) {
+        const burst = document.createElement(rust ? 'i' : 'span');
+        const number = Math.floor(Math.random() * warcry.length);
+        burst.className = rust ? 'ork-iron-burst' : `ork-burst ork-burst--${number % 3}`;
+        if (!rust)
+          burst.textContent =
+            Math.random() > 0.45 ? warcry[number] : scrap[Math.floor(Math.random() * scrap.length)];
+        burst.style.left = `${event.clientX + Math.random() * 32 - 16}px`;
+        burst.style.top = `${event.clientY + Math.random() * 32 - 16}px`;
+        burst.style.setProperty('--burst-angle', `${Math.round(Math.random() * 56 - 28)}deg`);
+        burst.style.setProperty('--burst-hue', `${Math.round(Math.random() * 35 + 72)}`);
+        burst.style.setProperty('--spark-angle', `${Math.round(Math.random() * 360)}deg`);
+        burst.setAttribute('aria-hidden', 'true');
+        document.body.append(burst);
+        window.setTimeout(() => burst.remove(), 900);
+      }
     };
     document.addEventListener('pointerup', onPointer, true);
     return () => {
       document.removeEventListener('pointerup', onPointer, true);
-      document.querySelectorAll('.ork-burst').forEach((node) => node.remove());
+      document.querySelectorAll('.ork-burst,.ork-iron-burst').forEach((node) => node.remove());
     };
-  }, [bursts]);
+  }, [bursts, rust]);
 
   if (!show) return null;
   return (
-    <div className="ork-transition" aria-hidden="true">
+    <div
+      className={rust ? 'ork-transition ork-transition--rust' : 'ork-transition'}
+      aria-hidden="true"
+    >
+      {rust && (
+        <>
+          <div className="ork-iron-shutter" />
+          <div className="ork-iron-plate">
+            <span>WAAAGH!</span>
+          </div>
+        </>
+      )}
       <div className="ork-transition__checker" />
       <div className="ork-transition__streak ork-transition__streak--one" />
       <div className="ork-transition__streak ork-transition__streak--two" />

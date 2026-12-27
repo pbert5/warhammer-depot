@@ -8,6 +8,8 @@ Go to **Settings → Visual theme** and choose **Machine God**, **Matrix**, **WA
 
 **WAAAGH!** starts in its regular Ork style. Switch on **Extreme WAAAGH!** for Radio WAAAGH!, Ork names and rule text, racing buggies and a draggable sidekick. Tap a buggy to change gears, tap the skull to collect teef, or use the wrench at the top right to open **WAAAGH! effects**. Choose Comic, 8-bit or Low poly art, change the buggy interval and switch individual effects off. Select **Original wording** to read the source rules. **Save effects** keeps your choices with your profile independently of PuppyNet.
 
+Choose **Comic mayhem** or **Rust & ruin** under the Extreme switch. Rust & ruin replaces the cartoon parade with worn steel, a Battlewagon banner, a vox feed, impact sparks and a shutter transition. Use the wrench to control individual effects. Your comic sidekick and buggy choices return when you switch back. Expand **Credits and licences** under the picker for texture, photo, font and sound credits.
+
 The Ork sound slider runs from silent at 0 to **Max Dakka** at 10. Each profile remembers its level in this browser. Pause stops the moving decorations. Search, editing and exports still use the original names.
 
 **Transfem Puppygirl** starts in its regular pastel style. Turn on **Extreme Puppygirl** below the picker to launch PuppyNet ’98. The current profile remembers that switch, even after you try another theme. Shared packs cannot switch it on for other players.

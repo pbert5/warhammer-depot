@@ -44,14 +44,21 @@ export function orkSound(cue: Sound | 'tap', level: number) {
   const now = performance.now();
   if (cue !== 'boost' && cue !== 'squig' && now < ready) return;
   ready = now + (cue === 'boost' ? 900 : 360 - 30 * level);
-  const sound = cue === 'tap' ? taps[Math.floor(Math.random() * Math.ceil(level / 2))] : cue;
+  const iron = document.documentElement.dataset.orkFinish === 'rust';
+  const variants = iron ? (['clank', 'ratchet', 'dakka'] as const) : taps;
+  const sound =
+    cue === 'tap'
+      ? variants[Math.floor(Math.random() * Math.ceil((level * variants.length) / 10))]
+      : cue;
   const [url, gain] = sounds[sound];
   playing?.pause();
   playing = new Audio(url);
   playing.volume = (gain * level) / 10;
   playing.preservesPitch = false;
   playing.playbackRate =
-    sound === 'boost' ? 1 : 1 + (Math.floor(Math.random() * (2 * level + 1)) - level) * 0.027;
+    sound === 'boost'
+      ? 1
+      : (iron ? 0.82 : 1) + (Math.floor(Math.random() * (2 * level + 1)) - level) * 0.027;
   void playing.play().catch(() => {
     /* The browser may block audio playback. */
   });

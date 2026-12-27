@@ -1,0 +1,513 @@
+@font-face {
+  font-family: 'Ork Stencil';
+  src: url('./ork-iron/BlackOpsOne-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+.ork-finishes {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ork-finishes button {
+  min-width: 0;
+  min-height: 46px;
+  cursor: pointer;
+  border: 2px solid #130d08;
+  box-shadow:
+    inset 0 0 0 1px #ffffff47,
+    0 3px 0 #170e07;
+  text-transform: uppercase;
+  font:
+    18px/1.1 'Ork Display',
+    Impact,
+    sans-serif;
+  color: #fff6d4;
+  text-shadow: 1px 2px 1px #100902;
+  background:
+    linear-gradient(110deg, #294b12 80%, transparent 81%),
+    repeating-conic-gradient(#16180d 0 25%, #eee5bc 0 50%) 0 0/16px 16px;
+}
+.ork-finishes button:last-child {
+  font:
+    15px/1.1 'Ork Stencil',
+    Impact,
+    sans-serif;
+  background:
+    linear-gradient(#31160799, #150903d9),
+    url('./ork-iron/rust_coarse_01.webp') center / 250px;
+}
+.ork-finishes button[aria-pressed='true'] {
+  border-color: #ffcd3c;
+  outline: 1px solid #1b1306;
+  color: #fff640;
+}
+.ork-finishes button:hover {
+  filter: brightness(1.3);
+}
+:root[data-depot-theme='ork'][data-ork-finish='rust'] {
+  color-scheme: dark;
+  --iron-plate: url('./ork-iron/metal_plate_02.webp');
+  --iron-oxide: url('./ork-iron/rust_coarse_01.webp');
+  --iron-olive: url('./ork-iron/green_metal_rust.webp');
+  --iron-paint: url('./ork-iron/rusty_metal_03.webp');
+  --iron-font: 'Ork Stencil', Impact, sans-serif;
+  --iron-bolt: radial-gradient(
+    circle at 49% 48%,
+    #241916 0 1px,
+    #735541 1.5px,
+    #b18b64 2.5px,
+    #35261c 3.5px,
+    #080704 4px,
+    #f3cd8b66 4.6px,
+    transparent 5.3px
+  );
+  --iron-stripe: repeating-linear-gradient(128deg, #100e0af2 0 13px, transparent 13px 26px);
+  --iron-check: repeating-conic-gradient(#090804ea 0 25%, #f3dfa266 0 50%) 0 0 / 18px 18px;
+  --iron-steel: linear-gradient(#181512a6, #0b0909c4), var(--iron-plate) center / 380px;
+  --iron-shade: inset 0 1px 0 #fbd9b55c, inset 0 -2px #090804, 0 0 0 1px #0b0906, 1px 4px 6px #0008;
+  --surface-base: #191512;
+  --surface-card: #28231c;
+  --surface-muted: #211e17;
+  --surface-soft: #433d30;
+  --surface-elevated: #302a23;
+  --surface-accent: #5f2a11;
+  --surface-overlay: #060502ba;
+  --fg: #fff2d5;
+  --fg-body: #f4e8ce;
+  --fg-muted: #daceb4;
+  --fg-subtle: #cbb999;
+  --fg-hint: #c4b593;
+  --fg-accent: #ffb84c;
+  --color-accent-400: #ffd178;
+  --color-accent-500: #ffad2d;
+  --color-accent-600: #d47c24;
+  --color-accent-700: #b85618;
+  --color-accent-ink: #170f07;
+  --line-subtle: #66503a;
+  --line-strong: #ae7947;
+  --line-accent: #ed8d2c;
+  --success-fg: #c0e177;
+  --warning-fg: #ffcf72;
+  --danger-fg: #ff9882;
+  --readout: #ffd069;
+  --elevation-1: var(--iron-shade);
+  --elevation-2: var(--iron-shade);
+  --livery:
+    var(--iron-stripe) 0 0/100% 10px no-repeat, var(--iron-paint) center top/500px 10px repeat-x;
+  --ork-type: var(--iron-font);
+  scrollbar-color: #995b2a #171411;
+  accent-color: #ffc14d;
+}
+:root.dark[data-depot-theme='ork'][data-ork-finish='rust'] {
+  --surface-base: #0b0b0a;
+  --surface-card: #191914;
+  --surface-muted: #161612;
+  --surface-soft: #343128;
+  --surface-elevated: #26251e;
+  --iron-steel: linear-gradient(#090808b7, #060606db), var(--iron-plate) center / 380px;
+}
+:root[data-ork-finish='rust'] {
+  & #app-content {
+    background:
+      linear-gradient(90deg, #08060322, #130b048f 26%, #130b048f 74%, #08060322),
+      var(--iron-oxide) center top/640px;
+  }
+  & #app-content > .mx-auto {
+    min-height: 100%;
+    background:
+      linear-gradient(90deg, #130b05b8, transparent 10px calc(100% - 10px), #130b05b8),
+      var(--iron-steel);
+    box-shadow: 0 0 17px 5px #0008;
+    border-inline: 2px ridge #745333;
+  }
+  & #app-content > .mx-auto::before {
+    content: '';
+    display: block;
+    height: 10px;
+    margin: -16px -16px 14px;
+    background:
+      var(--iron-stripe),
+      var(--iron-paint) center/440px;
+    box-shadow:
+      0 1px #997643,
+      0 3px #100b05;
+  }
+  & :is(.surface-card, .surface-elevated, .surface-raised, [data-testid='link-card']) {
+    background:
+      var(--iron-bolt) 0 0 / 14px 14px no-repeat,
+      var(--iron-bolt) 100% 100% / 14px 14px no-repeat,
+      linear-gradient(135deg, #f4c58914, transparent 20%, transparent 80%, #150c0599),
+      var(--iron-steel);
+    border: 1px solid #81532f;
+    border-radius: 2px;
+    box-shadow: var(--iron-shade);
+  }
+  & :is(.surface-card, .surface-elevated):hover {
+    border-color: #c98840;
+  }
+  & :is(header:has([data-testid='page-header']), header.bg-surface-base) {
+    background:
+      linear-gradient(#110d0988, #100b08da),
+      var(--iron-oxide) center/480px;
+    border-bottom: 2px groove #87502b;
+  }
+  & :is(h1, h2, h3, .type-section) {
+    font-family: var(--iron-font);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.035em;
+    text-shadow: 1px 2px 1px #000;
+  }
+  & :is(.type-section, h1) {
+    color: #ffcb70;
+  }
+  & .type-section {
+    font-size: 0.83rem;
+  }
+  & [data-testid='page-header'] h1 {
+    line-height: 1.05;
+  }
+  & aside:has(> nav[aria-label='Primary']) {
+    background:
+      var(--livery),
+      linear-gradient(180deg, #0b0a08cd 0 28%, #06080444 66%, #0b0704bd 100%),
+      var(--iron-olive) center / 400px;
+    border-right: 5px ridge #805035;
+    padding-top: 1.55rem;
+  }
+  & aside nav[aria-label='Primary']::after {
+    content: '';
+    display: block;
+    margin: 22px 18px 0;
+    height: clamp(0px, calc(100dvh - 565px), 200px);
+    background: var(--iron-paint) center/cover;
+    mask: var(--emblem) center/contain no-repeat;
+    opacity: 0.72;
+    transform: rotate(-9deg);
+  }
+  & main ~ nav[aria-label='Primary'] {
+    background: var(--livery), var(--iron-steel);
+  }
+  & nav[aria-label='Primary'] a {
+    min-width: 0;
+    color: #f7e9cc;
+    font-family: var(--iron-font);
+    font-weight: 400;
+    text-transform: uppercase;
+    border-radius: 1px;
+    text-shadow: 1px 2px 2px black;
+  }
+  & nav[aria-label='Primary'] a[aria-current='page'] {
+    background:
+      linear-gradient(100deg, #801306bb, #3c0f03cf),
+      var(--iron-oxide) center / 300px;
+    color: #ffdc90;
+    box-shadow: var(--iron-shade);
+    border-inline-start: 3px solid #ffae31;
+  }
+  & :is(select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'])) {
+    color: #f8eac9;
+    background-color: #191714;
+    border-color: #92603a;
+    border-radius: 2px;
+    box-shadow:
+      inset 0 3px 6px #0009,
+      0 1px #ad895755;
+  }
+  & .stat-cell {
+    background: linear-gradient(180deg, #121411, #161712 50%, #0f100c 51%, #141511);
+    box-shadow:
+      inset 0 2px 6px #000,
+      0 1px #92613d;
+    border: 1px solid #664631;
+    border-radius: 2px;
+  }
+  & .stat-cell .type-stat {
+    color: #ffca56;
+    text-shadow: 0 0 7px #ff800a82;
+    font-family: 'Chivo Mono', monospace;
+    font-weight: 800;
+    font-size: 1.1rem;
+  }
+  & .stat-cell .type-label {
+    color: #d7ceae;
+  }
+  & :is(table, [role='table']) {
+    background: var(--surface-base);
+    border-block: 2px solid #70472a;
+  }
+  & th {
+    background:
+      linear-gradient(#15150d94, #0a0c08b8),
+      var(--iron-olive) center / 350px;
+    color: #f6d8a0;
+  }
+  & tr:nth-child(even) {
+    background: #eed7930b;
+  }
+  & .theme-options label {
+    background: #100f0dd4;
+    border-radius: 2px;
+  }
+  & .theme-options label:has(input:checked) {
+    background:
+      linear-gradient(110deg, #240d05a6, #4a1706ed),
+      var(--iron-oxide) center/290px;
+    color: #ffe491;
+    border-color: #ffb843;
+  }
+  & .ork-mode.surface-card {
+    background:
+      var(--livery),
+      linear-gradient(115deg, #1b0a05aa, #2c1209ee),
+      var(--iron-oxide) center/420px;
+    border: 2px ridge #98491e;
+    padding-top: 22px;
+  }
+  & .ork-mode > svg {
+    color: #ffbb47;
+  }
+  & .ork-mode strong {
+    font: clamp(17px, 2vw, 23px)/1.1 var(--iron-font);
+    color: #ffd387;
+    text-transform: uppercase;
+  }
+  & .ork-finishes button:first-child {
+    font: 13px/1.1 var(--iron-font);
+    background: var(--iron-steel);
+  }
+  & .ork-finishes button:last-child {
+    background:
+      linear-gradient(#791708b3, #511701cc),
+      var(--iron-oxide) center/340px;
+  }
+  & :focus-visible {
+    outline: 2px solid #ffda73;
+    outline-offset: 2px;
+  }
+  & .ork-hud {
+    --ork-type: var(--iron-font);
+  }
+  & .ork-bar {
+    background:
+      linear-gradient(#160d067a, #090703b8),
+      var(--iron-oxide) center/380px;
+    border-bottom: 3px ridge #904724;
+    box-shadow: 0 3px 8px #080604ab;
+  }
+  & .ork-brand {
+    font: 18px/1 var(--iron-font);
+    color: #ffcc74;
+    transform: none;
+    text-shadow: 2px 2px 1px black;
+    border: 0;
+  }
+  & .ork-news {
+    background: repeating-linear-gradient(#1e1409 0 2px, #100b05 2px 4px);
+    color: #ffc15c;
+    text-shadow: 0 0 5px #ff910aa6;
+    border-color: #4e402e;
+  }
+  & .ork-volume {
+    accent-color: #ff8b14;
+    color: #ffbc57;
+    background: #121010;
+    box-shadow: 0 1px #a47245;
+  }
+  & :is(.ork-bar button, .ork-panel button, .ork-panel select) {
+    background: var(--iron-steel);
+    border: 2px outset #755437;
+    color: #ffde9e;
+    border-radius: 2px;
+    box-shadow: var(--iron-shade);
+  }
+  & :is(.ork-krump, .ork-panel .ork-save) {
+    background:
+      linear-gradient(#ac2513aa, #450e09c2),
+      var(--iron-oxide) center/260px;
+    color: #ffe1a7;
+  }
+  & .ork-panel {
+    border-color: #251308;
+    outline-color: #c27639;
+    background: var(--iron-steel);
+  }
+  & .ork-panel header {
+    background:
+      linear-gradient(110deg, #230800dd, transparent),
+      var(--iron-oxide) center/350px;
+    color: #ffdb83;
+    font-size: 20px;
+  }
+  & .ork-panel legend {
+    color: #f2c580 !important;
+  }
+  & .ork-bits {
+    clear: both;
+  }
+  & .ork-bits input {
+    accent-color: #ffb443;
+  }
+  & .ork-bits a {
+    color: #f6c584;
+  }
+  & .ork-panel .ork-save {
+    font-size: 17px;
+  }
+  & .ork-iron-plate {
+    display: grid;
+    place-items: center;
+    color: #211306;
+    font: clamp(24px, 7vw, 68px)/1 var(--iron-font);
+    text-shadow: 0 2px #ffc54677;
+    box-shadow:
+      inset 0 0 25px #180d03,
+      0 6px 21px #000;
+  }
+  & .ork-iron-plate::before,
+  & .ork-iron-plate::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 12%;
+    background: var(--iron-stripe);
+  }
+  & .ork-iron-plate::after {
+    inset: auto 0 0;
+  }
+}
+.ork-meter {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 22px;
+  padding: 3px 5px;
+  background: #070803;
+  box-shadow: 0 1px #956747;
+}
+.ork-meter i {
+  background: #272920;
+  height: 100%;
+  width: 4px;
+}
+.ork-meter .lit {
+  background: #efac19;
+  box-shadow: 0 0 5px #fcad11;
+}
+.ork-meter .lit:nth-last-child(-n + 3) {
+  background: #f54d13;
+  box-shadow: 0 0 6px #e23104;
+}
+.ork-wagon {
+  position: relative;
+  isolation: isolate;
+  grid-column: 1/-1;
+  overflow: hidden;
+  min-height: 168px;
+  display: flex;
+  align-items: center;
+  padding: 14px 4%;
+  border: 3px solid #201508;
+  box-shadow:
+    0 1px #bb8b50,
+    inset 0 0 24px #120903;
+  background:
+    linear-gradient(110deg, #cf9028cc, #efdba696),
+    var(--iron-paint) center/cover;
+}
+.ork-wagon::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: -3%;
+  top: 0;
+  width: 65%;
+  height: 100%;
+  background: url('../unit-art/large/orks/battlewagon.jpg') center 48% / clamp(234px, 39vw, 430px)
+    auto no-repeat;
+  mix-blend-mode: multiply;
+  transform: rotate(-5deg);
+  filter: contrast(1.15) saturate(1.25);
+}
+.ork-wagon > div {
+  display: grid;
+  gap: 6px;
+  max-width: 49%;
+  color: #170f09;
+  line-height: 1;
+}
+.ork-wagon :is(span, small) {
+  font:
+    900 10px/1.1 'Chivo Mono',
+    monospace;
+  letter-spacing: 0.06em;
+}
+.ork-wagon b {
+  font: clamp(33px, 5vw, 60px)/0.88 var(--iron-font);
+  transform: rotate(-3deg);
+  margin-block: 3px;
+}
+@media (max-width: 720px) {
+  .ork-meter {
+    display: none;
+  }
+  .ork-wagon {
+    min-height: 132px;
+  }
+  .ork-wagon b {
+    font-size: clamp(22px, 6.7vw, 36px);
+  }
+  .ork-wagon span {
+    display: none;
+  }
+  .ork-wagon small {
+    font-size: 8px;
+  }
+  .ork-wagon::after {
+    right: -6%;
+    width: 67%;
+    background-size: min(56vw, 255px);
+  }
+  :root[data-ork-finish='rust'] main ~ nav[aria-label='Primary'] a {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-ork-finish='rust']:not([data-ork-paused]) .ork-meter i.lit {
+    animation: ork-filament 1.8s ease-in-out infinite alternate;
+  }
+  .ork-meter i:nth-child(even) {
+    animation-delay: -0.8s !important;
+  }
+  :root[data-ork-finish='rust']:not([data-ork-paused]) .ork-wagon::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      110deg,
+      transparent 42%,
+      #ffdc8044 48%,
+      #fff9cd55 49%,
+      transparent 56%
+    );
+    animation: ork-flare 11s linear infinite;
+  }
+}
+@keyframes ork-filament {
+  to {
+    filter: brightness(1.35);
+  }
+}
+@keyframes ork-flare {
+  0%,
+  76% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(110%);
+  }
+}

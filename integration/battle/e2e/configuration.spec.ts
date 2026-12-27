@@ -599,6 +599,40 @@ test('Extreme WAAAGH layers stay profile-scoped, loud, responsive, and reversibl
   await expect(page.locator('html')).not.toHaveAttribute('data-ork-extreme');
 });
 
+test('WAAAGH finish variants persist and keep the rust layout compact', async ({
+  page,
+  request,
+  e2eProfileId
+}) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'WAAAGH!', exact: true }).click();
+  await page.getByRole('switch', { name: 'Extreme WAAAGH!', exact: true }).click();
+  await page.getByRole('button', { name: 'Rust & ruin', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-ork-finish', 'rust');
+  await expect(page.locator('.ork-parade')).toHaveCount(0);
+  await expect(page.locator('.ork-bar')).toBeVisible();
+  await expect(page.locator('.ork-mode')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const credits = page.locator('summary', { hasText: 'Credits' });
+  await expect(credits).toBeVisible();
+  await credits.click();
+  await expect(page.locator('a[href="https://polyhaven.com/a/rust_coarse_01"]')).toBeVisible();
+  await expect
+    .poll(async () => (await readPersonal(request, e2eProfileId)).value.values.orkFinish)
+    .toBe('rust');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-ork-finish', 'rust');
+  await page.getByRole('button', { name: 'WAAAGH! effects', exact: true }).click();
+  const effects = page.getByRole('dialog', { name: 'WAAAGH! effects', exact: true });
+  await expect(effects.locator('.ork-pets')).toHaveCount(0);
+  await effects.getByLabel('Original wording').check();
+  await effects.getByRole('button', { name: 'Save effects', exact: true }).click();
+  await page.getByRole('button', { name: 'Comic mayhem', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-ork-finish', 'comic');
+  await expect(page.locator('.ork-parade')).toBeVisible();
+});
+
 for (const width of [390, 360]) {
   test('edits a symbol pair on a narrow screen at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

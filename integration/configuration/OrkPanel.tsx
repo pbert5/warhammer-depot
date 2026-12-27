@@ -32,6 +32,7 @@ const toggles = [
 
 export function OrkPanel({ close }: { close: () => void }) {
   const { personal, savePersonal, loading } = useConfiguration();
+  const rust = personal.values.orkFinish === 'rust';
   const [draft, setDraft] = useState(() => orkOptions(personal.values));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -73,57 +74,62 @@ export function OrkPanel({ close }: { close: () => void }) {
           </button>
         </header>
         <fieldset disabled={busy}>
-          <legend>Paint da wagon</legend>
-          <div className="ork-styles">
-            {orkChoices.orkStyle.map((style, i) => (
-              <button
-                type="button"
-                key={style}
-                aria-pressed={draft.orkStyle === style}
-                onClick={() => setDraft((current) => ({ ...current, orkStyle: style }))}
-              >
-                <OrkArt pet="buggy" style={style} />
-                {['Comic', '8-bit', 'Low poly'][i]}
-              </button>
-            ))}
-          </div>
-          <h3>Recruit yer sidekick</h3>
-          <div className="ork-pets">
-            {orkChoices.orkCompanion.map((pet) => (
-              <button
-                type="button"
-                key={pet}
-                aria-label={petNames[pet]}
-                aria-pressed={draft.orkCompanion === pet}
-                onClick={() => setDraft((current) => ({ ...current, orkCompanion: pet }))}
-              >
-                {pet === 'none' ? <X /> : <OrkArt pet={pet} style={draft.orkStyle} />}
-                <span>{petNames[pet]}</span>
-              </button>
-            ))}
-          </div>
-          <p>Drag yer sidekick. Tap da buggy to shift gears. Red wunz go fasta!</p>
-          <label className="ork-cadence">
-            Buggy messages
-            <select
-              value={draft.orkInterval}
-              onChange={(e) =>
-                setDraft({ ...draft, orkInterval: e.target.value as typeof draft.orkInterval })
-              }
-            >
-              {orkChoices.orkInterval.map((seconds) => (
-                <option key={seconds} value={seconds}>
-                  {seconds === '0'
-                    ? 'Off'
-                    : Number(seconds) < 60
-                      ? 'Every ' + seconds + 's'
-                      : 'Every ' + Number(seconds) / 60 + ' min'}
-                </option>
-              ))}
-            </select>
-          </label>
+          <legend>{rust ? 'Iron horde' : 'Paint da wagon'}</legend>
+          {!rust && (
+            <>
+              <div className="ork-styles">
+                {orkChoices.orkStyle.map((style, i) => (
+                  <button
+                    type="button"
+                    key={style}
+                    aria-pressed={draft.orkStyle === style}
+                    onClick={() => setDraft((current) => ({ ...current, orkStyle: style }))}
+                  >
+                    <OrkArt pet="buggy" style={style} />
+                    {['Comic', '8-bit', 'Low poly'][i]}
+                  </button>
+                ))}
+              </div>
+              <h3>Recruit yer sidekick</h3>
+              <div className="ork-pets">
+                {orkChoices.orkCompanion.map((pet) => (
+                  <button
+                    type="button"
+                    key={pet}
+                    aria-label={petNames[pet]}
+                    aria-pressed={draft.orkCompanion === pet}
+                    onClick={() => setDraft((current) => ({ ...current, orkCompanion: pet }))}
+                  >
+                    {pet === 'none' ? <X /> : <OrkArt pet={pet} style={draft.orkStyle} />}
+                    <span>{petNames[pet]}</span>
+                  </button>
+                ))}
+              </div>
+              <p>Drag yer sidekick. Tap da buggy to shift gears. Red wunz go fasta!</p>
+              <label className="ork-cadence">
+                Buggy messages
+                <select
+                  value={draft.orkInterval}
+                  onChange={(e) =>
+                    setDraft({ ...draft, orkInterval: e.target.value as typeof draft.orkInterval })
+                  }
+                >
+                  {orkChoices.orkInterval.map((seconds) => (
+                    <option key={seconds} value={seconds}>
+                      {seconds === '0'
+                        ? 'Off'
+                        : Number(seconds) < 60
+                          ? 'Every ' + seconds + 's'
+                          : 'Every ' + Number(seconds) / 60 + ' min'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
           <div className="ork-bits">
             {toggles.map(([key, label]) => {
+              if (rust && key === 'orkCorners') return null;
               const enabled = key === 'orkTalk' ? 'false' : 'true';
               return (
                 <label key={key}>
@@ -137,12 +143,16 @@ export function OrkPanel({ close }: { close: () => void }) {
                       }))
                     }
                   />
-                  {label}
+                  {rust && key === 'orkBursts' ? 'Impact sparks' : label}
                 </label>
               );
             })}
             <a
-              href={new URL('./ork-font/OFL.txt', import.meta.url).href}
+              href={
+                rust
+                  ? new URL('./ork-iron/OFL.txt', import.meta.url).href
+                  : new URL('./ork-font/OFL.txt', import.meta.url).href
+              }
               target="_blank"
               rel="noreferrer"
             >

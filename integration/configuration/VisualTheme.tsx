@@ -38,7 +38,7 @@ export function VisualThemePicker() {
     if (visualTheme === 'Transfem Puppygirl' && personal.values.puppyExtreme === 'true')
       puppySound('click', puppyLevel(profileId));
     if (visualTheme === 'WAAAGH!' && personal.values.orkExtreme === 'true')
-      orkSound('horn', orkLevel(profileId));
+      orkSound(personal.values.orkFinish === 'rust' ? 'clank' : 'horn', orkLevel(profileId));
     setSaving(true);
     try {
       await savePersonal({ ...personal, values: { ...personal.values, visualTheme } });
