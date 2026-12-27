@@ -64,6 +64,27 @@ to the full rule, related terms and the relevant source section. Close or
 Escape dismisses only the top layer. Restore focus, scroll, search, filters,
 selection and any unsaved draft.
 
+Render rule keywords programmatically wherever they appear in stored text,
+including bracketed references such as **[Sustained Hits 1]** and plain
+references such as **Lethal Hits**. Normalize case, whitespace and number
+words for matching while preserving the source spelling in the page. Match
+the game and edition's glossary before making a reference interactive. A
+recognized keyword gets a real button with an accessible name containing its
+name and value. Unknown, faction-specific or unverified terms remain readable
+text and carry a coverage warning when the view supports one.
+
+Tapping or activating a recognized keyword opens a small anchored definition
+popup beside the reference. The popup names the keyword exactly as displayed,
+states its value and context, gives a concise plain-language effect, and
+identifies the game edition and source. Keep the popup within the viewport on
+390 × 844 and 360px screens. The next tap anywhere closes it, and
+Escape or an explicit close control closes it as well. Return focus to the
+keyword button and keep the surrounding sheet, scroll position and draft
+intact. Use an underline, border or other shape together with the accent
+color, and keep a visible keyboard focus ring. Space inline targets so adjacent terms can be tapped individually.
+Do not rely on color alone. Do not use motion that obscures the rule or
+prevents dismissal.
+
 When a card opens a summary from a list, put **Previous** and **Next** at the
 bottom and keep the controls in place as the summary changes height. Follow
 the visible card order after filtering, sorting and grouping.
@@ -188,6 +209,7 @@ fallback case. Record gaps explicitly when data or a view is missing.
 
 - [ ] Play a turn from the preview. Check the sheet agrees after a status change, an edit and a reversal.
 - [ ] Inspect a number, icon, condition and rule. Follow a related entry and return with the draft intact. Open the reference directly and check edition, source and any coverage warning.
+- [ ] Activate a recognized keyword from stored text with a tap, Enter and Space. Check its original spelling, value, context, plain-language effect, edition and source in the anchored popup. Test dismissal by tapping inside, tapping outside and pressing Escape, then verify focus, scroll position and the surrounding sheet or draft are intact. Check an unknown and a faction-specific keyword remain readable.
 - [ ] Trace a ranged and a melee profile across views. Check the key, exact values, variant art or description, faction symbols and Ork fallback.
 - [ ] Choose a template, customize it, cancel, save and reload. Verify totals and try a failed save.
 - [ ] Build from owned models, try a shortage and release a reservation. Confirm the inventory total is unchanged.
