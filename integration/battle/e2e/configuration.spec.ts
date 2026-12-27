@@ -633,6 +633,94 @@ test('Nyan mixes independent artwork layers and plays the selected soundtrack', 
   expect(artworkRequests.filter((url) => url.includes('/neon-models/') && !url.endsWith('/og.glb'))).toEqual([]);
 });
 
+test('Nyan artwork travels through the scene and honors motion controls', async ({
+  page,
+  request,
+  e2eProfileId
+}) => {
+  const current = await readPersonal(request, e2eProfileId);
+  const saved = await request.put('/api/profile-configuration', {
+    headers: profileHeaders(e2eProfileId, { 'if-match': current.etag }),
+    data: {
+      ...current.value,
+      values: {
+        ...current.value.values,
+        visualTheme: 'Nyan',
+        neonCat: 'lime--gif',
+        neonBalloon: 'super-nyan-balloon--gif',
+        neonWinky: 'winky--x2',
+        neonMisc: 'misc--x81',
+        neonModel: 'glb-og',
+        neonMusic: 'off'
+      }
+    }
+  });
+  expect(saved.status()).toBe(200);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/settings');
+  const scene = page.locator('.neon-scene');
+  const wanderers = scene.locator('.neon-scene__wanderer');
+  await expect(scene).toHaveAttribute('data-moving', 'true');
+  await expect(scene).toHaveAttribute('aria-hidden', 'true');
+  await expect(wanderers).toHaveCount(2);
+  await expect(scene.locator('.neon-scene__wanderer[src*="/angel/"]')).toHaveCount(1);
+  await expect(page.locator('#app-content')).toHaveCSS('animation-play-state', 'running');
+  await expect(page.locator('.puppy-runner .puppy-cat')).toHaveCSS('animation-name', 'neon-passing-glide');
+  const risingCat = scene.locator('.neon-scene__wanderer--rise');
+  await risingCat.dispatchEvent('animationiteration');
+  await expect(risingCat).toHaveAttribute('src', /\/magical\//);
+
+  const actors = ['wanderer--rise', 'wanderer--drift', 'balloon', 'winky', 'misc', 'model'];
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const name of actors) {
+      const actor = scene.locator(`.neon-scene__${name}`);
+      await expect(actor).toHaveCSS('pointer-events', 'none');
+      await expect.poll(() => actor.evaluate((node) =>
+        node.getAnimations().some(({ effect, playState }) => {
+          if (!(effect instanceof KeyframeEffect) || playState !== 'running') return false;
+          const poses = effect.getKeyframes().map(({ transform, translate, rotate, scale }) =>
+            [transform, translate, rotate, scale].join('|')
+          );
+          return new Set(poses).size > 1;
+        })
+      )).toBe(true);
+    }
+  }
+
+  const animatedActors = () => scene.evaluate((node) =>
+    Array.from(node.children).some((actor) =>
+      actor.getAnimations().some((animation) => animation.playState === 'running')
+    )
+  );
+  await page.getByRole('button', { name: 'Pause puppy animations', exact: true }).click();
+  await expect(scene).toHaveAttribute('data-moving', 'false');
+  await expect.poll(animatedActors).toBe(false);
+  await expect(page.locator('#app-content')).toHaveCSS('animation-play-state', 'paused');
+  await page.getByRole('button', { name: 'Resume puppy animations', exact: true }).click();
+  await expect.poll(animatedActors).toBe(true);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(scene).toHaveAttribute('data-moving', 'false');
+  await expect.poll(animatedActors).toBe(false);
+  await expect(page.locator('.puppy-runner')).toBeHidden();
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(scene).toHaveAttribute('data-moving', 'true');
+  await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();
+  const effects = page.getByRole('dialog', { name: 'Nyan effects' });
+  await effects.getByLabel('Flying cat asset').selectOption('none');
+  await effects.getByRole('button', { name: 'Save effects', exact: true }).click();
+  await expect(effects).toBeHidden();
+  await expect(wanderers).toHaveCount(0);
+  await expect(page.locator('.puppy-runner')).toHaveCount(0);
+  await expect(scene.locator('.neon-scene__winky')).toBeAttached();
+  await page.getByRole('radio', { name: 'Classic Depot', exact: true }).click();
+  await expect(scene).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-neon-moving');
+});
+
 test('Extreme WAAAGH layers stay profile-scoped, loud, responsive, and reversible', async ({
   page,
   request,

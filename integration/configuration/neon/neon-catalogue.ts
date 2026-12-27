@@ -96,6 +96,10 @@ export function findNeonModel(id: string) {
 
 export function stillNeonArt(item: NeonArt) {
   if (!item.animated) return item;
+  const stillSlot = item.group === 'balloon' ? 'still' : 'short';
+  const stillId = item.id.replace(/--gif(?=--\d+$|$)/, `--${stillSlot}`);
+  const pairedStill = stillId === item.id ? undefined : findNeonArt(stillId, item.group);
+  if (pairedStill && !pairedStill.animated) return pairedStill;
   return neonArt.find((candidate) =>
     candidate.group === item.group &&
     candidate.character === item.character &&

@@ -44,6 +44,18 @@
   filter: drop-shadow(0 0 12px rgb(112 255 241 / 0.55));
   scale: var(--neon-sprite-scale);
 }
+.neon-scene__wanderer {
+  width: clamp(72px, 11vw, 150px);
+  height: clamp(44px, 9vw, 125px);
+}
+.neon-scene__wanderer--rise {
+  left: 14%;
+  bottom: 16%;
+}
+.neon-scene__wanderer--drift {
+  left: 0;
+  top: 37%;
+}
 .neon-scene__balloon {
   top: 12%;
   right: max(1rem, 4vw);
@@ -68,12 +80,154 @@
   width: clamp(110px, 20vw, 315px);
   height: clamp(135px, 27vh, 285px);
 }
-.neon-scene[data-moving='true'] .neon-scene__balloon {
-  animation: neon-float 4.5s ease-in-out infinite alternate;
+@media (prefers-reduced-motion: no-preference) {
+  .neon-scene__wanderer--rise {
+    animation: neon-wander-rise 23s linear -8s infinite;
+  }
+  .neon-scene__wanderer--drift {
+    animation: neon-wander-drift 19s linear -5s infinite;
+  }
+  .neon-scene__balloon {
+    animation: neon-balloon-rise 22s linear -13s infinite;
+  }
+  .neon-scene__winky {
+    animation: neon-winky-hop 12s ease-in-out -5s infinite;
+  }
+  .neon-scene__misc {
+    animation: neon-misc-roam 17s ease-in-out -5s infinite;
+  }
+  .neon-scene__model {
+    animation: neon-model-drift 7s ease-in-out infinite alternate;
+  }
+  .neon-scene[data-moving='false'] > * {
+    animation-play-state: paused;
+  }
+  :root[data-depot-theme='neon'] #app-content {
+    animation: neon-sky-drift 64s steps(360) infinite paused;
+  }
+  :root[data-depot-theme='neon'][data-neon-moving='true'] #app-content {
+    animation-play-state: running;
+  }
+  :root[data-depot-theme='neon'][data-neon-moving='true'] .puppy-runner .puppy-cat--pixel {
+    animation: neon-passing-glide 2.4s ease-in-out infinite;
+  }
+  :root[data-depot-theme='neon'] .puppy-runner:focus-visible .puppy-cat--pixel {
+    animation-play-state: paused;
+  }
 }
-@keyframes neon-float {
-  from { transform: translateY(-6px); }
-  to { transform: translateY(12px); }
+@media (prefers-reduced-motion: reduce) {
+  .neon-scene__wanderer--drift {
+    left: 58%;
+  }
+}
+@keyframes neon-wander-rise {
+  0% {
+    transform: translate3d(-6vw, 28dvh, 0) rotate(-12deg);
+  }
+  25% {
+    transform: translate3d(8vw, -4dvh, 0) rotate(8deg);
+  }
+  48% {
+    transform: translate3d(2vw, -27dvh, 0) rotate(-6deg);
+  }
+  73% {
+    transform: translate3d(23vw, -55dvh, 0) rotate(12deg);
+  }
+  100% {
+    transform: translate3d(44vw, -98dvh, 0) rotate(7deg);
+  }
+}
+@keyframes neon-wander-drift {
+  0% {
+    transform: translate3d(104vw, 4dvh, 0) scaleX(-1) rotate(-8deg);
+  }
+  28% {
+    transform: translate3d(64vw, -7dvh, 0) scaleX(-1) rotate(5deg);
+  }
+  56% {
+    transform: translate3d(36vw, 5dvh, 0) scaleX(-1) rotate(-8deg);
+  }
+  79% {
+    transform: translate3d(11vw, 12dvh, 0) scaleX(-1) rotate(5deg);
+  }
+  100% {
+    transform: translate3d(-115%, 2dvh, 0) scaleX(-1) rotate(12deg);
+  }
+}
+@keyframes neon-balloon-rise {
+  0% {
+    transform: translate3d(-8vw, 95dvh, 0) rotate(-12deg);
+  }
+  28% {
+    transform: translate3d(-18vw, 49dvh, 0) rotate(7deg);
+  }
+  59% {
+    transform: translate3d(-2vw, 7dvh, 0) rotate(-9deg);
+  }
+  79% {
+    transform: translate3d(-10vw, -18dvh, 0) rotate(7deg);
+  }
+  100% {
+    transform: translate3d(-4vw, -65dvh, 0) rotate(-4deg);
+  }
+}
+@keyframes neon-winky-hop {
+  0%, 100% {
+    transform: translateX(calc(-100% - 3vw)) rotate(-7deg);
+  }
+  15% {
+    transform: translateX(-50%) rotate(-11deg);
+  }
+  24%, 36% {
+    transform: translateX(0);
+  }
+  32% {
+    transform: translate3d(8px, -16px, 0) rotate(7deg);
+  }
+  42% {
+    transform: translate3d(13px, -10px, 0) rotate(-4deg);
+  }
+  50%, 82% {
+    transform: translateX(18px);
+  }
+}
+@keyframes neon-misc-roam {
+  0%, 100% {
+    transform: translate3d(0, 4dvh, 0) rotate(-7deg);
+  }
+  32% {
+    transform: translate3d(13vw, 11dvh, 0) rotate(12deg);
+  }
+  68% {
+    transform: translate3d(8vw, -3dvh, 0) rotate(-5deg);
+  }
+}
+@keyframes neon-model-drift {
+  from {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+  to {
+    transform: translate3d(-16px, -24px, 0) rotate(4deg);
+  }
+}
+@keyframes neon-sky-drift {
+  from {
+    background-position: 0 0, 0 0, 0 0;
+  }
+  to {
+    background-position: 0 0, 360px 0, -360px 0;
+  }
+}
+@keyframes neon-passing-glide {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-16px) rotate(-4deg);
+  }
+  75% {
+    transform: translateY(6px) rotate(4deg);
+  }
 }
 :root[data-depot-theme='neon'] .puppynet-bar {
   color: #e9fffa;
@@ -97,6 +251,9 @@
   width: min(580px, calc(100vw - 14px));
 }
 @media print {
+  .neon-scene {
+    display: none;
+  }
   :root[data-depot-theme='neon'] #app-content {
     background-image: none;
   }
