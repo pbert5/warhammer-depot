@@ -1,11 +1,11 @@
-# Neon 3D models
+# Nyan 3D models
 
 The [Nyan Cat Asset Library](https://nyancatcollection.com/guide/) supplies the
 models. Credit [Nyan Cat by Chris Torres](https://www.nyan.cat). The library
 welcomes free fan projects. Its VRM pack requires a license from Chris Torres
 for paid, sponsored, or advertising use.
 
-The Neon collection includes all 455 GLBs from the library's 73 model packs
+The Nyan collection includes all 455 GLBs from the library's 73 model packs
 and all 280 VRMs. The catalogue stores both VRM versions and their still and
 animated downloads. The scene displays the VRM geometry and materials. The
 GLB animations play when motion is enabled.
@@ -26,5 +26,5 @@ The sync validates each binary container before replacing an asset and also
 checks each VRM against the published byte length and file digest. It keeps
 the library's original GLBs after unpacking the website's compressed wrappers.
 
-`pack-neon.sh` builds the combined art and model archive linked in Neon effects.
+`pack-neon.sh` builds the combined art and model archive linked in Nyan effects.
 Run it after syncing the model directory or changing the bundled artwork.

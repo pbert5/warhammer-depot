@@ -557,7 +557,7 @@ test('PuppyNet effects remember pet art, message pace, and original wording', as
   await expect(page.locator('.puppy-parade[data-puppy-parade-style="pixel"]')).toBeVisible();
 });
 
-test('Neon mixes independent artwork layers and plays the selected soundtrack', async ({ page }) => {
+test('Nyan mixes independent artwork layers and plays the selected soundtrack', async ({ page }) => {
   const artworkRequests: string[] = [];
   const playback: Array<{ src: string; action: string; loop: boolean }> = [];
   page.on('request', (request) => {
@@ -582,10 +582,10 @@ test('Neon mixes independent artwork layers and plays the selected soundtrack', 
   await page.setViewportSize({ width: 360, height: 844 });
   await page.goto('/settings');
   expect(artworkRequests).toEqual([]);
-  await page.getByRole('radio', { name: 'Neon', exact: true }).click();
+  await page.getByRole('radio', { name: 'Nyan', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-depot-theme', 'neon');
-  await page.getByRole('button', { name: 'Neon effects', exact: true }).click();
-  const effects = page.getByRole('dialog', { name: 'Neon effects' });
+  await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();
+  const effects = page.getByRole('dialog', { name: 'Nyan effects' });
   await expect(effects.getByLabel('Flying cat asset')).toHaveValue('lime--gif');
   expect(await effects.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(360);
 
@@ -614,7 +614,7 @@ test('Neon mixes independent artwork layers and plays the selected soundtrack', 
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.reload();
-  await page.getByRole('button', { name: 'Neon effects', exact: true }).click();
+  await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();
   await expect(effects.getByLabel('Soundtrack')).toHaveValue('momocat');
   await expect(effects.getByLabel('Music playback')).toHaveValue('always');
   await effects.getByRole('button', { name: 'Background', exact: true }).click();

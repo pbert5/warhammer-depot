@@ -18,7 +18,7 @@ const copiedKey = 'depot-configuration-migration-v1';
 
 export function Presentation() {
   const { values, personal, profileId } = useConfiguration();
-  const neon = values.visualTheme === 'Neon';
+  const neon = values.visualTheme === 'Nyan';
   const puppyNet =
     neon || (values.visualTheme === 'Transfem Puppygirl' && personal.values.puppyExtreme === 'true');
   useEffect(() => {

@@ -43,7 +43,7 @@ export const visualThemes = {
   Matrix: 'matrix',
   'WAAAGH!': 'ork',
   'Transfem Puppygirl': 'puppygirl',
-  Neon: 'neon',
+  Nyan: 'neon',
   'Classic Depot': 'classic'
 } as const;
 export type VisualTheme = keyof typeof visualThemes;
@@ -339,7 +339,7 @@ function checkValues(values: unknown, personal = false) {
     // Keep asset IDs portable between profile exports and catalogue releases.
     if (personal && personalAssetKeys.has(key)) {
       if (!text(value, 80) || !idPattern.test(value)) {
-        throw new Error(key === 'puppyNyanVariant' ? 'Invalid Nyan Cat variant' : 'Invalid Neon asset');
+        throw new Error(key === 'puppyNyanVariant' ? 'Invalid Nyan Cat variant' : 'Invalid Nyan asset');
       }
       continue;
     }

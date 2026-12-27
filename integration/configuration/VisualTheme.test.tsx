@@ -105,12 +105,12 @@ it('keeps the confirmed theme when a profile save fails', async () => {
   expect(root).toHaveAttribute('data-depot-theme', 'classic');
 });
 
-it('selects Neon and retains the existing profile mix', async () => {
+it('selects Nyan and retains the existing profile mix', async () => {
   const original = {
     ...initialPersonal,
     values: { puppyExtreme: 'false', neonCat: 'lime--gif', neonBalloon: 'none' }
   };
-  const saved = { ...original, values: { ...original.values, visualTheme: 'Neon' } };
+  const saved = { ...original, values: { ...original.values, visualTheme: 'Nyan' } };
   const fetchMock = vi
     .fn()
     .mockResolvedValueOnce(json(initialBook))
@@ -118,9 +118,9 @@ it('selects Neon and retains the existing profile mix', async () => {
     .mockResolvedValueOnce(json(saved));
   vi.stubGlobal('fetch', fetchMock);
   render(app());
-  await waitFor(() => expect(radio('Neon')).toBeEnabled());
-  fireEvent.click(radio('Neon'));
-  await waitFor(() => expect(radio('Neon')).toBeChecked());
+  await waitFor(() => expect(radio('Nyan')).toBeEnabled());
+  fireEvent.click(radio('Nyan'));
+  await waitFor(() => expect(radio('Nyan')).toBeChecked());
   expect(root).toHaveAttribute('data-depot-theme', 'neon');
   expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual(saved);
 });

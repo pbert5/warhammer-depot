@@ -103,16 +103,16 @@ export function PuppyPanel({
     >
       <div>
         <header>
-          <strong id="puppy-panel-title">{neon ? 'Neon effects' : 'PuppyNet effects'}</strong>
+          <strong id="puppy-panel-title">{neon ? 'Nyan effects' : 'PuppyNet effects'}</strong>
           <button type="button" disabled={busy} aria-label="Close effects" onClick={close}>
             <X size={19} />
           </button>
         </header>
         <fieldset disabled={busy || trackBusy}>
-          <legend>{neon ? 'Neon scene and PuppyNet effects' : 'Pet graphics'}</legend>
+          <legend>{neon ? 'Nyan scene and PuppyNet effects' : 'Pet graphics'}</legend>
           {scene && (
             <>
-              <Suspense fallback={<p role="status">Loading Neon assets…</p>}>
+              <Suspense fallback={<p role="status">Loading Nyan assets…</p>}>
                 <NeonPicker values={scene} onChange={(key, value) => {
                   setScene((current) => current && { ...current, [key]: value });
                 }} />

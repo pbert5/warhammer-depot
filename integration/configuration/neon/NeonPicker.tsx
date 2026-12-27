@@ -85,7 +85,7 @@ export function NeonPicker({
   }
 
   return (
-    <section className="neon-picker" aria-label="Neon scene">
+    <section className="neon-picker" aria-label="Nyan scene">
       <div className="neon-picker__layers" role="group" aria-label="Scene layers">
         {layers.map((item) => {
           const selection = library.get(item.key)?.find((asset) => asset.id === values[item.key]);

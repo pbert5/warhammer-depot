@@ -38,7 +38,7 @@ it('keeps visual themes independent of light and dark mode and inherits until ov
     'Matrix',
     'WAAAGH!',
     'Transfem Puppygirl',
-    'Neon',
+    'Nyan',
     'Classic Depot'
   ]) {
     const profile = validatePersonal({
@@ -132,7 +132,7 @@ it('round-trips personal Nyan Cat settings and rejects shared or invalid values'
   ).toThrow();
 });
 
-it('keeps every Neon asset and effect choice on the profile', () => {
+it('keeps every Nyan asset and effect choice on the profile', () => {
   const values = {
     ...Object.fromEntries(neonAssetKeys.map((key) => [key, 'variant-1'])),
     neonBalloon: 'none',

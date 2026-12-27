@@ -153,7 +153,7 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
     <div data-puppy-original="" className="puppynet">
       <div className="puppynet-bar">
         <strong className="puppynet-brand">
-          {neon ? 'Neon' : 'PuppyNet'}<span> ’98</span>
+          {neon ? 'Nyan' : 'PuppyNet'}<span> ’98</span>
         </strong>
         <div className="puppynet-news" aria-hidden="true">
           {options.puppyNews === 'true' &&
@@ -204,8 +204,8 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
         </button>
         <button
           type="button"
-          aria-label={neon ? 'Neon effects' : 'PuppyNet effects'}
-          title={neon ? 'Neon effects' : 'PuppyNet effects'}
+          aria-label={neon ? 'Nyan effects' : 'PuppyNet effects'}
+          title={neon ? 'Nyan effects' : 'PuppyNet effects'}
           aria-haspopup="dialog"
           disabled={neon && !scene}
           onClick={() => setPanel(true)}
