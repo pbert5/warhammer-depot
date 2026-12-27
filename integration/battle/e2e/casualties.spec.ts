@@ -297,6 +297,20 @@ test.describe('Roster casualties and attack summary', () => {
     await count.fill('99');
     await heal.click();
     await expect(track).toContainText(`${maximum}/${maximum} W`);
+    const history = page.locator('.battle-history');
+    await history.locator('summary').click();
+    await expect(history.locator('li strong')).toHaveText(['+12 W', '−12 W']);
+    await page.reload();
+    await page.getByRole('button', { name: /Unit sheet for Stompa/ }).click();
+    await history.locator('summary').click();
+    await expect(history.locator('li strong')).toHaveText(['+12 W', '−12 W']);
+    await expect(history.locator('li').first()).toContainText(`${maximum - 12} → ${maximum}`);
+    await page.goto(roster.rosterBaseUrl);
+    page.once('dialog', prompt => prompt.accept());
+    await page.getByRole('button', { name: 'Reset game' }).click();
+    await page.reload();
+    await casualtyButton(page).click();
+    await expect(history.locator('summary')).toHaveText('Damage history (0)');
   });
 
   test('tracks individual wounds for a multi-wound model and restores them after reload', async ({ page }) => {
@@ -309,6 +323,8 @@ test.describe('Roster casualties and attack summary', () => {
     await dialog.getByLabel('Damage or healing amount').fill('4');
     await dialog.getByRole('button', { name: 'Apply damage' }).click();
     await expect(dialog.getByRole('status')).toHaveText('6/10 alive');
+    const history = dialog.locator('.battle-history');
+    await expect(history.locator('summary')).toContainText('−4 W · 4 killed');
     await expect(nob).toHaveAccessibleName(/Nob 1, alive, 3 of 3/);
     await dialog.getByRole('button', { name: 'All alive' }).click();
     await dialog.getByRole('button', { name: 'Nob 1 wound 1 remaining' }).click();
@@ -326,6 +342,11 @@ test.describe('Roster casualties and attack summary', () => {
     await casualtyButton(page).click();
     const restored = page.getByRole('dialog', { name: 'Boyz' }).getByTestId('battle-model').filter({ hasText: 'Nob 1' });
     await expect(restored).toHaveAccessibleName(/Nob 1, alive, 2 of 3 wounds remaining/);
+    await history.locator('summary').click();
+    await expect(history.locator('li strong')).toHaveText([
+      '−1 W', '+2 W', '−2 W', '+4 W · 4 revived', '−4 W · 4 killed'
+    ]);
+    await expect(history.locator('li').first()).toContainText('Nob 1 3 → 2');
     await expect(dialog.getByRole('button', { name: 'Nob 1 wound 3 lost' })).toBeVisible();
     await page.getByRole('dialog', { name: 'Boyz' }).getByRole('button', { name: 'Done' }).click();
     await expect(page).toHaveURL(rosterBaseUrl);
