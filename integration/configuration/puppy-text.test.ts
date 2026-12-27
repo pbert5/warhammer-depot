@@ -34,6 +34,8 @@ it('rewrites game text and protects personal names, form values and alerts intac
     <input value="Hello friend">
     <b role="alert">Please try again.</b>
     <span data-puppy-original>Your private name</span>
+    <p aria-live="polite">Bigboss is ready.</p>
+    <div id="datasheet-results" aria-live="polite"><a>Breaka Boyz</a></div>
   `;
   const restore = decoratePuppyText(app);
   const label = app.querySelector('p')!.firstChild!;
@@ -42,6 +44,8 @@ it('rewrites game text and protects personal names, form values and alerts intac
   expect(app.textContent).toContain('My New Roster');
   expect(app.textContent).toContain('Please try again.');
   expect(app.textContent).toContain('Your private name');
+  expect(app.querySelector('p[aria-live]')!.textContent).toBe('Bigboss is ready.');
+  expect(app.querySelector('#datasheet-results a')!.textContent).toBe('Breakup Boys');
   expect(app.querySelector('input')!.value).toBe('Hello friend');
   label.textContent = 'New roster';
   const fresh = document.createTextNode('Create profile');
@@ -52,6 +56,7 @@ it('rewrites game text and protects personal names, form values and alerts intac
   restore();
   expect(label.textContent).toBe('New roster');
   expect(fresh.textContent).toBe('Create profile');
+  expect(app.querySelector('#datasheet-results a')!.textContent).toBe('Breaka Boyz');
 });
 
 it('recognizes faction names and prioritizes longer labels over words inside them', () => {

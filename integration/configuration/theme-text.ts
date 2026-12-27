@@ -3,7 +3,6 @@
 const leaveAlone = [
   '[data-puppy-original]',
   '[data-ork-original]',
-  '[aria-live]',
   '[role="alertdialog"]',
   '[role="alert"]',
   '[data-testid^="collection-card"] h3',
@@ -25,18 +24,27 @@ const leaveAlone = [
   '[aria-hidden="true"]'
 ].join(',');
 
-export function decorateThemeText(container: HTMLElement, translate: (text: string) => string) {
+export function decorateThemeText(
+  container: HTMLElement,
+  translate: (text: string) => string,
+  translateCatalogue?: (text: string) => string
+) {
   const originals = new WeakMap<Text, { source: string; shown: string }>();
   function visit(node: Text, restore: boolean) {
     const prior = originals.get(node);
     const current = node.data;
     if (prior?.shown === current && !restore) return;
-    if (restore || node.parentElement?.closest(leaveAlone)) {
+    const parent = node.parentElement;
+    const liveRegion = parent?.closest('[aria-live]');
+    // The catalogue announces its result cards. Its names should match what players see.
+    const translateNode =
+      liveRegion?.id === 'datasheet-results' ? translateCatalogue : liveRegion ? undefined : translate;
+    if (restore || !translateNode || parent?.closest(leaveAlone)) {
       if (prior && prior.shown === current) node.data = prior.source;
       originals.delete(node);
       return;
     }
-    const shown = translate(current);
+    const shown = translateNode(current);
     if (shown === current) {
       originals.delete(node);
       return;

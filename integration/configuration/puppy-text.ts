@@ -286,4 +286,4 @@ export function puppyText(input: string): string {
 }
 
 export const decoratePuppyText = (container: HTMLElement, fullWording = true) =>
-  decorateThemeText(container, fullWording ? puppyText : puppyNames);
+  decorateThemeText(container, fullWording ? puppyText : puppyNames, puppyNames);
