@@ -145,6 +145,53 @@
   color: var(--fg-muted);
   font-size: .75rem;
 }
+details.battle-history {
+  overflow-y: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-height: min(30vh, 12rem);
+  padding: .375rem .75rem;
+  border-bottom: 1px solid var(--line-subtle, var(--line-strong));
+  background: var(--surface-muted);
+}
+.battle-history summary {
+  cursor: pointer;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.battle-history ol {
+  display: grid;
+  gap: .375rem;
+  max-height: min(24vh, 8rem);
+  margin: .375rem 0 0;
+  padding-inline-start: 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.battle-history li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: .5rem;
+  align-items: baseline;
+  min-width: 0;
+  font-size: .75rem;
+  line-height: 1.25;
+}
+.battle-history time {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.battle-history strong {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.battle-history li > span {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
 .battle-heart {
   flex: 0 0 1.875rem;
   min-width: 1.875rem;

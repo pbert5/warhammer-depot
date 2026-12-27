@@ -1,3 +1,4 @@
+import type { DamageEntry } from './damage-history';
 import type { depot } from '@depot/core';
 import {
   equippedWeapons,
@@ -145,6 +146,7 @@ export function battleLoadout(unit: depot.RosterUnit) {
 }
 
 export type BattleUnit = ReturnType<typeof battleLoadout> & {
+  history?: DamageEntry[];
   dead: Set<string>;
   /** Remaining wounds for multi-wound models, keyed by model identity. */
   wounds?: Record<string, number>;

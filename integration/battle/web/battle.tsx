@@ -8,11 +8,12 @@ import { WeaponIcon } from '@/weapon-icons/weapon-icon';
 import { battleLoadout, modelRole, modelWounds, type BattleUnit } from './attacks';
 import { WeaponKey } from './attack-summary';
 import { useQuickNav } from './quick-nav';
+import { DamageHistory, readHistory, recordDamage, type DamageEntry } from './damage-history';
 import './battle.css';
 
 export type { BattleUnit } from './attacks';
 
-type LossState = { dead: string[]; wounds: Record<string, number> };
+type LossState = { history?: DamageEntry[]; dead: string[]; wounds: Record<string, number> };
 type Losses = Record<string, LossState>;
 
 function readLosses(storageKey: string): Losses {
@@ -24,12 +25,14 @@ function readLosses(storageKey: string): Losses {
         return [[id, { dead: value, wounds: {} }]] as const;
       }
       if (!value || typeof value !== 'object') return [];
-      const record = value as { dead?: unknown; wounds?: unknown };
+      const record = value as { dead?: unknown; wounds?: unknown; history?: unknown };
       const dead = Array.isArray(record.dead) ? record.dead.filter((key): key is string => typeof key === 'string') : [];
       const wounds = record.wounds && typeof record.wounds === 'object'
         ? Object.fromEntries(Object.entries(record.wounds).filter(([, n]) => typeof n === 'number' && Number.isFinite(n)))
         : {};
-      return dead.length || Object.keys(wounds).length ? [[id, { dead, wounds }]] as const : [];
+      const history = readHistory(record.history);
+      return dead.length || Object.keys(wounds).length || history.length
+        ? [[id, { dead, wounds, history }]] as const : [];
     }));
   } catch {
     return {};
@@ -40,7 +43,7 @@ function readLosses(storageKey: string): Losses {
 export function useBattle(storageKey: string, units: depot.RosterUnit[], detachmentSummaryOption = false) {
   const quickNav = useQuickNav();
   const [losses, setLosses] = useState(() => readLosses(storageKey));
-  const [temporary, setTemporary] = useState(false);
+  const [storageWarning, setStorageWarning] = useState('');
   const [editing, setEditing] = useState<string>();
   const squads = useMemo(() => units.map(battleLoadout), [units]);
   const current = useMemo(
@@ -55,7 +58,7 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[], detachm
           if (Number.isFinite(value) && value >= 0 && value < maximum) wounds[m.key] = Math.floor(value);
         }
         const dead = new Set(models.map((m) => m.key).filter((key) => saved.dead.includes(key) || wounds[key] === 0));
-        return { ...squad, dead, wounds };
+        return { ...squad, dead, wounds, history: saved.history };
       }),
     [squads, losses]
   );
@@ -65,19 +68,30 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[], detachm
     try {
       if (Object.keys(next).length) localStorage.setItem(storageKey, JSON.stringify(next));
       else localStorage.removeItem(storageKey);
-      setTemporary(false);
+      setStorageWarning('');
     } catch {
-      setTemporary(true);
+      // Preserve the playable state even if the history exceeds browser storage.
+      try {
+        const compact = Object.fromEntries(Object.entries(next).map(([id, { dead, wounds }]) =>
+          [id, { dead, wounds }]));
+        localStorage.setItem(storageKey, JSON.stringify(compact));
+        setStorageWarning('Models saved. Damage history is only available in this tab.');
+      } catch {
+        setStorageWarning('Browser storage unavailable. Changes will be lost when you leave this tab.');
+      }
     }
   }
 
   function update(squad: BattleUnit, dead: Set<string>, wounds?: Record<string, number>) {
     const woundState = wounds ?? {};
+    const history = recordDamage(squad, dead, woundState);
     const next = Object.fromEntries(
-      current.filter((s) => (s.dead.size || Object.keys(s.wounds ?? {}).length) && s !== squad)
-        .map((s) => [s.unit.id, { dead: [...s.dead], wounds: s.wounds ?? {} }])
+      current.filter((s) => (s.dead.size || s.history?.length || Object.keys(s.wounds ?? {}).length) && s !== squad)
+        .map((s) => [s.unit.id, { dead: [...s.dead], wounds: s.wounds ?? {}, history: s.history }])
     );
-    if (dead.size || Object.keys(woundState).length) next[squad.unit.id] = { dead: [...dead], wounds: woundState };
+    if (history.length || dead.size || Object.keys(woundState).length) {
+      next[squad.unit.id] = { dead: [...dead], wounds: woundState, history };
+    }
     save(next);
   }
 
@@ -87,7 +101,7 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[], detachm
     [current]
   );
   const lost = current.reduce((sum, squad) => sum + squad.dead.size, 0);
-  const damaged = current.some((squad) => Object.keys(squad.wounds ?? {}).length > 0);
+  const damaged = current.some((squad) => squad.history?.length || Object.keys(squad.wounds ?? {}).length > 0);
   const controls = (
     <div className="flex flex-wrap items-center gap-2">
       {(lost > 0 || damaged) && (
@@ -95,7 +109,7 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[], detachm
           type="button"
           variant="secondary"
           onClick={() => {
-            if (window.confirm('Restore all models in this roster for a new game?')) save({});
+            if (window.confirm('Restore all models and clear damage history for a new game?')) save({});
           }}
         >
           <RotateCcw size={16} aria-hidden /> Reset game
@@ -103,11 +117,7 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[], detachm
       )}
       <WeaponKey squad={current[0]} />
       <UnitViewSwitch quickNav={quickNav} detachmentSummaryOption={detachmentSummaryOption} />
-      {temporary && (
-        <p role="alert" className="w-full text-sm text-danger-fg">
-          Browser storage unavailable. Changes will be lost when you leave this tab.
-        </p>
-      )}
+      {storageWarning && <p role="alert" className="w-full text-sm text-danger-fg">{storageWarning}</p>}
       {selected && (
         <CasualtyDialog
           squad={selected}
@@ -177,10 +187,21 @@ export function allocateWounds(squad: BattleUnit, amount: number, heal = false) 
   return { ...state, changed, applied: amount - left };
 }
 
-export function UnitDamage({ squad, update }: {
+type DamageProps = {
   squad: BattleUnit;
   update: (dead: Set<string>, wounds?: Record<string, number>) => void;
-}) {
+};
+
+export function UnitDamage(props: DamageProps) {
+  return (
+    <>
+      <DamageControls {...props} />
+      <DamageHistory history={props.squad.history} />
+    </>
+  );
+}
+
+function DamageControls({ squad, update }: DamageProps) {
   const [draft, setDraft] = useState('1');
   const amount = /^\d+$/.test(draft) && Number.isSafeInteger(Number(draft)) ? Number(draft) : 0;
   const damage = allocateWounds(squad, amount);
@@ -220,7 +241,7 @@ export function UnitDamage({ squad, update }: {
         onClick={() => commit(healing)}>Heal</Button>
       <small aria-live="polite">
         {!amount ? 'Enter a positive whole number.' : !damage.applied ? 'No living models.' : [
-          damage.applied && `Damage: −${damage.applied} W from ${damage.changed[0]}${damage.changed.length > 1 ? ' onward' : ''} · ${killed} killed`,
+          damage.applied && `Preview: −${damage.applied} W from ${damage.changed[0]}${damage.changed.length > 1 ? ' onward' : ''} · ${killed} killed`,
           healing.applied && `Heal: +${healing.applied} W on living models`
         ].filter(Boolean).join(' / ')}
       </small>
