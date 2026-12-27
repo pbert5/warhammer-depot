@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { puppyFactions } from './puppy-aliases';
 import { decoratePuppyText, puppyText } from './puppy-text';
 
 it('gives hand-written copy priority and applies phonetics to new sentences', () => {
@@ -16,19 +17,17 @@ it.each([
   'https://depot.test/hello',
   'new-roster.json',
   'ash@example.org',
-  'Every Boy is equipped with a choppa.',
-  'Re-roll hit rolls of one.',
   'Permanently remove My New Roster? This cannot be undone.'
 ])('leaves %s alone', (original) => {
   expect(puppyText(original)).toBe(original);
 });
 
-it('keeps game text, personal names, form values and alerts intact, restoring the latest UI text', async () => {
+it('rewrites game text and protects personal names, form values and alerts intact, restoring the latest UI text', async () => {
   const app = document.createElement('div');
   app.innerHTML = `
     <p>Save changes</p>
     <section data-testid="datasheet-profile">Your models</section>
-    <h3 class="truncate">My New Roster</h3>
+    <div data-testid="roster-card"><h3 class="truncate">My New Roster</h3></div>
     <input value="Hello friend">
     <b role="alert">Please try again.</b>
     <span data-puppy-original>Your private name</span>
@@ -36,7 +35,7 @@ it('keeps game text, personal names, form values and alerts intact, restoring th
   const restore = decoratePuppyText(app);
   const label = app.querySelector('p')!.firstChild!;
   expect(label.textContent).toBe('Save my changes ♡');
-  expect(app.textContent).toContain('Your models');
+  expect(app.textContent).toContain('Ur modews');
   expect(app.textContent).toContain('My New Roster');
   expect(app.textContent).toContain('Please try again.');
   expect(app.textContent).toContain('Your private name');
@@ -50,4 +49,27 @@ it('keeps game text, personal names, form values and alerts intact, restoring th
   restore();
   expect(label.textContent).toBe('New roster');
   expect(fresh.textContent).toBe('Create profile');
+});
+
+it('recognizes faction names and prioritizes longer labels over words inside them', () => {
+  expect(Object.keys(puppyFactions)).toHaveLength(25);
+  for(const group of Object.values(puppyFactions)){
+    for(const [name, alias] of Object.entries(group)){
+      expect(alias.match(/\d+/g),name).toEqual(name.match(/\d+/g));
+      expect(alias).not.toMatch(/boys?\b|boyz\b|\bunits?\b/i);
+    }
+  }
+  expect(puppyText('SQUIGHOG BOYZ')).toBe('Squig Piggy Girls');
+  expect(puppyText('Kommandos')).toBe('Command Woowoos');
+  expect(puppyText('Infiltrators')).toBe('Sniffiltrators');
+  expect(puppyText('Stompa')).toBe('Steppa');
+  expect(puppyText('Your units: Kill Rig, Lootas, Boyz')).toBe('Ur packs: Neon Rig, Shiny Lootas, Girls');
+});
+
+it('rewrites rule and equipment prose without dropping conditions or changing thresholds', () => {
+  expect(puppyText('Every Boy is equipped with a choppa.')).toContain('Girl iz kitted out wif a Chompa');
+  expect(puppyText('Re-roll hit rolls of one.')).toContain('We-woll boop wolls of one.');
+  const rule = puppyText('This unit cannot target enemy units within 6″. D6+1 attacks, AP -2, 3+.');
+  expect(rule).toContain('pack cannot tawget enyemy packs within 6″');
+  expect(rule).toContain('D6+1 Attaccs, AP -2, 3+');
 });

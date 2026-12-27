@@ -1,3 +1,5 @@
+import { translateLabels } from './puppy-aliases';
+
 // Short labels have tight space budgets. Entire sentences can get much sillier.
 const lines: Record<string, string> = {
   Home: 'Kennel',
@@ -10,8 +12,8 @@ const lines: Record<string, string> = {
   'Create collection': 'Create toy box',
   'Save roster': 'Save woster ♡',
   'New collection': 'New toy box',
-  'No units in this roster': 'This woster is empty. Did the units see a squirrel?',
-  'No units found': 'No units found. Deploying the sniff squad!',
+  'No units in this roster': 'This woster is empty. Did teh packs see a squirrel?',
+  'No units found': 'No packs found. Deploying the sniff squad!',
   'Show more': 'Show moar :3',
   'Show less': 'Show less',
   'Dark mode': 'Night walkies',
@@ -43,7 +45,7 @@ const lines: Record<string, string> = {
   'Try again': 'Try again, pup!',
   'New roster': 'New woster',
   'No rosters yet': 'No wosters yet. I checked under the couch.',
-  'Add unit': 'Adopt unit',
+  'Add unit': 'Adopt pack',
   'Select all': 'Fetch all',
   'Clear filters': 'Shake off filters',
   'Reset filters': 'Shake off filters',
@@ -106,88 +108,72 @@ const words: Record<string, string> = {
   remove: 'remove',
   delete: 'delete',
   cancel: 'cancel',
-  profile: 'pwofile'
+  profile: 'pwofile',
+  unit: 'pack', units: 'packs', squad: 'pack', squads: 'packs',
+  boy: 'girl', boyz: 'girls', boys: 'girls',
+  kill: 'bonk', killed: 'bonked', dead: 'eepy', destroyed: 'bonked out',
+  battle: 'battwe', game: 'playtime', fight: 'scrap', fighting: 'scrappin’',
+  weapon: 'weapawn', weapons: 'weapawns', ranged: 'wanged', melee: 'mewlee',
+  equipped: 'kitted out', model: 'modew', equippedness: 'dwip',
+  attacks: 'attaccs', attack: 'attacc', toughness: 'tuffness', strength: 'stwength',
+  saving: 'savin’', saves: 'savesies', damage: 'owies', wound: 'woundie',
+  movement: 'zoomies', move: 'zoom', moved: 'zoomed', moves: 'zooms',
+  charge: 'chawge', advance: 'adwance', phase: 'pawse', turn: 'turnies',
+  enemy: 'enyemy', friendly: 'fwendwy', army: 'awmy', armies: 'awmies',
+  leader: 'packweader', infantry: 'infantwy', abilities: 'abiwities',
+  rule: 'wule', detachment: 'detatchmewnt', dice: 'dicey', roll: 'woll', rolls: 'wolls',
+  each: 'each', which: 'which', can: 'can', must: 'must', cannot: 'cannot',
+  only:'only', never:'never', not:'not', unless:'unless', either:'either', until:'until',
+  before:'before', after:'after', instead:'instead', within:'within', all:'all',
+  less:'less', fewer:'fewer', higher:'higher', lower:'lower', than:'than',
+  once:'once', per:'per', one:'one', two:'two', three:'three', four:'four', five:'five',
+  six:'six', seven:'seven', eight:'eight', nine:'nine', ten:'ten', half:'half',
+  points: 'points', inches:'inches', requirement:'wequiwement',
+  chosen:'chosen', its:'its', in:'in', their:'deir', they:'dey', is:'iz', are:'aww',
+  when:'wen', then:'den', there:'dere', them:'dem', from:'fwom', other:'othew',
+  target:'tawget', targets:'tawgets', hit:'boop', hits:'boops',
+  name:'nyame', notes:'nuwutes', note:'nuwute', datasheet:'pawfile', datasheets:'pawfiles',
+  factions:'packs of pals', faction:'faction', open:'open', close:'cwose',
+  battleline:'battwewine', vehicle:'vwoomicle', vehicles:'vwoomicles', transport:'puppy bus',
+  infiltration:'sniffiltwation', infiltrator:'sniffiltrator', scout:'snout',
+  orks:'orkies', squigs:'squiglets', stompy:'steppy', troopers:'twoopers',
+  fluff:'floof', ready:'weady', continue:'continue', back:'backies',
+  settings:'pup settings', apply:'appwy', reset:'weset', edit:'edit', options:'pawptions',
+  damageable:'boopable', details:'de-tails', information:'infuwmation', weaponsmith:'pewsmith'
 };
 
 const tails = [' uwu', ' ♡', ' *wags tail*', ' :3', ' awruff!', ' (˶ᵔ ᵕ ᵔ˶)'];
-const protectedText =
-  /https?:|www\.|\S+@\S+|\b(?:\d*D\d+|AP|WS|BS|OC|CP|VP|pts?)\b|\d[+″%]|\b(?:cannot|can’t|permanent(?:ly)?|irreversible|delete|remove|undo|error|failed|warning)\b/i;
+const protectedText = /https?:|www\.|\S+@\S+|\b(?:permanent(?:ly)?|irreversible|delete|cannot be undone|undo|error|failed|warning)\b|^[\w.-]+\.(?:json|csv|zip|yaml)$/i;
+
+function puppyWord(word: string) {
+  const lower = word.toLowerCase();
+  if (/^[A-Z]{1,3}$/.test(word) && !Object.hasOwn(words,lower)) return word;
+  const replacement = Object.hasOwn(words,lower) ? words[lower] :
+    lower.replace(/boys?\b|boyz\b/g, value => value.length === 3 ? 'girl' : 'girls')
+      .replace(/[rl]/g,'w').replace(/n([aeiou])/g,'ny$1')
+      .replace(/ing$/, 'in’').replace(/tion$/, 'shun').replace(/ous$/, 'ousies');
+  if (lower === replacement) return word;
+  return word[0] === lower[0] ? replacement : replacement[0].toUpperCase() + replacement.slice(1);
+}
 
 export function puppyText(input: string): string {
   const value = input.trim();
   if (!/[a-z]/i.test(value)) return input;
-  if (Object.hasOwn(lines, value)) return input.replace(value, lines[value]);
-  if (
-    /\b(?:equipped|attacks?|wargear|weapons?|hit rolls?|wound rolls?|friendly units?|enemy|phase|models? in this unit|within range|saving throw|objective markers?)\b/i.test(
-      value
-    )
-  )
-    return input;
-  if (protectedText.test(value) || /^(?:[A-Z\d/ +.-]+|[\w.-]+\.(?:json|csv|zip|yaml))$/.test(value))
-    return input;
-
-  // Match complete words, never halves of identifiers or fragments around numbers.
-  const prose = /\s/.test(value);
-  const changed = value.replace(/\b[A-Za-z]+\b/g, (word) => {
-    const lower = word.toLowerCase();
-    const replacement = Object.hasOwn(words, lower)
-      ? words[lower]
-      : prose && /^[a-z]{4,}$/.test(word)
-        ? word
-            .replace(/[rl]/g, 'w')
-            .replace(/n([aeiou])/g, 'ny$1')
-            .replace(/ing$/, 'in’')
-        : word;
-    return word[0] === lower[0] ? replacement : replacement[0].toUpperCase() + replacement.slice(1);
-  });
-  const tail = prose && /[.!?…]$/.test(value) ? tails[value.length % tails.length] : '';
+  if (Object.hasOwn(lines, value)) return input.replace(value, () => lines[value]);
+  if (protectedText.test(value)) return input;
+  const changed = translateLabels(value, puppyWord);
+  const tail = /\s/.test(value) && /[.!?…]$/.test(value) ? tails[value.length % tails.length] : '';
   return input.replace(value, () => changed + tail);
 }
 
-// Preserve React's text nodes and the latest source, including updates in open sheets.
-// Never change form values, option identities, game statistics or accessible-only labels.
+// Keep form values, personal library titles, profile names and warnings literal.
+// Rule prose, rich-text keywords and truncated catalogue names are fair game.
 const leaveAlone = [
-  '[data-puppy-original]',
-  '.ability-rich-text',
-  '.ShowFluff',
-  '.unit-sheet',
-  '[data-testid^="datasheet-"]',
-  '[data-testid^="unit-"]',
-  '[data-testid^="weapon-"]',
-  '[data-testid^="rules-"]',
-  '[data-testid^="stratagem"]',
-  '[data-testid^="ability"]',
-  '[data-testid^="fighter-"]',
-  '[data-testid^="guide-"]',
-  '[data-testid^="reference-"]',
-  '[data-testid^="roster-unit"]',
-  '[data-testid^="collection-unit"]',
-  '[aria-live]',
-  '[role="alertdialog"]',
-  '[role="tooltip"]',
-  'table',
-  'h1',
-  'h3',
-  '.theme-options',
-  '[data-testid="current-profile"]',
-  '[aria-label$=" profiles"]',
-  '.truncate',
-  '.type-stat',
-  '.stat-cell',
-  '[contenteditable]',
-  '[role="alert"]',
-  '[aria-hidden="true"]',
-  '.sr-only',
-  'input',
-  'textarea',
-  'select',
-  'option',
-  'code',
-  'pre',
-  'kbd',
-  'script',
-  'style',
-  'svg'
+  '[data-puppy-original]', '[aria-live]', '[role="alertdialog"]', '[role="alert"]',
+  '[data-testid^="collection-card"] h3','[data-testid^="roster-card"] h3',
+  '[data-testid="current-profile"]', '[aria-label$=" profiles"]', '.theme-options',
+  '[contenteditable]', '.sr-only', 'input', 'textarea', 'option:not([value])',
+  'code', 'pre', 'kbd', 'script', 'style', 'svg', '[aria-hidden="true"]'
 ].join(',');
 
 export function decoratePuppyText(container: HTMLElement) {
@@ -195,12 +181,12 @@ export function decoratePuppyText(container: HTMLElement) {
   function visit(node: Text, restore: boolean) {
     const prior = originals.get(node);
     const current = node.data;
+    if (prior?.shown === current && !restore) return;
     if (restore || node.parentElement?.closest(leaveAlone)) {
       if (prior && prior.shown === current) node.data = prior.source;
       originals.delete(node);
       return;
     }
-    if (prior?.shown === current) return;
     const shown = puppyText(current);
     if (shown === current) {
       originals.delete(node);
