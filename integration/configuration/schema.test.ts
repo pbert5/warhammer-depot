@@ -37,6 +37,17 @@ it('keeps visual themes independent of light and dark mode and inherits until ov
   expect(() => validatePersonal({ ...initialPersonal, values: { visualTheme: 'dark' } })).toThrow();
 });
 
+it('only accepts a personal opt-in for extreme puppygirl effects', () => {
+  for (const puppyExtreme of ['true', 'false']) {
+    const profile = { ...initialPersonal, values: { puppyExtreme } };
+    expect(validatePersonal(profile)).toEqual(profile);
+  }
+  for (const puppyExtreme of ['yes', true, 1]) {
+    expect(() => validatePersonal({ ...initialPersonal, values: { puppyExtreme } })).toThrow();
+  }
+  expect(() => validateBook({ ...initialBook, base: { puppyExtreme: 'true' } })).toThrow();
+});
+
 it('rejects invalid values, duplicates and cross-scope writes', () => {
   expect(validateBook(initialBook)).toEqual(initialBook);
   expect(validatePersonal(initialPersonal)).toEqual(initialPersonal);

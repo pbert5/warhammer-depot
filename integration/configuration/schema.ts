@@ -284,10 +284,14 @@ export function validateCell(key: string, value: string): void {
       fail();
   }
 }
-function checkValues(values: unknown) {
+function checkValues(values: unknown, personal = false) {
   if (!record(values) || Object.keys(values).length > 50000)
     throw new Error('Invalid configuration rows');
-  for (const [key, value] of Object.entries(values)) validateCell(key, value as string);
+  for (const [key, value] of Object.entries(values)) {
+    // Animated effects require personal opt-in. A shared pack cannot enable them.
+    if (personal && key === 'puppyExtreme' && (value === 'true' || value === 'false')) continue;
+    validateCell(key, value as string);
+  }
 }
 export function validateBook(input: unknown): Workbook {
   if (
@@ -330,6 +334,6 @@ export function validatePersonal(input: unknown): Personal {
     new Set(input.favourites).size !== input.favourites.length
   )
     throw new Error('Invalid profile preferences');
-  checkValues(input.values);
+  checkValues(input.values, true);
   return input as Personal;
 }
