@@ -7,9 +7,9 @@ const key = 'depot-machine-god';
 
 function savedStyle() {
   try {
-    return localStorage.getItem(key) === 'on';
+    return localStorage.getItem(key) !== 'off';
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -36,16 +36,19 @@ export function MachineGodStyle() {
 
 export function MachineGodSwitch() {
   const root = document.documentElement;
-  const [enabled, setEnabled] = useState(() => root.hasAttribute('data-machine-god') || savedStyle());
+  const [enabled, setEnabled] = useState(savedStyle);
   const [temporary, setTemporary] = useState(false);
-  useLayoutEffect(() => watchStyle(setEnabled), []);
+  useLayoutEffect(() => {
+    setEnabled(root.hasAttribute('data-machine-god'));
+    return watchStyle(setEnabled);
+  }, [root]);
 
   function change(next: boolean) {
     root.toggleAttribute('data-machine-god', next);
     setEnabled(next);
     try {
-      if (next) localStorage.setItem(key, 'on');
-      else localStorage.removeItem(key);
+      if (next) localStorage.removeItem(key);
+      else localStorage.setItem(key, 'off');
       setTemporary(false);
     } catch {
       setTemporary(true);
