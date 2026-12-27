@@ -4,8 +4,16 @@ import { globSync, readFileSync, writeFileSync } from 'node:fs';
 const folder = process.argv[2] || 'packages/cli/dist/data';
 const units = [];
 const uses = [];
+// Keep Ork names literal even inside themed prose, including future datasheets.
+const orkNames = new Set();
 for (const path of globSync(folder + '/factions/*/datasheets/*.json').sort()) {
   const sheet = JSON.parse(readFileSync(path, 'utf8'));
+  if (sheet.factionSlug === 'orks') {
+    orkNames.add(sheet.name);
+    for (const { name } of [...sheet.models, ...sheet.wargear]) {
+      if (name) orkNames.add(name);
+    }
+  }
   const roles = new Map(sheet.models.map((m) => [m.name, { name: m.name, profile: m.name }]));
   let count = 0;
   let max = 1;
@@ -49,6 +57,7 @@ for (const path of globSync(folder + '/factions/*/datasheets/*.json').sort()) {
   });
 }
 if (!units.length) throw new Error('Cannot build the configuration index without catalogue data');
+writeFileSync(new URL('./ork-names.json', import.meta.url), JSON.stringify([...orkNames].sort()));
 writeFileSync(new URL('./units.json', import.meta.url), JSON.stringify(units));
 console.log('Indexed', units.length, 'datasheets for configuration');
 writeFileSync(new URL('./weapons.json', import.meta.url), JSON.stringify(uses));

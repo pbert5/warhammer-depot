@@ -494,9 +494,8 @@ test('PuppyNet effects remember pet art, message pace, and original wording', as
   await originalEffects.getByRole('button', { name: 'Save effects', exact: true }).click();
   await expect(originalEffects).toBeHidden();
   await page.goto('/faction/orks/datasheet/boyz');
-  await expect(page.locator('body')).toContainText('Boyz');
-  const originalBody = await page.locator('body').innerText();
-  expect(originalBody).toContain('Boyz');
+  await expect(page.locator('main')).toContainText('Every Boy is equipped with');
+  await expect(page.locator('main')).toContainText('Boyz');
   await page.reload();
   await expect(page.locator('.puppy-parade[data-puppy-parade-style="pixel"]')).toBeVisible();
 });
@@ -588,10 +587,13 @@ test('Extreme WAAAGH layers stay profile-scoped, loud, responsive, and reversibl
     '10'
   );
   await page.goto('/faction/orks/datasheet/boyz');
-  await expect(page.locator('main')).toContainText('Da Ladz');
+  await expect(page.locator('main')).toContainText('Every Boy iz kitted wiv');
+  await expect(page.locator('main')).toContainText('Boyz');
+  await expect(page.locator('main')).not.toContainText('Da Ladz');
   await effects.click();
   await dialog.getByLabel('Original wording').check();
   await dialog.getByRole('button', { name: 'Save effects' }).click();
+  await expect(page.locator('main')).toContainText('Every Boy is equipped with');
   await expect(page.locator('main')).toContainText('Boyz');
   await page.goto('/settings');
   await page.getByRole('radio', { name: 'Machine God', exact: true }).click();

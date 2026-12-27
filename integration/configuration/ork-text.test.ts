@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import orkNames from './ork-names.json';
 import { orkAliases } from './ork-aliases';
 import { orkText } from './ork-text';
 
@@ -8,7 +9,7 @@ it('gives Ork UI copy priority and turns fresh prose into a WAAAGH', () => {
     'OI matey, WAAAGH ta da stash!'
   );
   expect(orkText('Every Boy is equipped with a weapon.')).toContain(
-    'Every Lad iz kitted wiv a dakka.'
+    'Every Boy iz kitted wiv a dakka.'
   );
 });
 
@@ -31,14 +32,21 @@ it('keeps irreversible warnings precise', () => {
   );
 });
 
-it('rewrites the long Ork words before their component words', () => {
-  expect(orkText('Boyz, Kommandos and Squighog Boyz')).toBe(
-    'Da Ladz, Sneaky Ladz an Squig-Hog Ladz'
+it('preserves every Ork datasheet, model and weapon name in isolation and in prose', () => {
+  expect(orkNames).toEqual(expect.arrayContaining(['Boyz', 'Nob', 'Power Klaw', 'Kill Rig']));
+  for (const name of orkNames) {
+    expect(orkText(name)).toBe(name);
+    expect(orkText('Your units: ' + name + '.')).toBe('Yer Mobs: ' + name + '.');
+  }
+});
+
+it('keeps Ork spelling and casing while translating surrounding prose and other factions', () => {
+  expect(orkText('Boyz, Kommandos and Squighog Boyz')).toBe('Boyz, Kommandos an Squighog Boyz');
+  expect(orkText('Orks: BOYZ, Lootas and boys')).toBe('Orks: BOYZ, Lootas an boys');
+  expect(orkText('Big Mek with Shokk Attack Gun and POWER KLAW')).toBe(
+    'Big Mek with Shokk Attack Gun an POWER KLAW'
   );
   expect(orkText('Space Marines and Chaos Space Marines')).toBe('Beakie Boyz an Spiky Humie Ladz');
-  expect(orkText('Your units: Kill Rig, Lootas, Boyz')).toBe(
-    'Yer Mobs: Kill Rig of Maximum Dakka, Shiny-Stealin Ladz, Da Ladz'
-  );
 });
 
 it('keeps numeric game details in every faction alias and in rule prose', () => {

@@ -1,4 +1,5 @@
 import { labelTranslator } from './theme-labels';
+import orkNames from './ork-names.json';
 import { orkAliases } from './ork-aliases';
 
 /** Ork mode display copy. Stored names, rules and roll values remain literal. */
@@ -60,7 +61,7 @@ const words: Record<string, string> = {
   hello: 'OI',
   welcome: 'WAAAGH',
   friend: 'matey',
-  friends: 'da ladz',
+  friends: 'da boyz',
   you: 'ya',
   your: 'yer',
   yours: 'yers',
@@ -113,9 +114,6 @@ const words: Record<string, string> = {
   units: 'mobs',
   squad: 'mob',
   squads: 'mobs',
-  boy: 'lad',
-  boyz: 'ladz',
-  boys: 'ladz',
   kill: 'krump',
   killed: 'krumped',
   dead: 'proper dead',
@@ -218,10 +216,9 @@ const words: Record<string, string> = {
   infiltration: 'sneaky bit',
   infiltrator: 'sneaky git',
   scout: 'lookout git',
-  orks: 'ORKS',
   squigs: 'squigs',
   stompy: 'stompy',
-  troopers: 'foot ladz',
+  troopers: 'foot boyz',
   fluff: 'lore gubbins',
   ready: 'ready fer scrap',
   continue: 'keep krumpin',
@@ -257,7 +254,39 @@ function orkWord(word: string) {
   return /^[A-Z]/.test(word) ? replacement[0].toUpperCase() + replacement.slice(1) : replacement;
 }
 
-const translate = labelTranslator([orkAliases]);
+const translate = labelTranslator(
+  [orkAliases],
+  [
+    ...orkNames,
+    // Faction, plurals and alternate spellings found in prose rather than profiles.
+    'Ork',
+    'Orks',
+    'Boys',
+    'Grots',
+    'Squighogs',
+    'Stompas',
+    'Trukks',
+    'Battlewagons',
+    'Commandos',
+    'Ardboyz',
+    'Mekboy',
+    'Ghazghkull',
+    'Shoota Boyz',
+    'Speed Freeks',
+    'Kult of Speed',
+    'Green Tide',
+    'Dread Mob',
+    'War Horde',
+    'Da Big Hunt',
+    'Taktikal Brigade',
+    'Wreckas',
+    'Madcap Meks',
+    'Runt Swarm',
+    'Flyboyz',
+    'Wurrband',
+    'Follow Me Ladz'
+  ]
+);
 
 export function orkText(input: string): string {
   const value = input.trim();
