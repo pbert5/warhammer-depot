@@ -20,6 +20,9 @@
 
 ## Shared checkout and live deployment
 
+- Deploy by default. Make working changes visible on the affected live sites as soon as they are ready, without asking for routine deployment approval. Hold a release only if the user asks or there is a concrete risk of serious breakage or data loss. Explain the risk, work on a safe fix and resume deployment when safe.
+- Deploy compatible changes together from the current shared checkout, including work by other agents. Check for concurrent edits and deployments before building and again after rollout. Coordinate overlapping releases and include newer changes in a follow-up deployment if needed. Never reset, stash away or overwrite someone else's work to isolate a release.
+- Verify service health and the changed behavior through the live site. Report what is active and flag anything still pending.
 - Attach coding agents to `/mypool/code/warhammer`. `/mypool/code/depot` resolves to its `vendor/depot` submodule. Work from the parent checkout for deployment and integration.
 - Run as the operator's own account. On this host, `home-share` grants shared checkout access and `docker` grants Compose access. Use `umask 0002` for shared source and Git operations. Keep shared directories setgid and group-writable, and keep credentials accessible only to authorized operators. Use the account's own Git remote credentials and add only the needed checkout paths to its Git trust list.
 - Use `./tools/live-depot.sh` for the live `depot` project and `./tools/live-munda.sh` for the launcher and Munda in `warhammer`. Preserve the existing project names, volumes and network bindings. Keep live inputs in the shared checkout or its ignored runtime directories. The integrated `./tools/up.sh` is for development and uses overlapping host ports.
