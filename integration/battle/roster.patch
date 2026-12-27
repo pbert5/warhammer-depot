@@ -17,27 +17,34 @@
    ],
 --- a/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
 +++ b/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
-@@ -13,6 +13,9 @@
+@@ -13,6 +13,10 @@
  interface RosterUnitCardCompactProps {
    id?: string;
    unit: depot.RosterUnit;
 +  headerStats?: ReactNode;
 +  headerControl?: ReactNode;
++  nameControl?: ReactNode;
 +  pointsDetail?: ReactNode;
    actions?: ReactNode;
    children?: ReactNode;
    onClick?: () => void;
-@@ -35,6 +38,9 @@
+@@ -35,6 +39,10 @@
  const RosterUnitCardCompact: FC<RosterUnitCardCompactProps> = ({
    id,
    unit,
 +  headerStats,
 +  headerControl,
++  nameControl,
 +  pointsDetail,
    actions,
    children,
    onClick,
-@@ -167,6 +173,7 @@
+@@ -124,3 +132,3 @@
+             <h3 className="text-[13.5px] leading-tight font-bold text-foreground">
+-              {unit.datasheet.name}
++              {nameControl ?? unit.datasheet.name}
+             </h3>
+@@ -167,6 +175,7 @@
              ) : null}
            </div>
  
@@ -45,7 +52,7 @@
            {showWargearSummary && loadout ? (
              <p className="truncate text-[11px] leading-snug text-muted" data-testid="unit-loadout">
                {loadout}
-@@ -204,14 +211,18 @@
+@@ -204,14 +213,18 @@
 
          </div>
 
@@ -210,14 +217,15 @@
  };
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
-@@ -1,54 +1,141 @@
+@@ -1,54 +1,173 @@
 -import React, { useState } from 'react';
 -import { Maximize2, Minimize2 } from 'lucide-react';
-+import { useEffect, useRef } from 'react';
++import { useEffect, useRef, useState } from 'react';
 +import { useLocation, useNavigate } from 'react-router-dom';
-+import { Copy, Maximize2, Pencil, Trash2 } from 'lucide-react';
++import { Copy, Ellipsis, Maximize2, Pencil, Trash2 } from 'lucide-react';
 +import { Link } from '@/lib/navigation';
-+import { Button } from '@/components/ui';
++import { Button, Sheet } from '@/components/ui';
++import { getPopupAnchor, type PopupAnchor } from '@/components/ui/drawer/popup-anchor';
  import type { depot } from '@depot/core';
 -import { RosterUnitCardCompact, RosterUnitProfilePanel } from '@/components/shared/roster';
 +import { RosterUnitCardCompact } from '@/components/shared/roster';
@@ -263,6 +271,8 @@
 +  const params = new URLSearchParams(search);
 +  const openedFromHere = params.has('unit') && state?.fromRosterUnitId === unit.id;
 +  const trigger = useRef<HTMLButtonElement>(null);
++  const [actionsAnchor, setActionsAnchor] = useState<PopupAnchor>();
++  const [actionsOpen, setActionsOpen] = useState(false);
 +
 +  useEffect(() => {
 +    if (!openedFromHere) return;
@@ -299,20 +309,22 @@
 -    </RosterUnitCardCompact>
 +  const actions = (
 +    <>
-+      <button
-+        ref={trigger}
-+        type="button"
-+        className="battle-open focus-ring-primary"
-+        aria-haspopup="dialog"
-+        aria-label={`Unit sheet for ${unit.datasheet.name}`}
-+        title="Unit sheet"
-+        onClick={(event) => {
-+          event.stopPropagation();
-+          showSheet();
-+        }}
-+      >
-+        <Maximize2 size={15} aria-hidden />{!renderPreview && ' Unit sheet'}
-+      </button>
++      {renderPreview && (
++        <button
++          ref={trigger}
++          type="button"
++          className="battle-open focus-ring-primary"
++          aria-haspopup="dialog"
++          aria-label={`Unit sheet for ${unit.datasheet.name}`}
++          title="Unit sheet"
++          onClick={(event) => {
++            event.stopPropagation();
++            showSheet();
++          }}
++        >
++          <Maximize2 size={15} aria-hidden />
++        </button>
++      )}
 +      {editPath && (
 +        <Link
 +          to={editPath + '?from=preview'}
@@ -333,13 +345,14 @@
 +          title="Duplicate"
 +          onClick={(event) => {
 +            event.stopPropagation();
++            setActionsOpen(false);
 +            onDuplicate();
 +          }}
 +        >
 +          <Copy size={15} aria-hidden />{!renderPreview && ' Duplicate'}
 +        </button>
 +      )}
-+      {onRemove && (
++      {renderPreview && onRemove && (
 +        <Button
 +          type="button"
 +          variant="ghost"
@@ -376,12 +389,38 @@
 +      className="battle-card"
 +      pointsDetail={<UnitMove models={unit.datasheet.models} />}
 +      headerStats={renderPreview ? undefined : movement}
-+      headerControl={
++      nameControl={renderPreview ? undefined : (
++        <button ref={trigger} type="button" className="focus-ring-primary cursor-pointer rounded-sm text-left"
++          aria-haspopup="dialog" aria-label={`Unit sheet for ${unit.datasheet.name}`} onClick={(event) => {
++            event.stopPropagation();
++            showSheet();
++          }}>
++          {unit.datasheet.name}
++        </button>
++      )}
++      headerControl={(models.length > 0 || (!renderPreview && (editPath || onDuplicate))) && (
 +        <div className="battle-actions">
 +          {models.length > 0 && <CasualtyButton squad={squad} edit={edit} />}
-+          {!renderPreview && actions}
++          {!renderPreview && (editPath || onDuplicate) && (
++            <div className="ml-auto" onClick={(event) => event.stopPropagation()}>
++              <button type="button" className="battle-open focus-ring-primary min-w-11 justify-center"
++                aria-haspopup="dialog" aria-expanded={actionsOpen} aria-label={`More actions for ${unit.datasheet.name}`}
++                onClick={(event) => {
++                  setActionsAnchor(getPopupAnchor(event));
++                  setActionsOpen(true);
++                }}>
++                <Ellipsis size={20} aria-hidden />
++              </button>
++              {actionsAnchor && (
++                <Sheet open={actionsOpen} anchor={actionsAnchor} onClose={() => setActionsOpen(false)}
++                  title={`${unit.datasheet.name} actions`}>
++                  {actions}
++                </Sheet>
++              )}
++            </div>
++          )}
 +        </div>
-+      }
++      )}
 +      onClick={showSheet}
 +      showWargearSummary={!dead.size && !weapons.some((weapon) => weapon.profiles?.length)}
 +    >
