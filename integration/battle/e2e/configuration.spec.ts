@@ -408,6 +408,55 @@ test('Extreme Puppygirl layers stay opt-in, pausable, responsive, and profile-sc
   await expect(page.locator('.puppynet-bar')).toBeVisible();
 });
 
+test('PuppyNet keeps the buddy bubble on screen and reserves corner replies for the heart', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Transfem Puppygirl', exact: true }).click();
+  await page.getByRole('switch', { name: 'Extreme Puppygirl', exact: true }).click();
+  const buddy = page.getByRole('button', { name: 'Pet Puppygirl goblin' });
+  const heart = page.locator('.puppynet-counter');
+  const speech = page.locator('.puppy-companion__speech');
+  const corner = page.locator('.puppynet-pet');
+  await expect(buddy.locator('.pixel-buddy')).toBeVisible();
+  await page.getByRole('button', { name: 'Pause puppy animations' }).click();
+
+  async function expectLocalReply() {
+    await expect(speech).toBeVisible();
+    await expect(corner).toHaveCount(0);
+    const box = (await speech.boundingBox())!;
+    const pet = (await buddy.boundingBox())!;
+    expect(box.y).toBeGreaterThan(42);
+    expect(box.y + box.height).toBeLessThanOrEqual(pet.y);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+    expect(box.x).toBeLessThan(pet.x + pet.width / 2);
+    expect(box.x + box.width).toBeGreaterThan(pet.x + pet.width / 2);
+  }
+
+  await buddy.click();
+  await expectLocalReply();
+  await heart.click();
+  await expect(corner).toBeVisible();
+  await expect(speech).toBeHidden();
+
+  const start = (await buddy.boundingBox())!;
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(1, 50, { steps: 5 });
+  await page.mouse.up();
+  await expect(heart).toHaveText('0002');
+  expect((await buddy.boundingBox())!.x).toBeLessThan(20);
+  await buddy.press('Enter');
+  await expectLocalReply();
+  await buddy.press('ArrowRight');
+  expect((await buddy.boundingBox())!.x).toBeGreaterThan(20);
+  await buddy.press('Space');
+  await expectLocalReply();
+  await expect(heart).toHaveText('0004');
+});
+
 test('PuppyNet confirms the exact collection name, action and permanent consequence', async ({
   page
 }) => {
