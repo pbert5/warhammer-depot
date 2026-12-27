@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   initialBook,
+  orkChoices,
   initialPersonal,
   resolve,
   validateBook,
@@ -105,5 +106,18 @@ it('keeps PuppyNet controls personal and rejects unrecognized pet styles and fre
   for (const [key, value] of Object.entries(values)) {
     expect(() => validateBook({ ...initialBook, base: { [key]: value } })).toThrow();
     expect(() => validatePersonal({ ...initialPersonal, values: { [key]: 'bogus' } })).toThrow();
+  }
+});
+
+it('keeps every WAAAGH! effect profile-only with explicit choices', () => {
+  for (const [key, choices] of Object.entries(orkChoices)) {
+    for (const value of choices) {
+      const values = { [key]: value, puppyExtreme: 'false' };
+      expect(validatePersonal({ ...initialPersonal, values }).values).toEqual(values);
+      expect(() => validateBook({ ...initialBook, base: { [key]: value } })).toThrow();
+    }
+    for (const value of [true, 'bogus', 0]) {
+      expect(() => validatePersonal({ ...initialPersonal, values: { [key]: value } })).toThrow();
+    }
   }
 });

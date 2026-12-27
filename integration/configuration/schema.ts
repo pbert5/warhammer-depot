@@ -298,12 +298,25 @@ export const puppyChoices = {
   puppyNews: onOff
 } as const;
 
+export const orkChoices = {
+  orkExtreme: onOff,
+  orkStyle: ['classic', 'pixel', 'poly'],
+  orkCompanion: ['none', 'grot', 'squig', 'mek', 'boss'],
+  orkInterval: ['0', '8', '15', '30', '60', '120'],
+  orkCorners: onOff,
+  orkBursts: onOff,
+  orkTransitions: onOff,
+  orkTalk: onOff,
+  orkNews: onOff
+} as const;
+const personalChoices = { ...puppyChoices, ...orkChoices };
+
 function checkValues(values: unknown, personal = false) {
   if (!record(values) || Object.keys(values).length > 50000)
     throw new Error('Invalid configuration rows');
   for (const [key, value] of Object.entries(values)) {
-    if (personal && Object.hasOwn(puppyChoices, key)) {
-      const choices: readonly string[] = puppyChoices[key as keyof typeof puppyChoices];
+    if (personal && Object.hasOwn(personalChoices, key)) {
+      const choices: readonly string[] = personalChoices[key as keyof typeof personalChoices];
       if (typeof value !== 'string' || !choices.includes(value))
         throw new Error('Invalid personal effect');
       continue;
