@@ -43,6 +43,7 @@ export const visualThemes = {
   Matrix: 'matrix',
   'WAAAGH!': 'ork',
   'Transfem Puppygirl': 'puppygirl',
+  Neon: 'neon',
   'Classic Depot': 'classic'
 } as const;
 export type VisualTheme = keyof typeof visualThemes;
@@ -311,15 +312,35 @@ export const orkChoices = {
   orkTalk: onOff,
   orkNews: onOff
 } as const;
-const personalChoices = { ...puppyChoices, ...orkChoices };
+
+export const neonChoices = {
+  neonMusic: puppyChoices.puppyNyanMusic,
+  neonIntensity: ['light', 'vivid', 'max']
+} as const;
+
+export const neonAssetKeys = [
+  'neonCat',
+  'neonBalloon',
+  'neonSky',
+  'neonBackground',
+  'neonWinky',
+  'neonMisc',
+  'neonModel',
+  'neonTrack'
+] as const;
+
+const personalChoices = { ...puppyChoices, ...orkChoices, ...neonChoices };
+const personalAssetKeys = new Set<string>(['puppyNyanVariant', ...neonAssetKeys]);
 
 function checkValues(values: unknown, personal = false) {
   if (!record(values) || Object.keys(values).length > 50000)
     throw new Error('Invalid configuration rows');
   for (const [key, value] of Object.entries(values)) {
     // Keep asset IDs portable between profile exports and catalogue releases.
-    if (personal && key === 'puppyNyanVariant') {
-      if (!text(value, 80) || !idPattern.test(value)) throw new Error('Invalid Nyan Cat variant');
+    if (personal && personalAssetKeys.has(key)) {
+      if (!text(value, 80) || !idPattern.test(value)) {
+        throw new Error(key === 'puppyNyanVariant' ? 'Invalid Nyan Cat variant' : 'Invalid Neon asset');
+      }
       continue;
     }
     if (personal && Object.hasOwn(personalChoices, key)) {

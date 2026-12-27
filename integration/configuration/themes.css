@@ -125,6 +125,118 @@
   color-scheme: dark;
 }
 
+:root[data-depot-theme='neon'] {
+  color-scheme: light;
+  --surface-base: #f1ecff;
+  --surface-card: #fffbff;
+  --surface-muted: #e9e2f9;
+  --surface-soft: #e3d5fa;
+  --surface-elevated: #ffffff;
+  --surface-accent: #f3d6ff;
+  --surface-overlay: rgb(26 8 56 / 0.58);
+  --fg: #25143d;
+  --fg-body: #3d2457;
+  --fg-muted: #58436e;
+  --fg-subtle: #65517d;
+  --fg-hint: #645176;
+  --fg-accent: #751295;
+  --color-accent-400: #b03ee0;
+  --color-accent-500: #9325c0;
+  --color-accent-600: #7f149f;
+  --color-accent-700: #671380;
+  --color-accent-ink: #fffaff;
+  --line-subtle: #cbb8e6;
+  --line-strong: #8a6da7;
+  --line-accent: #a125ba;
+  --readout: #126a61;
+}
+
+:root.dark[data-depot-theme='neon'] {
+  color-scheme: dark;
+  --surface-base: #0e0820;
+  --surface-card: #1d1334;
+  --surface-muted: #171027;
+  --surface-soft: #30204d;
+  --surface-elevated: #291943;
+  --surface-accent: #39225b;
+  --surface-overlay: rgb(10 4 22 / 0.74);
+  --fg: #fff6ff;
+  --fg-body: #eee0fc;
+  --fg-muted: #cec0e2;
+  --fg-subtle: #c1afd9;
+  --fg-hint: #baaad1;
+  --fg-accent: #a0ffeb;
+  --color-accent-400: #befef2;
+  --color-accent-500: #85fce8;
+  --color-accent-600: #40ddc6;
+  --color-accent-700: #90f7e6;
+  --color-accent-ink: #082a28;
+  --line-subtle: #55426a;
+  --line-strong: #8e70a8;
+  --line-accent: #f16bff;
+  --readout: #9bffec;
+}
+
+:root[data-depot-theme='neon'] {
+  & .surface-card {
+    border-color: var(--line-subtle);
+    box-shadow: 0 2px 0 var(--surface-soft);
+  }
+
+  & .stat-cell .type-stat {
+    color: var(--readout);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & aside:has(> nav[aria-label='Primary']) {
+    background:
+      linear-gradient(90deg, #ad21e0, #58ffe0, #fa56ca) top / 100% 3px no-repeat,
+      var(--surface-muted);
+    border-inline-end-color: var(--line-strong);
+  }
+
+  & .puppynet-bar {
+    color: #fff5ff;
+    background: linear-gradient(110deg, #140d2e, #391450 58%, #15283e);
+    border-bottom-color: #ed7aff;
+  }
+
+  & .puppynet-brand {
+    color: #a6ffef;
+    text-shadow: 2px 2px #69237c;
+  }
+
+  & .puppynet-news {
+    color: #a6ffef;
+    background: #120a24;
+    border-color: #aa64b9;
+  }
+
+  & .puppynet-bar button {
+    color: #fff5ff;
+    background: #37194e;
+    border-color: #bd6cce;
+  }
+
+  & .puppynet-counter svg {
+    color: #ff96eb;
+  }
+
+  & .puppynet-volume {
+    background: #120a24;
+    border-color: #aa64b9;
+  }
+
+  & .puppynet-volume input {
+    accent-color: #a6ffef;
+  }
+
+  & .puppynet-bar :focus-visible {
+    outline: 2px solid #a6ffef;
+    outline-offset: 2px;
+  }
+}
+
 :root[data-depot-theme='puppygirl'] :is(h1, h2):not(.type-section) {
   font-family: 'Trebuchet MS', system-ui, sans-serif;
   font-weight: 800;

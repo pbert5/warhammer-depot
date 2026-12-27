@@ -1,6 +1,6 @@
 import { orkLevel, orkSound } from './ork-sound';
 import { useLayoutEffect, useState } from 'react';
-import { Cog, PawPrint, Shield, Terminal } from 'lucide-react';
+import { Cog, PawPrint, Shield, Sparkles, Terminal } from 'lucide-react';
 import { useConfiguration } from './Provider';
 import { MatrixSignal } from './MatrixSignal';
 import { visualThemes, type VisualTheme } from './schema';
@@ -14,6 +14,7 @@ const icons = {
   matrix: Terminal,
   ork: null,
   puppygirl: PawPrint,
+  neon: Sparkles,
   classic: Shield
 };
 

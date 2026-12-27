@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useConfiguration } from './Provider';
 import { CatArt, findNyanVariant } from './PuppyParade';
@@ -6,7 +6,10 @@ import { PetArt, petNames } from './PuppyCompanion';
 import { puppyChoices, type Values } from './schema';
 import { nyanVariants } from './nyan-cat/variants';
 import type { useNyanMusic } from './nyan-music';
+import type { NeonValues } from './neon/neon-catalogue';
 import './puppy-panel.css';
+
+const NeonPicker = lazy(() => import('./neon/NeonPicker').then((module) => ({ default: module.NeonPicker })));
 
 export function puppyOptions(values: Values) {
   const choice = <K extends keyof typeof puppyChoices>(
@@ -37,13 +40,17 @@ const toggles = [
 
 export function PuppyPanel({
   close,
-  music
+  music,
+  initialScene
 }: {
   close: () => void;
   music: ReturnType<typeof useNyanMusic>;
+  initialScene?: NeonValues;
 }) {
   const { personal, savePersonal, loading } = useConfiguration();
   const [draft, setDraft] = useState(() => puppyOptions(personal.values));
+  const [scene, setScene] = useState(initialScene);
+  const neon = Boolean(scene);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [trackBusy, setTrackBusy] = useState(false);
@@ -59,7 +66,10 @@ export function PuppyPanel({
   async function save() {
     setBusy(true);
     try {
-      await savePersonal({ ...personal, values: { ...personal.values, ...draft } });
+      await savePersonal({
+        ...personal,
+        values: { ...personal.values, ...draft, ...(neon ? scene : {}) }
+      });
       close();
     } catch {
       setFailed(true);
@@ -93,13 +103,23 @@ export function PuppyPanel({
     >
       <div>
         <header>
-          <strong id="puppy-panel-title">PuppyNet effects</strong>
+          <strong id="puppy-panel-title">{neon ? 'Neon effects' : 'PuppyNet effects'}</strong>
           <button type="button" disabled={busy} aria-label="Close effects" onClick={close}>
             <X size={19} />
           </button>
         </header>
         <fieldset disabled={busy || trackBusy}>
-          <legend>Pet graphics</legend>
+          <legend>{neon ? 'Neon scene and PuppyNet effects' : 'Pet graphics'}</legend>
+          {scene && (
+            <>
+              <Suspense fallback={<p role="status">Loading Neon assets…</p>}>
+                <NeonPicker values={scene} onChange={(key, value) => {
+                  setScene((current) => current && { ...current, [key]: value });
+                }} />
+              </Suspense>
+              <h3>Desk buddy graphics</h3>
+            </>
+          )}
           <div className="puppy-styles">
             {puppyChoices.puppyStyle.map((style, i) => (
               <button
@@ -108,12 +128,12 @@ export function PuppyPanel({
                 aria-pressed={draft.puppyStyle === style}
                 onClick={() => setDraft((current) => ({ ...current, puppyStyle: style }))}
               >
-                <CatArt style={style} nyan={nyan} />
+                {!neon && <CatArt style={style} nyan={nyan} />}
                 {['Classic', '8-bit', 'Low poly'][i]}
               </button>
             ))}
           </div>
-          {draft.puppyStyle === 'pixel' && (
+          {!neon && draft.puppyStyle === 'pixel' && (
             <>
               <label className="puppy-option">
                 Nyan Cat variant
@@ -168,7 +188,7 @@ export function PuppyPanel({
               ))}
             </select>
           </label>
-          <label className="puppy-option">
+          {!neon && <label className="puppy-option">
             Nyan Cat music
             <select
               value={draft.puppyNyanMusic}
@@ -181,8 +201,8 @@ export function PuppyPanel({
               <option value="with-cat">During crossings</option>
               <option value="always">Always</option>
             </select>
-          </label>
-          <div className="puppy-recording">
+          </label>}
+          {(!scene || scene.neonTrack === 'none') && <div className="puppy-recording">
             <label>
               {music.hasLocalTrack ? 'Replace recording' : 'Upload recording'}
               <input
@@ -211,7 +231,7 @@ export function PuppyPanel({
               </button>
             )}
             {trackError && <p role="alert">{trackError}</p>}
-          </div>
+          </div>}
           <div className="puppy-bits">
             {toggles.map(([key, label]) => {
               const enabled = key === 'puppyTalk' ? 'false' : 'true';

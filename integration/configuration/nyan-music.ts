@@ -10,6 +10,7 @@ type NyanMusicOptions = {
   paused: boolean;
   volume: number;
   bundledTrack?: string;
+  preferBundled?: boolean;
 };
 
 const recordingStore = 'recordings';
@@ -61,11 +62,13 @@ export function useNyanMusic({
   crossing,
   paused,
   volume,
-  bundledTrack
+  bundledTrack,
+  preferBundled = false
 }: NyanMusicOptions) {
   const [recording, setRecording] = useState<{ profileId: string; blob?: Blob }>();
   const playerRef = useRef<HTMLAudioElement>(null);
   const localTrack = recording?.profileId === profileId ? recording.blob : undefined;
+  const useLocalTrack = preferBundled && bundledTrack ? undefined : localTrack;
   const ready = enabled && mode !== 'off';
   const shouldPlay = ready && !paused && volume > 0 && (mode === 'always' || crossing);
 
@@ -90,7 +93,7 @@ export function useNyanMusic({
 
   useEffect(() => {
     if (!ready) return;
-    const localUrl = localTrack && URL.createObjectURL(localTrack);
+    const localUrl = useLocalTrack && URL.createObjectURL(useLocalTrack);
     const source = localUrl ?? bundledTrack;
     if (!source) return;
     const player = new Audio();
@@ -104,7 +107,7 @@ export function useNyanMusic({
       player.removeAttribute('src');
       if (localUrl) URL.revokeObjectURL(localUrl);
     };
-  }, [ready, localTrack, bundledTrack]);
+  }, [ready, useLocalTrack, bundledTrack]);
 
   useEffect(() => {
     const player = playerRef.current;
@@ -127,7 +130,7 @@ export function useNyanMusic({
       document.removeEventListener('click', play, true);
       document.removeEventListener('keydown', play, true);
     };
-  }, [shouldPlay, volume, localTrack, bundledTrack]);
+  }, [shouldPlay, volume, useLocalTrack, bundledTrack]);
 
   async function installTrack(file: File) {
     if (!profileId) throw new Error('Select a profile before adding a recording.');

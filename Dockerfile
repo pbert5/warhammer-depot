@@ -159,7 +159,9 @@ COPY integration/inventory/multi-state.patch /tmp/multi-state.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/multi-state.patch
 
 COPY integration/puppy-copy.patch /tmp/puppy-copy.patch
-RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/puppy-copy.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/puppy-copy.patch \
+    && sed -i 's|"include": \["src",|"include": ["src", "src/configuration/neon/*.json",|' packages/web/tsconfig.json \
+    && pnpm --filter @depot/web add --save-exact --ignore-scripts @google/model-viewer@4.4.0 three@0.183.2
 
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
@@ -207,6 +209,7 @@ CMD ["pnpm", "test"]
 FROM depot-source AS source
 COPY data/unit-art/ packages/web/src/unit-art/
 COPY integration/unit-art/ packages/web/src/unit-art/
+COPY integration/neon-art/ packages/web/public/neon-art/
 RUN node packages/web/src/unit-art/install.mjs
 
 FROM source AS standalone-build

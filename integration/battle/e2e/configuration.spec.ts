@@ -557,6 +557,82 @@ test('PuppyNet effects remember pet art, message pace, and original wording', as
   await expect(page.locator('.puppy-parade[data-puppy-parade-style="pixel"]')).toBeVisible();
 });
 
+test('Neon mixes independent artwork layers and plays the selected soundtrack', async ({ page }) => {
+  const artworkRequests: string[] = [];
+  const playback: Array<{ src: string; action: string; loop: boolean }> = [];
+  page.on('request', (request) => {
+    if (/\/neon-(art|models)\//.test(request.url())) artworkRequests.push(request.url());
+  });
+  await page.exposeFunction('recordNeonPlayback', (event: (typeof playback)[number]) => {
+    playback.push(event);
+  });
+  await page.addInitScript(() => {
+    const record = (window as unknown as {
+      recordNeonPlayback: (event: { src: string; action: string; loop: boolean }) => void;
+    }).recordNeonPlayback;
+    HTMLMediaElement.prototype.play = function () {
+      void record({ src: this.currentSrc || this.src, action: 'play', loop: this.loop });
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function () {
+      void record({ src: this.currentSrc || this.src, action: 'pause', loop: this.loop });
+    };
+  });
+
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/settings');
+  expect(artworkRequests).toEqual([]);
+  await page.getByRole('radio', { name: 'Neon', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-depot-theme', 'neon');
+  await page.getByRole('button', { name: 'Neon effects', exact: true }).click();
+  const effects = page.getByRole('dialog', { name: 'Neon effects' });
+  await expect(effects.getByLabel('Flying cat asset')).toHaveValue('lime--gif');
+  expect(await effects.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(360);
+
+  await effects.getByRole('button', { name: 'Background', exact: true }).click();
+  await effects.getByLabel('Search background').fill('Sunset Grid');
+  await effects.getByLabel('Background asset').selectOption('backgrounds--x7');
+  await effects.getByRole('button', { name: 'Extra art', exact: true }).click();
+  await effects.getByLabel('Search extra art').fill('Nyan Head');
+  await effects.getByLabel('Extra art asset').selectOption('misc--x81');
+  await effects.getByRole('button', { name: '3D model', exact: true }).click();
+  await effects.getByLabel('Search 3d model').fill('glb-og');
+  await effects.getByLabel('3D model asset').selectOption('glb-og');
+  await effects.getByLabel('Soundtrack').selectOption('momocat');
+  await effects.getByLabel('Music playback').selectOption('always');
+  await effects.getByRole('button', { name: 'Save effects', exact: true }).click();
+  await expect(effects).toBeHidden();
+
+  await expect(page.locator('html')).toHaveCSS('--neon-background-art', /backgrounds--x7/);
+  await expect(page.locator('.neon-scene__misc')).toHaveAttribute('src', /misc--x81\.png$/);
+  await expect(page.locator('model-viewer')).toHaveAttribute('src', '/neon-models/glb/og.glb');
+  await expect.poll(() => playback.some(({ src, action, loop }) =>
+    /momocat-.*\.mp3$/.test(src) && action === 'play' && loop
+  )).toBe(true);
+  await page.getByRole('button', { name: 'Pause puppy animations', exact: true }).click();
+  await expect.poll(() => playback.some(({ src, action }) => /momocat-.*\.mp3$/.test(src) && action === 'pause')).toBe(true);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload();
+  await page.getByRole('button', { name: 'Neon effects', exact: true }).click();
+  await expect(effects.getByLabel('Soundtrack')).toHaveValue('momocat');
+  await expect(effects.getByLabel('Music playback')).toHaveValue('always');
+  await effects.getByRole('button', { name: 'Background', exact: true }).click();
+  await expect(effects.getByLabel('Background asset')).toHaveValue('backgrounds--x7');
+  await effects.getByRole('button', { name: 'Extra art', exact: true }).click();
+  await expect(effects.getByLabel('Extra art asset')).toHaveValue('misc--x81');
+  await page.keyboard.press('Escape');
+  await expect(effects).toBeHidden();
+
+  await page.goto('/faction/orks/datasheet/boyz');
+  await expect(page.locator('main')).toContainText('Girls');
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Classic Depot', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-depot-theme', 'classic');
+  await expect(page.locator('.neon-scene')).toHaveCount(0);
+  expect(artworkRequests.filter((url) => url.includes('/neon-models/') && !url.endsWith('/og.glb'))).toEqual([]);
+});
+
 test('Extreme WAAAGH layers stay profile-scoped, loud, responsive, and reversible', async ({
   page,
   request,

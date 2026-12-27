@@ -18,6 +18,9 @@ const copiedKey = 'depot-configuration-migration-v1';
 
 export function Presentation() {
   const { values, personal, profileId } = useConfiguration();
+  const neon = values.visualTheme === 'Neon';
+  const puppyNet =
+    neon || (values.visualTheme === 'Transfem Puppygirl' && personal.values.puppyExtreme === 'true');
   useEffect(() => {
     const style = document.documentElement.style;
     const variables: Values = {
@@ -46,9 +49,7 @@ export function Presentation() {
       {values.visualTheme === 'WAAAGH!' && personal.values.orkExtreme === 'true' && (
         <OrkRadio key={profileId} />
       )}
-      {values.visualTheme === 'Transfem Puppygirl' && personal.values.puppyExtreme === 'true' && (
-        <PuppyNet key={profileId} />
-      )}
+      {puppyNet && <PuppyNet key={`${profileId}:${values.visualTheme}`} neon={neon} />}
     </>
   );
 }

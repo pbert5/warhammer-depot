@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import {
   initialBook,
+  neonAssetKeys,
+  neonChoices,
   orkChoices,
   initialPersonal,
   resolve,
@@ -36,6 +38,7 @@ it('keeps visual themes independent of light and dark mode and inherits until ov
     'Matrix',
     'WAAAGH!',
     'Transfem Puppygirl',
+    'Neon',
     'Classic Depot'
   ]) {
     const profile = validatePersonal({
@@ -127,6 +130,33 @@ it('round-trips personal Nyan Cat settings and rejects shared or invalid values'
   expect(() =>
     validatePersonal({ ...initialPersonal, values: { puppyNyanMusic: 'auto' } })
   ).toThrow();
+});
+
+it('keeps every Neon asset and effect choice on the profile', () => {
+  const values = {
+    ...Object.fromEntries(neonAssetKeys.map((key) => [key, 'variant-1'])),
+    neonBalloon: 'none',
+    neonMusic: 'with-cat',
+    neonIntensity: 'max'
+  };
+  const profile = { ...initialPersonal, values };
+  expect(validatePersonal(JSON.parse(JSON.stringify(profile)))).toEqual(profile);
+  for (const [key, value] of Object.entries(values)) {
+    expect(() => validateBook({ ...initialBook, base: { [key]: value } })).toThrow();
+    const pack = { ...initialBook.packs[0], values: { [key]: value } };
+    expect(() => validateBook({ ...initialBook, packs: [pack] })).toThrow();
+  }
+  for (const key of neonAssetKeys) {
+    for (const invalid of ['', '../variant', 'Some Asset', 'x'.repeat(81), 1]) {
+      expect(() => validatePersonal({ ...initialPersonal, values: { [key]: invalid } })).toThrow();
+    }
+  }
+  for (const [key, choices] of Object.entries(neonChoices)) {
+    for (const choice of choices) {
+      expect(() => validatePersonal({ ...initialPersonal, values: { [key]: choice } })).not.toThrow();
+    }
+    expect(() => validatePersonal({ ...initialPersonal, values: { [key]: 'bogus' } })).toThrow();
+  }
 });
 
 it('keeps every WAAAGH! effect profile-only with explicit choices', () => {

@@ -1,0 +1,65 @@
+import { createElement, useEffect, useRef, useState } from 'react';
+
+type ModelElement = HTMLElement & { pause?: () => void };
+
+type ModelProps = {
+  src: string;
+  label: string;
+  animated?: boolean;
+};
+
+function ModelViewer({ src, label, animated }: ModelProps) {
+  const viewer = useRef<ModelElement>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const element = viewer.current;
+    if (!element) return;
+    let active = true;
+    const unavailable = () => setFailed(true);
+    element.addEventListener('error', unavailable);
+
+    void import('@google/model-viewer')
+      .then(() => {
+        if (active) element.setAttribute('src', src);
+      })
+      .catch(() => {
+        if (active) unavailable();
+      });
+
+    return () => {
+      active = false;
+      element.removeEventListener('error', unavailable);
+    };
+  }, [src]);
+
+  useEffect(() => {
+    const element = viewer.current;
+    if (!element) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => {
+      const play = animated === true && !motion.matches;
+      element.toggleAttribute('autoplay', play);
+      if (!play) element.pause?.();
+    };
+    motion.addEventListener('change', sync);
+    sync();
+    return () => motion.removeEventListener('change', sync);
+  }, [animated]);
+
+  if (failed) return <span className="neon-model-unavailable" aria-hidden="true">{label} unavailable</span>;
+
+  return createElement('model-viewer', {
+    ref: viewer,
+    alt: label,
+    'aria-hidden': true,
+    loading: 'lazy',
+    'interaction-prompt': 'none',
+    'environment-image': 'neutral',
+    style: { display: 'block', width: '100%', height: '100%', pointerEvents: 'none' }
+  });
+}
+
+export function NeonModel({ src, label, animated = true }: ModelProps) {
+  return <ModelViewer key={src} src={src} label={label} animated={animated} />;
+}

@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { Heart, Pause, Play, Sparkles, Volume2, VolumeX, Settings2 } from 'lucide-react';
 import { ToggleSwitch } from '@/components/ui';
 import { useConfiguration } from './Provider';
 import { findNyanVariant, PuppyParade } from './PuppyParade';
 import { useNyanMusic } from './nyan-music';
+import { neonTracks } from './neon/neon-tracks';
 import { decoratePuppyText } from './puppy-text';
 import { puppyAction, puppyLevel, puppySound, savePuppyLevel, stopPuppySound } from './puppy-sound';
 import './puppy-extreme.css';
@@ -13,6 +14,8 @@ import { PuppyPanel, puppyOptions } from './PuppyPanel';
 import { PuppyCompanion } from './PuppyCompanion';
 import { PuppyTransition } from './PuppyTransition';
 import { attachBursts } from './puppy-bursts';
+
+const NeonScene = lazy(() => import('./neon/NeonScene').then((module) => ({ default: module.NeonScene })));
 
 export function PuppySwitch() {
   const { values, personal, profileId, savePersonal, loading } = useConfiguration();
@@ -67,9 +70,28 @@ const headlines = [
   'please sign my guestbook with ur paw or a legally equivalent bean'
 ];
 
-export function PuppyNet() {
+export function PuppyNet({ neon = false }: { neon?: boolean }) {
   const { profileId, personal } = useConfiguration();
   const options = puppyOptions(personal.values);
+  const [catalogue, setCatalogue] = useState<typeof import('./neon/neon-catalogue')>();
+  useEffect(() => {
+    if (!neon) return;
+    let active = true;
+    void import('./neon/neon-catalogue').then((module) => {
+      if (active) setCatalogue(module);
+    });
+    return () => { active = false; };
+  }, [neon]);
+  const scene = neon ? catalogue?.neonPreferences(personal.values) : undefined;
+  const cat = scene && catalogue?.findNeonArt(scene.neonCat, 'cat');
+  const nyan = cat
+    ? {
+        id: cat.id,
+        name: cat.character,
+        flight: { src: cat.path, width: cat.width, height: cat.height },
+        preview: { src: cat.path, width: cat.width, height: cat.height }
+      }
+    : findNyanVariant(options.puppyNyanVariant);
   const [level, setLevel] = useState(() => puppyLevel(profileId));
   const [panel, setPanel] = useState(false);
   const [notice, setNotice] = useState<'heart' | 'buddy' | null>(null);
@@ -78,11 +100,13 @@ export function PuppyNet() {
   const [nyanCrossing, setNyanCrossing] = useState(false);
   const music = useNyanMusic({
     profileId,
-    mode: options.puppyNyanMusic,
+    mode: scene?.neonMusic ?? options.puppyNyanMusic,
     enabled: true,
-    crossing: options.puppyStyle === 'pixel' && nyanCrossing,
+    crossing: nyanCrossing,
     paused,
-    volume: level
+    volume: level,
+    bundledTrack: neonTracks.find((track) => track.id === (scene?.neonTrack ?? 'nyancat'))?.path,
+    preferBundled: neon
   });
   useEffect(() => {
     if (!level) return;
@@ -129,7 +153,7 @@ export function PuppyNet() {
     <div data-puppy-original="" className="puppynet">
       <div className="puppynet-bar">
         <strong className="puppynet-brand">
-          PuppyNet<span> ’98</span>
+          {neon ? 'Neon' : 'PuppyNet'}<span> ’98</span>
         </strong>
         <div className="puppynet-news" aria-hidden="true">
           {options.puppyNews === 'true' &&
@@ -180,15 +204,17 @@ export function PuppyNet() {
         </button>
         <button
           type="button"
-          aria-label="PuppyNet effects"
-          title="PuppyNet effects"
+          aria-label={neon ? 'Neon effects' : 'PuppyNet effects'}
+          title={neon ? 'Neon effects' : 'PuppyNet effects'}
           aria-haspopup="dialog"
+          disabled={neon && !scene}
           onClick={() => setPanel(true)}
         >
           <Settings2 size={18} />
         </button>
       </div>
-      {panel && <PuppyPanel close={() => setPanel(false)} music={music} />}
+      {panel && <PuppyPanel close={() => setPanel(false)} music={music} initialScene={scene} />}
+      {scene && <Suspense fallback={null}><NeonScene values={scene} paused={paused} /></Suspense>}
       {notice === 'heart' && (
         <div key={pets} className="puppynet-pet" role="status">
           {
@@ -202,9 +228,9 @@ export function PuppyNet() {
         </div>
       )}
       <PuppyParade
-        style={options.puppyStyle}
-        nyan={findNyanVariant(options.puppyNyanVariant)}
-        interval={paused ? 0 : Number(options.puppyInterval)}
+        style={neon ? 'pixel' : options.puppyStyle}
+        nyan={nyan}
+        interval={paused || (neon && !cat) ? 0 : Number(options.puppyInterval)}
         puppies={options.puppyCorners === 'true'}
         onNyanCrossing={setNyanCrossing}
         onPet={() => {
