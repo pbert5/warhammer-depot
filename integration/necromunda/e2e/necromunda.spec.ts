@@ -415,6 +415,8 @@ test('filters reference fighters by faction without clearing search', async ({ p
     await expect(group.locator('[aria-pressed=true]')).toHaveCount(['Cawdor', 'Delaque', 'Escher', 'Goliath', 'Orlock'].indexOf(name) + 1);
     await expect(page.getByText('House ' + name + ' ·', { exact: false }).first()).toBeVisible();
   }
+  await expect(page.getByRole('heading', { name: 'Forge Tyrant', exact: true })).toBeVisible();
+  await chip('House Goliath').click();
   await expect(page.getByRole('heading', { name: 'Forge Tyrant' })).toHaveCount(0);
   await noOverflow(page);
   await chip('All').click();
