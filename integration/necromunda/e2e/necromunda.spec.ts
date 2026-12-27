@@ -412,11 +412,12 @@ test('filters reference fighters by faction without clearing search', async ({ p
     const button = chip('House ' + name);
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect(group.locator('[aria-pressed=true]')).toHaveCount(1);
+    await expect(group.locator('[aria-pressed=true]')).toHaveCount(['Cawdor', 'Delaque', 'Escher', 'Goliath', 'Orlock'].indexOf(name) + 1);
     await expect(page.getByText('House ' + name + ' ·', { exact: false }).first()).toBeVisible();
   }
   await expect(page.getByRole('heading', { name: 'Forge Tyrant' })).toHaveCount(0);
   await noOverflow(page);
+  await chip('All').click();
   await chip('Hired Guns').press('Enter');
   await expect(page.getByText('Hired Guns ·', { exact: false }).first()).toBeVisible();
   const search = page.getByLabel('Search reference');

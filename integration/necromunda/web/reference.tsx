@@ -152,24 +152,25 @@ function StarterReference({ profileId, request }: ReferenceProps) {
   const [query, setQuery] = useState(() =>
     initialEdition === defaultEdition ? (params.get('fighter') ?? '') : ''
   );
-  const [house, setHouse] = useState(() =>
-    initialEdition === defaultEdition
-      ? (modernHouses.find((item) => item === params.get('house')) ?? '')
-      : ''
-  );
+  const [house, setHouse] = useState<string[]>(() => {
+    const requested = params.get('house') ?? '';
+    return initialEdition === defaultEdition && modernHouses.includes(requested) && requested
+      ? [requested]
+      : [];
+  });
   const [edition, setEdition] = useState<string>(initialEdition);
   const modern = edition === defaultEdition;
   const matches = (...fields: string[]) =>
     fields.join(' ').toLowerCase().includes(query.trim().toLowerCase());
   const modernFighters =
     section === 'Fighters' && (modern || (edition === 'all' && query.trim()))
-      ? searchProfiles(house, query)
+      ? (house.length ? house : ['']).flatMap((entry) => searchProfiles(entry, query))
       : [];
   const fighters = modern
     ? []
     : catalogue.fighters.filter(
         (f) =>
-          (!house || f.house === house) &&
+          (house.length === 0 || house.includes(f.house)) &&
           matches(
             f.name,
             f.house,
@@ -273,10 +274,8 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                       value={edition}
                       onChange={(event) => {
                         setEdition(event.target.value);
-                        if (
-                          !(event.target.value === '2026' ? modernHouses : factions).includes(house)
-                        )
-                          setHouse('');
+                        const valid = event.target.value === "2026" ? modernHouses : factions;
+                        setHouse(current => current.filter(name => valid.includes(name)));
                       }}
                     >
                       <option value="2026">2026 · House lists</option>
@@ -290,14 +289,14 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                     className="flex flex-wrap gap-2 py-1"
                   >
                     {(modern ? modernHouses : factions).map((name) => {
-                      const selected = house === name;
+                      const selected = name ? house.includes(name) : house.length === 0;
                       return (
                         <button
                           key={name}
                           type="button"
                           aria-label={name || 'All'}
                           aria-pressed={selected}
-                          onClick={() => setHouse(name)}
+                          onClick={() => setHouse(current => !name ? [] : current.includes(name) ? current.filter(value => value !== name) : [...current, name])}
                           className={`focus-ring-primary inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors ${
                             selected
                               ? 'border-accent bg-accent-600 text-white'

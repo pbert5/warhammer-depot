@@ -149,8 +149,14 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/detachment-summaries.patch \
 COPY integration/keyword-help/ packages/web/src/keyword-help/
 RUN patch --batch --forward --fuzz=0 -p1 -i packages/web/src/keyword-help/render.patch
 
+COPY integration/catalogue-filters/multi-category.patch /tmp/catalogue-filters.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/catalogue-filters.patch
+
 COPY integration/filter-controls/disposition.patch /tmp/disposition.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/disposition.patch
+
+COPY integration/inventory/multi-state.patch /tmp/multi-state.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/multi-state.patch
 
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium

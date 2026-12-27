@@ -5,6 +5,7 @@ import { factions, normalize, type Profile } from './catalogue';
 import { newId, type AosCollection, type CollectionItem, buildStates } from './army-model';
 import { collectionTotal, mergeItems, stateLabel } from './collection-model';
 import { AosPortrait, aosPhotoFor } from './aos-art';
+import { FilterChoices } from '@/configuration/FilterChoices';
 
 type Props = {
   collection: AosCollection;
@@ -32,7 +33,7 @@ const emptyDraft = (): Draft => ({
 
 export function CollectionStock({ collection, busy, onSave, error, clearError }: Props) {
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<CollectionItem['state'] | ''>('');
+  const [filter, setFilter] = useState<Set<CollectionItem['state']>>(new Set());
   const [panel, setPanel] = useState<'add' | 'edit' | 'remove' | undefined>();
   const [selected, setSelected] = useState<CollectionItem>();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -66,7 +67,7 @@ export function CollectionStock({ collection, busy, onSave, error, clearError }:
     const matchesText =
       !normalized ||
       `${item.name} ${item.loadout} ${item.notes}`.toLocaleLowerCase().includes(normalized);
-    return matchesText && (!filter || item.state === filter);
+    return matchesText && (filter.size === 0 || filter.has(item.state));
   });
 
   const openAdd = () => {
@@ -186,8 +187,15 @@ export function CollectionStock({ collection, busy, onSave, error, clearError }:
               key={state}
               type="button"
               className="focus-ring-primary rounded-sm border border-transparent bg-surface-muted p-2 text-left aria-pressed:border-border-accent aria-pressed:bg-surface-accent"
-              onClick={() => setFilter(filter === state ? '' : state)}
-              aria-pressed={filter === state}
+              onClick={() =>
+                setFilter((current) => {
+                  const next = new Set(current);
+                  if (next.has(state)) next.delete(state);
+                  else next.add(state);
+                  return next;
+                })
+              }
+              aria-pressed={filter.has(state)}
             >
               <span className="block text-xs text-muted">{stateLabel[state]}</span>
               <strong className="text-xl">{count}</strong>
@@ -225,19 +233,12 @@ export function CollectionStock({ collection, busy, onSave, error, clearError }:
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <select
-          aria-label="Filter by build state"
-          className="input-base"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value as CollectionItem['state'] | '')}
-        >
-          <option value="">All build states</option>
-          {buildStates.map((state) => (
-            <option key={state} value={state}>
-              {stateLabel[state]}
-            </option>
-          ))}
-        </select>
+        <FilterChoices
+          label="Build state"
+          options={buildStates.map((state) => ({ value: state, label: stateLabel[state] }))}
+          selected={[...filter]}
+          onChange={(next) => setFilter(new Set(next))}
+        />
       </div>
       {visible.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted">

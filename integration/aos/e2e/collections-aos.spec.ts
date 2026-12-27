@@ -177,9 +177,11 @@ test('merges identical models and only removes the confirmed quantity', async ({
   await search.fill('unmatched');
   await expect(stock).toContainText('No models match');
   await search.clear();
-  await page.getByLabel('Filter by build state').selectOption('parade-ready');
+  await page.locator('summary').filter({ hasText: /^Build state ·/ }).click();
+  await page.getByRole('checkbox', { name: 'Parade-ready', exact: true }).check();
   await expect(stock).toContainText('No models match');
-  await page.getByLabel('Filter by build state').selectOption('built');
+  await page.getByRole('checkbox', { name: 'Parade-ready', exact: true }).uncheck();
+  await page.getByRole('checkbox', { name: 'Built', exact: true }).check();
   const remove = page.getByRole('button', { name: 'Remove Liberators' });
   await remove.click();
   const sheet = page.getByRole('dialog', { name: 'Remove models' });

@@ -1,0 +1,332 @@
+--- a/packages/web/src/components/shared/datasheet/datasheet-browser.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-browser.tsx
+@@ -1,4 +1,4 @@
+-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
++import { type ReactNode, useEffect, useMemo, useState } from 'react';
+ import { SlidersHorizontal } from 'lucide-react';
+ import { useLocation, useSearchParams } from 'react-router-dom';
+ import { sortByName } from '@depot/core/utils/common';
+@@ -14,14 +14,12 @@
+   buildSupplementLabel,
+   deriveSupplementMetadata,
+   filterDatasheetsBySettings,
+-  filterDatasheetsBySupplement,
+   getListItemRole,
+   getListItemCategory,
+   deriveDatasheetCategory,
+   getSupplementKey,
+   isSupplementEntry,
+   normalizeSupplementValue,
+-  shouldResetSupplementSelection,
+   sortDatasheetsBySupplementPreference
+ } from '@depot/core/utils/datasheets';
+ import type { depot } from '@depot/core';
+@@ -29,11 +27,10 @@
+ import { getMinimumNumericPoints } from '@depot/core/utils/model-costs';
+ import { searchItems } from '@depot/core/utils/search';
+ import { Grid, Search } from '@/components/ui';
+-import PillTabs from '@/components/shared/pill-tabs';
++import FilterPills from '@/configuration/FilterPills';
+ import Sheet from '@/components/ui/sheet';
+ import useDebounce from '@/hooks/use-debounce';
+ import { cx } from '@/utils/cx';
+-import DatasheetSupplementTabs from './datasheet-supplement-tabs';
+ import DatasheetListItemCard from './datasheet-list-item-card';
+ 
+ type EffectiveKeywordAbility = Pick<depot.DetachmentAbility, 'id' | 'description'> & {
+@@ -83,6 +80,11 @@
+   };
+ };
+ 
++function toggleFilter<T extends string>(current: T[], value: T): T[] {
++  if (value === 'all') return [];
++  return current.includes(value) ? current.filter(item => item !== value) : [...current, value];
++}
++
+ const numericPoints = <T extends DatasheetListItem>(item: T): number => {
+   if ('modelCosts' in item) return getMinimumNumericPoints(item.modelCosts) ?? Number.MAX_SAFE_INTEGER;
+   const points = item.points?.replace(/\+$/, '');
+@@ -103,39 +105,34 @@
+ const deriveSupplementState = <T extends DatasheetListItem>(
+   datasheets: T[],
+   filters: DatasheetVisibilityFilters | undefined,
+-  selectedSupplement: string
++  selectedSupplements: string[]
+ ) => {
+   const metadata = deriveSupplementMetadata(filterDatasheetsBySettings(datasheets, filters));
+-  const selected = normalizeSupplementValue(selectedSupplement || 'all');
+-  const isFiltered = metadata.hasSupplements && selected !== 'all';
++  const selected = metadata.options.filter(option => selectedSupplements.includes(option.value)).map(option => option.value);
++  const isFiltered = metadata.hasSupplements && selected.length > 0;
+   const codexDatasheets = metadata.hasSupplements
+     ? datasheets.filter((sheet) => !isSupplementEntry(sheet))
+     : [];
+   const activeDatasheets = !isFiltered
+     ? []
+-    : selected === CODEX_SLUG
+-      ? codexDatasheets
+-      : datasheets.filter(
+-          (sheet) => isSupplementEntry(sheet) && getSupplementKey(sheet) === selected
+-        );
++    : [
++        ...codexDatasheets,
++        ...datasheets.filter(
++          (sheet) => isSupplementEntry(sheet) && selected.includes(getSupplementKey(sheet))
++        )
++      ];
+   const filteredActive = filterDatasheetsBySettings(activeDatasheets, filters);
+ 
+-  const label = !metadata.hasSupplements
+-    ? null
+-    : (metadata.options.find((option) => option.value === selectedSupplement)?.label ??
+-      (selectedSupplement && selected !== 'all' ? buildSupplementLabel(selectedSupplement) : null));
++  const labels = selected.map(
++    (value) => metadata.options.find((option) => option.value === value)?.label ?? buildSupplementLabel(value)
++  );
+ 
+   let summary: string | null = null;
+-  if (isFiltered && label) {
+-    if (selected === CODEX_SLUG) {
+-      summary = `${label} (core datasheets): ${filteredActive.length} datasheets`;
+-    } else {
+-      const shared = filterDatasheetsBySettings(codexDatasheets, filters).length;
+-      summary =
+-        shared === 0
+-          ? `${label}: ${filteredActive.length} datasheets`
+-          : `${label}: ${filteredActive.length} datasheets + ${shared} shared core datasheets`;
+-    }
++  if (isFiltered && labels.length) {
++    const core = filterDatasheetsBySettings(codexDatasheets, filters).length;
++    summary = selected.length === 1 && selected[0] === CODEX_SLUG
++      ? `Core datasheets: ${core}`
++      : `${labels.join(' + ')}: ${filteredActive.length - core} datasheets + ${core} shared core datasheets`;
+   }
+ 
+   return {
+@@ -145,9 +142,7 @@
+     isFiltered,
+     activeDatasheets,
+     filteredActive,
+-    datasheets: metadata.hasSupplements
+-      ? filterDatasheetsBySupplement(datasheets, selectedSupplement)
+-      : datasheets,
++    datasheets: metadata.hasSupplements ? (isFiltered ? activeDatasheets : datasheets) : datasheets,
+     summary
+   };
+ };
+@@ -167,12 +162,15 @@
+   const [searchParams, setSearchParams] = useSearchParams();
+   const referenceList = !renderDatasheet;
+   const initialCatalogueState = useMemo(() => readCatalogueState(searchParams), [searchParams]);
+-  const [selectedSupplement, setSelectedSupplement] = useState(() =>
+-    catalogueMode ? initialCatalogueState.filter : referenceList ? searchParams.get('filter') ?? 'all' : 'all'
+-  );
+-  const [selectedRole, setSelectedRole] = useState<RoleTab>(() =>
+-    catalogueMode ? initialCatalogueState.group : referenceList ? BATTLEFIELD_ROLES.find((role) => role === searchParams.get('group')) ?? 'all' : 'all'
+-  );
++  const initialSupplements = (catalogueMode ? initialCatalogueState.filter : searchParams.get('filter') ?? '')
++    .split(',')
++    .map((value) => normalizeSupplementValue(value))
++    .filter((value, index, values) => value && value !== 'all' && values.indexOf(value) === index);
++  const [selectedSupplements, setSelectedSupplements] = useState<string[]>(initialSupplements);
++  const [selectedRoles, setSelectedRoles] = useState<RoleTab[]>(() => {
++    const saved = (catalogueMode ? initialCatalogueState.group : searchParams.get('group') ?? '').split(',');
++    return (catalogueMode ? DATASHEET_CATEGORIES : BATTLEFIELD_ROLES).filter(value => saved.includes(value));
++  });
+   const [query, setQuery] = useState(() =>
+     catalogueMode ? initialCatalogueState.query : referenceList ? searchParams.get('q') ?? '' : ''
+   );
+@@ -187,7 +185,7 @@
+     if (catalogueMode) {
+       try {
+         sessionStorage.setItem(CATALOGUE_SESSION_KEY, JSON.stringify({
+-          q: query, group: selectedRole, sort: catalogueSort, filter: selectedSupplement
++          q: query, group: selectedRoles.join(','), sort: catalogueSort, filter: selectedSupplements.join(',')
+         }));
+       } catch {
+         // URL state remains the durable fallback when session storage is unavailable.
+@@ -196,8 +194,8 @@
+     const next = new URLSearchParams(searchParams);
+     const values = {
+       q: query,
+-      group: selectedRole === 'all' ? '' : selectedRole,
+-      filter: selectedSupplement === 'all' ? '' : selectedSupplement,
++      group: selectedRoles.join(','),
++      filter: selectedSupplements.join(','),
+       ...(catalogueMode ? { sort: catalogueSort === 'relevance' ? '' : catalogueSort } : {})
+     };
+     for (const [key, value] of Object.entries(values)) {
+@@ -205,42 +203,19 @@
+       else next.delete(key);
+     }
+     if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true });
+-  }, [catalogueMode, referenceList, catalogueSort, query, selectedRole, selectedSupplement, searchParams, setSearchParams]);
++  }, [catalogueMode, referenceList, catalogueSort, query, selectedRoles, selectedSupplements, searchParams, setSearchParams]);
+ 
+   const supplement = useMemo(
+-    () => deriveSupplementState(datasheets, filters, selectedSupplement),
+-    [datasheets, filters, selectedSupplement]
++    () => deriveSupplementState(datasheets, filters, selectedSupplements),
++    [datasheets, filters, selectedSupplements]
+   );
+ 
+   // Drop back to "all" when the selected supplement loses every visible datasheet
+   // (e.g. legends/forge world toggled off).
+-  const prevFiltersRef = useRef(filters);
+-  const prevActiveRef = useRef(supplement.activeDatasheets);
+   useEffect(() => {
+-    const prevFilters = prevFiltersRef.current;
+-    const prevActive = prevActiveRef.current;
+-    prevFiltersRef.current = filters;
+-    prevActiveRef.current = supplement.activeDatasheets;
+-
+-    if (!supplement.isFiltered) return;
+-
+-    if (prevActive.length > 0 && supplement.activeDatasheets.length === 0) {
+-      setSelectedSupplement('all');
+-      return;
+-    }
+-
+-    const filtersChanged =
+-      prevFilters !== undefined &&
+-      (prevFilters.showLegends !== filters?.showLegends ||
+-        prevFilters.showForgeWorld !== filters?.showForgeWorld);
+-
+-    if (
+-      filtersChanged &&
+-      shouldResetSupplementSelection(supplement.activeDatasheets, supplement.filteredActive)
+-    ) {
+-      setSelectedSupplement('all');
+-    }
+-  }, [filters, supplement]);
++    if (!datasheets.length || supplement.selected.length === selectedSupplements.length) return;
++    setSelectedSupplements(supplement.selected);
++  }, [datasheets.length, supplement.selected, selectedSupplements.length]);
+ 
+   const filteredBySettings = useMemo(
+     () => filterDatasheetsBySettings(supplement.datasheets, filters),
+@@ -262,7 +237,7 @@
+         })
+       : filteredBySettings;
+     if (!catalogueMode) {
+-      return sortDatasheetsBySupplementPreference(sortByName(matches), supplement.selected, supplement.hasSupplements);
++      return sortDatasheetsBySupplementPreference(sortByName(matches), supplement.selected[0] ?? 'all', supplement.hasSupplements);
+     }
+     return [...matches].sort((a, b) => {
+       if (catalogueSort === 'points') return numericPoints(a) - numericPoints(b) || a.name.localeCompare(b.name);
+@@ -298,12 +273,9 @@
+     effectiveCategory(sheet, effectiveKeywordAbilities);
+ 
+   const visibleDatasheets = useMemo(() => {
+-    if (!catalogueMode && (!roleTabs || selectedRole === 'all')) return searchedDatasheets;
+-    if (selectedRole === 'all') return searchedDatasheets;
+-    return searchedDatasheets.filter((sheet) =>
+-      catalogueMode ? categoryFor(sheet) === selectedRole : getListItemRole(sheet) === selectedRole
+-    );
+-  }, [catalogueMode, effectiveKeywordAbilities, roleTabs, selectedRole, searchedDatasheets]);
++    if (!selectedRoles.length || (!catalogueMode && !roleTabs)) return searchedDatasheets;
++    return searchedDatasheets.filter(sheet => selectedRoles.includes(catalogueMode ? categoryFor(sheet) : getListItemRole(sheet)));
++  }, [catalogueMode, effectiveKeywordAbilities, roleTabs, selectedRoles, searchedDatasheets]);
+ 
+   const visiblePaths = renderDatasheet ? [] : visibleDatasheets.map(
+     (sheet) => `/faction/${sheet.factionSlug}/datasheet/${sheet.slug}`
+@@ -336,10 +308,15 @@
+       })), { value: 'all' as RoleTab, label: 'All', count: searchedDatasheets.length }]
+         .filter((tab) => tab.count > 0)
+     : roleTabs ?? [];
++  const categoryChoices = (prefix: string) => (
++    <FilterPills tabs={categoryTabs} active={new Set(selectedRoles)}
++      onChange={value => setSelectedRoles(current => toggleFilter(current, value))}
++      ariaLabel={catalogueMode ? 'Datasheet categories' : 'Datasheet roles'} testIdPrefix={prefix} />
++  );
+   const catalogueControls = catalogueMode ? (
+     <>
+       <div className="hidden md:block">
+-        <PillTabs tabs={categoryTabs} active={selectedRole} onChange={setSelectedRole} ariaLabel="Datasheet categories" testIdPrefix="datasheet-category" />
++        {categoryChoices('datasheet-category')}
+       </div>
+       <div className="flex items-center gap-2 md:hidden">
+         <button
+@@ -361,7 +338,7 @@
+       </div>
+       <Sheet open={mobileControlsOpen} onClose={() => setMobileControlsOpen(false)} title="Catalogue filters" data-testid="datasheet-catalogue-sheet">
+         <div className="flex flex-col gap-4">
+-          <PillTabs tabs={categoryTabs} active={selectedRole} onChange={setSelectedRole} ariaLabel="Datasheet categories" testIdPrefix="datasheet-mobile-category" />
++          {categoryChoices('datasheet-mobile-category')}
+           <label className="flex flex-col gap-1 text-sm font-medium text-foreground" htmlFor="datasheet-mobile-sort">
+             Sort
+             <select id="datasheet-mobile-sort" className="input-base" value={catalogueSort} onChange={(event) => setCatalogueSort(event.target.value as CatalogueSort)} data-testid="datasheet-mobile-sort">
+@@ -374,7 +351,7 @@
+     </>
+   ) : null;
+ 
+-  const groupedResults = catalogueMode && !normalizedQuery && selectedRole === 'all'
++  const groupedResults = catalogueMode && !normalizedQuery && selectedRoles.length === 0
+     ? DATASHEET_CATEGORIES.map((category) => ({ role: category, items: visibleDatasheets.filter((sheet) => categoryFor(sheet) === category) })).filter((group) => group.items.length > 0)
+     : null;
+ 
+@@ -382,11 +359,11 @@
+     <div className="flex flex-col gap-2">
+       <div className="flex flex-col gap-2">
+         {supplement.tabs.length > 0 ? (
+-          <DatasheetSupplementTabs
+-            tabs={supplement.tabs}
+-            activeValue={supplement.selected}
+-            onChange={setSelectedSupplement}
+-          />
++          <div data-testid="supplement-tabs">
++            <FilterPills tabs={supplement.tabs} active={new Set(selectedSupplements)}
++              onChange={value => setSelectedSupplements(current => toggleFilter(current, value))}
++              ariaLabel="Datasheet supplements" testIdPrefix="supplement-tab" />
++          </div>
+         ) : null}
+ 
+         <Search
+@@ -404,15 +381,7 @@
+             {supplement.summary}
+           </span>
+         ) : null}
+-        {roleTabs ? (
+-          <PillTabs
+-            tabs={roleTabs}
+-            active={selectedRole}
+-            onChange={setSelectedRole}
+-            ariaLabel="Datasheet roles"
+-            testIdPrefix="datasheet-role"
+-          />
+-        ) : null}
++        {roleTabs && categoryChoices('datasheet-role')}
+         {catalogueControls}
+         {showItemCount ? (
+           <span className="text-sm text-subtle">
+--- a/packages/web/src/components/shared/datasheet/datasheet-browser.test.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-browser.test.tsx
+@@ -51,7 +51,7 @@
+       </TestWrapper>
+     );
+ 
+-    expect(screen.queryByRole('tablist', { name: 'Datasheet roles' })).not.toBeInTheDocument();
++    expect(screen.queryByRole('group', { name: 'Datasheet roles' })).not.toBeInTheDocument();
+     expect(screen.getByText('Captain')).toBeInTheDocument();
+     expect(screen.getByText('Intercessor Squad')).toBeInTheDocument();
+     expect(document.getElementById('datasheet-results')).toHaveClass('grid');
+@@ -111,7 +111,7 @@
+       </TestWrapper>
+     );
+ 
+-    const tabs = screen.getByRole('tablist', { name: 'Datasheet roles' });
++    const tabs = screen.getByRole('group', { name: 'Datasheet roles' });
+     expect(tabs).toBeInTheDocument();
+     expect(screen.getByTestId('datasheet-role-all')).toHaveTextContent('All');
+     expect(screen.getByTestId('datasheet-role-all')).toHaveTextContent('4');
+@@ -156,8 +156,8 @@
+       </TestWrapper>
+     );
+ 
+-    expect(screen.queryByRole('tablist', { name: 'Datasheet roles' })).not.toBeInTheDocument();
+-    expect(screen.getByRole('tablist', { name: 'Datasheet categories' })).toBeInTheDocument();
++    expect(screen.queryByRole('group', { name: 'Datasheet roles' })).not.toBeInTheDocument();
++    expect(screen.getByRole('group', { name: 'Datasheet categories' })).toBeInTheDocument();
+   });
+ 
+   it('categorises catalogue entries with effective detachment keywords', () => {

@@ -10,6 +10,7 @@ import { Picture } from './photos';
 import catalogue from './catalogue.json';
 import type { CollectionItem, NecromundaCollection } from './model';
 import { newId } from './model';
+import { FilterChoices } from '@/configuration/FilterChoices';
 
 const states = ['Unbuilt', 'Built', 'Primed', 'Painted'] as const;
 const kinds = ['Fighter', 'Vehicle', 'Equipment'] as const;
@@ -223,8 +224,8 @@ export default function Collection({ profileId }: { profileId: string }) {
   const [panel, setPanel] = useState<CollectionItem | 'new'>();
   const [draft, setDraft] = useState<Draft>(blank);
   const [query, setQuery] = useState('');
-  const [kind, setKind] = useState<Kind | ''>('');
-  const [house, setHouse] = useState('');
+  const [kind, setKind] = useState<Set<Kind>>(new Set());
+  const [house, setHouse] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -245,8 +246,8 @@ export default function Collection({ profileId }: { profileId: string }) {
     return items.filter(
       (item) =>
         (!term || `${item.name} ${item.house} ${item.notes}`.toLowerCase().includes(term)) &&
-        (!kind || item.kind === kind) &&
-        (!house || item.house === house)
+        (kind.size === 0 || kind.has(item.kind)) &&
+        (house.size === 0 || house.has(item.house))
     );
   }, [items, query, kind, house]);
   const availableHouses = useMemo(
@@ -280,7 +281,7 @@ export default function Collection({ profileId }: { profileId: string }) {
         body: JSON.stringify({ ...collection, items: nextItems })
       });
       setCollection(next);
-      if (house && !next.items.some((item) => item.house === house)) setHouse('');
+      setHouse((current) => new Set([...current].filter((entry) => next.items.some((item) => item.house === entry))));
       setPanel(undefined);
     } catch (cause) {
       setError(message(cause));
@@ -301,7 +302,7 @@ export default function Collection({ profileId }: { profileId: string }) {
         })
       });
       setCollection(next);
-      if (house && !next.items.some((item) => item.house === house)) setHouse('');
+      setHouse((current) => new Set([...current].filter((entry) => next.items.some((item) => item.house === entry))));
     } catch (cause) {
       setError(message(cause));
     } finally {
@@ -354,30 +355,18 @@ export default function Collection({ profileId }: { profileId: string }) {
                     onChange={(event) => setQuery(event.target.value)}
                   />
                 </label>
-                <select
-                  aria-label="Filter collection type"
-                  name="collection-kind-filter"
-                  className="input-base"
-                  value={kind}
-                  onChange={(event) => setKind(event.target.value as Kind | '')}
-                >
-                  <option value="">All types</option>
-                  {kinds.map((entry) => (
-                    <option key={entry}>{entry}</option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Filter collection house"
-                  name="collection-house-filter"
-                  className="input-base"
-                  value={house}
-                  onChange={(event) => setHouse(event.target.value)}
-                >
-                  <option value="">All houses</option>
-                  {availableHouses.map((entry) => (
-                    <option key={entry}>{entry}</option>
-                  ))}
-                </select>
+                <FilterChoices
+                  label="Type"
+                  options={kinds.map((entry) => ({ value: entry, label: entry }))}
+                  selected={[...kind]}
+                  onChange={(next) => setKind(new Set(next))}
+                />
+                <FilterChoices
+                  label="House or faction"
+                  options={availableHouses.map((entry) => ({ value: entry, label: entry }))}
+                  selected={[...house]}
+                  onChange={(next) => setHouse(new Set(next))}
+                />
               </div>
               {visible.length === 0 ? (
                 <Card className="flex flex-col items-center gap-3 py-12 text-center">

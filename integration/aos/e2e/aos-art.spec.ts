@@ -77,14 +77,17 @@ test('covers every faction, including Legends-only profiles', async ({ page }) =
   test.setTimeout(120_000);
   await page.goto('/age-of-sigmar/reference', { waitUntil: 'domcontentloaded' });
   await page.getByLabel('Include Legends units').check();
-  const faction = page.getByLabel('Faction', { exact: true });
+  const factionFilter = page.getByText(/^Faction ·/).locator('..');
+  await factionFilter.locator('summary').click();
   for (const entry of catalogue.factions) {
-    await faction.selectOption({ label: entry.name });
+    if (await page.getByRole('button', { name: /Clear faction/i }).isEnabled())
+      await page.getByRole('button', { name: /Clear faction/i }).click();
+    await factionFilter.getByRole('checkbox', { name: entry.name, exact: true }).check();
     while (await page.getByRole('button', { name: 'Show more units', exact: true }).count()) {
       await page.getByRole('button', { name: 'Show more units', exact: true }).click();
     }
     await expect(photoImages(page)).toHaveCount(entry.units.length);
-    await expect(faction).toHaveValue(entry.name);
+    await expect(factionFilter).toContainText('1 selected');
     const labels = await page
       .locator('main button[aria-label^="Enlarge photo of "]')
       .evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')).sort());

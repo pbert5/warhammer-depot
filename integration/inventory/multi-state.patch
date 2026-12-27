@@ -1,0 +1,132 @@
+--- a/packages/web/src/routes/collections/[collectionId]/index.tsx
++++ b/packages/web/src/routes/collections/[collectionId]/index.tsx
+@@ -7,7 +7,7 @@
+ 
+ import AppLayout from '@/components/layout';
+ import { CardNavigation } from '@/components/shared/card-navigation';
+-import PillTabs from '@/components/shared/pill-tabs';
++import FilterPills from '@/configuration/FilterPills';
+ import { Loader, Button, Alert, Field, Sheet } from '@/components/ui';
+ import { TAG_VARIANT_CLASSES } from '@/components/ui/tag';
+ import { RosterSection, RosterEmptyState } from '@/components/shared/roster';
+@@ -57,13 +57,13 @@
+   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+   const [bulkBusy, setBulkBusy] = useState(false);
+   const [statePickerOpen, setStatePickerOpen] = useState(false);
+-  const { selection: activeStateFilter, setSelection: setStateFilter } = usePersistedTagSelection<
+-    depot.CollectionUnitState | 'all'
+-  >(
+-    COLLECTION_STATE_FILTER_KEY,
+-    'all',
+-    (value) => value === 'all' || COLLECTION_UNIT_STATES.includes(value)
++  const { selection: storedStates, setSelection: setStateFilter } = usePersistedTagSelection<string>(
++    COLLECTION_STATE_FILTER_KEY, 'all'
+   );
++  const activeStates = useMemo(() => new Set(COLLECTION_UNIT_STATES.filter(state =>
++    storedStates.split(',').includes(state)
++  )), [storedStates]);
++  const defaultState = activeStates.size === 1 ? [...activeStates][0] : 'all';
+   const progress = useMemo(() => collection ? collectionProgress(collection) : [], [collection]);
+   const stateCounts = useMemo(() => {
+     const counts = getCollectionStateCounts([]);
+@@ -101,12 +101,12 @@
+       return [] as depot.CollectionUnit[];
+     }
+ 
+-    if (activeStateFilter === 'all') {
++    if (activeStates.size === 0) {
+       return collection.items;
+     }
+ 
+-    return collection.items.filter((item) => item.state === activeStateFilter);
+-  }, [activeStateFilter, collection]);
++    return collection.items.filter((item) => activeStates.has(item.state));
++  }, [activeStates, collection]);
+   const visibleIds = filteredItems.map(({ id }) => id);
+   const activeId = [...expandedIds].reverse().find((id) => visibleIds.includes(id));
+   const activeUnit = filteredItems.find(({ id }) => id === activeId);
+@@ -154,7 +154,11 @@
+     });
+   };
+   const handleStateFilterChange = (value: depot.CollectionUnitState | 'all') => {
+-    setStateFilter(value);
++    const next = new Set(activeStates);
++    if (value === 'all') next.clear();
++    else if (next.has(value)) next.delete(value);
++    else next.add(value);
++    setStateFilter([...next].join(',') || 'all');
+     clearSelection();
+   };
+ 
+@@ -299,9 +303,9 @@
+   const hasModels = Boolean(collection?.inventory?.length);
+   const hasContents = hasUnits || hasModels;
+   const addUnitsPath =
+-    activeStateFilter === 'all'
++    defaultState === 'all'
+       ? `/collections/${collection?.id}/add-units`
+-      : `/collections/${collection?.id}/add-units?state=${encodeURIComponent(activeStateFilter)}`;
++      : `/collections/${collection?.id}/add-units?state=${encodeURIComponent(defaultState)}`;
+   const pageTitle = collection ? `${collection.name} - Collection Tracker` : 'Collection Overview';
+   useScrollToHash({ enabled: Boolean(collection) });
+   const { heading: collectionHeading } = collection
+@@ -448,9 +452,9 @@
+           data-testid="collection-units-section"
+           className="gap-4"
+           belowContent={
+-            <PillTabs
++            <FilterPills
+               tabs={stateFilters}
+-              active={activeStateFilter}
++              active={activeStates}
+               onChange={handleStateFilterChange}
+               ariaLabel="Filter by build state"
+               testIdPrefix="collection-state-filter"
+@@ -458,7 +462,7 @@
+           }
+         >
+           {hasModels && !selectionMode && (
+-            <Stock collection={collection} save={save} filter={activeStateFilter} readOnly={!canEdit} />
++            <Stock collection={collection} save={save} filter={activeStates} readOnly={!canEdit} />
+           )}
+           {filteredItems.length > 0 ? (
+             <div className="flex flex-col gap-4" data-testid="collection-unit-cards">
+--- a/packages/web/e2e/collections.spec.ts
++++ b/packages/web/e2e/collections.spec.ts
+@@ -165,15 +165,15 @@
+     await page.getByTestId('collection-state-filter-sprue').click();
+     await expect(page.getByTestId('empty-collection-state')).toBeVisible();
+     await page.getByTestId('collection-state-filter-built').click();
+-    await expect(page.getByTestId('collection-state-filter-built')).toHaveAttribute('aria-selected', 'true');
++    await expect(page.getByTestId('collection-state-filter-built')).toHaveAttribute('aria-pressed', 'true');
+     await page.getByTestId('collection-state-filter-battle-ready').click();
+-    await expect(page.getByTestId('collection-state-filter-battle-ready')).toHaveAttribute('aria-selected', 'true');
++    await expect(page.getByTestId('collection-state-filter-battle-ready')).toHaveAttribute('aria-pressed', 'true');
+     await page.getByTestId('collection-state-filter-parade-ready').click();
+     await expect(page.getByTestId('collection-unit-card')).toHaveAttribute('id', unitId!);
+ 
+     await page.reload();
+     await expect(page.getByTestId('collection-state-filter-parade-ready')).toHaveAttribute(
+-      'aria-selected',
++      'aria-pressed',
+       'true'
+     );
+     await page.getByTestId('collection-unit-card').click();
+--- a/packages/web/src/inventory/stock.tsx
++++ b/packages/web/src/inventory/stock.tsx
+@@ -474,13 +474,13 @@
+ }
+ 
+ export default function Stock({ filter, readOnly = false, ...props }: InventoryProps & {
+-  filter: State | 'all';
++  filter: ReadonlySet<State>;
+   readOnly?: boolean;
+ }) {
+   const [source, setSource] = useState<Lot>();
+   const [query, setQuery] = useState('');
+   const lots = (props.collection.inventory ?? []).filter(
+-    (l) => (filter === 'all' || filter === l.state) &&
++    (l) => (filter.size === 0 || filter.has(l.state)) &&
+       matchesModel(l.datasheet, l.role, l.loadout ?? '', l.equipment, query, l.details ?? '')
+   );
+   const groups = [...groupBy(lots, (lot) => modelName(lot.datasheet, lot.role)).entries()]

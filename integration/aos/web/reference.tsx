@@ -7,6 +7,7 @@ import { useLocation } from 'react-router-dom';
 import { date, edition, factions, source, normalize } from './catalogue';
 import { AosPortrait, aosPhotoFor } from './aos-art';
 import { AosCoverageChip, AosFactChip, AosTypeGlyph, aosFact } from './aos-info';
+import { FilterChoices } from '@/configuration/FilterChoices';
 
 export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
   return (
@@ -43,27 +44,30 @@ export default function Reference() {
   const directUnitRequest = Boolean(requestedUnit);
   const [exactLink, setExactLink] = useState(directUnitRequest);
   const [query, setQuery] = useState(requestedUnit);
-  const [faction, setFaction] = useState(() =>
-    factions.some((entry) => entry.name === requestedFaction) ? requestedFaction : ''
+  const [faction, setFaction] = useState<string[]>(() =>
+    factions.some((entry) => entry.name === requestedFaction) ? [requestedFaction] : []
   );
-  const [category, setCategory] = useState('all');
+  const [category, setCategory] = useState<string[]>([]);
   const [includeLegends, setIncludeLegends] = useState(
     () =>
       Boolean(directUnit?.legends) ||
-      (factions.find((f) => f.name === faction)?.units.every((u) => u.legends) ?? false)
+      (factions.find((f) => faction.includes(f.name))?.units.every((u) => u.legends) ?? false)
   );
   const [sort, setSort] = useState<'name' | 'points'>('name');
   const factionNames = factions.map((entry) => entry.name);
   const matches = query.trim().toLowerCase();
   const filteredUnits = all
-    .filter((unit) => !faction || unit.faction === faction)
+    .filter((unit) => faction.length === 0 || faction.includes(unit.faction))
     .filter(
       (unit) =>
         !exactLink ||
         (directUnit && unit.name === directUnit.name && unit.faction === directUnit.faction)
     )
-    .filter((unit) => !exactLink || includeLegends || !unit.legends)
-    .filter((unit) => category === 'all' || (category === 'heroes' ? unit.hero : !unit.hero))
+    .filter((unit) => includeLegends || !unit.legends)
+    .filter(
+      (unit) =>
+        category.length === 0 || category.some((value) => (value === 'heroes' ? unit.hero : !unit.hero))
+    )
     .filter(
       (unit) =>
         exactLink
@@ -142,48 +146,32 @@ export default function Reference() {
             />
           </label>
           <div className="grid gap-2 sm:grid-cols-3">
-            <label className="grid gap-1 text-xs font-bold text-muted">
-              <span>Faction</span>
-              <select
-                aria-label="Faction"
-                className="input-base text-sm"
-                value={faction}
-                onChange={(event) => {
-                  setFaction(event.target.value);
-                  setQuery('');
-                  setExactLink(false);
-                  if (
-                    factions
-                      .find((f) => f.name === event.target.value)
-                      ?.units.every((u) => u.legends)
-                  )
-                    setIncludeLegends(true);
-                  setVisibleCount(80);
-                }}
-              >
-                <option value="">All factions</option>
-                {factionNames.map((name) => (
-                  <option key={name}>{name}</option>
-                ))}
-              </select>
-            </label>
-            <label className="grid gap-1 text-xs font-bold text-muted">
-              <span>Unit type</span>
-              <select
-                aria-label="Unit type"
-                className="input-base text-sm"
-                value={category}
-                onChange={(event) => {
-                  setCategory(event.target.value);
-                  setExactLink(false);
-                  setVisibleCount(80);
-                }}
-              >
-                <option value="all">All units</option>
-                <option value="heroes">Heroes</option>
-                <option value="units">Non-Hero units</option>
-              </select>
-            </label>
+            <FilterChoices
+              label="Faction"
+              options={factionNames.map((name) => ({ value: name, label: name }))}
+              selected={faction}
+              onChange={(next) => {
+                setFaction(next);
+                setQuery('');
+                setExactLink(false);
+                if (factions.find((f) => next.includes(f.name))?.units.every((u) => u.legends))
+                  setIncludeLegends(true);
+                setVisibleCount(80);
+              }}
+            />
+            <FilterChoices
+              label="Unit type"
+              options={[
+                { value: 'heroes', label: 'Heroes' },
+                { value: 'units', label: 'Non-Hero units' }
+              ]}
+              selected={category}
+              onChange={(next) => {
+                setCategory(next);
+                setExactLink(false);
+                setVisibleCount(80);
+              }}
+            />
             <label className="grid gap-1 text-xs font-bold text-muted">
               <span>Sort by</span>
               <select
