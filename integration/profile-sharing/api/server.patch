@@ -1,18 +1,21 @@
 diff --git a/packages/api/src/server.ts b/packages/api/src/server.ts
-index 8fabd83..59b5d9d 100644
+index 8fabd83..ec15444 100644
 --- a/packages/api/src/server.ts
 +++ b/packages/api/src/server.ts
-@@ -18,7 +18,9 @@ const format = 'depot-user-data';
+@@ -18,7 +18,12 @@ const format = 'depot-user-data';
  
  type Kind = 'rosters' | 'collections';
  type Document = Record<string, unknown> & { id: string; name: string; factionId: string };
 +type SharingAccess = 'owner' | 'edit' | 'view';
  const profileCookie = 'depot_profile_id';
++const profileCookieMaxAge = 365 * 24 * 60 * 60;
++const selectedProfileCookie = (id: string) =>
++  `${profileCookie}=${encodeURIComponent(id)}; Path=/; Max-Age=${profileCookieMaxAge}; HttpOnly; SameSite=Lax`;
 +const reservedFixtureId = '00000000-0000-0000-0000-000000000002';
  // Accept legacy/bootstrap UUIDs too (the local default is all zeroes); the
  // database existence check is the authority for whether the profile exists.
  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-@@ -137,43 +139,246 @@ const bundle = (rosters: Document[], collections: Document[]) => ({
+@@ -137,43 +142,246 @@ const bundle = (rosters: Document[], collections: Document[]) => ({
    metadata: { schemaVersion }
  });
  
@@ -83,16 +86,9 @@ index 8fabd83..59b5d9d 100644
 +        ))
 +      ORDER BY d.updated_at DESC, d.user_id, d.id`,
 +    [userId, kind, ownerId, id, reservedFixtureId]
-+  );
-+  return rows;
-+}
-+
-+async function ownedRows(kind: Kind, userId: string): Promise<Document[]> {
-+  const { rows } = await pool.query<{ document: Document }>(
-+    `SELECT document FROM ${kind} WHERE user_id = $1 ORDER BY updated_at DESC`, [userId]
    );
 -  return result.rows.map((row) => row.document as Document);
-+  return rows.map(({ document }) => canonicalDocument(document));
++  return rows;
  }
  
 -async function one(kind: Kind, id: string, userId: string): Promise<Document | null> {
@@ -101,6 +97,13 @@ index 8fabd83..59b5d9d 100644
 -    id
 -  ]);
 -  return (result.rows[0]?.document as Document | undefined) ?? null;
++async function ownedRows(kind: Kind, userId: string): Promise<Document[]> {
++  const { rows } = await pool.query<{ document: Document }>(
++    `SELECT document FROM ${kind} WHERE user_id = $1 ORDER BY updated_at DESC`, [userId]
++  );
++  return rows.map(({ document }) => canonicalDocument(document));
++}
++
 +function canonicalDocument(document: Document, id = document.id): Document {
 +  const { _sharing, ...content } = document;
 +  return { ...content, id };
@@ -199,7 +202,7 @@ index 8fabd83..59b5d9d 100644
 +    `UPDATE ${kind} SET name = $3, faction_id = $4, schema_version = $5, document = $6, updated_at = now()
 +      WHERE user_id = $1 AND id = $2`,
 +    [ownerId, id, doc.name, doc.factionId, schemaVersion, doc]
-+  );
+   );
 +  if (existing.revision !== null) {
 +    const { rows } = await client.query<{ revision: string }>(
 +      `UPDATE document_shares SET revision = revision + 1
@@ -221,7 +224,7 @@ index 8fabd83..59b5d9d 100644
 +      WHERE s.owner_profile_id = $1 AND s.kind = $2 AND s.document_id = $3
 +      GROUP BY s.scope, s.access, s.revision`,
 +    [ownerId, kind, documentId]
-   );
++  );
 +  const row = result.rows[0];
 +  return row
 +    ? { scope: row.scope, access: row.access, profiles: row.profiles, revision: String(row.revision) }
@@ -284,7 +287,7 @@ index 8fabd83..59b5d9d 100644
  }
  
  async function handle(req: IncomingMessage, res: ServerResponse) {
-@@ -185,7 +390,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
+@@ -185,7 +393,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
          ? { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true' }
          : {}),
        'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
@@ -293,7 +296,31 @@ index 8fabd83..59b5d9d 100644
      });
    }
    if (
-@@ -273,52 +478,68 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
+@@ -234,10 +442,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
+       displayName,
+       kind
+     ]);
+-    res.setHeader(
+-      'set-cookie',
+-      `${profileCookie}=${encodeURIComponent(id)}; Path=/; HttpOnly; SameSite=Lax`
+-    );
++    res.setHeader('set-cookie', selectedProfileCookie(id));
+     return json(res, 201, await profile(id), { 'cache-control': 'no-store' });
+   }
+   const profileMatch = url.pathname.match(/^\/api\/profiles\/([^/]+)(?:\/(select))?$/);
+@@ -251,10 +456,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
+         ...req,
+         headers: { ...req.headers, 'x-depot-profile-id': id }
+       } as unknown as IncomingMessage);
+-      res.setHeader(
+-        'set-cookie',
+-        `${profileCookie}=${encodeURIComponent(id)}; Path=/; HttpOnly; SameSite=Lax`
+-      );
++      res.setHeader('set-cookie', selectedProfileCookie(id));
+       return json(res, 200, await profile(id), { 'cache-control': 'no-store' });
+     }
+     if (!profileMatch[2] && req.method === 'PATCH') {
+@@ -273,52 +475,68 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
        return json(res, 200, await profile(id), { 'cache-control': 'no-store' });
      }
    }
@@ -392,7 +419,7 @@ index 8fabd83..59b5d9d 100644
      if (url.pathname.endsWith('.yaml'))
        return text(res, 200, stringifyYaml(payload), {
          'content-type': 'application/yaml; charset=utf-8'
-@@ -361,25 +582,19 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
+@@ -361,25 +579,19 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
      if (requestedPolicy !== 'create' && requestedPolicy !== 'replace')
        throw new Error('conflict policy must be create or replace');
      const policy = requestedPolicy;
