@@ -317,7 +317,7 @@ test('Extreme Puppygirl layers stay opt-in, pausable, responsive, and profile-sc
   });
   await page.setViewportSize({ width: 360, height: 844 });
   await page.goto('/settings');
-  await page.getByRole('radio', { name: 'Transfem Puppygirl', exact: true }).check();
+  await page.getByRole('radio', { name: 'Transfem Puppygirl', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-depot-theme', 'puppygirl');
 
   const extreme = page.getByRole('switch', { name: 'Extreme Puppygirl', exact: true });
@@ -392,6 +392,37 @@ test('Extreme Puppygirl layers stay opt-in, pausable, responsive, and profile-sc
   await page.getByRole('radio', { name: 'Transfem Puppygirl', exact: true }).click();
   await expect(extreme).toBeChecked();
   await expect(page.locator('.puppynet-bar')).toBeVisible();
+});
+
+test('PuppyNet confirms the exact collection name, action and permanent consequence', async ({ page }) => {
+  const name = 'My New Roster ' + Date.now();
+  await page.goto('/collections');
+  await page.getByTestId('create-collection-button').click();
+  await page.getByTestId('collection-name-input').fill(name);
+  await page.getByTestId('collection-faction-field-select').selectOption({ index: 1 });
+  await page.getByTestId('create-collection-submit').click();
+  await expect(page).toHaveURL(/\/collections\/[0-9a-f-]{36}$/i);
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Transfem Puppygirl', exact: true }).click();
+  const extreme = page.getByRole('switch', { name: 'Extreme Puppygirl' });
+  await extreme.click();
+  await expect(extreme).toBeChecked();
+  await page.goto('/collections');
+  await expect(page.locator('.puppynet-bar')).toBeVisible();
+  const card = page.getByTestId(/^collection-card-/).filter({ hasText: name });
+  const remove = card.getByTestId('delete-collection-button');
+  let message = '';
+  page.once('dialog', async (dialog) => {
+    message = dialog.message();
+    await dialog.dismiss();
+  });
+  await remove.click();
+  expect(message).toContain('Are you sure, puppy girl?');
+  expect(message).toContain(`delete "${name}"? This action cannot be undone.`);
+  await expect(card).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
+  await remove.click();
+  await expect(card).toHaveCount(0);
 });
 
 for (const width of [390, 360]) {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Boxes, Copy, Download, Pencil, Plus, Swords, Trash2 } from 'lucide-react';
 import AppLayout from '@/components/layout';
+import { puppyConfirmation } from '@/configuration/puppy-copy';
 import { CollectionPointEstimate } from '@/components/shared/collection-point-estimate';
 import ImportButton from '@/components/shared/import-button';
 import { Alert, Button, Card, Loader, Search, Sheet } from '@/components/ui';
@@ -439,8 +440,9 @@ export function Collections({
             )}
             {collection && panel.title === 'Delete collection' && (
               <>
-                <p>
-                  Permanently delete <strong>{collection.name}</strong> and all its model records?
+                <p data-puppy-original="">
+                  {puppyConfirmation('Permanently delete')}{' '}
+                  <strong>{collection.name}</strong> and all its model records?
                   Linked armies will keep their units.
                 </p>
                 <Button variant="error" disabled={busy} onClick={() => void remove(collection)}>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Download, Pencil, Plus, Trash2 } from 'lucide-react';
 import AppLayout from '@/components/layout';
+import { puppyConfirmation } from '@/configuration/puppy-copy';
 import ImportButton from '@/components/shared/import-button';
 import { Alert, Button, Card, Loader, Sheet } from '@/components/ui';
 import { useProfileContext } from '@/contexts/profile/context';
@@ -258,8 +259,9 @@ function Library({ profileId, armyId }: { profileId: string; armyId?: string }) 
           )}
           {panel.title === 'Delete army' && army && (
             <div className="grid gap-4 text-sm text-body [overflow-wrap:anywhere]">
-              <p>
-                Permanently delete <strong>{army.name}</strong> and all of its detachments?
+              <p data-puppy-original="">
+                {puppyConfirmation('Permanently delete')}{' '}
+                <strong>{army.name}</strong> and all of its detachments?
               </p>
               <div className="flex justify-end gap-2">
                 <Button variant="ghost" disabled={busy} onClick={() => show()}>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { Download, Pencil, Plus } from 'lucide-react';
 import AppLayout from '@/components/layout';
+import { puppyConfirmation } from '@/configuration/puppy-copy';
 import { Alert, Button, Loader, Sheet } from '@/components/ui';
 import { CardNavigation } from '@/components/shared/card-navigation';
 import ImportButton from '@/components/shared/import-button';
@@ -349,8 +350,8 @@ function Armies({
             )}
             {army && (panel.title === 'Delete army' || panel.title === 'Remove unit') && (
               <>
-                <p className="text-sm">
-                  Permanently remove{' '}
+                <p className="text-sm" data-puppy-original="">
+                  {puppyConfirmation('Permanently remove')}{' '}
                   {panel.title === 'Delete army'
                     ? army.name + ' and all its units'
                     : panel.unit.name}
