@@ -9,6 +9,7 @@ import { decoratePuppyText } from './puppy-text';
 import './machine-god.css';
 import './themes.css';
 import './slaanesh.css';
+import './slaanesh-court.css';
 import './theme-picker.css';
 
 const icons = {

@@ -262,11 +262,26 @@ test('keeps visual themes with their profiles across switches and reloads', asyn
   await page.reload();
   await check('Slaanesh', 'slaanesh');
   await expect(adultArt).toBeChecked();
+  await page.goto("/faction/orks");
+  const roles = page.getByTestId("datasheet-role-character");
+  await expect(roles).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-slaanesh-art");
+  const frieze = await page.locator("#app-content").evaluate(element => getComputedStyle(element, "::before").backgroundImage);
+  for (const file of ["stuck.webp", "cabanel.webp", "courbet.webp"]) expect(frieze).toContain(file);
+  await roles.click();
+  await expect(roles).toHaveAttribute("aria-pressed", "true");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const animation = () => page.locator("html").evaluate(element => getComputedStyle(element, "::view-transition-new(root)").animationName);
+  expect(await animation()).toBe("court-curtain-open");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await animation()).not.toBe("court-curtain-open");
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: 844 });
     await fits();
   }
   await page.setViewportSize({ width: 1280, height: 844 });
+  await page.goto("/settings");
+  await check("Slaanesh", "slaanesh");
   await option('Matrix').click();
   await check('Matrix', 'matrix');
   await expect(page.locator("html")).not.toHaveAttribute("data-slaanesh-art");

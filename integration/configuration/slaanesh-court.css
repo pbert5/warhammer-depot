@@ -1,0 +1,154 @@
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] {
+  --court-gilt: #e9bb82;
+  --court-rose: #ffacce;
+  --court-velvet: #210d23;
+  --court-metal: linear-gradient(115deg, #71435a, #eab882 28%, #91604e 55%, #ffdca1 78%, #6a3e51);
+  --surface-base: #180b1c;
+  --surface-card: #30152e;
+  --surface-muted: #260f28;
+  --surface-soft: #461c40;
+  --surface-elevated: #401938;
+  --surface-accent: #622749;
+  --surface-overlay: rgb(14 4 17 / 0.87);
+  --fg-accent: #ffe2ac;
+  --line-strong: #c79286;
+  --line-accent: var(--court-gilt);
+  --readout: #ffe2ac;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] #app-content {
+  background:
+    linear-gradient(180deg, #1a0b1b7a, #190a1add 19rem, #190a1a 36rem),
+    url('/slaanesh-art/cabanel.webp') center top / max(100%, 46rem) auto no-repeat,
+    repeating-linear-gradient(104deg, #200d24 0 2.7rem, #2c112b 2.8rem 3rem, #180a1b 3.2rem 4.5rem);
+  background-attachment: local, local, scroll;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] #app-content::before {
+  content: '';
+  display: block;
+  box-sizing: border-box;
+  height: clamp(7.5rem, 14vw, 12rem);
+  max-width: min(calc(100% - 2rem), 75rem);
+  margin: 1rem auto 0;
+  border: 5px ridge #cc9a6f;
+  border-radius: 47% 47% 0.4rem 0.4rem / 13% 13% 0.4rem 0.4rem;
+  background:
+    linear-gradient(180deg, #210d235e, transparent 25%, transparent 80%, #210d236e),
+    url('/slaanesh-art/stuck.webp') left 24% / 29% auto no-repeat,
+    url('/slaanesh-art/cabanel.webp') center 56% / 40% auto no-repeat,
+    url('/slaanesh-art/courbet.webp') right 48% / 29% auto no-repeat,
+    var(--court-metal);
+  box-shadow: 0 0 0 2px #39192e, 0 0 0 3px #c7928666, 0 10px 24px #100613a8;
+  pointer-events: none;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] #app-content > div:first-child {
+  max-width: 76rem;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] :is(h1, h2, .type-section, [role='dialog'] h3) {
+  font-family: Cinzel, Georgia, serif;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px #210d23, 0 0 0.8em #ef639963;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] h1 {
+  color: #ffe5b7;
+  letter-spacing: 0.035em;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] :is(aside:has(> nav[aria-label='Primary']), [data-testid='desktop-top-bar'], nav[aria-label='Primary'].lg\:hidden, header:has([data-testid='mobile-back-button'])) {
+  border-color: var(--court-gilt);
+  background:
+    repeating-linear-gradient(108deg, transparent 0 1.9rem, #f28bb014 2rem 2.2rem, transparent 2.4rem),
+    linear-gradient(145deg, #652340, #2c102e 44%, #431530);
+  box-shadow: inset 0 -1px #ffd2a745, 0 3px 16px #14061783;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] aside:has(> nav[aria-label='Primary']) {
+  border-inline-end: 5px ridge #d5a475;
+  background:
+    linear-gradient(180deg, #34102ae8 0 39%, #280c2878 63%, #220c22e9 100%),
+    url('/slaanesh-art/stuck.webp') center bottom / 100% auto no-repeat,
+    #35152e;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] nav[aria-label='Primary'] a {
+  font-family: Cinzel, Georgia, serif;
+  font-weight: 700;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] nav[aria-label='Primary'] a:is([aria-current='page'], :hover) {
+  border-color: var(--court-gilt);
+  color: #fff0c7;
+  background: linear-gradient(110deg, #6d254e, #38142f);
+  box-shadow: inset 0 -1px #e9bb825e;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] :is(.surface-card, [data-testid='link-card'], [role='dialog']) {
+  border-color: #b08675;
+  border-radius: 1.15rem 0.25rem;
+  background-color: var(--surface-card);
+  background-image:
+    linear-gradient(var(--court-gilt), var(--court-gilt)),
+    linear-gradient(var(--court-gilt), var(--court-gilt)),
+    linear-gradient(135deg, #bc648849, transparent 36%, #14071546 66%, #bd548b24);
+  background-size: 1.1rem 1px, 1.1rem 1px, auto;
+  background-position: 0.75rem 0.35rem, right 0.75rem bottom 0.35rem, center;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 2px #e1a67f23, 0 5px 17px #14061584;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] :is(.surface-card, [data-testid='link-card']):focus-within {
+  border-color: #ffd8a6;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] :is(.stat-cell, .input-base, select, button[aria-pressed='true'], [role='tab'][aria-selected='true']) {
+  border-color: #a77879;
+  box-shadow: inset 0 -1px #e9bb825e;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] .stat-cell .type-stat {
+  color: #ffe1a8;
+  text-shadow: 0 0 0.6rem #f7a87662;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] .slaanesh-art-gallery img {
+  border: 5px ridge #d6a776;
+  border-radius: 0.85rem 0.2rem;
+  box-shadow: 0 6px 20px #150719bf;
+}
+
+@media (max-width: 639px) {
+  :root[data-depot-theme='slaanesh'][data-slaanesh-art] #app-content::before {
+    height: 4.25rem;
+    max-width: calc(100% - 1.5rem);
+    margin-top: 0.75rem;
+    border-width: 3px;
+  }
+
+  :root[data-depot-theme='slaanesh'][data-slaanesh-art] nav[aria-label='Primary'] a {
+    letter-spacing: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-depot-theme='slaanesh'][data-slaanesh-art]::view-transition-old(root) {
+    animation: court-curtain-close 230ms cubic-bezier(0.55, 0, 0.8, 0.5) both;
+  }
+
+  :root[data-depot-theme='slaanesh'][data-slaanesh-art]::view-transition-new(root) {
+    animation: court-curtain-open 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes court-curtain-close {
+  to { opacity: 0; filter: saturate(1.6) brightness(0.58); clip-path: inset(0 47% round 40% 40% 0 0); }
+}
+
+@keyframes court-curtain-open {
+  from { opacity: 0; filter: saturate(1.6) brightness(0.65); clip-path: inset(0 46% round 45% 45% 0 0); }
+  30% { opacity: 0.96; }
+  to { opacity: 1; filter: none; clip-path: inset(0); }
+}
