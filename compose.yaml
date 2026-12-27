@@ -92,9 +92,24 @@ services:
     environment:
       BACKUP_INTERVAL_SECONDS: "${DEPOT_BACKUP_INTERVAL_SECONDS:-21600}"
       BACKUP_RETENTION: "${DEPOT_BACKUP_RETENTION:-20}"
+      DEPOT_BACKUP_UMASK: '077'
     volumes:
       - ./runtime/backups/depot:/backups
-    command: ["/bin/sh", "-c", "apk add --no-cache curl >/dev/null; while true; do chown -R 1000:100 /backups; stamp=$$(date -u +%Y-%m-%dT%H%M%SZ); tmp=/backups/.depot-backup-$$stamp.json.tmp; curl --fail --silent http://depot-api:8787/api/export > $$tmp && mv $$tmp /backups/depot-backup-$$stamp.json; chown -R 1000:100 /backups; ls -1t /backups/depot-backup-*.json 2>/dev/null | tail -n +$$(($$BACKUP_RETENTION + 1)) | xargs -r rm -f; sleep $$BACKUP_INTERVAL_SECONDS; done"]
+    command:
+      - /bin/sh
+      - -c
+      - |
+        apk add --no-cache curl >/dev/null
+        umask "$$DEPOT_BACKUP_UMASK"
+        chown 1000 /backups
+        while true; do
+          stamp=$$(date -u +%Y-%m-%dT%H%M%SZ)
+          tmp=/backups/.depot-backup-$$stamp.json.tmp
+          curl --fail --silent http://depot-api:8787/api/export > "$$tmp" &&
+            chown 1000 "$$tmp" && mv "$$tmp" "/backups/depot-backup-$$stamp.json"
+          ls -1t /backups/depot-backup-*.json 2>/dev/null | tail -n +$$(($$BACKUP_RETENTION + 1)) | xargs -r rm -f
+          sleep "$$BACKUP_INTERVAL_SECONDS"
+        done
 
   home:
     image: nginx:1.29-alpine

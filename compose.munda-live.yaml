@@ -1,0 +1,19 @@
+# Operator overlay for the live Munda Manager and launcher services.
+#
+# The Supabase network is created by vendor/mundamanager and is deliberately
+# external to this Compose project. Keep the project name `warhammer` when
+# using tools/live-munda.sh so the existing launcher and Munda containers are
+# updated in place.
+services:
+  munda-web:
+    image: warhammer-munda:live
+    environment:
+      MUNDA_SUPABASE_INTERNAL_URL: http://supabase_kong_mundamanager-standalone:8000
+    networks:
+      - default
+      - munda-supabase
+
+networks:
+  munda-supabase:
+    external: true
+    name: supabase_network_mundamanager-standalone

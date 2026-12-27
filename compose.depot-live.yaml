@@ -1,0 +1,61 @@
+# Live standalone Depot. Paths are relative to vendor/depot/compose.yaml.
+services:
+  api:
+    image: warhammer-depot-api:live
+    build:
+      args:
+        WARHAMMER_PARENT_REVISION: "${WARHAMMER_PARENT_REVISION:-unknown}"
+        DEPOT_SOURCE_REVISION: "${DEPOT_SOURCE_REVISION:-unknown}"
+    networks:
+      default:
+        aliases: [depot-api]
+
+  symbols:
+    image: warhammer-symbols:live
+    volumes:
+      - type: bind
+        source: ../../runtime/live/depot-configuration
+        target: /configuration
+        bind:
+          create_host_path: false
+
+  web:
+    extends:
+      file: ../../compose.depot-lan.yaml
+      service: web
+    image: warhammer-depot:live
+    build:
+      target: production
+      args:
+        WARHAMMER_PARENT_REVISION: "${WARHAMMER_PARENT_REVISION:-unknown}"
+        DEPOT_SOURCE_REVISION: "${DEPOT_SOURCE_REVISION:-unknown}"
+    volumes:
+      - ../../nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../../nginx/depot-lan.conf:/etc/nginx/depot-lan/access.conf:ro
+
+  depot-backup:
+    extends:
+      file: ../../compose.yaml
+      service: depot-backup
+    depends_on: !override
+      api:
+        condition: service_healthy
+    environment:
+      DEPOT_BACKUP_UMASK: '007'
+    volumes: !override
+      - type: bind
+        source: ../../runtime/backups/depot/live
+        target: /backups
+        bind:
+          create_host_path: false
+
+  depot-lan:
+    extends:
+      file: ../../compose.depot-lan.yaml
+      service: depot-lan
+    build:
+      context: ../..
+
+volumes:
+  depot-lan-run:
+  depot-lan-state:

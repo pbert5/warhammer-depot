@@ -51,9 +51,14 @@ set_current_edition() {
         < "$ROOT/integration/necromunda/munda-current-edition.sql"
 }
 
-write_env() {
+write_env() (
     mkdir -p "$RUNTIME_DIR"
-    umask 077
+    env_mode=0600
+    if [ "${MUNDA_SHARED_RUNTIME:-0}" = 1 ]; then
+        [ -g "$RUNTIME_DIR" ] && [ -w "$RUNTIME_DIR" ] ||
+            die "shared runtime requires a writable setgid directory at $RUNTIME_DIR"
+        env_mode=0660
+    fi
     status=$(status_env) || die "Supabase is not running; run scripts/up.sh first"
     api_url=$(printf '%s\n' "$status" | sed -n 's/^API_URL=//p' | tr -d '"')
     anon_key=$(printf '%s\n' "$status" | sed -n 's/^ANON_KEY=//p' | tr -d '"')
@@ -61,14 +66,17 @@ write_env() {
     [ -n "$api_url" ] && [ -n "$anon_key" ] && [ -n "$service_key" ] || die "Supabase status did not provide API credentials"
     # Public URL is deliberately loopback-only. Containers reach the same
     # gateway through host.docker.internal, configured separately below.
+    tmp=$(mktemp "$RUNTIME_DIR/.env.XXXXXX")
+    trap 'rm -f "$tmp"' EXIT
     {
         echo "MUNDA_SUPABASE_URL=http://localhost:54321"
         echo "MUNDA_SUPABASE_INTERNAL_URL=http://host.docker.internal:54321"
         echo "MUNDA_SUPABASE_ANON_KEY=$anon_key"
         echo "MUNDA_SUPABASE_SERVICE_ROLE_KEY=$service_key"
-    } > "$ENV_FILE"
-    chmod 0600 "$ENV_FILE"
-}
+    } > "$tmp"
+    chmod "$env_mode" "$tmp"
+    mv -f "$tmp" "$ENV_FILE"
+)
 
 bootstrap_user() {
     [ -n "${MUNDA_ACCEPTANCE_EMAIL:-}" ] && [ -n "${MUNDA_ACCEPTANCE_PASSWORD:-}" ] || return 0
@@ -91,12 +99,17 @@ bootstrap_user() {
 }
 
 case "${1:-start}" in
-    start)
+    start|reset)
         if [ -f "$ROOT/.env.local" ]; then
             set -a
             . "$ROOT/.env.local"
             set +a
         fi
+        ;;
+esac
+
+case "${1:-start}" in
+    start)
         install_cli
         (cd "$PROJECT_DIR" && "$CLI" start)
         set_current_edition

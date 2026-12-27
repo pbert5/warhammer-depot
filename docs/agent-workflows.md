@@ -47,6 +47,28 @@ mutate repository, Git, Docker, database, or runtime state.
 
 ## Canonical commands
 
+On the shared host, use `/mypool/code/warhammer` and follow the
+[shared live operation guide](../README.md#shared-live-operation) to prepare
+each operator's access. Preserve the `depot` and `warhammer` project names and
+their named volumes when deploying.
+
+```bash
+cd /mypool/code/warhammer
+umask 0002
+git status --short
+git submodule status
+./tools/live-depot.sh config --quiet
+./tools/live-depot.sh ps --all
+# Select the command for the release scope.
+./tools/live-depot.sh up -d --build --wait
+./tools/live-depot.sh up -d --build --no-deps --wait web
+./tools/live-munda.sh status
+./tools/live-munda.sh deploy
+```
+
+Use the integrated commands below in a development environment with its own
+ports and state.
+
 ```bash
 # Parent integrated topology
 docker compose up -d

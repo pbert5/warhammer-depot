@@ -171,6 +171,68 @@ Pass `-h`, `--help`, or `help` after any command for usage details.
 | `./tools/status.sh` | Checks app health, running source revisions, and the network guard. |
 | `./tools/logs.sh [SERVICE...]` | Shows the last 100 lines per parent Compose container. Use `./tools/logs.sh -f depot-api` to follow one service. |
 
+### Shared live operation
+
+Trusted operators can deploy from `/mypool/code/warhammer` with access to the
+`home-share` and `docker` groups. Attach an agent to that path. The shortcut
+`/mypool/code/depot` opens the Depot submodule in the same checkout. Use the
+parent for deployment. After group membership changes, sign in again and
+confirm `id -nG` and `docker compose version` from the account that will run it.
+
+Set `umask 0002` for shared work. If Git reports dubious ownership, trust the
+exact paths in that account's Git configuration. For a first attachment to
+this shared checkout, run the following once under that account.
+
+```sh
+cd /mypool/code/warhammer
+umask 0002
+for repo in . vendor/depot vendor/mundamanager data/lists data/rules-archive data/unit-art; do
+  repo_dir=$(cd "$repo" && pwd -P) || continue
+  git config --global --get-all safe.directory | grep -Fxq "$repo_dir" ||
+    git config --global --add safe.directory "$repo_dir"
+done
+git status --short --branch
+git submodule status
+```
+
+Use the existing submodule checkouts. Fetch and push with the operator's own
+Git credentials. The private submodule remotes require their own access grants.
+Keep the `home-share` group and setgid bit on shared checkout directories. Keep
+local environment files group-readable with no access for other users. The
+host deployment already has `.env.local`, `runtime/live/depot-configuration/`
+and `runtime/backups/depot/live/`. The standalone project uses `.env.local`
+and the checked-in live overlay. Preserve those runtime directories and back
+them up before changing the deployment. For Munda, `MUNDA_SHARED_RUNTIME=1` in
+`.env.local` enables group-readable generated credentials in the setgid
+`runtime/munda-supabase/` directory. Keep environment files out of Git.
+
+Check the live projects and apply a reviewed release from the shared checkout.
+
+```sh
+./tools/live-depot.sh config --quiet
+./tools/live-depot.sh ps
+./tools/live-munda.sh status
+
+# Deploy all Depot services from the current checkout.
+./tools/live-depot.sh up -d --build --wait
+
+# Deploy Depot's web service for a web-only release.
+./tools/live-depot.sh up -d --build --no-deps --wait web
+
+# Deploy Munda and the launcher using their existing project and Supabase data.
+./tools/live-munda.sh deploy
+
+curl -fsS -o /dev/null http://127.0.0.1:19096/
+curl -fsS -o /dev/null http://127.0.0.1:19097/
+```
+
+Use `./tools/live-depot.sh up -d --no-build --wait` and
+`./tools/live-munda.sh start` to start the deployed images. Munda uses the existing
+Supabase network guard and its local Supabase data. The launcher serves port
+`19095`. The projects are named `depot` and `warhammer`. Keep those names and
+their named volumes. The integrated `./tools/up.sh` uses the same host ports
+and is for development in a separate environment.
+
 ### Binding and access
 
 Compose publishes the same container port three times: explicitly on
@@ -297,9 +359,9 @@ systemd.services.warhammer-depot-network-guard = {
   serviceConfig = {
     Type = "oneshot";
     RemainAfterExit = true;
-    WorkingDirectory = "/home/ash/documents/code/warhammer";
-    ExecStart = "/home/ash/documents/code/warhammer/scripts/apply-network-guard.sh";
-    ExecStop = "/home/ash/documents/code/warhammer/scripts/remove-network-guard.sh";
+    WorkingDirectory = "/mypool/code/warhammer";
+    ExecStart = "/mypool/code/warhammer/scripts/apply-network-guard.sh";
+    ExecStop = "/mypool/code/warhammer/scripts/remove-network-guard.sh";
   };
 };
 ```

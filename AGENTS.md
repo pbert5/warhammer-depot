@@ -18,6 +18,13 @@
 - Never commit credentials, tokens, private keys, or `.env.local`.
 - Do not broaden network exposure without explicit intent; avoid wildcard host bindings.
 
+## Shared checkout and live deployment
+
+- Attach coding agents to `/mypool/code/warhammer`. `/mypool/code/depot` resolves to its `vendor/depot` submodule. Work from the parent checkout for deployment and integration.
+- Run as the operator's own account. On this host, `home-share` grants shared checkout access and `docker` grants Compose access. Use `umask 0002` for shared source and Git operations. Keep shared directories setgid and group-writable, and keep credentials accessible only to authorized operators. Use the account's own Git remote credentials and add only the needed checkout paths to its Git trust list.
+- Use `./tools/live-depot.sh` for the live `depot` project and `./tools/live-munda.sh` for the launcher and Munda in `warhammer`. Preserve the existing project names, volumes and network bindings. Keep live inputs in the shared checkout or its ignored runtime directories. The integrated `./tools/up.sh` is for development and uses overlapping host ports.
+- Follow the [shared live operation guide](README.md#shared-live-operation) for account setup, deployment and verification.
+
 ## Game UI and reference design
 
 Read and apply the [game UI design standard](docs/game-design-standard.md) when
