@@ -167,3 +167,34 @@ test('Quick View is available across Home, libraries, and Rules at phone widths'
     await noHorizontalOverflow(page);
   }
 });
+
+test('stretch groups repeat under an outlier and respond to the magnifier limit', async ({ page }) => {
+  await resetClientState(page);
+  await page.goto('/factions');
+  const { settings } = await switchToQuick(page);
+  await settings.click();
+  const dialog = page.getByRole('dialog', { name: 'Quick view settings' });
+  await dialog.getByRole('button', { name: '3 per row' }).click();
+  const slider = dialog.getByRole('slider', { name: 'Stretch limit' });
+  await expect(slider).toHaveValue('150');
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  const cards = page.locator('.faction-tiles').first().locator(':scope > [data-fill-tile]');
+  await expect(cards.nth(4)).toBeVisible();
+  await cards.evaluateAll(nodes => {
+    [120, 400, 150, 120, 140].forEach((height, index) => {
+      (nodes[index] as HTMLElement).style.minHeight = height + 'px';
+    });
+  });
+  const sizes = () => cards.evaluateAll(nodes => nodes.slice(0, 5).map(n => Math.round(n.getBoundingClientRect().height)));
+  await expect.poll(sizes).toEqual([150, 400, 150, 140, 140]);
+  const positions = await cards.evaluateAll(nodes => nodes.slice(0, 5).map(n => n.getBoundingClientRect().top));
+  expect(positions[3]).toBe(positions[4]);
+  expect(positions[3] - positions[0]).toBeLessThan(180);
+
+  await settings.click();
+  await slider.press('Home');
+  await expect(slider).toHaveValue('100');
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect.poll(sizes).toEqual([120, 400, 150, 120, 140]);
+  await noHorizontalOverflow(page);
+});

@@ -291,7 +291,7 @@ for (const mode of ['Grid', 'Quick']) {
     await tiles.evaluateAll(nodes => {
       const first = nodes[0] as HTMLElement;
       const zoom = parseFloat(getComputedStyle(first).zoom) || 1;
-      first.style.minHeight = (nodes[1].getBoundingClientRect().height + 240) / zoom + 'px';
+      first.style.minHeight = (nodes[1].getBoundingClientRect().height * 2 + 40) / zoom + 'px';
     });
     const second = tiles.nth(1);
     const third = tiles.nth(2);
