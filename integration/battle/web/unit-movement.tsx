@@ -108,7 +108,7 @@ export function UnitMovement({
   if (!rules.length) return null;
 
   return (
-    <div className="flex flex-col gap-1 text-sm leading-snug text-muted [overflow-wrap:anywhere]" data-testid="unit-movement">
+    <div className="unit-movement flex flex-col gap-1 text-sm leading-snug text-muted [overflow-wrap:anywhere]" data-testid="unit-movement">
       <div data-testid="unit-movement-rules">
         {rules.map((rule, index) => (
           <span key={rule.key} className="inline-block max-w-full not-last:me-1">

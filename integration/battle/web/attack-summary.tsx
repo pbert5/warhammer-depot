@@ -380,10 +380,12 @@ function attackDiceReference(row: AttackRow) {
 
 export function AttackSummary({
   squad,
-  showModelWounds = false
+  showModelWounds = false,
+  movement
 }: {
   squad: BattleUnit;
   showModelWounds?: boolean;
+  movement?: ReactNode;
 }) {
   const { reference, open, onClose, openReference } = useWargearReference();
   const { settings } = useSettingsContext();
@@ -407,8 +409,62 @@ export function AttackSummary({
     : missingRequiredWeapons.length
       ? `Missing required wargear ${missingRequiredWeapons.join(', ')}. Check this unit’s loadout.`
       : '';
-  if (!rows.length && !showRoles && !warning) return null;
+  if (!rows.length && !showRoles && !warning && !movement) return null;
   const faction = unit.datasheet.factionSlug;
+  const rolesSummary = showRoles && (
+    <div className="attack-roles" data-testid="attack-model-roles">
+      {modelRoles.map((role) => {
+        const wounds = showModelWounds ? modelWounds(profiles, role) : undefined;
+        const showWounds = wounds !== undefined && (wounds > 1 || !settings.hideSingleWoundLabels);
+        const invulnerable = showModelWounds ? modelInvulnerableSave(profiles, role) : undefined;
+        const armour = showModelWounds ? modelArmourSave(profiles, role) : undefined;
+        const stats = [
+          showWounds && `${wounds} ${wounds === 1 ? 'wound' : 'wounds'} per model`,
+          invulnerable && `${invulnerable.threshold} invulnerable save${invulnerable.conditional ? ' with conditions' : ''}`,
+          armour && `${armour} armour save`
+        ].filter(Boolean).join(', ');
+        const RoleGlyph = (roleCounts.get(role) ?? 0) > 1 ? GroupModelGlyph : ModelGlyph;
+        return (
+          <ReferenceButton
+            key={role}
+            className="inline-flex items-center gap-1 text-left"
+            openReference={openReference}
+            details={{
+              type: 'explanation',
+              title: role,
+              value: stats || undefined,
+              subject: unit.datasheet.name,
+              model: { role },
+              paragraphs: [
+                'This miniature icon identifies the model type. Numbers beside the icon show how many surviving models of that type carry the weapon.',
+                ...(invulnerable ? [INVULNERABLE_SAVE] : []),
+                ...(invulnerable?.description ? [invulnerable.description] : []),
+                ...(armour ? [ARMOUR_SAVE] : [])
+              ]
+            }}
+          >
+            <RoleGlyph faction={faction} unitName={unit.datasheet.name} role={role} roles={modelRoles}
+              size={faction === 'orks' ? 26 : 24} />
+            <span className="flex min-w-0 flex-col leading-tight">
+              {role}
+              {(showWounds || invulnerable || armour) && (
+                <span className="flex flex-wrap items-baseline gap-x-2 font-mono text-xs text-muted">
+                  {showWounds && <span>W{wounds}</span>}
+                  {(invulnerable || armour) && (
+                    <span className="inline-flex gap-x-2 whitespace-nowrap">
+                      {invulnerable && <span>INV {invulnerable.threshold}{invulnerable.conditional ? '*' : ''}</span>}
+                      {armour && <span>Sv {armour}</span>}
+                    </span>
+                  )}
+                </span>
+              )}
+            </span>
+          </ReferenceButton>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div
       className={diceFirst ? 'attack-summary attack-summary-dice-first' : 'attack-summary'}
@@ -419,59 +475,12 @@ export function AttackSummary({
           {warning}
         </p>
       )}
-      {showRoles && (
-        <div className="attack-roles" data-testid="attack-model-roles">
-          {modelRoles.map((role) => {
-            const wounds = showModelWounds ? modelWounds(profiles, role) : undefined;
-            const showWounds = wounds !== undefined && (wounds > 1 || !settings.hideSingleWoundLabels);
-            const invulnerable = showModelWounds ? modelInvulnerableSave(profiles, role) : undefined;
-            const armour = showModelWounds ? modelArmourSave(profiles, role) : undefined;
-            const stats = [
-              showWounds && `${wounds} ${wounds === 1 ? 'wound' : 'wounds'} per model`,
-              invulnerable && `${invulnerable.threshold} invulnerable save${invulnerable.conditional ? ' with conditions' : ''}`,
-              armour && `${armour} armour save`
-            ].filter(Boolean).join(', ');
-            const RoleGlyph = (roleCounts.get(role) ?? 0) > 1 ? GroupModelGlyph : ModelGlyph;
-            return (
-              <ReferenceButton
-                key={role}
-                className="inline-flex items-center gap-1 text-left"
-                openReference={openReference}
-                details={{
-                  type: 'explanation',
-                  title: role,
-                  value: stats || undefined,
-                  subject: unit.datasheet.name,
-                  model: { role },
-                  paragraphs: [
-                    'This miniature icon identifies the model type. Numbers beside the icon show how many surviving models of that type carry the weapon.',
-                    ...(invulnerable ? [INVULNERABLE_SAVE] : []),
-                    ...(invulnerable?.description ? [invulnerable.description] : []),
-                    ...(armour ? [ARMOUR_SAVE] : [])
-                  ]
-                }}
-              >
-                <RoleGlyph faction={faction} unitName={unit.datasheet.name} role={role} roles={modelRoles}
-                  size={faction === 'orks' ? 26 : 24} />
-                <span className="flex min-w-0 flex-col leading-tight">
-                  {role}
-                  {(showWounds || invulnerable || armour) && (
-                    <span className="flex flex-wrap items-baseline gap-x-2 font-mono text-xs text-muted">
-                      {showWounds && <span>W{wounds}</span>}
-                      {(invulnerable || armour) && (
-                        <span className="inline-flex gap-x-2 whitespace-nowrap">
-                          {invulnerable && <span>INV {invulnerable.threshold}{invulnerable.conditional ? '*' : ''}</span>}
-                          {armour && <span>Sv {armour}</span>}
-                        </span>
-                      )}
-                    </span>
-                  )}
-                </span>
-              </ReferenceButton>
-            );
-          })}
+      {movement ? (
+        <div className="attack-context">
+          {rolesSummary}
+          {movement}
         </div>
-      )}
+      ) : rolesSummary}
       {(['Ranged', 'Melee'] as const).map((type) => {
         const group = rows.filter((row) => row.type === type);
         if (!group.length) return null;

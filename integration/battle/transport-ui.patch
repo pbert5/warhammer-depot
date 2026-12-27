@@ -31,16 +31,16 @@
        {/* Keep the open sheet mounted when its card moves into or out of Destroyed. */}
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
-@@ -11,2 +11,3 @@
- interface ViewRosterUnitCardProps {
+@@ -13,2 +13,3 @@
+   renderPreview?: RenderQuickPreview;
 +  transport?: React.ReactNode;
    squad: BattleUnit;
 @@ -22,1 +23,1 @@
--const ViewRosterUnitCard = ({ squad, edit, editPath, onDuplicate, onRemove, heroicIntervention, detachmentStratagems, ...metadata }: ViewRosterUnitCardProps) => {
-+const ViewRosterUnitCard = ({ squad, edit, editPath, onDuplicate, onRemove, heroicIntervention, detachmentStratagems, transport, ...metadata }: ViewRosterUnitCardProps) => {
+-const ViewRosterUnitCard = ({ squad, edit, editPath, onDuplicate, onRemove, heroicIntervention, detachmentStratagems, renderPreview, ...metadata }: ViewRosterUnitCardProps) => {
++const ViewRosterUnitCard = ({ squad, edit, editPath, onDuplicate, onRemove, heroicIntervention, detachmentStratagems, renderPreview, transport, ...metadata }: ViewRosterUnitCardProps) => {
 @@ -77,2 +78,3 @@
 +      {transport}
-       <AttackSummary squad={squad} showModelWounds />
+       <AttackSummary squad={squad} showModelWounds movement={renderPreview ? movement : undefined} />
      </RosterUnitCardCompact>
 --- a/packages/web/src/battle/unit-sheet.tsx
 +++ b/packages/web/src/battle/unit-sheet.tsx

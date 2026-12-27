@@ -316,6 +316,22 @@
   font-size: 0.8125rem;
   font-weight: 600;
 }
+.attack-context {
+  display: flow-root;
+  grid-column: 1 / -1;
+}
+/* Fit whole rule links alongside the profiles and give the remaining links
+   the full width below once the profiles end. */
+.attack-context:has(.unit-movement) > .attack-roles {
+  float: inline-start;
+  width: max-content;
+  max-width: 100%;
+  padding-inline-end: .5rem;
+  column-gap: .375rem;
+}
+.attack-context .unit-movement {
+  display: block;
+}
 .attack-group {
   width: fit-content;
   min-width: min(100%, 20rem);
@@ -345,7 +361,7 @@
   border-block: 1px solid var(--line-strong);
 }
 .attack-group:only-of-type,
-.attack-roles + .attack-group:last-child {
+:is(.attack-roles, .attack-context) + .attack-group:last-child {
   grid-column: 1 / -1;
 }
 .attack-row strong {

@@ -434,6 +434,30 @@ test.describe('Roster casualties and attack summary', () => {
     const preview = page.getByRole('dialog', { name: 'Boyz #2', exact: true });
     const card = preview.getByTestId('roster-unit-card-boyz');
     await expect(card.getByTestId('attack-summary')).toBeVisible();
+    const header = preview.locator('header').first();
+    for (const [role, name] of [
+      ['button', 'Back to quick nav'], ['button', 'Unit sheet for Boyz'],
+      ['link', 'Edit Boyz'], ['button', 'Duplicate Boyz'], ['button', 'Remove Boyz from roster']
+    ] as const) {
+      const action = header.getByRole(role, { name, exact: true });
+      await expect(action).toBeInViewport({ ratio: 1 });
+      await expect(action).toHaveText('');
+      const bounds = (await action.boundingBox())!;
+      expect(bounds.width).toBeGreaterThanOrEqual(44);
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+    }
+    const composition = (await card.getByTestId('attack-model-roles').boundingBox())!;
+    const waaagh = card.getByRole('button', { name: 'Waaagh!', exact: true });
+    const rule = (await waaagh.boundingBox())!;
+    expect(rule.x).toBeGreaterThanOrEqual(composition.x + composition.width - 1);
+    expect(rule.y).toBeLessThan(composition.y + composition.height);
+    const pager = preview.getByRole('navigation', { name: 'Quick nav units' });
+    await expect(pager.getByRole('button', { name: 'Previous' })).toBeInViewport({ ratio: 1 });
+    await expect(pager.getByRole('button', { name: 'Next' })).toBeInViewport({ ratio: 1 });
+    const [drawerBounds, pagerBounds] = await Promise.all([preview.boundingBox(), pager.boundingBox()]);
+    expect(drawerBounds!.y).toBeCloseTo(16, 0);
+    expect(page.viewportSize()!.height - (pagerBounds!.y + pagerBounds!.height)).toBeCloseTo(16, 0);
+
     const casualties = page.getByRole('dialog', { name: 'Boyz', exact: true });
     await card.getByTestId('casualties').click();
     await casualties.getByTestId('battle-model').first().click();
@@ -445,12 +469,12 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(first).toBeVisible();
 
     await second.click();
-    await card.getByRole('link', { name: 'Edit Boyz' }).click();
+    await header.getByRole('link', { name: 'Edit Boyz' }).click();
     await expect(page.getByTestId('edit-unit-form')).toBeVisible();
     await page.reload();
     await page.getByTestId('cancel-button').click();
     await expect(preview).toBeVisible();
-    const openSheet = card.getByRole('button', { name: 'Unit sheet for Boyz' });
+    const openSheet = header.getByRole('button', { name: 'Unit sheet for Boyz' });
     await openSheet.click();
     const sheet = page.getByTestId('unit-sheet');
     await expect(sheet).toHaveAccessibleName('Boyz #2');

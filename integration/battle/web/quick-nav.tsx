@@ -104,6 +104,8 @@ export function quickNavIds(
   return ids;
 }
 
+export type RenderQuickPreview = (actions: ReactNode, card: ReactNode) => ReactNode;
+
 export function QuickNav({
   roster,
   squads,
@@ -116,7 +118,7 @@ export function QuickNav({
   roster: depot.Roster;
   squads: BattleUnit[];
   navigation: ReturnType<typeof useQuickNav>;
-  renderUnit: (squad: BattleUnit) => ReactNode;
+  renderUnit: (squad: BattleUnit, renderPreview: RenderQuickPreview) => ReactNode;
   order: string[];
   setOrder: (ids: string[]) => void;
   temporary?: boolean;
@@ -132,6 +134,7 @@ export function QuickNav({
   const navIds = quickNavIds(groups, plan);
   const byId = new Map(squads.map(squad => [squad.unit.id, squad]));
   const preview = navigation.previewId && byId.get(navigation.previewId);
+  const previewLabel = preview ? plan.byId.get(preview.unit.id)?.label : undefined;
   const summaryRef = useRef<HTMLDivElement>(null);
   const editable = roster._sharing?.access !== 'view';
   useEffect(() => {
@@ -166,25 +169,29 @@ export function QuickNav({
         <QuickGrid plan={plan} groups={groups} squads={byId} open={navigation.open} pickerRef={picker} />
       )}
       {preview && (
-        <Drawer isOpen position="center" className="flex flex-col" aria-label={plan.byId.get(preview.unit.id)?.label} onClose={navigation.close}>
-          <header className="flex shrink-0 items-center gap-2 px-2 py-1">
-            <button type="button" className="battle-open focus-ring-primary" onClick={navigation.close}>
-              <ArrowLeft size={18} aria-hidden /> Back to quick nav
-            </button>
-            <strong className="ml-auto min-w-0 text-right text-sm [overflow-wrap:anywhere]">
-              {plan.byId.get(preview.unit.id)?.label}
-            </strong>
-          </header>
-          <div ref={summaryRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            {renderUnit(preview)}
-          </div>
-          <CardNavigation
-            ids={navIds}
-            selectedId={preview.unit.id}
-            onSelect={(id) => navigation.select(id, true)}
-            label="Quick nav units"
-            currentLabel={plan.byId.get(preview.unit.id)?.label}
-          />
+        <Drawer isOpen position="center" className="quick-preview" aria-label={previewLabel} onClose={navigation.close}>
+          {renderUnit(preview, (actions, card) => (
+            <>
+              <header className="quick-preview-bar">
+                <button type="button" className="battle-open focus-ring-primary" aria-label="Back to quick nav"
+                  title="Back to quick nav" onClick={navigation.close}>
+                  <ArrowLeft size={18} aria-hidden />
+                </button>
+                <strong className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">{previewLabel}</strong>
+                {actions}
+              </header>
+              <div ref={summaryRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                {card}
+              </div>
+              <CardNavigation
+                ids={navIds}
+                selectedId={preview.unit.id}
+                onSelect={(id) => navigation.select(id, true)}
+                label="Quick nav units"
+                currentLabel={previewLabel}
+              />
+            </>
+          ))}
         </Drawer>
       )}
     </>

@@ -79,7 +79,7 @@
  import { RosterEmptyState, RosterSection } from '@/components/shared';
 +import { useLocation, useNavigate } from 'react-router-dom';
 +import UnitSheet from '@/battle/unit-sheet';
-+import { QuickNav, quickRosterIds, useQuickOrder } from '@/battle/quick-nav';
++import { QuickNav, quickRosterIds, useQuickOrder, type RenderQuickPreview } from '@/battle/quick-nav';
 +import { useProfileContext } from '@/contexts/profile/context';
 +import { useBattle, type BattleUnit } from '@/battle/battle';
  import ViewRosterUnitCard from './view-roster-unit-card';
@@ -130,7 +130,7 @@
  
    // Legality issues carry an optional unitId — surface those on the unit itself
    // rather than only in the roster-level summary.
-@@ -45,17 +67,70 @@
+@@ -45,17 +69,71 @@
      return <RosterEmptyState title="No units in this roster" dataTestId="empty-roster-message" />;
    }
  
@@ -153,9 +153,10 @@
 +    removeUnit?.(unitId);
 +    if (quickNav.previewId === unitId) quickNav.close();
 +  };
-+  const renderUnit = (squad: BattleUnit) => (
++  const renderUnit = (squad: BattleUnit, renderPreview?: RenderQuickPreview) => (
 +    <ViewRosterUnitCard
-+      key={squad.unit.id}
++      key={renderPreview ? undefined : squad.unit.id}
++      renderPreview={renderPreview}
 +      squad={squad}
 +      heroicIntervention={heroicIntervention}
 +      detachmentStratagems={detachmentStratagems}
@@ -196,12 +197,12 @@
 -              <ViewRosterUnitCard key={unit.id} unit={unit} isWarlord={roster.warlordUnitId === unit.id} enhancement={enhancementsByUnit.get(unit.id)} attachedToUnitName={roster.units.find((target) => target.id === unit.attachedToUnitId)?.datasheet.name} issues={issuesByUnit.get(unit.id)} />
 -            ))}
 -          </div>
-+          <div className="unit-group flex flex-col gap-4">{grouped.map(renderUnit)}</div>
++          <div className="unit-group flex flex-col gap-4">{grouped.map((squad) => renderUnit(squad))}</div>
          </RosterSection>
        ))}
 +      {!quickNav.active && destroyed.length > 0 && (
 +        <RosterSection title="Destroyed" count={destroyed.length} data-testid="destroyed-units">
-+          <div className="unit-group flex flex-col gap-4">{destroyed.map(renderUnit)}</div>
++          <div className="unit-group flex flex-col gap-4">{destroyed.map((squad) => renderUnit(squad))}</div>
 +        </RosterSection>
 +      )}
      </div>
@@ -209,7 +210,7 @@
  };
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
-@@ -1,54 +1,127 @@
+@@ -1,54 +1,141 @@
 -import React, { useState } from 'react';
 -import { Maximize2, Minimize2 } from 'lucide-react';
 +import { useEffect, useRef } from 'react';
@@ -223,9 +224,11 @@
 +import { CasualtyButton, type BattleUnit } from '@/battle/battle';
 +import { AttackSummary } from '@/battle/attack-summary';
 +import { UnitMove, UnitMovement } from '@/battle/unit-movement';
++import type { RenderQuickPreview } from '@/battle/quick-nav';
  
  interface ViewRosterUnitCardProps {
 -  unit: depot.RosterUnit;
++  renderPreview?: RenderQuickPreview;
 +  squad: BattleUnit;
 +  edit: () => void;
 +  editPath?: string;
@@ -253,7 +256,7 @@
 -      {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
 -    </div>
 -  );
-+const ViewRosterUnitCard = ({ squad, edit, editPath, onDuplicate, onRemove, heroicIntervention, detachmentStratagems, ...metadata }: ViewRosterUnitCardProps) => {
++const ViewRosterUnitCard = ({ squad, edit, editPath, onDuplicate, onRemove, heroicIntervention, detachmentStratagems, renderPreview, ...metadata }: ViewRosterUnitCardProps) => {
 +  const { unit, dead, models, weapons } = squad;
 +  const { search, hash, state } = useLocation();
 +  const navigate = useNavigate();
@@ -272,7 +275,7 @@
 +    navigate({ search: params.toString(), hash }, { state: { fromRoster: true, fromRosterUnitId: unit.id } });
 +  }
  
-   return (
+-  return (
 -    <RosterUnitCardCompact
 -      id={`unit-${unit.id}`}
 -      unit={unit}
@@ -294,85 +297,99 @@
 -        </div>
 -      ) : null}
 -    </RosterUnitCardCompact>
++  const actions = (
++    <>
++      <button
++        ref={trigger}
++        type="button"
++        className="battle-open focus-ring-primary"
++        aria-haspopup="dialog"
++        aria-label={`Unit sheet for ${unit.datasheet.name}`}
++        title="Unit sheet"
++        onClick={(event) => {
++          event.stopPropagation();
++          showSheet();
++        }}
++      >
++        <Maximize2 size={15} aria-hidden />{!renderPreview && ' Unit sheet'}
++      </button>
++      {editPath && (
++        <Link
++          to={editPath + '?from=preview'}
++          state={params.get('view') === 'quick' ? { quickNavSearch: search } : undefined}
++          aria-label={`Edit ${unit.datasheet.name}`}
++          title="Edit"
++          onClick={(event) => event.stopPropagation()}
++          className="battle-open focus-ring-primary"
++        >
++          <Pencil size={15} aria-hidden />{!renderPreview && ' Edit'}
++        </Link>
++      )}
++      {onDuplicate && (
++        <button
++          type="button"
++          className="battle-open focus-ring-primary"
++          aria-label={`Duplicate ${unit.datasheet.name}`}
++          title="Duplicate"
++          onClick={(event) => {
++            event.stopPropagation();
++            onDuplicate();
++          }}
++        >
++          <Copy size={15} aria-hidden />{!renderPreview && ' Duplicate'}
++        </button>
++      )}
++      {onRemove && (
++        <Button
++          type="button"
++          variant="ghost"
++          size="sm"
++          className="min-h-11 min-w-11 text-danger-fg"
++          aria-label={`Remove ${unit.datasheet.name} from roster`}
++          title={`Remove ${unit.datasheet.name} from roster`}
++          onClick={(event) => {
++            event.stopPropagation();
++            onRemove();
++          }}
++        >
++          <Trash2 size={16} aria-hidden />
++        </Button>
++      )}
++    </>
++  );
++  const movement = (
++    <UnitMovement
++      unit={unit}
++      heroicIntervention={heroicIntervention}
++      detachmentStratagems={detachmentStratagems}
++      enhancement={metadata.enhancement}
++    />
++  );
++
++  const card = (
 +    <RosterUnitCardCompact
++      key={unit.id}
 +      id={`unit-${unit.id}`}
 +      unit={unit}
 +      {...metadata}
 +      dataTestId={`roster-unit-card-${unit.datasheet.slug}`}
 +      className="battle-card"
 +      pointsDetail={<UnitMove models={unit.datasheet.models} />}
-+      headerStats={
-+        <UnitMovement
-+          unit={unit}
-+          heroicIntervention={heroicIntervention}
-+          detachmentStratagems={detachmentStratagems}
-+          enhancement={metadata.enhancement}
-+        />
-+      }
++      headerStats={renderPreview ? undefined : movement}
 +      headerControl={
 +        <div className="battle-actions">
 +          {models.length > 0 && <CasualtyButton squad={squad} edit={edit} />}
-+          <button
-+            ref={trigger}
-+            type="button"
-+            className="battle-open focus-ring-primary"
-+            aria-haspopup="dialog"
-+            aria-label={`Unit sheet for ${unit.datasheet.name}`}
-+            onClick={(event) => {
-+              event.stopPropagation();
-+              showSheet();
-+            }}
-+          >
-+            <Maximize2 size={15} aria-hidden /> Unit sheet
-+          </button>
-+          {editPath && (
-+            <Link
-+              to={editPath + '?from=preview'}
-+              state={params.get('view') === 'quick' ? { quickNavSearch: search } : undefined}
-+              aria-label={`Edit ${unit.datasheet.name}`}
-+              onClick={(event) => event.stopPropagation()}
-+              className="battle-open focus-ring-primary"
-+            >
-+              <Pencil size={15} aria-hidden /> Edit
-+            </Link>
-+          )}
-+          {onDuplicate && (
-+            <button
-+              type="button"
-+              className="battle-open focus-ring-primary"
-+              aria-label={`Duplicate ${unit.datasheet.name}`}
-+              onClick={(event) => {
-+                event.stopPropagation();
-+                onDuplicate();
-+              }}
-+            >
-+              <Copy size={15} aria-hidden /> Duplicate
-+            </button>
-+          )}
-+          {onRemove && (
-+            <Button
-+              type="button"
-+              variant="ghost"
-+              size="sm"
-+              className="min-h-11 min-w-11 text-danger-fg"
-+              aria-label={`Remove ${unit.datasheet.name} from roster`}
-+              title={`Remove ${unit.datasheet.name} from roster`}
-+              onClick={(event) => {
-+                event.stopPropagation();
-+                onRemove();
-+              }}
-+            >
-+              <Trash2 size={16} aria-hidden />
-+            </Button>
-+          )}
++          {!renderPreview && actions}
 +        </div>
 +      }
 +      onClick={showSheet}
 +      showWargearSummary={!dead.size && !weapons.some((weapon) => weapon.profiles?.length)}
 +    >
-+      <AttackSummary squad={squad} showModelWounds />
++      <AttackSummary squad={squad} showModelWounds movement={renderPreview ? movement : undefined} />
 +    </RosterUnitCardCompact>
-   );
++  );
+-  );
++  return renderPreview ? renderPreview(actions, card) : card;
  };
 
  export default ViewRosterUnitCard;
