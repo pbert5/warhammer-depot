@@ -11,6 +11,7 @@ import catalogue from './catalogue.json';
 import type { CollectionItem, NecromundaCollection } from './model';
 import { newId } from './model';
 import { FilterChoices } from '@/configuration/FilterChoices';
+import { puppyConfirmation } from '@/configuration/puppy-copy';
 
 const states = ['Unbuilt', 'Built', 'Primed', 'Painted'] as const;
 const kinds = ['Fighter', 'Vehicle', 'Equipment'] as const;
@@ -290,7 +291,12 @@ export default function Collection({ profileId }: { profileId: string }) {
     }
   };
   const remove = async (item: CollectionItem) => {
-    if (busy || !collection || !window.confirm(`Remove ${item.name} from your collection?`)) return;
+    if (
+      busy ||
+      !collection ||
+      !window.confirm(puppyConfirmation(`Remove ${item.name} from your collection?`))
+    )
+      return;
     setBusy(true);
     setError('');
     try {

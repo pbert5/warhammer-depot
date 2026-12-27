@@ -79,7 +79,7 @@
        {state || actions ? (
 --- a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
 +++ b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
-@@ -4,26 +4,50 @@
+@@ -4,26 +4,51 @@
  import { BATTLEFIELD_ROLES, BATTLEFIELD_ROLE_LABELS } from '@depot/core/utils/datasheets';
  import { unitPoints } from '@depot/core/utils/model-costs';
 +import { rosterUnitLabel } from '@depot/core/utils/roster';
@@ -88,6 +88,7 @@
 +import UnitSheet from '@/battle/unit-sheet';
 +import { QuickNav, quickRosterIds, useQuickOrder, type RenderQuickPreview } from '@/battle/quick-nav';
 +import { useProfileContext } from '@/contexts/profile/context';
++import { puppyConfirmation } from '@/configuration/puppy-copy';
 +import { useBattle, type BattleUnit } from '@/battle/battle';
  import ViewRosterUnitCard from './view-roster-unit-card';
  
@@ -137,7 +138,7 @@
  
    // Legality issues carry an optional unitId — surface those on the unit itself
    // rather than only in the roster-level summary.
-@@ -45,17 +69,71 @@
+@@ -45,17 +70,71 @@
      return <RosterEmptyState title="No units in this roster" dataTestId="empty-roster-message" />;
    }
  
@@ -156,7 +157,7 @@
 +  const canRemove = removeUnit && roster._sharing?.access !== 'view';
 +  const handleRemove = (unitId: string) => {
 +    const label = rosterUnitLabel(units, unitId);
-+    if (!window.confirm(`Remove "${label}" from this roster?`)) return;
++    if (!window.confirm(puppyConfirmation(`Remove "${label}" from this roster?`))) return;
 +    removeUnit?.(unitId);
 +    if (quickNav.previewId === unitId) quickNav.close();
 +  };

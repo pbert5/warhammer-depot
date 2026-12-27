@@ -14,6 +14,7 @@ import { EquipmentCard } from './equipment-card';
 import { ContextProvider, ContextButton, StatCell } from './context';
 import { Picture } from './photos';
 import { Glyph } from './glyph';
+import { puppyConfirmation } from '@/configuration/puppy-copy';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import {
@@ -796,12 +797,14 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
           )}
           {gang && (panel.title === 'Delete gang' || panel.title === 'Remove fighter') && (
             <div className="grid gap-3">
-              <p className="text-sm [overflow-wrap:anywhere]">
-                Permanently remove{' '}
-                {panel.title === 'Delete gang'
-                  ? gang.name + ' and all of its fighters'
-                  : panel.fighter?.name}
-                ? This cannot be undone.
+              <p data-puppy-original="" className="text-sm [overflow-wrap:anywhere]">
+                {puppyConfirmation(
+                  `Permanently remove ${
+                    panel.title === 'Delete gang'
+                      ? gang.name + ' and all of its fighters'
+                      : panel.fighter?.name
+                  }? This cannot be undone.`
+                )}
               </p>
               <div className="flex justify-end gap-2">
                 <Button variant="ghost" disabled={busy} onClick={() => show()}>

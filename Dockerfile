@@ -158,6 +158,9 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/disposition.patch
 COPY integration/inventory/multi-state.patch /tmp/multi-state.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/multi-state.patch
 
+COPY integration/puppy-copy.patch /tmp/puppy-copy.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/puppy-copy.patch
+
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/

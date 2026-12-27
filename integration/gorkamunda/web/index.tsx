@@ -5,6 +5,7 @@ import { VehicleLoadout } from './gork-vehicles';
 import { presetsFor } from './presets';
 import { Detail } from './details';
 import { Glyph } from './glyph';
+import { puppyConfirmation } from '@/configuration/puppy-copy';
 import { Picture } from './photos';
 import catalogue from './catalogue.json';
 import { useEffect, useState } from 'react';
@@ -569,12 +570,14 @@ export function Library({ profileId, gangId, initial }: { profileId: string; gan
           )}
           {gang && (panel.title === 'Delete gang' || panel.title === 'Remove fighter') && (
             <div className="grid gap-3">
-              <p className="text-sm [overflow-wrap:anywhere]">
-                Permanently remove{' '}
-                {panel.title === 'Delete gang'
-                  ? gang.name + ' and all of its fighters'
-                  : panel.fighter?.name}
-                ? This cannot be undone.
+              <p data-puppy-original="" className="text-sm [overflow-wrap:anywhere]">
+                {puppyConfirmation(
+                  `Permanently remove ${
+                    panel.title === 'Delete gang'
+                      ? gang.name + ' and all of its fighters'
+                      : panel.fighter?.name
+                  }? This cannot be undone.`
+                )}
               </p>
               <div className="flex justify-end gap-2">
                 <Button variant="ghost" disabled={busy} onClick={() => show()}>
