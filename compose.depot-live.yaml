@@ -12,6 +12,7 @@ services:
 
   symbols:
     image: warhammer-symbols:live
+    command: [sh, -c, 'umask 0007 && exec node symbol-store/server.mjs']
     volumes:
       - type: bind
         source: ../../runtime/live/depot-configuration
