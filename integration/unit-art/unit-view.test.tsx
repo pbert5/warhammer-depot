@@ -40,3 +40,27 @@ it('keeps the magnifier before the mode group and remembers the layout and its o
   click('List settings');
   expect(screen.getByLabelText('Show details')).not.toBeChecked();
 });
+
+it('remembers dynamic fill separately for Grid and Quick and resets it per view', () => {
+  const first = mount();
+  click('List settings');
+  expect(screen.queryByLabelText('Dynamic fill')).toBeNull();
+  click('Done');
+  click('Grid view');
+  click('Grid settings');
+  expect(screen.getByLabelText('Dynamic fill')).toBeChecked();
+  fireEvent.click(screen.getByLabelText('Dynamic fill'));
+  first.unmount();
+  mount();
+  click('Grid settings');
+  expect(screen.getByLabelText('Dynamic fill')).not.toBeChecked();
+  click('Done');
+  click('Quick nav');
+  click('Quick view settings');
+  expect(screen.getByLabelText('Dynamic fill')).toBeChecked();
+  click('Done');
+  click('Grid view');
+  click('Grid settings');
+  click('Reset this view');
+  expect(screen.getByLabelText('Dynamic fill')).toBeChecked();
+});

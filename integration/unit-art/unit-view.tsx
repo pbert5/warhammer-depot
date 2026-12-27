@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, useRef, useLayoutEffect, type ReactNode } from 'react';
+import { dynamicFill } from './dynamic-fill';
 import { LayoutGrid, List, Timer } from 'lucide-react';
 import { GridProvider, GridSettings, gridStyle, useGridSettings, type Feature } from './grid-settings';
 import UnitArt from './unit-art';
@@ -45,8 +46,21 @@ function GridRoot({ children }: { children: ReactNode }) {
   const equipment = useGridSettings('equipment');
   const equipmentList = useGridSettings('equipmentList');
   const equipmentQuick = useGridSettings('equipmentQuick');
+  const quick = useGridSettings('quick');
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const selectors = [];
+    if (quick.fill) selectors.push('.quick-nav');
+    if (equipment.fill) selectors.push('.equipment-grid');
+    if (equipmentQuick.fill) selectors.push('.equipment-quick-grid');
+    if (view !== 'list' && cards.fill) {
+      selectors.push('#datasheet-results, .model-picker-tiles, .unit-group, .unit-summary, .unit-draft, [data-library-grid], [data-testid="collection-inventory"], [data-testid="collection-unit-cards"], [data-testid$="-previews"], [data-testid^="armies-recent-"] > .grid, .rules-reference-grid, .detachment-tiles, .faction-tiles');
+      selectors.push(view === 'grid' ? '.roster-tiles, #rules-phase-grid' : '.quick-tiles:not(.equipment-quick-grid)');
+    }
+    return dynamicFill(root.current!, selectors.join(', '));
+  }, [view, cards.fill, quick.fill, equipment.fill, equipmentQuick.fill]);
   return (
-    <div className="contents" data-unit-view={view}
+    <div ref={root} className="contents" data-unit-view={view}
       style={{
         ...gridStyle(cards.columns, view === 'quick' ? 'quick' : 'cards'),
         ...gridStyle(equipment.columns, 'equipment'),

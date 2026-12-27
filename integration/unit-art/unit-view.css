@@ -252,3 +252,14 @@
     outline-offset: -3px;
   }
 }
+
+[data-fill-grid] {
+  grid-auto-rows: 2px;
+  row-gap: 0 !important;
+  align-content: start;
+}
+[data-fill-tile] {
+  grid-row-end: span var(--fill-span, 1);
+  align-self: start;
+  height: auto !important;
+}

@@ -5,7 +5,7 @@ import { Drawer } from '@/components/ui';
 type Mode = 'list' | 'cards' | 'quick' | 'equipment' | 'equipmentList' | 'equipmentQuick';
 export type Feature = 'icons' | 'thumbnails' | 'details' | 'points';
 const limit = 24;
-const defaults = { columns: 0, icons: true, thumbnails: true, details: true, points: false };
+const defaults = { columns: 0, icons: true, thumbnails: true, details: true, points: false, fill: true };
 function initial(mode: Mode) {
   return { ...defaults, thumbnails: mode !== 'quick' && mode !== 'equipmentQuick' };
 }
@@ -20,6 +20,7 @@ function read(mode: Mode): Settings {
       icons: saved?.icons !== false,
       details: saved?.details !== false,
       points: saved?.points === true,
+      fill: saved?.fill !== false,
       thumbnails: typeof saved?.thumbnails === 'boolean' ? saved.thumbnails : fallback.thumbnails
     };
   } catch {
@@ -185,10 +186,14 @@ export function GridSettings({ mode, features = ['icons', 'thumbnails'], selecto
       hideColumns={list} selector={selector ?? results} description={quick ? 'Quick view settings' : undefined}
       onReset={() => {
         const reset = initial(mode);
-        const patch: Partial<Settings> = { columns: 0 };
+        const patch: Partial<Settings> = { columns: 0, fill: reset.fill };
         for (const feature of features) patch[feature] = reset[feature];
         change(patch);
       }}>
+      {!list && <label>
+        <input type="checkbox" checked={settings.fill} onChange={e => change({ fill: e.target.checked })} />
+        Dynamic fill
+      </label>}
       {features.map(feature => (
         <label key={feature}>
           <input type="checkbox" checked={settings[feature]} onChange={e => change({ [feature]: e.target.checked })} />
