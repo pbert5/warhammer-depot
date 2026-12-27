@@ -4,7 +4,7 @@ export function installRulesViews(integrate) {
 import { RuleCards } from '@/unit-art/rule-cards';`;
   const controls = '<UnitViewSwitch features={["details"]} selector=".rules-reference-grid" />';
   for (const sheet of [false, true]) {
-    const file = sheet ? 'rosters/[rosterId]/details/detachment-info-sheet' :
+    const file = sheet ? 'rosters/_components/detachment-info-sheet' :
       'factions/[factionSlug]/detachment/[detachmentSlug]/index';
     const prefix = sheet ? 'detachment.' : '';
     const marker = sheet ? '          {detachment.abilities.length > 0 ? (' : '        {abilities.length > 0 ? (';

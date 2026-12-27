@@ -31,13 +31,131 @@ index a0b12d2..da51069 100644
      await page.getByRole('switch', { name: 'Select Combined Arms' }).check();
      await expect(page.getByTestId('detachment-dp-total')).toHaveText('3 / 3 DP');
      await page.getByLabel('Max Points').selectOption('incursion');
-diff --git a/packages/web/src/routes/rosters/[rosterId]/details/detachment-info-sheet.tsx b/packages/web/src/routes/rosters/[rosterId]/details/detachment-info-sheet.tsx
+diff --git a/packages/web/e2e/rosters.spec.ts b/packages/web/e2e/rosters.spec.ts
+index 0862ad4..fa2ad48 100644
+--- a/packages/web/e2e/rosters.spec.ts
++++ b/packages/web/e2e/rosters.spec.ts
+@@ -127,6 +127,54 @@ test('creates a roster with two detachments within its battle-size budget', asyn
+   await expect(total).toHaveText('3 / 3 DP');
+ });
+
++test('previews detachment rules and returns to the same roster draft', async ({ page }) => {
++  await page.setViewportSize({ width: 390, height: 844 });
++  await gotoCreateRoster(page);
++  const create = page.getByRole('dialog', { name: 'Create Roster' });
++  await create.getByLabel('Roster Name').fill('Aeldari draft');
++  await create.getByLabel('Faction').selectOption('aeldari');
++  await create.getByLabel('Max Points').selectOption('incursion');
++  await selectDetachmentByName(page, 'Armoured Warhost');
++
++  const inspect = create.getByRole('button', { name: 'View Aspect Host detachment rules' });
++  await inspect.focus();
++  await page.keyboard.press('Enter');
++
++  const rules = page.getByTestId('detachment-info');
++  await expect(rules).toHaveAccessibleName('Aspect Host');
++  await expect(rules.getByRole('heading', { name: 'Path of the Warrior' })).toBeVisible();
++  await expect(rules.getByRole('heading', { name: 'Enhancements' })).toBeVisible();
++  await expect(rules.getByRole('heading', { name: 'Stratagems' })).toBeVisible();
++  await expect(rules.getByRole('link', { name: /Full reference/ })).toHaveAttribute(
++    'href',
++    '/faction/aeldari/detachment/aspect-host'
++  );
++
++  const previous = rules.getByRole('button', { name: 'Previous' });
++  await previous.click();
++  await expect(rules).toHaveAccessibleName('Armoured Warhost');
++  await expect(previous).toBeDisabled();
++  await expect(rules.getByRole('heading', { name: 'Skilled Crews' })).toBeVisible();
++  await rules.getByRole('button', { name: 'Next' }).click();
++  await expect(rules).toHaveAccessibleName('Aspect Host');
++
++  await page.keyboard.press('Escape');
++  await expect(rules).toBeHidden();
++  await expect(inspect).toBeFocused();
++
++  await inspect.click();
++  await rules.getByRole('button', { name: 'Close' }).click();
++  await expect(rules).toBeHidden();
++  await expect(inspect).toBeFocused();
++  await expect(create.getByLabel('Roster Name')).toHaveValue('Aeldari draft');
++  await expect(create.getByLabel('Faction')).toHaveValue('aeldari');
++  await expect(create.getByLabel('Max Points')).toHaveValue('incursion');
++  await expect(create.getByTestId('detachment-dp-total')).toHaveText('1 / 2 DP');
++  await expect(create.getByRole('switch', { name: 'Select Armoured Warhost' })).toBeChecked();
++  await expect(create.getByRole('switch', { name: 'Select Aspect Host' })).not.toBeChecked();
++  await expect(page).toHaveURL(/\/rosters$/);
++});
++
+ test('cancel returns to the roster list', async ({ page }) => {
+   await gotoCreateRoster(page);
+
+diff --git a/packages/web/src/routes/rosters/[rosterId]/details/index.tsx b/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
+index 83d8c21..0f5ab11 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
+@@ -201,6 +201,7 @@ const RosterDetailsContent: FC = () => {
+                 <DetachmentPicker
+                   data-testid="detachment-select"
+                   detachments={factionDetachments}
++                  factionSlug={faction?.slug}
+                   selectedSlugs={selectedDetachments}
+                   maxPoints={maxPoints}
+                   units={roster.units}
+diff --git a/packages/web/src/routes/rosters/_components/create-roster-sheet.test.tsx b/packages/web/src/routes/rosters/_components/create-roster-sheet.test.tsx
+index f965e5c..e0feb6f 100644
+--- a/packages/web/src/routes/rosters/_components/create-roster-sheet.test.tsx
++++ b/packages/web/src/routes/rosters/_components/create-roster-sheet.test.tsx
+@@ -1,5 +1,5 @@
+ import { describe, it, expect, vi, beforeEach } from 'vitest';
+-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
++import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+ import type { depot } from '@depot/core';
+ import { TestWrapper } from '@/test/test-utils';
+ import { mockFactionIndexes, mockFaction } from '@/test/mock-data';
+@@ -169,6 +169,22 @@ describe('CreateRosterSheet', () => {
+     });
+   });
+
++  it('shows a fallback for detachments with no catalogue abilities', () => {
++    const detachment = { ...mockFaction.detachments[0], abilities: [] };
++    mockUseFaction.data = { ...mockUseFaction.data!, detachments: [detachment] };
++    render(<CreateRoster />, { wrapper: TestWrapper });
++    fireEvent.change(screen.getByTestId('faction-field-select'), {
++      target: { value: mockFaction.slug }
++    });
++
++    fireEvent.click(screen.getByRole('button', { name: `View ${detachment.name} detachment rules` }));
++
++    const rules = screen.getByRole('dialog', { name: detachment.name });
++    expect(within(rules).getByText('No detachment abilities are listed in the catalogue.')).toBeVisible();
++    expect(screen.getByTestId('detachment-dp-total')).toHaveTextContent('0 / 3 DP');
++    expect(screen.getByRole('switch', { name: `Select ${detachment.name}` })).not.toBeChecked();
++  });
++
+   it('handles empty faction list gracefully', () => {
+     mockFactionsContext.factionIndex = [];
+
+diff --git a/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx b/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
+index cee9896..a90832a 100644
+--- a/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
++++ b/packages/web/src/routes/rosters/_components/create-roster-sheet.tsx
+@@ -204,6 +204,7 @@ const CreateRosterForm: React.FC<Omit<Props, 'open'>> = ({ onClose, prefill }) =
+         <DetachmentPicker
+           data-testid="detachment-field"
+           detachments={factionDetachments}
++          factionSlug={factionSlug}
+           selectedSlugs={detachmentSlugs}
+           units={prefillUnits}
+           maxPoints={maxPoints}
+diff --git a/packages/web/src/routes/rosters/_components/detachment-info-sheet.tsx b/packages/web/src/routes/rosters/_components/detachment-info-sheet.tsx
 new file mode 100644
-index 0000000..c620846
+index 0000000..0f1f194
 --- /dev/null
-+++ b/packages/web/src/routes/rosters/[rosterId]/details/detachment-info-sheet.tsx
-@@ -0,0 +1,98 @@
-+import type { FC } from 'react';
++++ b/packages/web/src/routes/rosters/_components/detachment-info-sheet.tsx
+@@ -0,0 +1,105 @@
++import type { FC, ReactNode } from 'react';
++import { createPortal } from 'react-dom';
 +import type { depot } from '@depot/core';
 +import { getDetachmentDp } from '@depot/core/utils/roster-legality';
 +
@@ -50,25 +168,30 @@ index 0000000..c620846
 +  factionSlug?: string;
 +  units: depot.RosterUnit[];
 +  onClose: () => void;
++  footer?: ReactNode;
 +}
 +
 +const DetachmentInfoSheet: FC<DetachmentInfoSheetProps> = ({
 +  detachment,
 +  factionSlug,
 +  units,
-+  onClose
++  onClose,
++  footer
 +}) => {
 +  const subtitle = detachment && [
 +    detachment.type || `${getDetachmentDp(detachment, units)} DP for this roster`,
 +    detachment.forceDisposition
 +  ].filter(Boolean).join(' · ');
 +
-+  return (
++  // Keep the sheet's controls outside the roster form.
++  return createPortal(
 +    <Sheet
 +      open={!!detachment}
 +      onClose={onClose}
 +      title={detachment?.name ?? ''}
 +      subtitle={subtitle && <p className="text-sm text-muted">{subtitle}</p>}
++      bodyKey={detachment?.slug}
++      footer={footer}
 +      data-testid="detachment-info"
 +    >
 +      {detachment ? (
@@ -130,124 +253,106 @@ index 0000000..c620846
 +          ) : null}
 +        </div>
 +      ) : null}
-+    </Sheet>
++    </Sheet>,
++    document.body
 +  );
 +};
 +
 +export default DetachmentInfoSheet;
-diff --git a/packages/web/src/routes/rosters/[rosterId]/details/index.tsx b/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
-index 83d8c21..fecbe75 100644
---- a/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
-+++ b/packages/web/src/routes/rosters/[rosterId]/details/index.tsx
-@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FC, type FormEvent } from 'react';
- import { useParams } from 'react-router-dom';
- import { useNavigate } from '@/lib/navigation';
- import { Save } from 'lucide-react';
-+import type { depot } from '@depot/core';
- 
- import { RosterProvider } from '@/contexts/roster/context';
- import { useRoster } from '@/contexts/roster/context';
-@@ -18,6 +19,7 @@ import { getDetachmentSelectionIssue } from '@depot/core/utils/roster-legality';
- import MaxPointsField from '@/routes/rosters/_components/max-points-field';
- import DetachmentPicker from '@/routes/rosters/_components/detachment-picker';
- import { isRosterCollectionCompatible } from '@/routes/rosters/_components/roster-collection';
-+import DetachmentInfoSheet from './detachment-info-sheet';
- 
- const RosterDetailsContent: FC = () => {
-   const { state: roster, loadError, updateRosterDetailsAndPersist } = useRoster();
-@@ -30,6 +32,7 @@ const RosterDetailsContent: FC = () => {
- 
-   const [name, setName] = useState('');
-   const [selectedDetachments, setSelectedDetachments] = useState<string[]>([]);
-+  const [inspectedDetachment, setInspectedDetachment] = useState<depot.Detachment>();
-   const [maxPoints, setMaxPoints] = useState(2000);
-   const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>();
-   const [saving, setSaving] = useState(false);
-@@ -205,6 +208,7 @@ const RosterDetailsContent: FC = () => {
-                   maxPoints={maxPoints}
-                   units={roster.units}
-                   onChange={setSelectedDetachments}
-+                onInspect={setInspectedDetachment}
-                 />
-               ) : (
-                 <Alert
-@@ -236,6 +240,12 @@ const RosterDetailsContent: FC = () => {
-           Cancel
-         </Button>
-       </div>
-+      <DetachmentInfoSheet
-+        detachment={inspectedDetachment}
-+        factionSlug={faction?.slug}
-+        units={roster.units}
-+        onClose={() => setInspectedDetachment(undefined)}
-+      />
-     </AppLayout>
-   );
- };
 diff --git a/packages/web/src/routes/rosters/_components/detachment-picker.tsx b/packages/web/src/routes/rosters/_components/detachment-picker.tsx
-index c5f938d..2a96acb 100644
+index c5f938d..675cbcd 100644
 --- a/packages/web/src/routes/rosters/_components/detachment-picker.tsx
 +++ b/packages/web/src/routes/rosters/_components/detachment-picker.tsx
 @@ -1,4 +1,5 @@
- import type { FC } from 'react';
+-import type { FC } from 'react';
++import { useState, type FC } from 'react';
 +import { Info } from 'lucide-react';
  import type { depot } from '@depot/core';
  import { sortByName } from '@depot/core/utils/common';
  import {
-@@ -15,6 +16,7 @@ interface DetachmentPickerProps {
+@@ -9,10 +10,13 @@ import {
+ } from '@depot/core/utils/roster-legality';
+
+ import { Field, ToggleSwitch } from '@/components/ui';
++import { CardNavigation } from '@/components/shared/card-navigation';
+ import InfoChip from '@/components/shared/info-chip';
++import DetachmentInfoSheet from './detachment-info-sheet';
+
+ interface DetachmentPickerProps {
    detachments: depot.Detachment[];
++  factionSlug?: string;
    selectedSlugs: string[];
    onChange: (slugs: string[]) => void;
-+  onInspect?: (detachment: depot.Detachment) => void;
    maxPoints: number;
-   units: depot.RosterUnit[];
-   error?: string;
-@@ -25,6 +27,7 @@ const DetachmentPicker: FC<DetachmentPickerProps> = ({
+@@ -23,6 +27,7 @@ interface DetachmentPickerProps {
+
+ const DetachmentPicker: FC<DetachmentPickerProps> = ({
    detachments,
++  factionSlug,
    selectedSlugs,
    onChange,
-+  onInspect,
    maxPoints,
-   units,
+@@ -30,7 +35,9 @@ const DetachmentPicker: FC<DetachmentPickerProps> = ({
    error,
-@@ -69,14 +72,32 @@ const DetachmentPicker: FC<DetachmentPickerProps> = ({
+   'data-testid': dataTestId
+ }) => {
++  const [inspectedSlug, setInspectedSlug] = useState<string>();
+   const sorted = sortByName(detachments);
++  const inspectedDetachment = sorted.find((detachment) => detachment.slug === inspectedSlug);
+   const selectedDetachments = sorted.filter((detachment) => selectedSlugs.includes(detachment.slug));
+   const dpSpent = getRosterDpSpent({ detachments: selectedDetachments, units });
+   const dpCap = getBattleSize(maxPoints).dp;
+@@ -69,14 +76,24 @@ const DetachmentPicker: FC<DetachmentPickerProps> = ({
                }`}
                data-testid={`detachment-option-${detachment.slug}`}
              >
 -              <div className="flex min-w-0 flex-col">
 -                <span className="break-words text-sm font-medium text-foreground">
 -                  {detachment.name}
--                </span>
++              <button
++                type="button"
++                aria-label={`View ${detachment.name} detachment rules`}
++                aria-haspopup="dialog"
++                className="focus-ring-primary flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-sm text-left text-foreground hover:text-accent"
++                onClick={(event) => {
++                  event.currentTarget.focus({ preventScroll: true });
++                  setInspectedSlug(detachment.slug);
++                }}
++              >
++                <span className="flex min-w-0 flex-col">
++                  <span className="break-words text-sm font-medium">{detachment.name}</span>
++                  {detachment.forceDisposition ? (
++                    <span className="text-xs text-muted">{detachment.forceDisposition}</span>
++                  ) : null}
+                 </span>
 -                {detachment.forceDisposition ? (
 -                  <span className="text-xs text-subtle">{detachment.forceDisposition}</span>
 -                ) : null}
 -              </div>
-+              {onInspect ? (
-+                <button
-+                  type="button"
-+                  aria-label={`View ${detachment.name} detachment rules`}
-+                  aria-haspopup="dialog"
-+                  className="focus-ring-primary flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-sm text-left text-foreground hover:text-accent"
-+                  onClick={() => onInspect(detachment)}
-+                >
-+                  <span className="flex min-w-0 flex-col">
-+                    <span className="break-words text-sm font-medium">{detachment.name}</span>
-+                    {detachment.forceDisposition ? (
-+                      <span className="text-xs text-muted">{detachment.forceDisposition}</span>
-+                    ) : null}
-+                  </span>
-+                  <Info aria-hidden="true" size={15} className="shrink-0 text-muted" />
-+                </button>
-+              ) : (
-+                <div className="flex min-w-0 flex-col">
-+                  <span className="break-words text-sm font-medium text-foreground">
-+                    {detachment.name}
-+                  </span>
-+                  {detachment.forceDisposition ? (
-+                    <span className="text-xs text-subtle">{detachment.forceDisposition}</span>
-+                  ) : null}
-+                </div>
-+              )}
++                <Info aria-hidden="true" size={15} className="shrink-0 text-muted" />
++              </button>
                <div className="flex shrink-0 items-center gap-2">
                  <InfoChip
                    title={detachment.type || 'Detachment Points'}
+@@ -104,6 +121,21 @@ const DetachmentPicker: FC<DetachmentPickerProps> = ({
+           );
+         })}
+       </div>
++      <DetachmentInfoSheet
++        detachment={inspectedDetachment}
++        factionSlug={factionSlug}
++        units={units}
++        onClose={() => setInspectedSlug(undefined)}
++        footer={inspectedDetachment && (
++          <CardNavigation
++            ids={sorted.map((detachment) => detachment.slug)}
++            selectedId={inspectedDetachment.slug}
++            currentLabel={inspectedDetachment.name}
++            label="Detachment navigation"
++            onSelect={setInspectedSlug}
++          />
++        )}
++      />
+     </Field>
+   );
+ };

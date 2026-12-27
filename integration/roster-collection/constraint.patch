@@ -345,8 +345,8 @@
  import DetachmentPicker from '@/routes/rosters/_components/detachment-picker';
  import { isRosterCollectionCompatible } from '@/routes/rosters/_components/roster-collection';
 +import { DefineFromCollection } from '@/inventory/roster-stock';
- import DetachmentInfoSheet from './detachment-info-sheet';
 
+ const RosterDetailsContent: FC = () => {
 @@ -36,4 +37,5 @@
    const [maxPoints, setMaxPoints] = useState(2000);
    const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>();
