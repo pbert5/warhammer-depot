@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { Cog, PawPrint, Shield, Terminal } from 'lucide-react';
 import { useConfiguration } from './Provider';
+import { MatrixSignal } from './MatrixSignal';
 import { visualThemes, type VisualTheme } from './schema';
 import './machine-god.css';
 import './themes.css';
@@ -17,7 +18,7 @@ export function ThemeStyle() {
       delete root.dataset.depotTheme;
     };
   }, [visualTheme]);
-  return null;
+  return visualTheme === 'Matrix' ? <MatrixSignal /> : null;
 }
 
 export function VisualThemePicker() {

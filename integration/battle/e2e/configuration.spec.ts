@@ -245,6 +245,11 @@ test('keeps visual themes with their profiles across switches and reloads', asyn
   await check('Machine God', 'machine-god');
   await option('Matrix').click();
   await check('Matrix', 'matrix');
+  const signal = page.locator('.matrix-signal');
+  await expect(signal).toHaveAttribute('aria-hidden', 'true');
+  await expect(signal.locator('canvas')).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(signal.locator('.matrix-signal__sync')).toHaveCSS('animation-name', 'none');
   await page.reload();
   await check('Matrix', 'matrix');
   await option('WAAAGH!').click();
@@ -287,6 +292,59 @@ test('keeps visual themes with their profiles across switches and reloads', asyn
     });
     await expect(restored).toBeOK();
   }
+});
+
+test('Extreme Puppygirl layers stay opt-in, pausable, responsive, and profile-scoped', async ({
+  page,
+  request,
+  e2eProfileId
+}) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Transfem Puppygirl', exact: true }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-depot-theme', 'puppygirl');
+
+  const extreme = page.getByRole('switch', { name: 'Extreme Puppygirl', exact: true });
+  await expect(extreme).toBeVisible();
+  await expect(extreme).not.toBeChecked();
+  await expect(page.locator('html')).not.toHaveAttribute('data-puppy-extreme');
+
+  await extreme.check();
+  await expect(extreme).toBeChecked();
+  await expect(page.locator('html')).toHaveAttribute('data-puppy-extreme', 'true');
+  await expect.poll(async () => (await readPersonal(request, e2eProfileId)).value.values.puppyExtreme)
+    .toBe('true');
+
+  const probeText = 'Hello friend, welcome to the library!';
+  await page.evaluate((text) => {
+    const paragraph = document.createElement('p');
+    paragraph.dataset.testid = 'puppy-copy-probe';
+    paragraph.textContent = text;
+    document.body.append(paragraph);
+  }, probeText);
+  const probeLocator = page.locator('[data-testid="puppy-copy-probe"]');
+  await expect.poll(async () => await probeLocator.textContent()).not.toBe(probeText);
+
+  await extreme.uncheck();
+  await expect(page.locator('html')).not.toHaveAttribute('data-puppy-extreme');
+  await expect.poll(async () => await probeLocator.textContent()).toBe(probeText);
+  await extreme.check();
+  await expect(page.locator('html')).toHaveAttribute('data-puppy-extreme', 'true');
+
+  const pause = page.getByRole('button', { name: 'Pause puppy animations', exact: true });
+  await expect(pause).toBeVisible();
+  await pause.click();
+  await expect(page.getByRole('button', { name: 'Resume puppy animations', exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-puppy-paused', '');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.puppy-parade')).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Transfem Puppygirl', exact: true })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Extreme Puppygirl', exact: true })).toBeChecked();
+  await expect(page.locator('html')).toHaveAttribute('data-puppy-extreme', 'true');
 });
 
 for (const width of [390, 360]) {
