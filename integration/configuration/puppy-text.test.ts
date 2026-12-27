@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { puppyFactions } from './puppy-aliases';
-import { decoratePuppyText, puppyText } from './puppy-text';
+import { decoratePuppyText, puppyNames, puppyText } from './puppy-text';
 
 it('gives hand-written copy priority and applies phonetics to new sentences', () => {
   expect(puppyText('  Save changes ')).toBe('  Save my changes ♡ ');
@@ -59,7 +59,9 @@ it('recognizes faction names and prioritizes longer labels over words inside the
   for (const group of Object.values(puppyFactions)) {
     for (const [name, alias] of Object.entries(group)) {
       expect(alias.match(/\d+/g), name).toEqual(name.match(/\d+/g));
-      expect(alias).not.toMatch(/boys?\b|boyz\b|\bunits?\b/i);
+      if (name !== 'Breaka Boy' && name !== 'Breaka Boyz') {
+        expect(alias).not.toMatch(/boys?\b|boyz\b|\bunits?\b/i);
+      }
     }
   }
   expect(puppyText('SQUIGHOG BOYZ')).toBe('Squig Piggy Girls');
@@ -68,6 +70,28 @@ it('recognizes faction names and prioritizes longer labels over words inside the
   expect(puppyText('Stompa')).toBe('Steppa');
   expect(puppyText('Your units: Kill Rig, Lootas, Boyz')).toBe(
     'Ur packs: Neon Rig, Shiny Lootas, Girls'
+  );
+});
+
+it.each([
+  ['Bigboss', 'Girl Boss'],
+  ['Big Boss', 'Girl Boss'],
+  ['BREAKA BOYZ', 'Breakup Boys'],
+  ['Breaka Boy', 'Breakup Boy'],
+  ['Nob with Waaagh! Banner', 'Pride Bannergirlie'],
+  ['Gorkanaut', 'Gorkanaut: Heavy Metal Femme'],
+  ['Emperor’s Children', "Emperor's Good Girls"]
+])('calls %s %s in both wording modes', (original, alias) => {
+  expect(puppyNames(original)).toBe(alias);
+  expect(puppyText(original)).toBe(alias);
+});
+
+it('uses themed names without changing other wording in regular Transfem', () => {
+  expect(puppyNames('Your units: Bigboss, Battlewagon and Bannernob.')).toBe(
+    'Your units: Girl Boss, Battlewagon Pride Float and Pride Bannergirlie.'
+  );
+  expect(puppyNames('Remove Bigboss? This cannot be undone.')).toBe(
+    'Remove Bigboss? This cannot be undone.'
   );
 });
 

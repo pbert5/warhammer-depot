@@ -4,7 +4,7 @@ Open **Settings → Configuration**. In narrow windows, use the sheet selector a
 
 ## Choose a visual theme
 
-Go to **Settings → Visual theme** and choose **Machine God**, **Matrix**, **WAAAGH!**, **Transfem Puppygirl** or **Classic Depot**. Depot saves the choice to the current profile. Switching profiles or opening that profile on another device restores its theme. Use **Appearance** to choose Light, System or Dark independently.
+Go to **Settings → Visual theme** and choose **Machine God**, **Matrix**, **WAAAGH!**, **Transfem Puppygirl**, **Nyan** or **Classic Depot**. Depot saves the choice to the current profile. Switching profiles or opening that profile on another device restores its theme. Use **Appearance** to choose Light, System or Dark independently.
 
 **WAAAGH!** starts in its regular Ork style. Switch on **Extreme WAAAGH!** for Radio WAAAGH!, Orky menus and rule text, racing buggies and a draggable sidekick. Tap a buggy to change gears, tap the skull to collect teef, or use the wrench at the top right to open **WAAAGH! effects**. Choose Comic, 8-bit or Low poly art, change the buggy interval and switch individual effects off. Ork units, models and weapons keep their catalogue names in both finishes. Select **Original wording** to read the source rules. **Save effects** keeps your choices with your profile independently of PuppyNet.
 
@@ -20,7 +20,7 @@ PuppyNet starts in **8-bit** unless you already saved another style. The pixel b
 
 The sound slider remembers this profile on this browser. Zero is silent. At 10 nearly every click makes a sound. **Pause** stops the animation, and system reduced motion is respected. The heart counts pats for this visit.
 
-Puppy talk now includes faction and model names, headings, rules and notes. Search using the original names. Select **Original wording** and save to check a rule while keeping the rest of the theme. Display changes leave stored data, links and exports alone. Mark content that must keep its exact wording with `data-puppy-original`.
+Transfem Puppygirl and Nyan share names such as **Girl Boss**, **Breakup Boys** and **Emperor's Good Girls**. Nyan and Extreme Puppygirl also use puppy talk in menus and rule text. Search with the catalogue names, such as `Bigboss` or `Breaka Boyz`. Select **Original wording** in the effects panel and save to show catalogue names and source rules with the theme. Mark content that must keep its exact wording with `data-puppy-original`.
 
 Machine God is the built-in default. Classic Depot matches the previous off setting. To bring over a browser preference, open **Review previous browser settings**, select **Visual theme** and choose **Copy selected**. To follow your pack again, reset **Visual theme** under **Configuration → Appearance** and save.
 

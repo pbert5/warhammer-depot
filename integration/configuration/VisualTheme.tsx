@@ -5,6 +5,7 @@ import { useConfiguration } from './Provider';
 import { MatrixSignal } from './MatrixSignal';
 import { visualThemes, type VisualTheme } from './schema';
 import { puppyLevel, puppySound } from './puppy-sound';
+import { decoratePuppyText } from './puppy-text';
 import './machine-god.css';
 import './themes.css';
 import './theme-picker.css';
@@ -19,7 +20,12 @@ const icons = {
 };
 
 export function ThemeStyle() {
-  const { visualTheme } = useConfiguration().values;
+  const { values, personal } = useConfiguration();
+  const { visualTheme } = values;
+  const neon = visualTheme === 'Nyan';
+  const themedNames =
+    (visualTheme === 'Transfem Puppygirl' || neon) && personal.values.puppyTalk !== 'false';
+  const fullWording = neon || personal.values.puppyExtreme === 'true';
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.depotTheme = visualThemes[visualTheme as VisualTheme];
@@ -27,6 +33,9 @@ export function ThemeStyle() {
       delete root.dataset.depotTheme;
     };
   }, [visualTheme]);
+  useLayoutEffect(() => {
+    if (themedNames) return decoratePuppyText(document.body, fullWording);
+  }, [themedNames, fullWording]);
   return visualTheme === 'Matrix' ? <MatrixSignal /> : null;
 }
 

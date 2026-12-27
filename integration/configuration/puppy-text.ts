@@ -254,6 +254,10 @@ const tails = [' uwu', ' ♡', ' *wags tail*', ' :3', ' awruff!', ' (˶ᵔ ᵕ �
 const protectedText =
   /https?:|www\.|\S+@\S+|\b(?:permanent(?:ly)?|irreversible|delete|cannot be undone|undo|error|failed|warning)\b|^[\w.-]+\.(?:json|csv|zip|yaml)$/i;
 
+export function puppyNames(input: string): string {
+  return protectedText.test(input) ? input : translateLabels(input, (word) => word);
+}
+
 function puppyWord(word: string) {
   if (/^(?:Ld|Sv|Inv|OC|Dmg|Str|AP|WS|BS|CP|VP|T|W|M|S|A|D|mm|cm|pts?)$/i.test(word)) return word;
   const lower = word.toLowerCase();
@@ -281,5 +285,5 @@ export function puppyText(input: string): string {
   return input.replace(value, () => changed + tail);
 }
 
-export const decoratePuppyText = (container: HTMLElement) =>
-  decorateThemeText(container, puppyText);
+export const decoratePuppyText = (container: HTMLElement, fullWording = true) =>
+  decorateThemeText(container, fullWording ? puppyText : puppyNames);
