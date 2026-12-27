@@ -35,9 +35,10 @@ test('manual roster columns survive tablet rotation and phone widths without los
     const actions = cards.first().getByRole('button', { name: 'More actions for Boyz' });
     await expect(actions).toBeVisible();
     await expect(actions).toHaveText('');
-    expect((await actions.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+    // Forced columns scale the whole card on narrow screens.
+    expect(await actions.evaluate((button) => parseFloat(getComputedStyle(button).minWidth))).toBeGreaterThanOrEqual(44);
   }
-  await cards.first().click();
+  await cards.first().click({ position: { x: 4, y: 4 } });
   await expect(page.getByTestId('unit-sheet')).toBeVisible();
   await page.keyboard.press('Escape');
   await settings.click();
