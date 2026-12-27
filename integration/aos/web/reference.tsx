@@ -1,5 +1,14 @@
-import { useMemo, useState } from 'react';
-import { ExternalLink, Filter, Plus, Search as SearchIcon, Shield, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ExternalLink,
+  Filter,
+  Plus,
+  Search as SearchIcon,
+  Shield,
+  Sparkles
+} from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Button, Card, SectionHeader } from '@/components/ui';
 import { Link } from '@/lib/navigation';
@@ -8,6 +17,14 @@ import { date, edition, factions, source, normalize } from './catalogue';
 import { AosPortrait, aosPhotoFor } from './aos-art';
 import { AosCoverageChip, AosFactChip, AosTypeGlyph, aosFact } from './aos-info';
 import { FilterChoices } from '@/configuration/FilterChoices';
+import { AllianceBanner, alliances } from './alliance-banner';
+
+const path = '/age-of-sigmar/reference';
+const referenceUrl = (params: Record<string, string>) => `${path}?${new URLSearchParams(params)}`;
+const allUnits = factions.flatMap((entry) =>
+  entry.units.map((unit) => ({ ...unit, faction: entry.name, alliance: entry.alliance }))
+);
+const pageSize = 80;
 
 export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
   return (
@@ -27,63 +44,91 @@ export function Resource({ url, title, detail }: { url: string; title: string; d
 }
 
 export default function Reference() {
-  const location = useLocation();
-  const requested = new URLSearchParams(location.search);
-  const requestedFaction = requested.get('faction') ?? '';
+  const { search } = useLocation();
+  const browseHeading = useRef<HTMLDivElement>(null);
+  const previousSearch = useRef(search);
+  useEffect(() => {
+    if (previousSearch.current !== search) browseHeading.current?.focus();
+    previousSearch.current = search;
+  }, [search]);
+
+  return <ReferenceBrowser key={search} search={search} browseHeading={browseHeading} />;
+}
+
+function ReferenceBrowser({
+  search,
+  browseHeading
+}: {
+  search: string;
+  browseHeading: RefObject<HTMLDivElement | null>;
+}) {
+  const requested = new URLSearchParams(search);
+  const selectedFaction = factions.find((entry) => entry.name === requested.get('faction'));
   const requestedUnit = requested.get('unit') ?? '';
-  const all = useMemo(
-    () =>
-      factions.flatMap((entry) =>
-        entry.units.map((unit) => ({ ...unit, faction: entry.name, alliance: entry.alliance }))
-      ),
-    []
-  );
-  const directUnit = all.find(
-    (unit) => unit.faction === requestedFaction && unit.name === requestedUnit
-  );
-  const directUnitRequest = Boolean(requestedUnit);
-  const [exactLink, setExactLink] = useState(directUnitRequest);
+  const selectedAlliance = alliances.find(
+    (entry) => entry.name === requested.get('alliance')
+  )?.name;
+  const browseAll = requested.get('browse') === 'all';
+  const [exactLink, setExactLink] = useState(Boolean(requestedUnit));
   const [query, setQuery] = useState(requestedUnit);
-  const [faction, setFaction] = useState<string[]>(() =>
-    factions.some((entry) => entry.name === requestedFaction) ? [requestedFaction] : []
-  );
+  const [factionFilter, setFactionFilter] = useState<string[]>([]);
   const [category, setCategory] = useState<string[]>([]);
   const [includeLegends, setIncludeLegends] = useState(
     () =>
-      Boolean(directUnit?.legends) ||
-      (factions.find((f) => faction.includes(f.name))?.units.every((u) => u.legends) ?? false)
+      selectedFaction?.units.some((unit) => unit.name === requestedUnit && unit.legends) ||
+      selectedFaction?.units.every((unit) => unit.legends) ||
+      false
   );
   const [sort, setSort] = useState<'name' | 'points'>('name');
-  const factionNames = factions.map((entry) => entry.name);
-  const matches = query.trim().toLowerCase();
-  const filteredUnits = all
-    .filter((unit) => faction.length === 0 || faction.includes(unit.faction))
-    .filter(
-      (unit) =>
-        !exactLink ||
-        (directUnit && unit.name === directUnit.name && unit.faction === directUnit.faction)
+  const [visibleCount, setVisibleCount] = useState(pageSize);
+  const matches = normalize(query);
+  const showUnits = Boolean(
+    selectedFaction || requestedUnit || browseAll || matches || factionFilter.length
+  );
+  const filteredUnits = (showUnits ? allUnits : [])
+    .filter((unit) =>
+      selectedFaction
+        ? unit.faction === selectedFaction.name
+        : !factionFilter.length || factionFilter.includes(unit.faction)
     )
     .filter((unit) => includeLegends || !unit.legends)
     .filter(
       (unit) =>
-        category.length === 0 || category.some((value) => (value === 'heroes' ? unit.hero : !unit.hero))
+        category.length === 0 ||
+        category.some((value) => (value === 'heroes' ? unit.hero : !unit.hero))
     )
-    .filter(
-      (unit) =>
-        exactLink
-          ? Boolean(directUnit && unit.name === directUnit.name)
-          : !matches ||
-            normalize(`${unit.name} ${unit.faction} ${unit.alliance} ${unit.keywords}`).includes(
-              normalize(matches)
-            )
+    .filter((unit) =>
+      exactLink
+        ? Boolean(selectedFaction && unit.name === requestedUnit)
+        : !matches ||
+          normalize(`${unit.name} ${unit.faction} ${unit.alliance} ${unit.keywords}`).includes(
+            matches
+          )
     )
     .sort((a, b) =>
       sort === 'points'
         ? a.points - b.points || a.name.localeCompare(b.name)
         : a.name.localeCompare(b.name)
     );
-  const [visibleCount, setVisibleCount] = useState(80);
   const units = filteredUnits.slice(0, visibleCount);
+  const allianceFactions = factions.filter((entry) => entry.alliance === selectedAlliance);
+  const allianceHref = selectedFaction
+    ? referenceUrl({ alliance: selectedFaction.alliance })
+    : path;
+  const backToFaction = Boolean(selectedFaction && exactLink);
+  const backHref =
+    selectedFaction && backToFaction
+      ? referenceUrl({ faction: selectedFaction.name })
+      : selectedFaction
+        ? allianceHref
+        : selectedAlliance
+          ? referenceUrl({ alliance: selectedAlliance })
+          : path;
+  const backLabel = backToFaction
+    ? 'Back to faction units'
+    : selectedFaction || selectedAlliance
+      ? 'Back to factions'
+      : 'Browse alliances';
 
   return (
     <AppLayout
@@ -119,13 +164,18 @@ export default function Reference() {
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
             <span>{factions.length} factions</span>
-            <span>{all.length} units</span>
+            <span>{allUnits.length} units</span>
             <span>{date}</span>
           </div>
         </Card>
 
         <div className="grid gap-2">
-          <SectionHeader title="Units" count={filteredUnits.length} />
+          <div tabIndex={-1} ref={browseHeading}>
+            <SectionHeader
+              title={showUnits ? 'Units' : 'Browse reference'}
+              count={showUnits ? filteredUnits.length : factions.length}
+            />
+          </div>
           <label className="relative block">
             <span className="sr-only">Search units</span>
             <SearchIcon
@@ -141,76 +191,172 @@ export default function Reference() {
               onChange={(event) => {
                 setQuery(event.target.value);
                 setExactLink(false);
-                setVisibleCount(80);
+                setVisibleCount(pageSize);
               }}
             />
           </label>
-          <div className="grid gap-2 sm:grid-cols-3">
-            <FilterChoices
-              label="Faction"
-              options={factionNames.map((name) => ({ value: name, label: name }))}
-              selected={faction}
-              onChange={(next) => {
-                setFaction(next);
-                setQuery('');
-                setExactLink(false);
-                if (factions.find((f) => next.includes(f.name))?.units.every((u) => u.legends))
-                  setIncludeLegends(true);
-                setVisibleCount(80);
-              }}
-            />
-            <FilterChoices
-              label="Unit type"
-              options={[
-                { value: 'heroes', label: 'Heroes' },
-                { value: 'units', label: 'Non-Hero units' }
-              ]}
-              selected={category}
-              onChange={(next) => {
-                setCategory(next);
-                setExactLink(false);
-                setVisibleCount(80);
-              }}
-            />
-            <label className="grid gap-1 text-xs font-bold text-muted">
-              <span>Sort by</span>
-              <select
-                aria-label="Sort units"
-                className="input-base text-sm"
-                value={sort}
-                onChange={(event) => {
-                  setSort(event.target.value as 'name' | 'points');
-                  setExactLink(false);
-                  setVisibleCount(80);
-                }}
+          {!showUnits && (
+            <div className="grid gap-3">
+              <SectionHeader title="Browse by Grand Alliance" />
+              <div
+                className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                role="group"
+                aria-label="Grand Alliance"
               >
-                <option value="name">Name</option>
-                <option value="points">Points</option>
-              </select>
+                {alliances.map((entry) => (
+                  <Link
+                    key={entry.name}
+                    to={referenceUrl({ alliance: entry.name })}
+                    aria-current={selectedAlliance === entry.name ? 'page' : undefined}
+                    className="focus-ring-primary flex items-center gap-2 rounded-sm border border-border-subtle bg-surface-card p-1.5 text-xs font-bold text-foreground hover:border-border-accent aria-[current=page]:border-accent-500 aria-[current=page]:bg-surface-accent sm:text-sm"
+                  >
+                    <AllianceBanner alliance={entry.name} />
+                    {entry.name}
+                  </Link>
+                ))}
+              </div>
+              {selectedAlliance && (
+                <div
+                  className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
+                  role="group"
+                  aria-label={`${selectedAlliance} factions`}
+                >
+                  {allianceFactions.map((entry) => (
+                    <div
+                      key={entry.name}
+                      className="surface-card flex min-w-0 items-center gap-2 p-3 hover:border-border-accent"
+                    >
+                      <AosPortrait
+                        asset={aosPhotoFor('faction', entry.name)}
+                        name={entry.name}
+                        className="size-16"
+                      />
+                      <Link
+                        to={referenceUrl({ faction: entry.name })}
+                        aria-label={entry.name}
+                        className="focus-ring-primary flex min-w-0 flex-1 items-center gap-2 text-left"
+                      >
+                        <span className="grid min-w-0 flex-1 gap-1">
+                          <span className="text-sm font-bold text-foreground [overflow-wrap:anywhere]">
+                            {entry.name}
+                          </span>
+                          <span className="type-label">
+                            {entry.units.length}{' '}
+                            {entry.units.every((unit) => unit.legends) ? 'Legends ' : ''}
+                            {entry.units.length === 1 ? 'profile' : 'profiles'}
+                          </span>
+                        </span>
+                        <ArrowRight className="shrink-0 text-accent" size={16} aria-hidden="true" />
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {!selectedAlliance && (
+                <Link
+                  to={referenceUrl({ browse: 'all' })}
+                  className="focus-ring-primary inline-flex w-fit items-center gap-1 rounded-sm border border-border-strong px-3 py-2 text-sm font-bold text-accent hover:border-border-accent"
+                >
+                  Browse all units
+                </Link>
+              )}
+            </div>
+          )}
+          {showUnits && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-border-subtle bg-surface-muted px-3 py-2 text-sm">
+              <span className="font-bold text-foreground">
+                {selectedFaction?.name ?? (browseAll ? 'All units' : 'Search results')}
+                {selectedFaction && (
+                  <>
+                    <span className="ml-1 font-normal text-muted">·</span>{' '}
+                    <Link
+                      to={allianceHref}
+                      className="focus-ring-primary font-normal text-accent underline"
+                    >
+                      {selectedFaction.alliance}
+                    </Link>
+                  </>
+                )}
+              </span>
+              <Link
+                to={backHref}
+                className="focus-ring-primary inline-flex items-center gap-1 font-bold text-accent"
+              >
+                <ArrowLeft size={15} aria-hidden="true" />
+                {backLabel}
+              </Link>
+            </div>
+          )}
+          {showUnits && (
+            <div className="grid gap-2 sm:grid-cols-3">
+              {!selectedFaction && (
+                <FilterChoices
+                  label="Faction"
+                  options={factions.map(({ name }) => ({ value: name, label: name }))}
+                  selected={factionFilter}
+                  onChange={(next) => {
+                    setFactionFilter(next);
+                    setExactLink(false);
+                    if (
+                      factions.some((f) => next.includes(f.name) && f.units.every((u) => u.legends))
+                    )
+                      setIncludeLegends(true);
+                    setVisibleCount(pageSize);
+                  }}
+                />
+              )}
+              <FilterChoices
+                label="Unit type"
+                options={[
+                  { value: 'heroes', label: 'Heroes' },
+                  { value: 'units', label: 'Non-Hero units' }
+                ]}
+                selected={category}
+                onChange={(next) => {
+                  setCategory(next);
+                  setVisibleCount(pageSize);
+                }}
+              />
+              <label className="grid gap-1 text-xs font-bold text-muted">
+                <span>Sort by</span>
+                <select
+                  aria-label="Sort units"
+                  className="input-base text-sm"
+                  value={sort}
+                  onChange={(event) => {
+                    setSort(event.target.value as 'name' | 'points');
+                    setVisibleCount(pageSize);
+                  }}
+                >
+                  <option value="name">Name</option>
+                  <option value="points">Points</option>
+                </select>
+              </label>
+            </div>
+          )}
+          {showUnits && (
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-body">
+              <input
+                type="checkbox"
+                className="size-4 accent-accent-600"
+                checked={includeLegends}
+                onChange={(event) => {
+                  setIncludeLegends(event.target.checked);
+                  setVisibleCount(pageSize);
+                }}
+              />{' '}
+              Include Legends units
             </label>
-          </div>
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-body">
-            <input
-              type="checkbox"
-              className="size-4 accent-accent-600"
-              checked={includeLegends}
-              onChange={(event) => {
-                setIncludeLegends(event.target.checked);
-                setExactLink(false);
-                setVisibleCount(80);
-              }}
-            />{' '}
-            Include Legends units
-          </label>
+          )}
         </div>
 
-        {units.length === 0 ? (
+        {showUnits && units.length === 0 ? (
           <Card padding="sm">
             <p className="text-sm text-muted">
               No units match those filters. Try clearing the search or including Legends.
             </p>
           </Card>
-        ) : (
+        ) : showUnits ? (
           <div className="grid gap-2 sm:grid-cols-2">
             {units.map((unit) => {
               const params = new URLSearchParams({ faction: unit.faction, unit: unit.name });
@@ -233,17 +379,25 @@ export default function Reference() {
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-bold text-foreground [overflow-wrap:anywhere]">
-                        {unit.name}
-                      </h3>
+                      {exactLink ? (
+                        <h3 className="font-bold text-foreground [overflow-wrap:anywhere]">
+                          {unit.name}
+                        </h3>
+                      ) : (
+                        <h3 className="font-bold [overflow-wrap:anywhere]">
+                          <Link
+                            to={`${path}?${params}`}
+                            className="focus-ring-primary text-foreground underline decoration-border-accent underline-offset-2"
+                          >
+                            {unit.name}
+                          </Link>
+                        </h3>
+                      )}
                       <p className="text-xs text-muted">
                         {unit.faction} · {unit.alliance}
                       </p>
                     </div>
-                    <AosFactChip
-                      {...aosFact.points(unit.points, unit.name)}
-                      variant="primary"
-                    >
+                    <AosFactChip {...aosFact.points(unit.points, unit.name)} variant="primary">
                       <span className="font-mono text-sm font-bold">{unit.points} pts</span>
                     </AosFactChip>
                   </div>
@@ -255,7 +409,10 @@ export default function Reference() {
                         details="This catalogue entry is marked as a Hero. Hero status is source data. Regiment options and command abilities come from the faction rules, warscroll and battlepack, not from the keyword string shown on this card."
                         variant="primary"
                       >
-                        <span className="inline-flex items-center gap-1"><AosTypeGlyph type="hero" />Hero</span>
+                        <span className="inline-flex items-center gap-1">
+                          <AosTypeGlyph type="hero" />
+                          Hero
+                        </span>
                       </AosFactChip>
                     )}
                     {unit.unique && (
@@ -314,13 +471,13 @@ export default function Reference() {
               );
             })}
           </div>
-        )}
+        ) : null}
 
-        {filteredUnits.length > visibleCount && (
+        {showUnits && filteredUnits.length > visibleCount && (
           <Button
             variant="secondary"
             className="mx-auto"
-            onClick={() => setVisibleCount((count) => count + 80)}
+            onClick={() => setVisibleCount((count) => count + pageSize)}
           >
             Show more units
           </Button>

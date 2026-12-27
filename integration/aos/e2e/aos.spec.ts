@@ -53,6 +53,8 @@ test.describe('Age of Sigmar', () => {
     await expect(page.getByText('Liberators', { exact: true }).first()).toBeVisible();
     await search.fill('this unit does not exist');
     await expect(page.getByText(/no matches|no units/i)).toBeVisible();
+    await search.clear();
+    await expect(page.getByRole('group', { name: 'Grand Alliance', exact: true })).toBeVisible();
     await search.fill('Liberators');
     await noOverflow(page);
 
@@ -62,6 +64,52 @@ test.describe('Age of Sigmar', () => {
       .click();
     await expect(page).toHaveURL(/\/age-of-sigmar(?:\?.*)?$/);
     await expect(page.getByRole('button', { name: /create army/i })).toBeVisible();
+  });
+
+  test('browses the reference by Grand Alliance, faction and unit', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 844 });
+    await page.goto('/age-of-sigmar/reference');
+    const alliances = page.getByRole('group', { name: 'Grand Alliance', exact: true });
+    await expect(alliances.getByRole('link')).toHaveCount(4);
+    for (const name of ['Order', 'Chaos', 'Death', 'Destruction']) {
+      await expect(alliances.getByRole('link', { name, exact: true })).toBeVisible();
+    }
+    const startArmyLinks = page.getByRole('link', { name: /^Start army with / });
+    await expect(startArmyLinks).toHaveCount(0);
+    await noOverflow(page);
+
+    await alliances.getByRole('link', { name: 'Destruction', exact: true }).press('Enter');
+    const factions = page.getByRole('group', { name: 'Destruction factions', exact: true });
+    await expect(factions.getByRole('link')).toHaveCount(6);
+    await expect(startArmyLinks).toHaveCount(0);
+    await factions.getByRole('link', { name: 'Kruleboyz', exact: true }).click();
+    const unit = page.getByRole('link', { name: 'Beast-skewer Killbow', exact: true });
+    await expect(unit).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ardboy Big Boss', exact: true })).toHaveCount(
+      0
+    );
+    await noOverflow(page);
+
+    await unit.press('Enter');
+    await expect(
+      page.getByRole('heading', { name: 'Beast-skewer Killbow', exact: true })
+    ).toBeVisible();
+    await expect(startArmyLinks).toHaveCount(1);
+    await expect(startArmyLinks).toHaveAttribute(
+      'href',
+      '/age-of-sigmar?faction=Kruleboyz&unit=Beast-skewer+Killbow'
+    );
+    await page.goBack();
+    await expect(unit).toBeVisible();
+    await page.goBack();
+    await expect(factions).toBeVisible();
+    await page.goForward();
+    await expect(unit).toBeVisible();
+
+    await page.getByRole('link', { name: 'Destruction', exact: true }).click();
+    await factions.getByRole('link', { name: 'Bonesplitterz', exact: true }).click();
+    await expect(page.getByLabel('Include Legends units')).toBeChecked();
+    await expect(startArmyLinks).toHaveCount(12);
   });
 
   test('explains reference edge cases and keeps fact sheets in place', async ({ page }) => {

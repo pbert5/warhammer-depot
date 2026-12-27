@@ -1,32 +1,14 @@
 import { useState } from 'react';
-import { ArrowRight, BookOpen, Crown, Flame, Skull, Axe, Shield, Plus } from 'lucide-react';
+import { ArrowRight, BookOpen, Crown, Plus } from 'lucide-react';
 import { Card, Search, SectionHeader } from '@/components/ui';
 import { Link } from '@/lib/navigation';
 import { armyCost, type Army } from './army-model';
 import { date, factions } from './catalogue';
 import { AosPortrait, aosPhotoFor } from './aos-art';
-
-const alliances = [
-  { name: 'Order', icon: Crown, style: 'bg-sky-400/15 text-sky-700 dark:text-sky-300' },
-  { name: 'Chaos', icon: Flame, style: 'bg-red-400/15 text-red-700 dark:text-red-300' },
-  { name: 'Death', icon: Skull, style: 'bg-violet-400/15 text-violet-700 dark:text-violet-300' },
-  { name: 'Destruction', icon: Axe, style: 'bg-lime-400/15 text-lime-800 dark:text-lime-300' }
-];
+import { AllianceBanner, alliances } from './alliance-banner';
 
 export const home = '/age-of-sigmar';
 export const detail = (id: string) => home + '/armies/' + encodeURIComponent(id);
-
-function Banner({ alliance }: { alliance?: string }) {
-  const { icon: Icon, style } = alliances.find((a) => a.name === alliance) ?? {
-    icon: Shield,
-    style: 'bg-surface-accent text-accent'
-  };
-  return (
-    <span className={'grid size-10 shrink-0 place-items-center rounded-sm ' + style}>
-      <Icon size={21} aria-hidden="true" />
-    </span>
-  );
-}
 
 function FactionPicker({ start }: { start: (faction: string) => void }) {
   const [selected, select] = useState('Order');
@@ -46,7 +28,7 @@ function FactionPicker({ start }: { start: (faction: string) => void }) {
             className="focus-ring-primary flex cursor-pointer items-center gap-2 rounded-sm border border-border-subtle bg-surface-card p-1.5 text-xs font-bold text-foreground hover:border-border-accent aria-pressed:border-accent-500 aria-pressed:bg-surface-accent sm:text-sm"
             onClick={() => select(a.name)}
           >
-            <Banner alliance={a.name} />
+            <AllianceBanner alliance={a.name} />
             {a.name}
           </button>
         ))}
@@ -141,7 +123,9 @@ export function Library({ armies, start }: { armies: Army[]; start: (faction: st
                       className="size-16"
                     />
                   ) : (
-                    <Banner alliance={factions.find((f) => f.name === a.faction)?.alliance} />
+                    <AllianceBanner
+                      alliance={factions.find((f) => f.name === a.faction)?.alliance}
+                    />
                   )}
                   <Link
                     to={detail(a.id)}

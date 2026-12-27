@@ -22,6 +22,7 @@ test('decodes every AoS thumbnail and large photo and renders all 959 profiles',
 }) => {
   test.setTimeout(120_000);
   await page.goto('/age-of-sigmar/reference', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('link', { name: 'Browse all units', exact: true }).click();
   await page.getByLabel('Include Legends units').check();
 
   while (await page.getByRole('button', { name: 'Show more units', exact: true }).count()) {
@@ -75,19 +76,14 @@ test('decodes every AoS thumbnail and large photo and renders all 959 profiles',
 
 test('covers every faction, including Legends-only profiles', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/age-of-sigmar/reference', { waitUntil: 'domcontentloaded' });
-  await page.getByLabel('Include Legends units').check();
-  const factionFilter = page.getByText(/^Faction ·/).locator('..');
-  await factionFilter.locator('summary').click();
   for (const entry of catalogue.factions) {
-    if (await page.getByRole('button', { name: /Clear faction/i }).isEnabled())
-      await page.getByRole('button', { name: /Clear faction/i }).click();
-    await factionFilter.getByRole('checkbox', { name: entry.name, exact: true }).check();
+    const params = new URLSearchParams({ faction: entry.name });
+    await page.goto('/age-of-sigmar/reference?' + params, { waitUntil: 'domcontentloaded' });
+    await page.getByLabel('Include Legends units').check();
     while (await page.getByRole('button', { name: 'Show more units', exact: true }).count()) {
       await page.getByRole('button', { name: 'Show more units', exact: true }).click();
     }
     await expect(photoImages(page)).toHaveCount(entry.units.length);
-    await expect(factionFilter).toContainText('1 selected');
     const labels = await page
       .locator('main button[aria-label^="Enlarge photo of "]')
       .evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')).sort());
