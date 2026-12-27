@@ -300,6 +300,7 @@ export const puppyChoices = {
 
 export const orkChoices = {
   orkExtreme: onOff,
+  orkFinish: ['comic', 'rust'],
   orkStyle: ['classic', 'pixel', 'poly'],
   orkCompanion: ['none', 'grot', 'squig', 'mek', 'boss'],
   orkInterval: ['0', '8', '15', '30', '60', '120'],
