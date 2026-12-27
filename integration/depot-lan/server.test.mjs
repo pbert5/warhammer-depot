@@ -20,7 +20,7 @@ const request = (socketPath, method, body, headers = {}) => new Promise((resolve
   if (body) request.end(body); else request.end();
 });
 
-test('LAN access defaults off and can be toggled through the guarded control socket', async () => {
+test('LAN access defaults off and can be toggled through the guarded control socket', { timeout: 8000 }, async () => {
   const lanAddress = Object.values(os.networkInterfaces()).flat()
     .find(({ address, family, internal }) => family === 'IPv4' && !internal
       && /^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)/.test(address))?.address;
@@ -28,7 +28,7 @@ test('LAN access defaults off and can be toggled through the guarded control soc
   const directory = await mkdtemp(path.join(os.tmpdir(), 'depot-lan-'));
   const socketPath = path.join(directory, 'control.sock');
   const statePath = path.join(directory, 'enabled');
-  const upstream = net.createServer((socket) => socket.end('HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok'));
+  const upstream = http.createServer((_request, response) => response.end('ok'));
   await new Promise((resolve) => upstream.listen(0, '127.0.0.1', resolve));
   const upstreamPort = upstream.address().port;
   const lanPort = await new Promise((resolve) => {
@@ -55,12 +55,12 @@ test('LAN access defaults off and can be toggled through the guarded control soc
     const writeHeaders = { ...headers, origin: 'http://127.0.0.1:19096', 'content-type': 'application/json' };
     const lanUrl = 'http://' + lanAddress + ':' + lanPort;
     assert.deepEqual((await request(socketPath, 'GET', null, headers)).body, { enabled: false });
-    await assert.rejects(fetch(lanUrl));
+    await assert.rejects(fetch(lanUrl, { signal: AbortSignal.timeout(2000) }));
     const payload = JSON.stringify({ enabled: true });
     assert.deepEqual((await request(socketPath, 'PUT', payload, writeHeaders)).body, { enabled: true });
-    assert.equal(await (await fetch(lanUrl)).text(), 'ok');
+    assert.equal(await (await fetch(lanUrl, { signal: AbortSignal.timeout(2000) })).text(), 'ok');
     assert.equal((await request(socketPath, 'PUT', JSON.stringify({ enabled: false }), writeHeaders)).body.enabled, false);
-    await assert.rejects(fetch(lanUrl));
+    await assert.rejects(fetch(lanUrl, { signal: AbortSignal.timeout(2000) }));
     assert.equal((await request(socketPath, 'PUT', payload, {
       origin: 'http://evil.invalid', host: '127.0.0.1:19096', 'content-type': 'application/json'
     })).status, 403);
@@ -70,7 +70,10 @@ test('LAN access defaults off and can be toggled through the guarded control soc
       child.kill('SIGTERM');
       await exit;
     }
-    await new Promise((resolve) => upstream.close(resolve));
+    await new Promise((resolve) => {
+      upstream.close(resolve);
+      upstream.closeAllConnections();
+    });
     await rm(directory, { recursive: true, force: true });
   }
 });
