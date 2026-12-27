@@ -501,6 +501,101 @@ test('PuppyNet effects remember pet art, message pace, and original wording', as
   await expect(page.locator('.puppy-parade[data-puppy-parade-style="pixel"]')).toBeVisible();
 });
 
+test('Extreme WAAAGH layers stay profile-scoped, loud, responsive, and reversible', async ({
+  page,
+  request,
+  e2eProfileId
+}) => {
+  const sounds: string[] = [];
+  await page.exposeFunction('recordOrkSound', (src: string) => sounds.push(src));
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () {
+      void (window as unknown as { recordOrkSound?: (src: string) => void }).recordOrkSound?.(
+        this.currentSrc || this.src
+      );
+      return Promise.resolve();
+    };
+  });
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'WAAAGH!', exact: true }).click();
+  const extreme = page.getByRole('switch', { name: 'Extreme WAAAGH!', exact: true });
+  await expect(extreme).toBeVisible();
+  await extreme.click();
+  await expect(page.locator('html')).toHaveAttribute('data-ork-extreme', 'true');
+  await expect(page.locator('.ork-bar')).toBeVisible();
+  await expect
+    .poll(async () => (await readPersonal(request, e2eProfileId)).value.values.orkExtreme)
+    .toBe('true');
+
+  const probeText = 'Hello friend, welcome to the library!';
+  await page.evaluate((text) => {
+    const paragraph = document.createElement('p');
+    paragraph.dataset.orkProbe = 'true';
+    paragraph.textContent = text;
+    document.body.append(paragraph);
+  }, probeText);
+  const probe = page.locator('[data-ork-probe]');
+  await expect.poll(async () => probe.textContent()).not.toBe(probeText);
+  await extreme.click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-ork-extreme');
+  await expect.poll(async () => probe.textContent()).toBe(probeText);
+  await extreme.click();
+
+  const effects = page.getByRole('button', { name: 'WAAAGH! effects', exact: true });
+  await effects.click();
+  const dialog = page.getByRole('dialog', { name: 'WAAAGH! effects', exact: true });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: '8-bit', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Squig', exact: true }).click();
+  await dialog.getByLabel('Buggy messages').selectOption('8');
+  await dialog.getByRole('button', { name: 'Save effects', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.ork-parade[data-ork-parade-style="pixel"]')).toBeVisible();
+  await expect(page.locator('.ork-companion__hit')).toBeVisible();
+
+  const intensity = page.getByRole('slider', { name: 'Sound intensity', exact: true });
+  await intensity.fill('0');
+  const silentCount = sounds.length;
+  await page.getByRole('button', { name: /^Krump da button/ }).click();
+  await expect.poll(() => sounds.length).toBe(silentCount);
+  await intensity.fill('10');
+  await page.getByRole('button', { name: /^Krump da button/ }).click();
+  await expect.poll(() => sounds.some((src) => /ork-(?:boost|clank|dakka)/i.test(src))).toBe(true);
+
+  const racer = page.locator('.ork-racer');
+  await expect(racer).toBeVisible();
+  await expect
+    .poll(async () => (await racer.locator('svg').boundingBox())?.x ?? -1)
+    .toBeGreaterThan(12);
+  const bounds = (await racer.locator('svg').boundingBox())!;
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await expect.poll(() => sounds.some((src) => src.includes('ork-boost'))).toBe(true);
+  await expect(racer).toHaveAttribute('data-speed', '1.8');
+  const pause = page.getByRole('button', { name: 'Pause Ork animations', exact: true });
+  await pause.click();
+  await expect(
+    page.getByRole('button', { name: 'Resume Ork animations', exact: true })
+  ).toBeVisible();
+  await expect(page.locator('.ork-parade')).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.reload();
+  await expect(page.getByRole('switch', { name: 'Extreme WAAAGH!', exact: true })).toBeChecked();
+  await expect(page.getByRole('slider', { name: 'Sound intensity', exact: true })).toHaveValue(
+    '10'
+  );
+  await page.goto('/faction/orks/datasheet/boyz');
+  await expect(page.locator('main')).toContainText('Da Ladz');
+  await effects.click();
+  await dialog.getByLabel('Original wording').check();
+  await dialog.getByRole('button', { name: 'Save effects' }).click();
+  await expect(page.locator('main')).toContainText('Boyz');
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Machine God', exact: true }).click();
+  await expect(page.locator('.ork-hud')).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-ork-extreme');
+});
+
 for (const width of [390, 360]) {
   test('edits a symbol pair on a narrow screen at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

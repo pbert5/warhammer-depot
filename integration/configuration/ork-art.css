@@ -1,0 +1,55 @@
+.ork-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ork-art--buggy {
+  aspect-ratio: 220 / 118;
+  filter: drop-shadow(0 0.35rem 0.2rem #1118);
+}
+.ork-art--pixel {
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+.ork-art__smoke {
+  animation: ork-smoke 1.6s ease-in-out infinite alternate;
+  transform-origin: bottom;
+}
+.ork-art__motion {
+  animation: ork-rattle 0.24s steps(2) infinite alternate;
+}
+.ork-art--buggy g {
+  animation: ork-rattle 0.8s ease-in-out infinite;
+  transform-origin: center;
+}
+@keyframes ork-rattle {
+  from {
+    transform: translateY(0) rotate(-0.3deg);
+  }
+  to {
+    transform: translateY(-1px) rotate(0.3deg);
+  }
+}
+@keyframes ork-smoke {
+  from {
+    opacity: 0.45;
+    transform: translateY(0) scale(0.9);
+  }
+  to {
+    opacity: 0.95;
+    transform: translateY(-5px) scale(1.1);
+  }
+}
+[data-ork-paused='true'] .ork-art,
+[data-ork-paused='true'] .ork-art__smoke,
+[data-ork-paused='true'] .ork-art__motion {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ork-art,
+  .ork-art__smoke,
+  .ork-art__motion {
+    animation: none !important;
+  }
+}

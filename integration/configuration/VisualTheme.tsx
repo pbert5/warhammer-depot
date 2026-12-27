@@ -1,3 +1,4 @@
+import { orkLevel, orkSound } from './ork-sound';
 import { useLayoutEffect, useState } from 'react';
 import { Cog, PawPrint, Shield, Terminal } from 'lucide-react';
 import { useConfiguration } from './Provider';
@@ -36,6 +37,8 @@ export function VisualThemePicker() {
     if (saving) return;
     if (visualTheme === 'Transfem Puppygirl' && personal.values.puppyExtreme === 'true')
       puppySound('click', puppyLevel(profileId));
+    if (visualTheme === 'WAAAGH!' && personal.values.orkExtreme === 'true')
+      orkSound('horn', orkLevel(profileId));
     setSaving(true);
     try {
       await savePersonal({ ...personal, values: { ...personal.values, visualTheme } });

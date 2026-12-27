@@ -1,6 +1,7 @@
 import { ThemeStyle, VisualThemePicker } from './VisualTheme';
 import { PuppyNet, PuppySwitch } from './PuppyNet';
 import { useSettingsContext } from '@/contexts/settings/context';
+import { OrkRadio, OrkSwitch } from './OrkRadio';
 import { ToggleSwitch } from '@/components/ui';
 import { AssignedSymbol } from '@/unit-art/model-glyph';
 import { useEffect, useState } from 'react';
@@ -41,6 +42,9 @@ export function Presentation() {
   return (
     <>
       <ThemeStyle />
+      {values.visualTheme === 'WAAAGH!' && personal.values.orkExtreme === 'true' && (
+        <OrkRadio key={profileId} />
+      )}
       {values.visualTheme === 'Transfem Puppygirl' && personal.values.puppyExtreme === 'true' && (
         <PuppyNet key={profileId} />
       )}
@@ -171,6 +175,7 @@ export function ConfigurationLink() {
     <section className="flex flex-col gap-2">
       <VisualThemePicker key={`theme-${profileId}`} />
       <PuppySwitch key={`puppy-${profileId}`} />
+      <OrkSwitch key={`ork-${profileId}`} />
       <Link
         to="/settings/configuration"
         className="surface-card focus-ring-primary flex items-center gap-3 p-4"

@@ -6,6 +6,10 @@ Open **Settings → Configuration**. In narrow windows, use the sheet selector a
 
 Go to **Settings → Visual theme** and choose **Machine God**, **Matrix**, **WAAAGH!**, **Transfem Puppygirl** or **Classic Depot**. Depot saves the choice to the current profile. Switching profiles or opening that profile on another device restores its theme. Use **Appearance** to choose Light, System or Dark independently.
 
+**WAAAGH!** starts in its regular Ork style. Switch on **Extreme WAAAGH!** for Radio WAAAGH!, Ork names and rule text, racing buggies and a draggable sidekick. Tap a buggy to change gears, tap the skull to collect teef, or use the wrench at the top right to open **WAAAGH! effects**. Choose Comic, 8-bit or Low poly art, change the buggy interval and switch individual effects off. Select **Original wording** to read the source rules. **Save effects** keeps your choices with your profile independently of PuppyNet.
+
+The Ork sound slider runs from silent at 0 to **Max Dakka** at 10. Each profile remembers its level in this browser. Pause stops the moving decorations. Search, editing and exports still use the original names.
+
 **Transfem Puppygirl** starts in its regular pastel style. Turn on **Extreme Puppygirl** below the picker to launch PuppyNet ’98. The current profile remembers that switch, even after you try another theme. Shared packs cannot switch it on for other players.
 
 Open **PuppyNet effects** at the top right to pick Classic, 8-bit or Low poly art and a draggable desk buddy. **Cat messages** sets the interval between passing cats. Tap a cat to play a short jingle and cycle between fast, slow and normal speed. You can turn off the news, corner puppies, click effects and page transitions individually. Choose **Save effects** to keep these choices with the profile.
