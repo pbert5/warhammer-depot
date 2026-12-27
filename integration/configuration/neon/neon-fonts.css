@@ -1,0 +1,45 @@
+@font-face {
+  font-family: 'Nyan Silkscreen';
+  src: url('./fonts/silkscreen-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nyan Pixelify Sans';
+  src: url('./fonts/pixelify-sans-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nyan DynaPuff';
+  src: url('./fonts/dynapuff-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nyan Chakra Petch';
+  src: url('./fonts/chakra-petch-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nyan Space Grotesk';
+  src: url('./fonts/space-grotesk-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root[data-depot-theme='neon'][data-nyan-font]
+  :is(h1, .puppynet-brand, .puppy-runner > span, .puppy-peek > span, .puppynet-pet) {
+  font-family: var(--nyan-display-font, system-ui, sans-serif);
+  font-synthesis: none;
+}

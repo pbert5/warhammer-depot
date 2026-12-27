@@ -315,7 +315,10 @@ export const orkChoices = {
 
 export const neonChoices = {
   neonMusic: puppyChoices.puppyNyanMusic,
-  neonIntensity: ['light', 'vivid', 'max']
+  neonIntensity: ['light', 'vivid', 'max'],
+  neonBackgroundShuffle: onOff,
+  neonSkyShuffle: onOff,
+  neonFontShuffle: onOff
 } as const;
 
 export const neonAssetKeys = [
@@ -329,8 +332,48 @@ export const neonAssetKeys = [
   'neonTrack'
 ] as const;
 
+export const neonPoolKeys = [
+  'neonCatPool',
+  'neonBalloonPool',
+  'neonSkyPool',
+  'neonBackgroundPool',
+  'neonWinkyPool',
+  'neonMiscPool',
+  'neonModelPool',
+  'neonFontPool'
+] as const;
+
+export const neonLaunchRanges = {
+  neonLaunchInterval: [0, 120],
+  neonLaunchChance: [0, 100],
+  neonLaunchJitter: [0, 100],
+  neonLaunchBatch: [1, 8],
+  neonLaunchLimit: [1, 12],
+  neonPropLimit: [1, 4]
+} as const;
+
 const personalChoices = { ...puppyChoices, ...orkChoices, ...neonChoices };
 const personalAssetKeys = new Set<string>(['puppyNyanVariant', ...neonAssetKeys]);
+const personalPoolKeys = new Set<string>(neonPoolKeys);
+const assetId = (value: unknown): value is string => text(value, 80) && idPattern.test(value);
+
+export function parseNeonPool(value: unknown): string[] | undefined {
+  if (typeof value !== 'string' || value.length > 85000) return undefined;
+  try {
+    const ids: unknown = JSON.parse(value);
+    if (
+      Array.isArray(ids) &&
+      ids.length <= 1000 &&
+      ids.every((id): id is string => assetId(id) && id !== 'none') &&
+      new Set(ids).size === ids.length
+    ) {
+      return ids;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
 
 function checkValues(values: unknown, personal = false) {
   if (!record(values) || Object.keys(values).length > 50000)
@@ -338,8 +381,24 @@ function checkValues(values: unknown, personal = false) {
   for (const [key, value] of Object.entries(values)) {
     // Keep asset IDs portable between profile exports and catalogue releases.
     if (personal && personalAssetKeys.has(key)) {
-      if (!text(value, 80) || !idPattern.test(value)) {
+      if (!assetId(value)) {
         throw new Error(key === 'puppyNyanVariant' ? 'Invalid Nyan Cat variant' : 'Invalid Nyan asset');
+      }
+      continue;
+    }
+    if (personal && personalPoolKeys.has(key)) {
+      if (parseNeonPool(value) === undefined) throw new Error('Invalid Nyan asset pool');
+      continue;
+    }
+    if (personal && Object.hasOwn(neonLaunchRanges, key)) {
+      const [min, max] = neonLaunchRanges[key as keyof typeof neonLaunchRanges];
+      if (
+        !text(value, 3) ||
+        !/^(0|[1-9]\d{0,2})$/.test(value) ||
+        Number(value) < min ||
+        Number(value) > max
+      ) {
+        throw new Error('Invalid Nyan scene setting');
       }
       continue;
     }

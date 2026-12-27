@@ -38,11 +38,34 @@
 }
 .neon-scene__wanderer,
 .neon-scene__actor {
+  --neon-prop-slot: 0;
   position: absolute;
   object-fit: contain;
   image-rendering: pixelated;
   filter: drop-shadow(0 0 12px rgb(112 255 241 / 0.55));
   scale: var(--neon-sprite-scale);
+}
+:is(
+  .neon-scene__balloon:nth-child(2 of .neon-scene__balloon),
+  .neon-scene__winky:nth-child(2 of .neon-scene__winky),
+  .neon-scene__misc:nth-child(2 of .neon-scene__misc),
+  .neon-scene__model:nth-child(2 of .neon-scene__model)
+) {
+  --neon-prop-slot: 1;
+}
+:is(
+  .neon-scene__balloon:nth-child(3 of .neon-scene__balloon),
+  .neon-scene__winky:nth-child(3 of .neon-scene__winky),
+  .neon-scene__misc:nth-child(3 of .neon-scene__misc)
+) {
+  --neon-prop-slot: 2;
+}
+:is(
+  .neon-scene__balloon:nth-child(4 of .neon-scene__balloon),
+  .neon-scene__winky:nth-child(4 of .neon-scene__winky),
+  .neon-scene__misc:nth-child(4 of .neon-scene__misc)
+) {
+  --neon-prop-slot: 3;
 }
 .neon-scene__wanderer {
   width: clamp(72px, 11vw, 150px);
@@ -57,25 +80,25 @@
   top: 37%;
 }
 .neon-scene__balloon {
-  top: 12%;
-  right: max(1rem, 4vw);
+  top: calc(12% + var(--neon-prop-slot) * 3dvh);
+  right: calc(max(1rem, 4vw) + var(--neon-prop-slot) * clamp(52px, 16vw, 160px));
   width: clamp(52px, 10vw, 126px);
   height: clamp(120px, 30vh, 280px);
 }
 .neon-scene__winky {
-  left: max(1rem, 3vw);
-  bottom: max(5rem, 10vh);
+  left: calc(max(1rem, 3vw) + var(--neon-prop-slot) * clamp(62px, 18vw, 150px));
+  bottom: calc(max(5rem, 10vh) + var(--neon-prop-slot) * clamp(19px, 3.8vh, 35px));
   width: clamp(62px, 11vw, 132px);
   height: clamp(36px, 8vh, 90px);
 }
 .neon-scene__misc {
-  top: 35%;
-  left: max(1rem, 7vw);
+  top: calc(35% + var(--neon-prop-slot) * 5%);
+  left: calc(max(1rem, 7vw) + var(--neon-prop-slot) * clamp(56px, 15vw, 145px));
   width: clamp(56px, 11vw, 142px);
   height: clamp(56px, 12vh, 148px);
 }
 .neon-scene__model {
-  right: max(1rem, 4vw);
+  right: calc(max(1rem, 4vw) + var(--neon-prop-slot) * (clamp(110px, 20vw, 315px) + 12px));
   bottom: max(5rem, 12vh);
   width: clamp(110px, 20vw, 315px);
   height: clamp(135px, 27vh, 285px);
@@ -88,16 +111,20 @@
     animation: neon-wander-drift 19s linear -5s infinite;
   }
   .neon-scene__balloon {
-    animation: neon-balloon-rise 22s linear -13s infinite;
+    animation: neon-balloon-rise 22s linear infinite;
+    animation-delay: calc(-13s - var(--neon-prop-slot) * 3.5s);
   }
   .neon-scene__winky {
-    animation: neon-winky-hop 12s ease-in-out -5s infinite;
+    animation: neon-winky-hop 12s ease-in-out infinite;
+    animation-delay: calc(-5s - var(--neon-prop-slot) * 2.5s);
   }
   .neon-scene__misc {
-    animation: neon-misc-roam 17s ease-in-out -5s infinite;
+    animation: neon-misc-roam 17s ease-in-out infinite;
+    animation-delay: calc(-5s - var(--neon-prop-slot) * 3s);
   }
   .neon-scene__model {
     animation: neon-model-drift 7s ease-in-out infinite alternate;
+    animation-delay: calc(var(--neon-prop-slot) * -3.5s);
   }
   .neon-scene[data-moving='false'] > * {
     animation-play-state: paused;

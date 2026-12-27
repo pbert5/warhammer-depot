@@ -1,6 +1,6 @@
 import { FacetedCat } from './PetSprites';
 import { nyanVariants, type NyanVariant } from './nyan-cat/variants';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import './puppy-parade.css';
 
 const captions = [
@@ -101,7 +101,26 @@ const catCaptions = [
 ];
 const speeds = [1, 1.85, 0.55];
 const reactions = ['wink', 'surprise', 'love'] as const;
+const motionQuery = '(prefers-reduced-motion: reduce)';
+const firstCrossingDelay = 450;
 type Art = 'classic' | 'pixel' | 'poly';
+
+export type NyanFlightPlan = {
+  variants: readonly NyanVariant[];
+  every: number;
+  chance: number;
+  jitter: number;
+  batch: number;
+  limit: number;
+};
+
+type Flight = {
+  id: number;
+  variant: NyanVariant;
+  lane: number;
+  lanes: number;
+};
+
 export function findNyanVariant(id?: string): NyanVariant {
   return nyanVariants.find((variant) => variant.id === id) ?? nyanVariants[0];
 }
@@ -132,18 +151,35 @@ export function CatArt({
   return <TransCat coat="#fff7ff" />;
 }
 
+function animateCrossing(button: HTMLButtonElement, style: Art, reverse: boolean) {
+  const frames = [
+    { transform: 'translateX(-105%)' },
+    { transform: 'translateX(calc(100vw + 12px))' }
+  ];
+  if (reverse) frames.reverse();
+  return button.animate(frames, {
+    duration: 6800,
+    fill: 'both',
+    easing: style === 'pixel' ? 'steps(136)' : 'linear'
+  });
+}
+
 function Runner({
   style,
   nyan,
   interval,
   onPet,
-  onNyanCrossing
+  onNyanCrossing,
+  flight,
+  onFlightEnd
 }: {
   style: Art;
   nyan: NyanVariant;
   interval: number;
   onPet: () => void;
   onNyanCrossing?: (crossing: boolean) => void;
+  flight?: Flight;
+  onFlightEnd?: (id: number) => void;
 }) {
   const runner = useRef<HTMLButtonElement>(null);
   const animation = useRef<Animation | null>(null);
@@ -159,7 +195,18 @@ function Runner({
 
   useEffect(() => {
     const button = runner.current!;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    if (flight) {
+      const transit = animateCrossing(button, style, flight.id % 2 === 1);
+      animation.current = transit;
+      transit.onfinish = () => onFlightEnd?.(flight.id);
+      return () => {
+        transit.onfinish = null;
+        transit.cancel();
+        animation.current = null;
+      };
+    }
+
+    const reduce = matchMedia(motionQuery);
     let timeout: number;
     function reset() {
       clearTimeout(timeout);
@@ -170,7 +217,7 @@ function Runner({
       setTrip(0);
       reverse = false;
       if (reduce.matches || document.hidden) return;
-      timeout = window.setTimeout(cross, 450);
+      timeout = window.setTimeout(cross, firstCrossingDelay);
     }
     let reverse = false;
     function cross() {
@@ -184,17 +231,8 @@ function Runner({
       if (style === 'pixel') onNyanCrossing?.(true);
       setSpeed(0);
       setReaction(undefined);
-      const frames = [
-        { transform: 'translateX(-105%)' },
-        { transform: 'translateX(calc(100vw + 12px))' }
-      ];
-      if (reverse) frames.reverse();
+      const transit = animateCrossing(button, style, reverse);
       reverse = !reverse;
-      const transit = button.animate(frames, {
-        duration: 6800,
-        fill: 'both',
-        easing: style === 'pixel' ? 'steps(136)' : 'linear'
-      });
       animation.current = transit;
       transit.onfinish = () => {
         animation.current = null;
@@ -217,7 +255,7 @@ function Runner({
       reduce.removeEventListener('change', reset);
       document.removeEventListener('visibilitychange', reset);
     };
-  }, [interval, onNyanCrossing, style]);
+  }, [flight, interval, onFlightEnd, onNyanCrossing, style]);
 
   function pet() {
     const next = (speed + 1) % speeds.length;
@@ -229,20 +267,30 @@ function Runner({
 
   const spriteWidth = (limit: number) => {
     const width = nyan.flight.width;
-    return Math.min(limit, Math.max(1, Math.floor(limit / width)) * width) + 'px';
+    const preferred = Math.min(limit, Math.max(1, Math.floor(limit / width)) * width) + 'px';
+    if (!flight || flight.lanes <= 3) return preferred;
+    const laneWidth = (64 * width) / (nyan.flight.height * (flight.lanes - 1));
+    return `min(${preferred}, max(40px, ${laneWidth}dvh))`;
   };
+  const caption = flight ? flight.id : trip - 1;
+  const fromLeft = flight ? flight.id % 2 === 0 : trip % 2 === 1;
+  const runnerStyle = style === 'pixel' ? {
+    '--nyan-width-narrow': spriteWidth(156),
+    '--nyan-width-wide': spriteWidth(208)
+  } as CSSProperties : undefined;
+  const top = flight && flight.lanes > 1
+    ? `${10 + 72 * flight.lane / (flight.lanes - 1)}%`
+    : undefined;
   return (
     <button
       type="button"
       ref={runner}
-      hidden={!visible}
+      hidden={!visible && !flight}
       onClick={pet}
-      className={'puppy-runner ' + (trip % 2 ? 'from-left' : 'return-trip')}
+      className={'puppy-runner ' + (fromLeft ? 'from-left' : 'return-trip') + (flight ? ' puppy-runner--pool' : '')}
       aria-label={`Pet ${style === 'pixel' ? nyan.name : 'the trans cat'}. Speed ${speeds[speed]}×`}
-      style={style === 'pixel' ? {
-        '--nyan-width-narrow': spriteWidth(156),
-        '--nyan-width-wide': spriteWidth(208)
-      } as CSSProperties : undefined}
+      style={top ? { ...runnerStyle, top } : runnerStyle}
+      data-nyan-variant={flight?.variant.id}
       data-speed={speeds[speed]}
       data-reaction={reaction}
       onFocus={event => {
@@ -252,7 +300,7 @@ function Runner({
         if (animation.current?.playState === 'paused') animation.current.play();
       }}
     >
-      {visible && <CatArt style={style} nyan={nyan} flying />}
+      {(visible || flight) && <CatArt style={style} nyan={nyan} flying />}
       {reaction && (
         <svg key={reaction} className="cat-reaction" viewBox="0 0 24 14" shapeRendering="crispEdges" aria-hidden="true">
           <g stroke="#421c50" strokeWidth="1.4" paintOrder="stroke">
@@ -272,10 +320,110 @@ function Runner({
           ? 'ZOOMIES! ×1.85'
           : speed === 2
             ? 'eepy mode ×0.55'
-            : catCaptions[(trip - 1) % catCaptions.length]}
+            : catCaptions[caption % catCaptions.length]}
       </span>
     </button>
   );
+}
+
+function selectVariants(variants: readonly NyanVariant[], chance: number, maximum: number) {
+  const offered = variants.filter(() => Math.random() * 100 < chance);
+  const count = Math.min(offered.length, maximum);
+  // A partial Fisher–Yates shuffle gives every successful variant an equal place in the batch.
+  for (let index = 0; index < count; index += 1) {
+    const chosen = index + Math.floor(Math.random() * (offered.length - index));
+    [offered[index], offered[chosen]] = [offered[chosen], offered[index]];
+  }
+  return offered.slice(0, count);
+}
+
+function NyanFlights({ plan, onPet, onNyanCrossing }: {
+  plan: NyanFlightPlan;
+  onPet: () => void;
+  onNyanCrossing?: (crossing: boolean) => void;
+}) {
+  const [flights, setFlights] = useState<Flight[]>([]);
+  const nextFlight = useRef(0);
+  const variants = useRef(plan.variants);
+  const variantIds = plan.variants.map(({ id }) => id).join(',');
+  const { every, chance, jitter, batch, limit } = plan;
+  const crossing = flights.length > 0;
+
+  useLayoutEffect(() => {
+    variants.current = plan.variants;
+  }, [plan.variants]);
+
+  useEffect(() => {
+    if (!crossing) return;
+    onNyanCrossing?.(true);
+    return () => onNyanCrossing?.(false);
+  }, [crossing, onNyanCrossing]);
+
+  const endFlight = useCallback((id: number) => {
+    setFlights((current) => current.filter((flight) => flight.id !== id));
+  }, []);
+
+  useEffect(() => {
+    const motion = matchMedia(motionQuery);
+    let timeout: number;
+    function launch() {
+      if (motion.matches || document.hidden) return;
+      if (document.querySelector('dialog[open],[aria-modal="true"]')) {
+        timeout = window.setTimeout(launch, 700);
+        return;
+      }
+
+      const starters = selectVariants(variants.current, chance, batch).map((variant) => ({
+        id: nextFlight.current++, variant
+      }));
+      if (starters.length) {
+        const startLane = starters[0].id % limit;
+        const laneOrder = Array.from({ length: limit }, (_, offset) => {
+          const slot = (startLane + offset) % limit;
+          const distance = Math.floor(slot / 2);
+          return slot % 2 === 0 ? distance : limit - 1 - distance;
+        });
+        setFlights((current) => {
+          const filled = new Set(current.map((flight) => flight.lane));
+          const free = laneOrder.filter((lane) => !filled.has(lane));
+          return [...current, ...starters.slice(0, free.length).map((flight, index) => ({
+            ...flight, lane: free[index], lanes: limit
+          }))];
+        });
+      }
+      const drift = (Math.random() * 2 - 1) * jitter / 100;
+      timeout = window.setTimeout(launch, Math.max(250, every * 1000 * (1 + drift)));
+    }
+
+    function reset() {
+      clearTimeout(timeout);
+      setFlights((current) => current.length ? [] : current);
+      if (variantIds && every > 0 && chance > 0 && !motion.matches && !document.hidden) {
+        timeout = window.setTimeout(launch, firstCrossingDelay);
+      }
+    }
+
+    reset();
+    motion.addEventListener('change', reset);
+    document.addEventListener('visibilitychange', reset);
+    return () => {
+      clearTimeout(timeout);
+      motion.removeEventListener('change', reset);
+      document.removeEventListener('visibilitychange', reset);
+    };
+  }, [batch, chance, every, jitter, limit, variantIds]);
+
+  return flights.map((flight) => (
+    <Runner
+      key={flight.id}
+      flight={flight}
+      style="pixel"
+      nyan={flight.variant}
+      interval={0}
+      onPet={onPet}
+      onFlightEnd={endFlight}
+    />
+  ));
 }
 
 export function PuppyParade({
@@ -284,7 +432,9 @@ export function PuppyParade({
   interval,
   puppies,
   onPet,
-  onNyanCrossing
+  onNyanCrossing,
+  flightPlan,
+  paused = false
 }: {
   style: Art;
   nyan: NyanVariant;
@@ -292,13 +442,17 @@ export function PuppyParade({
   puppies: boolean;
   onPet: () => void;
   onNyanCrossing?: (crossing: boolean) => void;
+  flightPlan?: NyanFlightPlan;
+  paused?: boolean;
 }) {
   const [pup, setPup] = useState(surprise);
   return (
     <div className="puppy-parade" data-puppy-parade-style={style}>
-      {interval > 0 && (
-        <Runner style={style} nyan={nyan} interval={interval} onPet={onPet} onNyanCrossing={onNyanCrossing} />
-      )}
+      {!paused && (flightPlan
+        ? <NyanFlights plan={flightPlan} onPet={onPet} onNyanCrossing={onNyanCrossing} />
+        : interval > 0 && (
+          <Runner style={style} nyan={nyan} interval={interval} onPet={onPet} onNyanCrossing={onNyanCrossing} />
+        ))}
       {puppies && (
         <div
           aria-hidden="true"

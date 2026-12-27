@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Heart, Pause, Play, Sparkles, Volume2, VolumeX, Settings2 } from 'lucide-react';
 import { ToggleSwitch } from '@/components/ui';
 import { useConfiguration } from './Provider';
@@ -81,16 +81,25 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
     });
     return () => { active = false; };
   }, [neon]);
-  const scene = neon ? catalogue?.neonPreferences(personal.values) : undefined;
-  const cat = scene && catalogue?.findNeonArt(scene.neonCat, 'cat');
-  const nyan = cat
-    ? {
-        id: cat.id,
-        name: cat.character,
-        flight: { src: cat.path, width: cat.width, height: cat.height },
-        preview: { src: cat.path, width: cat.width, height: cat.height }
-      }
-    : findNyanVariant(options.puppyNyanVariant);
+  const scene = useMemo(() => neon ? catalogue?.neonPreferences(personal.values) : undefined,
+    [catalogue, neon, personal.values]);
+  const flightPlan = useMemo(() => {
+    if (!scene || !catalogue) return;
+    const variants = catalogue.neonPool(scene, 'neonCatPool').flatMap((id) => {
+      const cat = catalogue.findNeonArt(id, 'cat');
+      if (!cat) return [];
+      const sprite = { src: cat.path, width: cat.width, height: cat.height };
+      return [{ id: cat.id, name: cat.character, flight: sprite, preview: sprite }];
+    });
+    return {
+      variants,
+      every: Number(scene.neonLaunchInterval),
+      chance: Number(scene.neonLaunchChance),
+      jitter: Number(scene.neonLaunchJitter),
+      batch: Number(scene.neonLaunchBatch),
+      limit: Number(scene.neonLaunchLimit)
+    };
+  }, [catalogue, scene]);
   const [level, setLevel] = useState(() => puppyLevel(profileId));
   const [panel, setPanel] = useState(false);
   const [notice, setNotice] = useState<'heart' | 'buddy' | null>(null);
@@ -224,8 +233,10 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
       )}
       <PuppyParade
         style={neon ? 'pixel' : options.puppyStyle}
-        nyan={nyan}
-        interval={paused || (neon && !cat) ? 0 : Number(options.puppyInterval)}
+        nyan={findNyanVariant(options.puppyNyanVariant)}
+        interval={paused || neon ? 0 : Number(options.puppyInterval)}
+        flightPlan={flightPlan}
+        paused={paused}
         puppies={options.puppyCorners === 'true'}
         onNyanCrossing={setNyanCrossing}
         onPet={() => {

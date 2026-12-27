@@ -1,10 +1,13 @@
 import { expect, it } from 'vitest';
 import {
   initialBook,
+  initialPersonal,
   neonAssetKeys,
   neonChoices,
+  neonLaunchRanges,
+  neonPoolKeys,
   orkChoices,
-  initialPersonal,
+  parseNeonPool,
   resolve,
   validateBook,
   validateCell,
@@ -154,8 +157,51 @@ it('keeps every Nyan asset and effect choice on the profile', () => {
   for (const [key, choices] of Object.entries(neonChoices)) {
     for (const choice of choices) {
       expect(() => validatePersonal({ ...initialPersonal, values: { [key]: choice } })).not.toThrow();
+      expect(() => validateBook({ ...initialBook, base: { [key]: choice } })).toThrow();
     }
     expect(() => validatePersonal({ ...initialPersonal, values: { [key]: 'bogus' } })).toThrow();
+  }
+});
+
+it('keeps Nyan pool order and distinguishes disabled pools from missing preferences', () => {
+  const ids = ['nyan-cat', 'surfer-nyan'];
+  const values = Object.fromEntries(neonPoolKeys.map((key) => [key, JSON.stringify(ids)]));
+  const profile = { ...initialPersonal, values: { ...values, neonBalloonPool: '[]' } };
+  expect(validatePersonal(JSON.parse(JSON.stringify(profile)))).toEqual(profile);
+  expect(parseNeonPool(profile.values.neonBalloonPool)).toEqual([]);
+  expect(parseNeonPool(values.neonCatPool)).toEqual(ids);
+  expect(parseNeonPool(initialPersonal.values.neonCatPool)).toBeUndefined();
+  for (const [key, value] of Object.entries(values)) {
+    const pack = { ...initialBook.packs[0], values: { [key]: value } };
+    expect(() => validateBook({ ...initialBook, base: { [key]: value } })).toThrow();
+    expect(() => validateBook({ ...initialBook, packs: [pack] })).toThrow();
+  }
+  for (const value of [
+    '[',
+    '{}',
+    ['nyan-cat'],
+    '[1]',
+    '["none"]',
+    '["nyan-cat","nyan-cat"]',
+    '["../nyan-cat"]',
+    JSON.stringify(['x'.repeat(81)]),
+    JSON.stringify(Array.from({ length: 1001 }, (_, index) => `cat-${index}`)),
+    ' '.repeat(85000) + '[]'
+  ]) {
+    expect(() => validatePersonal({ ...initialPersonal, values: { neonCatPool: value } })).toThrow();
+  }
+});
+
+it('accepts whole-number Nyan scene controls within their profile-only ranges', () => {
+  for (const [key, [min, max]] of Object.entries(neonLaunchRanges)) {
+    for (const value of [String(min), String(max)]) {
+      const profile = { ...initialPersonal, values: { [key]: value } };
+      expect(validatePersonal(profile)).toEqual(profile);
+      expect(() => validateBook({ ...initialBook, base: profile.values })).toThrow();
+    }
+    for (const value of [String(min - 1), String(max + 1), '1.5', '01', '1\n', 1, '']) {
+      expect(() => validatePersonal({ ...initialPersonal, values: { [key]: value } })).toThrow();
+    }
   }
 });
 

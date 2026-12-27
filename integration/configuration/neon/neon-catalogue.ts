@@ -1,7 +1,8 @@
 import art from './neon-art.json';
 import models from './neon-models.json';
+import { neonFonts } from './neon-fonts';
 import { neonTracks } from './neon-tracks';
-import type { Values } from '../schema';
+import { neonLaunchRanges, neonPoolKeys, parseNeonPool, type Values } from '../schema';
 
 export type NeonGroup = 'cat' | 'balloon' | 'sky' | 'background' | 'winky' | 'misc';
 
@@ -26,8 +27,11 @@ export type NeonModelAsset = {
 
 export const neonArt = art as readonly NeonArt[];
 export const neonModels = models as readonly NeonModelAsset[];
-export { neonTracks };
+export { neonFonts, neonTracks };
 
+export type NeonPoolKey = (typeof neonPoolKeys)[number];
+type NeonLaunchKey = keyof typeof neonLaunchRanges;
+type NeonShuffleKey = 'neonBackgroundShuffle' | 'neonSkyShuffle' | 'neonFontShuffle';
 export type NeonValues = {
   neonCat: string;
   neonBalloon: string;
@@ -39,7 +43,7 @@ export type NeonValues = {
   neonTrack: string;
   neonIntensity: 'light' | 'vivid' | 'max';
   neonMusic: 'off' | 'with-cat' | 'always';
-};
+} & Record<NeonPoolKey | NeonLaunchKey | NeonShuffleKey, string>;
 
 export type NeonKey = keyof NeonValues;
 
@@ -53,30 +57,88 @@ export const neonDefaults: NeonValues = {
   neonModel: 'none',
   neonTrack: 'nyancat',
   neonIntensity: 'max',
-  neonMusic: 'off'
+  neonMusic: 'off',
+  neonCatPool: '["lime--gif"]',
+  neonBalloonPool: '["super-nyan-balloon--gif"]',
+  neonSkyPool: '["starry-skies--x15"]',
+  neonBackgroundPool: '["backgrounds--x19"]',
+  neonWinkyPool: '["winky--x2"]',
+  neonMiscPool: '[]',
+  neonModelPool: '[]',
+  neonFontPool: '["pixelify-sans"]',
+  neonLaunchInterval: '15',
+  neonLaunchChance: '100',
+  neonLaunchJitter: '25',
+  neonLaunchBatch: '1',
+  neonLaunchLimit: '3',
+  neonPropLimit: '2',
+  neonBackgroundShuffle: 'true',
+  neonSkyShuffle: 'true',
+  neonFontShuffle: 'true'
 };
 
 const artById = new Map(neonArt.map((item) => [item.id, item]));
+const modelById = new Map(neonModels.map((item) => [item.id, item]));
+const fontIds = new Set<string>(neonFonts.map((item) => item.id));
+const artPools = {
+  neonCatPool: 'cat',
+  neonBalloonPool: 'balloon',
+  neonSkyPool: 'sky',
+  neonBackgroundPool: 'background',
+  neonWinkyPool: 'winky',
+  neonMiscPool: 'misc'
+} as const;
+const legacySelection = {
+  neonCatPool: 'neonCat',
+  neonBalloonPool: 'neonBalloon',
+  neonSkyPool: 'neonSky',
+  neonBackgroundPool: 'neonBackground',
+  neonWinkyPool: 'neonWinky',
+  neonMiscPool: 'neonMisc',
+  neonModelPool: 'neonModel',
+  neonFontPool: null
+} as const;
+const shuffleKeys: readonly NeonShuffleKey[] = ['neonBackgroundShuffle', 'neonSkyShuffle', 'neonFontShuffle'];
 
 export function findNeonArt(id: string, group: NeonGroup) {
   const item = artById.get(id);
   return item?.group === group ? item : undefined;
 }
 
+export function neonPool(values: Values, key: NeonPoolKey): string[] {
+  const exists = (id: string) => key === 'neonModelPool' ? modelById.has(id)
+    : key === 'neonFontPool' ? fontIds.has(id)
+    : Boolean(findNeonArt(id, artPools[key]));
+  const saved = parseNeonPool(values[key]);
+  if (saved) return saved.filter(exists);
+
+  const legacy = legacySelection[key];
+  const id = legacy ? values[legacy] : undefined;
+  if (id === 'none') return [];
+  if (id && exists(id)) return [id];
+  return parseNeonPool(neonDefaults[key])?.filter(exists) ?? [];
+}
+
 export function neonPreferences(values: Values): NeonValues {
   const result = { ...neonDefaults };
-  const layers = {
-    neonCat: 'cat', neonBalloon: 'balloon', neonSky: 'sky',
-    neonBackground: 'background', neonWinky: 'winky', neonMisc: 'misc'
-  } as const;
-
-  for (const key of Object.keys(layers) as (keyof typeof layers)[]) {
-    const id = values[key];
-    if (id === 'none' || (id && findNeonArt(id, layers[key]))) result[key] = id;
+  for (const key of neonPoolKeys) {
+    const ids = neonPool(values, key);
+    result[key] = JSON.stringify(ids);
+    const legacy = legacySelection[key];
+    if (legacy) result[legacy] = ids[0] ?? 'none';
   }
 
-  const model = values.neonModel;
-  if (model === 'none' || neonModels.some((item) => item.id === model)) result.neonModel = model;
+  const launchKeys = Object.keys(neonLaunchRanges) as NeonLaunchKey[];
+  for (const key of launchKeys) {
+    const value = values[key] ?? (key === 'neonLaunchInterval' ? values.puppyInterval : undefined);
+    const [min, max] = neonLaunchRanges[key];
+    if (value && /^\d+$/.test(value) && Number(value) >= min && Number(value) <= max) {
+      result[key] = String(Number(value));
+    }
+  }
+  for (const key of shuffleKeys) {
+    if (values[key] === 'true' || values[key] === 'false') result[key] = values[key];
+  }
   const track = values.neonTrack;
   if (track === 'none' || neonTracks.some((item) => item.id === track)) result.neonTrack = track;
 
@@ -91,7 +153,11 @@ export function neonPreferences(values: Values): NeonValues {
 }
 
 export function findNeonModel(id: string) {
-  return neonModels.find((item) => item.id === id);
+  return modelById.get(id);
+}
+
+export function neonArtPreview(item: NeonArt) {
+  return item.path.replace('/neon-art/', '/neon-art/previews/art/') + '.webp';
 }
 
 export function stillNeonArt(item: NeonArt) {
@@ -100,9 +166,5 @@ export function stillNeonArt(item: NeonArt) {
   const stillId = item.id.replace(/--gif(?=--\d+$|$)/, `--${stillSlot}`);
   const pairedStill = stillId === item.id ? undefined : findNeonArt(stillId, item.group);
   if (pairedStill && !pairedStill.animated) return pairedStill;
-  return neonArt.find((candidate) =>
-    candidate.group === item.group &&
-    candidate.character === item.character &&
-    candidate.featured && !candidate.animated
-  );
+  return { ...item, path: neonArtPreview(item), animated: false };
 }

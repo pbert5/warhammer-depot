@@ -1,8 +1,12 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Music2 } from 'lucide-react';
+import { ArrowLeft, Check, Music2, X } from 'lucide-react';
+import { neonLaunchRanges } from '../schema';
 import {
   neonArt,
+  neonArtPreview,
+  neonFonts,
   neonModels,
+  neonPool,
   neonTracks,
   type NeonKey,
   type NeonValues
@@ -10,22 +14,26 @@ import {
 import './neon-picker.css';
 
 const layers = [
-  { key: 'neonCat', group: 'cat', label: 'Flying cat' },
-  { key: 'neonBalloon', group: 'balloon', label: 'Balloon' },
-  { key: 'neonSky', group: 'sky', label: 'Starry sky' },
-  { key: 'neonBackground', group: 'background', label: 'Background' },
-  { key: 'neonWinky', group: 'winky', label: 'Winky' },
-  { key: 'neonMisc', group: 'misc', label: 'Extra art' },
-  { key: 'neonModel', group: 'model', label: '3D model' },
+  { key: 'neonCatPool', group: 'cat', label: 'Flying cat' },
+  { key: 'neonBalloonPool', group: 'balloon', label: 'Balloon' },
+  { key: 'neonSkyPool', group: 'sky', label: 'Starry sky' },
+  { key: 'neonBackgroundPool', group: 'background', label: 'Background' },
+  { key: 'neonWinkyPool', group: 'winky', label: 'Winky' },
+  { key: 'neonMiscPool', group: 'misc', label: 'Extra art' },
+  { key: 'neonModelPool', group: 'model', label: '3D model' },
+  { key: 'neonFontPool', group: 'font', label: 'Fonts' },
   { key: 'neonTrack', group: 'track', label: 'Soundtrack' }
 ] as const;
 
 type Layer = (typeof layers)[number];
-type Asset = (typeof neonArt)[number] | (typeof neonModels)[number] | (typeof neonTracks)[number];
+type Asset = (typeof neonArt)[number] | (typeof neonModels)[number] |
+  (typeof neonTracks)[number] | (typeof neonFonts)[number];
 const pageSize = 24;
+const maximumPoolSize = 1000;
 
 function assetsFor(layer: Layer): readonly Asset[] {
   if (layer.group === 'model') return neonModels;
+  if (layer.group === 'font') return neonFonts;
   if (layer.group === 'track') return neonTracks;
   return neonArt.filter((art) => art.group === layer.group).sort((first, second) =>
     Number(Boolean(second.featured)) - Number(Boolean(first.featured)) ||
@@ -38,6 +46,7 @@ const library = new Map(layers.map((layer) => [layer.key, assetsFor(layer)]));
 function assetKind(asset: Asset) {
   if ('format' in asset) return asset.format.toUpperCase();
   if ('animated' in asset) return asset.animated ? 'Animated GIF' : 'PNG';
+  if ('family' in asset) return 'Font';
   return 'Song';
 }
 
@@ -46,22 +55,22 @@ function thumbnail(asset: Asset) {
     return asset.path.replace('/neon-models/', '/neon-art/previews/models/') + '.webp';
   }
   if ('animated' in asset) {
-    return asset.path.replace('/neon-art/', '/neon-art/previews/art/') + '.webp';
+    return neonArtPreview(asset);
   }
 }
 
 function Gallery({
   layer,
-  selectedId,
+  initialIds,
   opener,
   close,
   choose
 }: {
   layer: Layer;
-  selectedId: string;
+  initialIds: readonly string[];
   opener: HTMLButtonElement;
   close: () => void;
-  choose: (id: string) => void;
+  choose: (ids: readonly string[]) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -69,19 +78,30 @@ function Gallery({
   const headingId = useId();
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
+  const [onlyEnabled, setOnlyEnabled] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(initialIds);
+  const single = layer.group === 'track';
+  const selected = new Set(selectedIds);
+  const initialSelection = new Set(initialIds);
   const assets = library.get(layer.key) ?? [];
   const terms = query.trim().toLowerCase().split(/\s+/);
   const searching = Boolean(terms[0]);
-  const matches = searching ? assets.filter((asset) => {
-    const character = 'character' in asset ? asset.character : '';
-    const words = `${asset.name} ${asset.id} ${assetKind(asset)} ${character}`.toLowerCase();
+  const matches = assets.filter((asset) => {
+    if (onlyEnabled && !selected.has(asset.id)) return false;
+    if (!searching) return true;
+    const detail = 'character' in asset ? asset.character : 'family' in asset ? asset.family : '';
+    const words = `${asset.name} ${asset.id} ${assetKind(asset)} ${detail}`.toLowerCase();
     return terms.every((term) => words.includes(term));
-  }) : assets;
-  const selection = !searching && matches.find((asset) => asset.id === selectedId);
-  const results = selection ? [selection, ...matches.filter((asset) => asset !== selection)] : matches;
-  const start = page * pageSize;
+  });
+  const results = !searching && !onlyEnabled && initialSelection.size > 0
+    ? [...matches.filter((asset) => initialSelection.has(asset.id)),
+      ...matches.filter((asset) => !initialSelection.has(asset.id))]
+    : matches;
+  const activePage = Math.min(page, Math.max(0, Math.ceil(results.length / pageSize) - 1));
+  const start = activePage * pageSize;
   const visible = results.slice(start, start + pageSize);
   const heading = `Choose ${layer.group === 'model' ? layer.label : layer.label.toLowerCase()}`;
+  const atCapacity = selectedIds.length >= maximumPoolSize;
 
   useLayoutEffect(() => {
     const element = dialog.current!;
@@ -95,7 +115,18 @@ function Gallery({
 
   useLayoutEffect(() => {
     if (resultsScroller.current) resultsScroller.current.scrollTop = 0;
-  }, [page, query]);
+  }, [activePage, onlyEnabled, query]);
+
+  function toggle(id: string) {
+    if (single) {
+      choose([id]);
+      return;
+    }
+    setSelectedIds((current) => {
+      if (current.includes(id)) return current.filter((value) => value !== id);
+      return current.length < maximumPoolSize ? [...current, id] : current;
+    });
+  }
 
   return (
     <dialog
@@ -107,6 +138,13 @@ function Gallery({
         event.preventDefault();
         event.stopPropagation();
         close();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          event.stopPropagation();
+          close();
+        }
       }}
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -132,20 +170,37 @@ function Gallery({
             }}
           />
         </label>
-        <div className="neon-picker-menu__results" ref={resultsScroller}>
+        <div className="neon-picker-menu__filters">
+          {!single && (
+            <label>
+              <input
+                type="checkbox"
+                checked={onlyEnabled}
+                onChange={(event) => {
+                  setOnlyEnabled(event.target.checked);
+                  setPage(0);
+                }}
+              />
+              Show enabled only
+            </label>
+          )}
           <button
             type="button"
-            className="neon-picker-menu__clear"
-            aria-pressed={selectedId === 'none'}
-            onClick={() => choose('none')}
+            aria-pressed={single ? selectedIds.length === 0 : undefined}
+            disabled={!single && selectedIds.length === 0}
+            onClick={() => single ? choose([]) : setSelectedIds([])}
           >
-            {layer.group === 'track' ? 'Use uploaded recording' : 'Clear selection'}
+            {single ? 'Use uploaded recording' : 'Clear selection'}
           </button>
-          {visible.length === 0 ? <p role="status">No matching assets</p> : (
+        </div>
+        <div className="neon-picker-menu__results" ref={resultsScroller}>
+          {visible.length === 0 ? (
+            <p role="status">{onlyEnabled && !searching ? 'No enabled assets' : 'No matching assets'}</p>
+          ) : (
             <div className="neon-picker-menu__cards">
               {visible.map((asset) => {
                 const src = thumbnail(asset);
-                const selected = asset.id === selectedId;
+                const enabled = selected.has(asset.id);
                 const formatId = `${headingId}-${asset.id}`;
                 return (
                   <button
@@ -154,15 +209,20 @@ function Gallery({
                     key={asset.id}
                     aria-label={asset.name}
                     aria-describedby={formatId}
-                    aria-pressed={selected}
+                    aria-pressed={enabled}
+                    disabled={!single && atCapacity && !enabled}
                     data-neon-asset-id={asset.id}
-                    onClick={() => choose(asset.id)}
+                    onClick={() => toggle(asset.id)}
                   >
                     <span className="neon-picker-menu__thumb" aria-hidden="true">
-                      {src
-                        ? <img src={src} alt="" loading="lazy" decoding="async" />
-                        : <Music2 size={24} />}
-                      {selected && <Check className="neon-picker-menu__check" size={18} />}
+                      {src && <img src={src} alt="" loading="lazy" decoding="async" />}
+                      {'cssFamily' in asset && (
+                        <span className="neon-picker-menu__font" style={{ fontFamily: asset.cssFamily }}>
+                          Aa Nyan
+                        </span>
+                      )}
+                      {single && <Music2 size={24} />}
+                      {enabled && <Check className="neon-picker-menu__check" size={18} />}
                     </span>
                     <span className="neon-picker-menu__name">{asset.name}</span>
                     <small id={formatId}>{assetKind(asset)}</small>
@@ -174,17 +234,25 @@ function Gallery({
         </div>
         {results.length > pageSize && (
           <div className="neon-picker-menu__paging">
-            <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>
+            <button type="button" disabled={activePage === 0} onClick={() => setPage(activePage - 1)}>
               Previous
             </button>
             <small role="status">{start + 1}–{start + visible.length} of {results.length}</small>
             <button
               type="button"
               disabled={start + pageSize >= results.length}
-              onClick={() => setPage(page + 1)}
+              onClick={() => setPage(activePage + 1)}
             >
               Next
             </button>
+          </div>
+        )}
+        {!single && (
+          <div className="neon-picker-menu__actions">
+            <small role="status">
+              {selectedIds.length} enabled{atCapacity ? ' · Limit reached' : ''}
+            </small>
+            <button type="button" onClick={() => choose(selectedIds)}>Done</button>
           </div>
         )}
       </div>
@@ -198,6 +266,25 @@ const playbackChoices = [
 const intensityChoices = [
   ['light', 'Light'], ['vivid', 'Vivid'], ['max', 'Maximum']
 ] as const;
+const launchControls = [
+  { key: 'neonLaunchInterval', label: 'Cat launch interval', unit: 's' },
+  { key: 'neonLaunchChance', label: 'Cat launch chance', unit: '%' },
+  { key: 'neonLaunchJitter', label: 'Cat launch jitter', unit: '%' },
+  { key: 'neonLaunchBatch', label: 'Cats per launch', unit: '' },
+  { key: 'neonLaunchLimit', label: 'Maximum cats on screen', unit: '' },
+  { key: 'neonPropLimit', label: 'Maximum props per layer', unit: '' }
+] as const;
+const shuffleControls = [
+  ['neonBackgroundShuffle', 'Shuffle backgrounds on reload'],
+  ['neonSkyShuffle', 'Shuffle skies on reload'],
+  ['neonFontShuffle', 'Shuffle fonts on reload']
+] as const;
+
+function layerIds(values: NeonValues, layer: Layer) {
+  return layer.group === 'track'
+    ? values.neonTrack === 'none' ? [] : [values.neonTrack]
+    : neonPool(values, layer.key);
+}
 
 function ButtonChoices({
   label,
@@ -232,27 +319,60 @@ export function NeonPicker({
   onChange: (key: NeonKey, value: string) => void;
 }) {
   const pickerId = useId();
+  const launchHelpId = `${pickerId}-launch-help`;
   const [active, setActive] = useState<{ layer: Layer; opener: HTMLButtonElement }>();
 
   return (
     <section className="neon-picker" aria-label="Nyan scene">
       <div className="neon-picker__layers" role="group" aria-label="Scene layers and soundtrack">
         {layers.map((layer) => {
-          const selection = library.get(layer.key)?.find((asset) => asset.id === values[layer.key]);
-          const summary = selection?.name ?? (layer.group === 'track' ? 'Use uploaded recording' : 'None');
+          const ids = layerIds(values, layer);
+          const groupAssets = library.get(layer.key) ?? [];
+          const chips = ids.slice(0, 3).flatMap((id) => {
+            const asset = groupAssets.find((item) => item.id === id);
+            return asset ? [asset] : [];
+          });
+          const empty = layer.group === 'track' ? 'Use uploaded recording'
+            : layer.group === 'font' ? 'Default font' : 'None';
+          const summary = ids.length > 1 ? `${ids.length} enabled` : chips[0]?.name ?? empty;
           const summaryId = `${pickerId}-${layer.key}`;
+          const openerId = `${summaryId}-open`;
           return (
-            <button
-              type="button"
-              key={layer.key}
-              aria-haspopup="dialog"
-              aria-label={layer.label}
-              aria-describedby={summaryId}
-              onClick={(event) => setActive({ layer, opener: event.currentTarget })}
-            >
-              <span>{layer.label}</span>
-              <small id={summaryId} title={summary}>{summary}</small>
-            </button>
+            <div className="neon-picker__layer" key={layer.key}>
+              <button
+                id={openerId}
+                className="neon-picker__opener"
+                type="button"
+                aria-haspopup="dialog"
+                aria-label={layer.label}
+                aria-describedby={summaryId}
+                onClick={(event) => setActive({ layer, opener: event.currentTarget })}
+              >
+                <span>{layer.label}</span>
+                <small id={summaryId}>{summary}</small>
+              </button>
+              {layer.group !== 'track' && chips.length > 0 && (
+                <ul className="neon-picker__chips" aria-label={`${layer.label} enabled`}>
+                  {chips.map((asset) => (
+                    <li key={asset.id}>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${asset.name}`}
+                        title={`Remove ${asset.name}`}
+                        onClick={() => {
+                          document.getElementById(openerId)?.focus({ preventScroll: true });
+                          onChange(layer.key, JSON.stringify(ids.filter((id) => id !== asset.id)));
+                        }}
+                      >
+                        <span>{asset.name}</span>
+                        <X size={14} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                  {ids.length > chips.length && <li>+{ids.length - chips.length} more</li>}
+                </ul>
+              )}
+            </div>
           );
         })}
       </div>
@@ -260,14 +380,60 @@ export function NeonPicker({
         <Gallery
           layer={active.layer}
           opener={active.opener}
-          selectedId={values[active.layer.key]}
+          initialIds={layerIds(values, active.layer)}
           close={() => setActive(undefined)}
-          choose={(id) => {
-            onChange(active.layer.key, id);
+          choose={(ids) => {
+            onChange(active.layer.key, active.layer.group === 'track' ? ids[0] ?? 'none' : JSON.stringify(ids));
             setActive(undefined);
           }}
         />
       )}
+      <div className="neon-picker__launch" role="group" aria-label="Launch settings">
+        {launchControls.map(({ key, label, unit }) => {
+          const value = values[key];
+          const inputId = `${pickerId}-${key}`;
+          const [min, max] = neonLaunchRanges[key];
+          const off = key === 'neonLaunchInterval' && value === '0';
+          const text = off ? 'Off' : `${value}${unit}`;
+          const valueText = off ? 'Off' : unit === 's' ? `${value} seconds`
+            : unit === '%' ? `${value} percent` : value;
+          return (
+            <div className="neon-picker__slider" key={key}>
+              <label htmlFor={inputId}>{label}</label>
+              <output htmlFor={inputId} aria-hidden="true">{text}</output>
+              <input
+                id={inputId}
+                type="range"
+                min={min}
+                max={max}
+                step={1}
+                value={value}
+                aria-valuetext={valueText}
+                aria-describedby={
+                  key === 'neonLaunchInterval' || key === 'neonLaunchChance' ? launchHelpId : undefined
+                }
+                onChange={(event) => onChange(key, event.target.value)}
+              />
+            </div>
+          );
+        })}
+        <small className="neon-picker__launch-help" id={launchHelpId}>
+          Each enabled cat rolls its own chance at every launch. An interval of zero turns
+          launches off.
+        </small>
+      </div>
+      <div className="neon-picker__shuffles" role="group" aria-label="Randomize on reload">
+        {shuffleControls.map(([key, label]) => (
+          <label key={key}>
+            <input
+              type="checkbox"
+              checked={values[key] === 'true'}
+              onChange={(event) => onChange(key, String(event.target.checked))}
+            />
+            {label}
+          </label>
+        ))}
+      </div>
       <ButtonChoices
         label="Music playback"
         choices={playbackChoices}

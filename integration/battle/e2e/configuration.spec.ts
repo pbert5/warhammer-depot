@@ -570,6 +570,14 @@ async function findNyanCard(chooser: Locator, query: string, id: string) {
   return chooser.locator(`[data-neon-asset-id="${id}"]`);
 }
 
+async function useOnlyNyanAsset(chooser: Locator, card?: Locator) {
+  const clear = chooser.getByRole('button', { name: 'Clear selection', exact: true });
+  if (await clear.isEnabled()) await clear.click();
+  if (card) await card.click();
+  await chooser.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(chooser).toBeHidden();
+}
+
 test('Nyan mixes independent artwork layers and plays the selected soundtrack', async ({ page }) => {
   const artworkRequests: string[] = [];
   const playback: Array<{ src: string; action: string; loop: boolean }> = [];
@@ -611,14 +619,14 @@ test('Nyan mixes independent artwork layers and plays the selected soundtrack', 
   expect(await effects.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
   const background = await openNyanChooser(effects, 'Background');
-  await (await findNyanCard(background, 'Sunset Grid', 'backgrounds--x7')).click();
+  await useOnlyNyanAsset(background, await findNyanCard(background, 'Sunset Grid', 'backgrounds--x7'));
   const extraArt = await openNyanChooser(effects, 'Extra art');
-  await (await findNyanCard(extraArt, 'Nyan Head', 'misc--x81')).click();
+  await useOnlyNyanAsset(extraArt, await findNyanCard(extraArt, 'Nyan Head', 'misc--x81'));
   const model = await openNyanChooser(effects, '3D model');
   const modelCard = await findNyanCard(model, 'glb-og', 'glb-og');
   await expect(modelCard.locator('img')).toHaveAttribute('src', /\/previews\/models\/glb\/og\.glb\.webp$/);
   await expect.poll(() => modelCard.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-  await modelCard.click();
+  await useOnlyNyanAsset(model, modelCard);
   const music = await openNyanChooser(effects, 'Soundtrack');
   await (await findNyanCard(music, 'Nyan Cat Momo', 'momocat')).click();
   await effects.getByRole('group', { name: 'Music playback' }).getByRole('button', { name: 'Always', exact: true }).click();
@@ -737,7 +745,7 @@ test('Nyan artwork travels through the scene and honors motion controls', async 
   await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();
   const effects = page.getByRole('dialog', { name: 'Nyan effects' });
   const cats = await openNyanChooser(effects, 'Flying cat');
-  await cats.getByRole('button', { name: 'Clear selection', exact: true }).click();
+  await useOnlyNyanAsset(cats);
   await effects.getByRole('button', { name: 'Save effects', exact: true }).click();
   await expect(effects).toBeHidden();
   await expect(wanderers).toHaveCount(0);
@@ -746,6 +754,74 @@ test('Nyan artwork travels through the scene and honors motion controls', async 
   await page.getByRole('radio', { name: 'Classic Depot', exact: true }).click();
   await expect(scene).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveAttribute('data-neon-moving');
+});
+
+test('Nyan launches a pool of cats and shuffles backgrounds and fonts on reload', async ({
+  page,
+  request,
+  e2eProfileId
+}) => {
+  const current = await readPersonal(request, e2eProfileId);
+  const catPool = ['lime--gif', 'angel--gif', 'aqua--gif'];
+  const saved = await request.put('/api/profile-configuration', {
+    headers: profileHeaders(e2eProfileId, { 'if-match': current.etag }),
+    data: {
+      ...current.value,
+      values: {
+        ...current.value.values,
+        visualTheme: 'Nyan',
+        neonCatPool: JSON.stringify(catPool),
+        neonBalloonPool: JSON.stringify(['super-nyan-balloon--gif', 'heart-nyan-balloon--gif']),
+        neonBackgroundPool: JSON.stringify(['backgrounds--x7', 'backgrounds--x19']),
+        neonFontPool: JSON.stringify(['pixelify-sans', 'silkscreen']),
+        neonBackgroundShuffle: 'true',
+        neonFontShuffle: 'true',
+        neonLaunchInterval: '4',
+        neonLaunchChance: '100',
+        neonLaunchJitter: '25',
+        neonLaunchBatch: '2',
+        neonLaunchLimit: '2',
+        neonPropLimit: '2'
+      }
+    }
+  });
+  expect(saved.status()).toBe(200);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/settings');
+  const flyers = page.locator('.puppy-runner[data-nyan-variant]:visible');
+  const root = page.locator('html');
+  await expect(flyers).toHaveCount(2);
+  const variants = await flyers.evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.nyanVariant));
+  expect(new Set(variants).size).toBe(2);
+  expect(variants.every((id) => id && catPool.includes(id))).toBe(true);
+  await expect(page.locator('.neon-scene__balloon')).toHaveCount(2);
+  const background = await root.evaluate((element) => getComputedStyle(element).getPropertyValue('--neon-background-art'));
+  const font = await root.getAttribute('data-nyan-font');
+  expect(background).toMatch(/backgrounds--x(7|19)/);
+  expect(font).toMatch(/^(pixelify-sans|silkscreen)$/);
+
+  await page.reload();
+  await expect(root).toHaveAttribute('data-nyan-font', font === 'pixelify-sans' ? 'silkscreen' : 'pixelify-sans');
+  await expect.poll(() => root.evaluate((element) =>
+    getComputedStyle(element).getPropertyValue('--neon-background-art')
+  )).toMatch(background.includes('backgrounds--x7') ? /backgrounds--x19/ : /backgrounds--x7/);
+  await expect(flyers).toHaveCount(2);
+
+  await page.getByRole('button', { name: 'Pause puppy animations' }).click();
+  await expect(flyers).toHaveCount(0);
+  await page.getByRole('button', { name: 'Resume puppy animations' }).click();
+  await expect(flyers).toHaveCount(2);
+
+  await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();
+  const effects = page.getByRole('dialog', { name: 'Nyan effects' });
+  const chance = effects.getByRole('slider', { name: 'Cat launch chance', exact: true });
+  await chance.press('Home');
+  await expect(chance).toHaveValue('0');
+  await effects.getByRole('button', { name: 'Save effects', exact: true }).click();
+  await expect(effects).toBeHidden();
+  await expect(flyers).toHaveCount(0);
+  await expect(page.locator('.neon-scene__wanderer')).toHaveCount(2);
 });
 
 test('Nyan props can be dragged, nudged, and reset', async ({ page, request, e2eProfileId }) => {

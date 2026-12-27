@@ -51,10 +51,17 @@ vi.mock('./neon-catalogue', () => ({
   neonModels: [
     { id: 'glb-og', name: 'Nyan Cat', path: '/neon-models/glb/og.glb', format: 'glb' }
   ],
+  neonFonts: [
+    { id: 'barlow', name: 'Barlow', family: 'Barlow', cssFamily: 'Barlow, sans-serif' },
+    { id: 'rampart', name: 'Rampart One', family: 'Rampart One', cssFamily: '"Rampart One", sans-serif' }
+  ],
   neonTracks: [
     { id: 'nyancat', name: 'Nyan Cat', path: '/music/nyancat.mp3' },
     { id: 'momocat', name: 'Nyan Cat Momo 10th', path: '/music/momocat.mp3' }
-  ]
+  ],
+  neonArtPreview: (asset: { path: string }) =>
+    asset.path.replace('/neon-art/', '/neon-art/previews/art/') + '.webp',
+  neonPool: (values: Record<string, string>, key: string) => JSON.parse(values[key])
 }));
 
 function SceneDraft() {
@@ -67,6 +74,23 @@ function SceneDraft() {
     neonMisc: 'none',
     neonModel: 'none',
     neonTrack: 'none',
+    neonCatPool: '["lime--gif"]',
+    neonBalloonPool: '[]',
+    neonSkyPool: '[]',
+    neonBackgroundPool: '[]',
+    neonWinkyPool: '[]',
+    neonMiscPool: '[]',
+    neonModelPool: '[]',
+    neonFontPool: '[]',
+    neonLaunchInterval: '8',
+    neonLaunchChance: '100',
+    neonLaunchJitter: '0',
+    neonLaunchBatch: '2',
+    neonLaunchLimit: '6',
+    neonPropLimit: '1',
+    neonBackgroundShuffle: 'false',
+    neonSkyShuffle: 'false',
+    neonFontShuffle: 'false',
     neonMusic: 'off',
     neonIntensity: 'max'
   });
@@ -96,33 +120,55 @@ it('keeps layer choices while browsing, searching and clearing other layers', ()
   });
   expect(picker.querySelectorAll('[data-neon-asset-id] img')).toHaveLength(1);
   fireEvent.click(cards.getByRole('button', { name: 'Cat 44' }));
+  expect(cards.getByRole('button', { name: 'Cat 44' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(cards.getByRole('button', { name: 'Done' }));
   expect(picker).not.toBeInTheDocument();
-  expect(cat).toHaveAccessibleDescription('Cat 44');
+  expect(cat).toHaveAccessibleDescription('2 enabled');
   expect(cat).toHaveFocus();
+
+  fireEvent.click(cat);
+  const enabledCats = within(screen.getByRole('dialog', { name: 'Choose flying cat' }));
+  fireEvent.click(enabledCats.getByRole('checkbox', { name: 'Show enabled only' }));
+  expect(enabledCats.getByRole('button', { name: 'Cat 44' })).toHaveAttribute('aria-pressed', 'true');
+  expect(enabledCats.getByRole('button', { name: 'Neon Cat · Transparent animation' }))
+    .toHaveAttribute('aria-pressed', 'true');
+  expect(enabledCats.queryByRole('button', { name: 'Cat 01' })).toBeNull();
+  fireEvent.click(enabledCats.getByRole('button', { name: 'Back' }));
 
   const balloon = screen.getByRole('button', { name: 'Balloon' });
   fireEvent.click(balloon);
   fireEvent.click(screen.getByRole('button', { name: 'Balloon A' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
   expect(balloon).toHaveAccessibleDescription('Balloon A');
   fireEvent.click(balloon);
   fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
   expect(balloon).toHaveAccessibleDescription('None');
-  expect(cat).toHaveAccessibleDescription('Cat 44');
+  expect(cat).toHaveAccessibleDescription('2 enabled');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Cat 44' }));
+  expect(cat).toHaveAccessibleDescription('Neon Cat · Transparent animation');
+  expect(cat).toHaveFocus();
 });
 
-it('keeps the parent effects dialog open when Escape dismisses a picker', () => {
+it('discards uncommitted choices and restores focus on Escape from a filled search', () => {
   const closeEffects = vi.fn();
   render(
     <dialog open aria-label="Nyan effects" onCancel={closeEffects}>
       <SceneDraft />
     </dialog>
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Balloon' }));
+  const balloon = screen.getByRole('button', { name: 'Balloon' });
+  fireEvent.click(balloon);
   const picker = screen.getByRole('dialog', { name: 'Choose balloon' });
-  fireEvent(picker, new Event('cancel', { bubbles: true, cancelable: true }));
+  const search = within(picker).getByRole('searchbox', { name: 'Search balloon' });
+  fireEvent.change(search, { target: { value: 'balloon' } });
+  fireEvent.click(within(picker).getByRole('button', { name: 'Balloon A' }));
+  fireEvent.keyDown(search, { key: 'Escape' });
   expect(closeEffects).not.toHaveBeenCalled();
+  expect(picker).not.toBeInTheDocument();
   expect(screen.getByRole('dialog', { name: 'Nyan effects' })).toHaveAttribute('open');
-  expect(screen.getByRole('button', { name: 'Balloon' })).toHaveFocus();
+  expect(balloon).toHaveAccessibleDescription('None');
+  expect(balloon).toHaveFocus();
 });
 
 it('shows model thumbnails and lets users search tracks and change playback', () => {
@@ -131,6 +177,7 @@ it('shows model thumbnails and lets users search tracks and change playback', ()
   const model = screen.getByRole('button', { name: 'Nyan Cat' });
   expect(model.querySelector('img')).toHaveAttribute('src', '/neon-art/previews/models/glb/og.glb.webp');
   fireEvent.click(model);
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
 
   const soundtrack = screen.getByRole('button', { name: 'Soundtrack' });
   fireEvent.click(soundtrack);
@@ -145,4 +192,29 @@ it('shows model thumbnails and lets users search tracks and change playback', ()
   const always = playback.getByRole('button', { name: 'Always' });
   fireEvent.click(always);
   expect(always).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('previews fonts and exposes exact launch values and reload options', () => {
+  render(<SceneDraft />);
+  const fonts = screen.getByRole('button', { name: 'Fonts' });
+  fireEvent.click(fonts);
+  const picker = within(screen.getByRole('dialog', { name: 'Choose fonts' }));
+  const rampart = picker.getByRole('button', { name: 'Rampart One' });
+  expect(within(rampart).getByText('Aa Nyan')).toHaveStyle({ fontFamily: '"Rampart One", sans-serif' });
+  fireEvent.click(rampart);
+  fireEvent.click(picker.getByRole('button', { name: 'Done' }));
+  expect(fonts).toHaveAccessibleDescription('Rampart One');
+
+  const interval = screen.getByRole('slider', { name: 'Cat launch interval' });
+  expect(interval).toHaveAttribute('aria-valuetext', '8 seconds');
+  fireEvent.change(interval, { target: { value: '0' } });
+  expect(interval).toHaveAttribute('aria-valuetext', 'Off');
+
+  const jitter = screen.getByRole('slider', { name: 'Cat launch jitter' });
+  fireEvent.change(jitter, { target: { value: '45' } });
+  expect(jitter).toHaveAttribute('aria-valuetext', '45 percent');
+
+  const shuffle = screen.getByRole('checkbox', { name: 'Shuffle backgrounds on reload' });
+  fireEvent.click(shuffle);
+  expect(shuffle).toBeChecked();
 });

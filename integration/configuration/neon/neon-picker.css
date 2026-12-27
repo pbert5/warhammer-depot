@@ -12,7 +12,14 @@
   gap: 6px;
 }
 
-.neon-picker__layers button {
+.neon-picker__layer {
+  display: grid;
+  align-self: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.neon-picker__opener {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
@@ -23,11 +30,94 @@
   text-align: start;
 }
 
-.neon-picker__layers small {
+.neon-picker__opener small {
+  overflow-wrap: anywhere;
+}
+
+.neon-picker__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82em;
+}
+
+.neon-picker__chips li {
+  max-width: 100%;
+}
+
+.neon-picker__chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  max-width: 100%;
+  text-align: start;
+}
+
+.neon-picker__chips button span {
+  overflow-wrap: anywhere;
+}
+
+.neon-picker__chips svg {
+  flex: none;
+}
+
+.neon-picker__launch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 9px;
+}
+
+.neon-picker__slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(2.4em, auto) auto;
+  align-items: start;
+  gap: 2px 4px;
+  min-width: 0;
+}
+
+.neon-picker__slider output {
+  color: var(--fg-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.neon-picker__slider input {
+  grid-column: 1 / -1;
   width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-height: 24px;
+  margin: 0;
+  accent-color: var(--fg-accent);
+}
+
+.neon-picker__launch-help {
+  grid-column: 1 / -1;
+  color: var(--fg-muted);
+}
+
+.neon-picker__shuffles {
+  display: grid;
+  gap: 3px;
+}
+
+.neon-picker__shuffles label,
+.neon-picker-menu__filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.neon-picker__shuffles input,
+.neon-picker-menu__filters input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--fg-accent);
 }
 
 .neon-picker__choice {
@@ -84,10 +174,29 @@
 }
 
 .neon-picker-menu__heading,
+.neon-picker-menu__filters,
+.neon-picker-menu__actions,
 .neon-picker-menu__paging {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.neon-picker-menu__filters {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.neon-picker-menu__actions {
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-subtle);
+}
+
+.neon-picker-menu__actions button {
+  min-width: 74px;
+  min-height: 36px;
+  font-weight: 900;
 }
 
 .neon-picker-menu__heading button {
@@ -125,11 +234,6 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-}
-
-.neon-picker-menu__clear {
-  min-height: 36px;
-  margin-bottom: 7px;
 }
 
 .neon-picker-menu__cards {
@@ -173,6 +277,14 @@ button.neon-picker-menu__asset {
   image-rendering: pixelated;
 }
 
+.neon-picker-menu__font {
+  padding-inline: 3px;
+  color: #d2fff1;
+  font-size: 1.22rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .neon-picker-menu__check {
   position: absolute;
   top: 3px;
@@ -191,7 +303,7 @@ button.neon-picker-menu__asset {
   justify-content: space-between;
 }
 
-.neon-picker-menu__paging button:disabled {
+.neon-picker-menu button:disabled {
   opacity: 0.55;
   cursor: default;
 }

@@ -50,6 +50,12 @@
   top: 71%;
   flex-direction: row-reverse;
 }
+.puppy-runner--pool.from-left {
+  transform: translateX(-105%);
+}
+.puppy-runner--pool.return-trip {
+  transform: translateX(calc(100vw + 12px));
+}
 .puppy-runner .puppy-cat {
   pointer-events: auto;
   cursor: pointer;

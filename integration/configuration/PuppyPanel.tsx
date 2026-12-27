@@ -169,7 +169,7 @@ export function PuppyPanel({
             Pat your buddy for a reply. Drag or use the arrow keys to move them. Tap a passing cat
             for zoomies!
           </p>
-          <label className="puppy-cadence">
+          {!neon && <label className="puppy-cadence">
             Cat messages
             <select
               value={draft.puppyInterval}
@@ -187,7 +187,7 @@ export function PuppyPanel({
                 </option>
               ))}
             </select>
-          </label>
+          </label>}
           {!neon && <label className="puppy-option">
             Nyan Cat music
             <select
