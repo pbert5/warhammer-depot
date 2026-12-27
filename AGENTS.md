@@ -29,6 +29,7 @@ to check the affected views and identify remaining gaps.
 
 - Sub-agent delegation is the default for substantial work. The lead schedules an explicit dependency DAG, dispatches READY work continuously, and coordinates verification and commits on `main`.
 - Blockers do not halt unrelated READY work. Prefer a bounded repair or review worker before the lead takes over. Keep checkpoints pushed frequently and preserve existing work in other checkouts.
+- Before each Docker work session, purge unused containers, networks, volumes and images. Remove stopped disposable Warhammer containers first, then prune unused networks to free address pools, unused anonymous and disposable test volumes, and unused build images. Preserve running services, durable data, recovery images and other projects on this shared host. Tear down disposable Compose projects after acceptance.
 - `docker compose` is the development, runtime, build, test, and acceptance authority. Do not require host Node, pnpm, browsers, PostgreSQL clients, local servers, or DevTools installations.
 - Browser-visible work uses the disposable Compose-hosted Chrome DevTools MCP. Bring up the relevant deployed topology, inspect DOM/styles/console/network and interactions at desktop and narrow widths, run deterministic tests through Compose, then perform final front-door acceptance.
 - The browser service uses stdio MCP and container-local CDP only; never publish port 9222 or attach to a personal browser. Do not put secrets in screenshots or logs.
