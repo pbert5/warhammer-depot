@@ -57,22 +57,78 @@
 .return-trip svg {
   scale: -1 1;
 }
-.puppy-cat {
+.puppy-parade .puppy-cat {
   width: clamp(86px, 9vw, 138px);
   animation: puppy-bounce 0.42s ease-in-out infinite alternate;
 }
-.puppy-tail,
-.puppy-feet {
+[data-puppy-parade-style='pixel'] .puppy-cat {
+  animation-timing-function: steps(4);
+}
+.puppy-parade .pixel-puppy {
+  width: clamp(58px, 6.5vw, 94px);
+  image-rendering: pixelated;
+  animation: puppy-bounce 0.5s steps(2, end) infinite alternate;
+}
+.puppy-parade .pixel-cat-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: puppy-blink 4.8s steps(1, end) infinite;
+}
+.puppy-parade .pixel-cat-ribbon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ribbon-wave 0.72s steps(3, end) infinite alternate;
+}
+.puppy-parade .pixel-cat-steps {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: pixel-steps 0.24s steps(2, end) infinite alternate;
+}
+.puppy-runner[data-speed='1.85'] .puppy-cat {
+  animation-duration: 0.24s;
+}
+.puppy-runner[data-speed='0.55'] .puppy-cat {
+  animation-duration: 0.78s;
+}
+.puppy-runner .puppy-cat:hover {
+  filter: saturate(1.35) drop-shadow(0 0 5px #ff7ac4);
+}
+.puppy-parade .puppy-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: puppy-blink 5.2s steps(1, end) infinite;
+}
+.puppy-parade .trans-trail {
+  animation: trans-wave 0.9s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.puppy-parade .pixel-puppy-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pixel-blink 3.8s steps(1, end) infinite;
+}
+.puppy-parade .pixel-puppy-tongue {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: tongue-wiggle 0.42s steps(2, end) infinite alternate;
+}
+.puppy-parade .puppy-tail,
+.puppy-parade .puppy-feet {
   transform-box: fill-box;
   transform-origin: right bottom;
   animation: puppy-wag 0.32s ease-in-out infinite alternate;
 }
-.puppy-feet {
+.puppy-parade .puppy-feet {
   transform-origin: center top;
   animation-duration: 0.21s;
 }
 .puppy-peek {
   animation: puppy-peek 10s ease-in-out infinite both;
+}
+.puppy-peek.pixel-peek {
+  animation-duration: 8s;
+  animation-timing-function: steps(6, end);
 }
 .puppy-peek svg {
   width: clamp(58px, 6.5vw, 94px);
@@ -106,6 +162,64 @@
   }
   to {
     transform: rotate(13deg);
+  }
+}
+@keyframes puppy-blink {
+  0%,
+  91%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  93%,
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes pixel-blink {
+  0%,
+  92%,
+  96%,
+  100% {
+    opacity: 1;
+  }
+  94%,
+  95% {
+    opacity: 0;
+  }
+}
+@keyframes pixel-steps {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1px);
+  }
+}
+@keyframes ribbon-wave {
+  from {
+    transform: translateX(-1px) skewX(-2deg);
+  }
+  to {
+    transform: translateX(2px) skewX(2deg);
+  }
+}
+@keyframes trans-wave {
+  from {
+    transform: translateX(-1px) skewX(-3deg);
+    opacity: 0.78;
+  }
+  to {
+    transform: translateX(2px) skewX(3deg);
+    opacity: 1;
+  }
+}
+@keyframes tongue-wiggle {
+  from {
+    transform: translateX(-1px);
+  }
+  to {
+    transform: translateX(1px) translateY(1px);
   }
 }
 @keyframes puppy-peek {

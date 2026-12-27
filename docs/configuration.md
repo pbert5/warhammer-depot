@@ -16,6 +16,8 @@ The Ork sound slider runs from silent at 0 to **Max Dakka** at 10. Each profile 
 
 Open **PuppyNet effects** at the top right to pick Classic, 8-bit or Low poly art and a draggable desk buddy. **Cat messages** sets the interval between passing cats. Tap a cat to play a short jingle and cycle between fast, slow and normal speed. You can turn off the news, corner puppies, click effects and page transitions individually. Choose **Save effects** to keep these choices with the profile.
 
+PuppyNet starts in **8-bit** unless you already saved another style. The pixel buddy explores, plays and naps. Hover or focus the buddy to get their attention. Drag them or use the arrow keys to set a new spot to explore around. Tap the buddy for a reply just above their head. Only the heart opens a message in the top right.
+
 The sound slider remembers this profile on this browser. Zero is silent. At 10 nearly every click makes a sound. **Pause** stops the animation, and system reduced motion is respected. The heart counts pats for this visit.
 
 Puppy talk now includes faction and model names, headings, rules and notes. Search using the original names. Select **Original wording** and save to check a rule while keeping the rest of the theme. Display changes leave stored data, links and exports alone. Mark content that must keep its exact wording with `data-puppy-original`.

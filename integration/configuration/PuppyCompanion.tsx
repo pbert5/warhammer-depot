@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import './puppy-companion.css';
+import { useBuddyMotion } from './puppy-behavior';
+import { BuddyEffects } from './BuddyEffects';
 import { PixelPet } from './PetSprites';
 export const petNames = {
   goblin: 'Trans goblin',
@@ -114,15 +116,6 @@ export function PetArt({ pet, style }: ArtProps) {
   );
 }
 
-const greetings = [
-  'goblin says ur doing gweat!',
-  'tiny fangs, enormous affection!',
-  'one (1) enchanted head pat acquired',
-  'squeak! the goblin believes in you',
-  'many sparkles, zero taxes',
-  'sniff sniff... excellent adventurer'
-];
-
 export function PuppyCompanion({
   pet,
   style,
@@ -136,35 +129,29 @@ export function PuppyCompanion({
   patNumber: number;
   paused: boolean;
 }) {
-  const message = patNumber ? greetings[(patNumber - 1) % greetings.length] : '';
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-  const drag = useRef({ active: false, moved: false, x: 0, y: 0 });
-  useEffect(() => {
-    const reset = () => setPosition({ x: 0, y: 0 });
-    window.addEventListener('resize', reset);
-    return () => window.removeEventListener('resize', reset);
-  }, []);
-
+  const motion = useBuddyMotion(style === 'pixel', paused, patNumber);
+  const drag = useRef({ id: -1, moved: false, x: 0, y: 0 });
   const down = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    drag.current = { active: true, moved: false, x: event.clientX, y: event.clientY };
+    if (drag.current.id !== -1 || event.button !== 0) return;
+    drag.current = { id: event.pointerId, moved: false, x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture(event.pointerId);
+    motion.setHeld(true);
   };
   const move = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!drag.current.active) return;
+    if (drag.current.id !== event.pointerId) return;
     const dx = event.clientX - drag.current.x;
     const dy = event.clientY - drag.current.y;
     if (Math.abs(dx) + Math.abs(dy) > 5) drag.current.moved = true;
     if (!drag.current.moved) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    setPosition((current) => ({
-      x: current.x + Math.min(innerWidth - rect.right, Math.max(-rect.left, dx)),
-      y: current.y + Math.min(innerHeight - rect.bottom, Math.max(42 - rect.top, dy))
-    }));
+    motion.moveBy(dx, dy);
     drag.current.x = event.clientX;
     drag.current.y = event.clientY;
   };
-  const up = () => {
-    drag.current.active = false;
+  const up = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (drag.current.id !== event.pointerId) return;
+    drag.current.id = -1;
+    motion.setHeld(false);
+    motion.setDropped(drag.current.moved);
   };
   const petCompanion = (event: React.MouseEvent) => {
     if (event.detail && drag.current.moved) return;
@@ -173,20 +160,44 @@ export function PuppyCompanion({
 
   return (
     <div
-      className={`puppy-companion${paused ? ' puppy-companion--paused' : ''}`}
-      style={{ transform: `translate(${position.x}px, ${position.y}px)` }}
+      ref={motion.buddy}
+      className={'puppy-companion' + (motion.stopped ? ' puppy-companion--paused' : '')}
+      data-action={motion.pose}
+      data-style={style}
     >
       <div className="puppy-companion__speech" aria-live="polite">
-        {message}
+        {motion.message}
       </div>
+      {style === 'pixel' && !motion.stopped && (
+        <BuddyEffects key={motion.pose + patNumber} pose={motion.pose} />
+      )}
       <button
         type="button"
         className="puppy-companion__hit"
         aria-label={`Pet ${petNames[pet]}`}
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse') motion.setHover(true);
+        }}
+        onPointerLeave={() => motion.setHover(false)}
+        onFocus={(event) => motion.setFocused(event.currentTarget.matches(':focus-visible'))}
+        onBlur={() => motion.setFocused(false)}
+        onKeyDown={(event) => {
+          const arrows: Record<string, [number, number]> = {
+            ArrowLeft: [-24, 0],
+            ArrowRight: [24, 0],
+            ArrowUp: [0, -24],
+            ArrowDown: [0, 24]
+          };
+          if (!arrows[event.key]) return;
+          event.preventDefault();
+          motion.setFocused(true);
+          motion.moveBy(...arrows[event.key]);
+        }}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
+        onLostPointerCapture={up}
         onClick={petCompanion}
       >
         <PetArt pet={pet} style={style} />

@@ -6,6 +6,7 @@
   width: clamp(70px, 7.5vw, 108px);
 
   isolation: isolate;
+  user-select: none;
 }
 
 .puppy-companion__hit {
@@ -19,6 +20,9 @@
   cursor: grab;
   touch-action: none;
   filter: drop-shadow(0 0.5rem 0.4rem rgb(37 15 49 / 0.22));
+}
+.puppy-companion__hit > svg {
+  pointer-events: none;
 }
 .puppy-companion__hit:active {
   cursor: grabbing;
@@ -59,8 +63,13 @@
 }
 .puppy-companion__speech {
   position: absolute;
-  right: 0;
-  bottom: calc(100% - 0.25rem);
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(
+    clamp(calc(10px - var(--buddy-center)), -50%, calc(100vw - var(--buddy-center) - 100% - 14px))
+  );
+  text-align: center;
+  z-index: 2;
   width: max-content;
   max-width: 13rem;
   padding: 0.35rem 0.55rem;
@@ -68,7 +77,7 @@
   border-radius: 0.8rem 0.8rem 0.2rem 0.8rem;
   background: #fffaff;
   color: #35133f;
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   font-weight: 800;
   line-height: 1.15;
   box-shadow: 3px 3px 0 rgb(237 79 152 / 0.55);
@@ -77,7 +86,32 @@
 .puppy-companion__speech:empty {
   display: none;
 }
-.puppy-companion:not(.puppy-companion--paused) .puppy-companion__art {
+.puppy-companion:has(.puppy-companion__speech:not(:empty))::after {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: calc(50% - 6px);
+  background: #fffaff;
+  border: solid #4c285a;
+  border-width: 0 2px 2px 0;
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  pointer-events: none;
+  z-index: 3;
+}
+.puppy-companion[data-style='pixel'] .puppy-companion__speech {
+  border-radius: 3px;
+  box-shadow:
+    inset 0 3px #95e5ff,
+    3px 3px #f589bc,
+    5px 5px #4c285a;
+  padding: 8px 10px 6px;
+}
+.puppy-companion[data-facing='right'] .pixel-buddy {
+  scale: -1 1;
+}
+.puppy-companion:not(.puppy-companion--paused) .puppy-companion__art:not(.pixel-buddy) {
   animation: companion-wiggle 3.8s ease-in-out infinite;
 }
 .puppy-companion--paused .puppy-companion__art {
@@ -113,8 +147,8 @@
     width: 68px;
   }
   .puppy-companion__speech {
-    max-width: 10rem;
-    font-size: 0.62rem;
+    max-width: 11rem;
+    font-size: 0.76rem;
   }
 }
 

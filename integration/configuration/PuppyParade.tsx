@@ -13,20 +13,22 @@ const captions = [
   'bork.exe is updating'
 ];
 const coats = ['#ae6b50', '#8172bb', '#423552', '#f49abc', '#dd903d'];
-const corners = ['top left', 'top right', 'bottom left', 'bottom right'];
+const corners = ['top left', 'bottom left', 'bottom right'];
 const pick = (choices: string[]) => choices[Math.floor(Math.random() * choices.length)];
 const surprise = () => ({ corner: pick(corners), coat: pick(coats), caption: pick(captions) });
 
 function Eyes({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`} stroke="none" fill="#412039">
-      {[-10, 10].map((dx) => (
-        <g key={dx} transform={`translate(${dx} 0)`}>
-          <ellipse rx="3.4" ry="4.4" />
-          <circle cx="-1" cy="-1.5" r="1.4" fill="white" />
-          <ellipse cy="6" rx="4" ry="1.8" fill="#ff88ac" />
-        </g>
-      ))}
+      <g className="puppy-eyes">
+        {[-10, 10].map((dx) => (
+          <g key={dx} transform={`translate(${dx} 0)`}>
+            <ellipse rx="3.4" ry="4.4" />
+            <circle cx="-1" cy="-1.5" r="1.4" fill="white" />
+            <ellipse cy="6" rx="4" ry="1.8" fill="#ff88ac" />
+          </g>
+        ))}
+      </g>
     </g>
   );
 }
@@ -48,6 +50,7 @@ function TransCat({ coat }: { coat: string }) {
       {['#5bcffa', '#ffa9bc', 'white', '#ffa9bc', '#5bcffa'].map((colour, index) => (
         <path
           key={index}
+          className="trans-trail"
           stroke={colour}
           strokeWidth="5.2"
           strokeLinecap="butt"
@@ -67,6 +70,19 @@ function TransCat({ coat }: { coat: string }) {
       <path d="M91 17q-15-16-10 4zM91 17q15-12 10 5z" fill="#ff62ac" />
       <circle cx="91" cy="17" r="3.5" fill="#ffd658" />
       <path d="m16 8 3 7 6 3-6 2-3 7-3-7-7-2 7-3Z" fill="#fff27c" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+function PixelPuppy({ coat }: { coat: string }) {
+  return (
+    <svg className="pixel-puppy" viewBox="0 0 24 20" shapeRendering="crispEdges" aria-hidden="true">
+      <path fill="#42223d" d="M4 7V3h3v2h10V3h3v4h2v8h-3v3h-3v-3H8v3H5v-3H2V7Z" />
+      <path fill="#fff5df" d="M5 8V6h3v2h8V6h3v2h2v6h-2v2H5v-2H3V8Z" />
+      <path fill={coat} d="M5 8V5h2v4h2v5H5Zm12-3h2v3h2v6h-4V9h2Z" />
+      <path className="pixel-puppy-eyes" fill="#42223d" d="M8 10h2v2H8zm6 0h2v2h-2z" />
+      <path className="pixel-puppy-tongue" fill="#ff82a4" d="M11 14h2v2h-2z" />
+      <path fill="#ff93ca" d="M10 5V2h2v2h2V2h2v3Z" />
     </svg>
   );
 }
@@ -128,7 +144,11 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
       ];
       if (reverse) frames.reverse();
       reverse = !reverse;
-      const transit = button.animate(frames, { duration: 6800, fill: 'both' });
+      const transit = button.animate(frames, {
+        duration: 6800,
+        fill: 'both',
+        easing: style === 'pixel' ? 'steps(136)' : 'linear'
+      });
       animation.current = transit;
       transit.onfinish = () => {
         animation.current = null;
@@ -149,7 +169,7 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
       reduce.removeEventListener('change', reset);
       document.removeEventListener('visibilitychange', reset);
     };
-  }, [interval]);
+  }, [interval, style]);
 
   function pet() {
     const next = (speed + 1) % speeds.length;
@@ -198,32 +218,44 @@ export function PuppyParade({
       {puppies && (
         <div
           aria-hidden="true"
-          className={`puppy-peek ${pup.corner}`}
+          className={`puppy-peek ${pup.corner} ${style === 'pixel' ? 'pixel-peek' : ''}`}
           onAnimationIteration={(event) => {
             if (event.animationName === 'puppy-peek') setPup(surprise());
           }}
         >
-          <svg
-            viewBox="0 0 86 76"
-            fill="#fff5df"
-            stroke="#42223d"
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-          >
-            <path d="M14 37Q14 9 42 10Q72 9 72 39Q77 65 43 66Q8 67 14 37Z" />
-            <path
-              fill={pup.coat}
-              d="M28 16Q19 4 9 18Q-6 44 10 47Q17 48 28 16ZM58 16Q67 4 77 18Q92 44 76 47Q69 48 58 16Z"
-            />
-            <ellipse cx="32" cy="34" rx="10" ry="12" stroke="none" fill={pup.coat} opacity=".45" />
-            <Eyes x={43} y={35} />
-            <path fill="#ff82a4" d="M38 48v6q5 11 10 0v-6" />
-            <path fill="#412039" d="M39 42q4-2 8 0q-4 7-8 0" />
-            <path d="M34 46q4 6 9 0q5 6 9 0" />
-            <path d="M13 70q-3-18 11-14q9 2 7 14ZM55 70q-2-12 7-14q14-4 11 14Z" />
-            <path d="M19 65v5m6-5v5m36-5v5m6-5v5" strokeWidth="1.5" />
-            <path fill="#ff93ca" d="M45 15Q35 6 39 4Q43 1 45 6Q53 0 52 7Z" />
-          </svg>
+          {style === 'pixel' ? (
+            <PixelPuppy coat={pup.coat} />
+          ) : (
+            <svg
+              viewBox="0 0 86 76"
+              fill="#fff5df"
+              stroke="#42223d"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+            >
+              <path d="M14 37Q14 9 42 10Q72 9 72 39Q77 65 43 66Q8 67 14 37Z" />
+              <path
+                fill={pup.coat}
+                d="M28 16Q19 4 9 18Q-6 44 10 47Q17 48 28 16ZM58 16Q67 4 77 18Q92 44 76 47Q69 48 58 16Z"
+              />
+              <ellipse
+                cx="32"
+                cy="34"
+                rx="10"
+                ry="12"
+                stroke="none"
+                fill={pup.coat}
+                opacity=".45"
+              />
+              <Eyes x={43} y={35} />
+              <path fill="#ff82a4" d="M38 48v6q5 11 10 0v-6" />
+              <path fill="#412039" d="M39 42q4-2 8 0q-4 7-8 0" />
+              <path d="M34 46q4 6 9 0q5 6 9 0" />
+              <path d="M13 70q-3-18 11-14q9 2 7 14ZM55 70q-2-12 7-14q14-4 11 14Z" />
+              <path d="M19 65v5m6-5v5m36-5v5m6-5v5" strokeWidth="1.5" />
+              <path fill="#ff93ca" d="M45 15Q35 6 39 4Q43 1 45 6Q53 0 52 7Z" />
+            </svg>
+          )}
           <span>{pup.caption}</span>
         </div>
       )}

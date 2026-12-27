@@ -1,3 +1,5 @@
+import { PixelBuddy } from './PixelBuddy';
+
 // Each character in a sprite is one square on the original pixel grid.
 const ink = {
   x: '#3d2145',
@@ -26,74 +28,34 @@ const kitten = [
   '.............xwwx....xwwx....',
   '..............xx......xx.....'
 ];
-const gremlin = [
-  '...........xx...........',
-  '.........xxggxx.........',
-  'xx.....xxggghhgxx.....xx',
-  'xgxx..xggggggggggx..xxgx',
-  'xgpgxxggggggggggggxxgpgx',
-  '.xppxggggggggggggggxppx.',
-  '.xpgxggxxggggggxxggxgpx.',
-  '..xgxggwxggggggwxggxgx..',
-  '...xxggxxggxxggxxggxx...',
-  '....xgppggggggggppgx....',
-  '....xdgggxxxxxxgggdx....',
-  '.....xddgwggggwgddx.....',
-  '......xxddddddddxx......',
-  '.....xggxbbbbbbxggx.....',
-  '.....xgdxppppppxdgx.....',
-  '......xxwwwwwwwwxx......',
-  '.......xpppyypppx.......',
-  '.......xbbyyyybbx.......',
-  '.......xxxxxxxxxx.......',
-  '......xgggx..xgggx......',
-  '.......xxx....xxx.......'
-];
 type Pet = 'cat' | 'goblin' | 'pupgoblin' | 'snotling' | 'mage';
-const colours = {
-  goblin: { g: '#a7dd77', d: '#639853', h: '#def7a5' },
-  pupgoblin: { g: '#ffc3df', d: '#d879aa', h: '#fff1ec' },
-  snotling: { g: '#d8ee68', d: '#83b950', h: '#ffffb5' },
-  mage: { g: '#cbb6ff', d: '#9060b5', h: '#f8e6ff' }
-};
 export function PixelPet({ pet }: { pet: Pet }) {
-  const cat = pet === 'cat';
-  const pixels = cat ? kitten : gremlin;
-  const palette: Record<string, string> = cat ? ink : { ...ink, ...colours[pet] };
+  if (pet !== 'cat') return <PixelBuddy pet={pet} />;
   const paths: Record<string, string> = {};
-  pixels.forEach((row, y) =>
+  const ribbon: Record<string, string> = {};
+
+  const steps: Record<string, string> = {};
+  kitten.forEach((row, y) =>
     [...row].forEach((color, x) => {
-      if (color !== '.') paths[color] = (paths[color] ?? '') + 'M' + x + ' ' + y + 'h1v1h-1Z';
+      if (color === '.') return;
+      const cell = 'M' + x + ' ' + y + 'h1v1h-1Z';
+      if ((y === 5 || y === 6) && x >= 15 && x <= 24 && color === 'x') {
+        paths.w = (paths.w ?? '') + cell;
+      } else if (y >= 6 && y <= 11 && x < 11) ribbon[color] = (ribbon[color] ?? '') + cell;
+      else if (y >= 14 && x >= 13 && x <= 24) steps[color] = (steps[color] ?? '') + cell;
+      else paths[color] = (paths[color] ?? '') + cell;
     })
   );
+  const paint = (segment: Record<string, string>) =>
+    Object.entries(segment).map(([color, d]) => (
+      <path key={color} d={d} fill={ink[color as keyof typeof ink]} />
+    ));
   return (
-    <svg
-      className={cat ? 'puppy-cat' : 'puppy-companion__art'}
-      viewBox={cat ? '0 -1 29 18' : '0 -5 24 27'}
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-    >
-      {Object.entries(paths).map(([color, d]) => (
-        <path key={color} d={d} fill={palette[color]} />
-      ))}
-      {pet === 'mage' && (
-        <>
-          <path fill={ink.x} d="M3 4V2H7V0H9V-2H11V-5H15V-3H14V-1H16V1H18V2H21V4Z" />
-          <path fill="#9659e0" d="M8 2V1H10V-1H12V-4H14V-3H13V0H15V1H17V2Z" />
-          <path fill={ink.y} d="M11 1h2v2h-2Z" />
-        </>
-      )}
-      {(pet === 'snotling' || pet === 'pupgoblin') && (
-        <>
-          <path fill={ink.x} d="M5 5V1H7V-1H10V2H8V5ZM14 2V-1H17V1H19V5H16V2Z" />
-          <path
-            fill={pet === 'snotling' ? '#ab6846' : ink.r}
-            d="M6 4V1H7V0H9V1H7V4ZM15 1V0H17V1H18V4H17V1Z"
-          />
-          <path fill={ink.r} d="M11 11h2v2h-2z" />
-          {pet === 'snotling' && <path fill="#42bc78" d="M13 9h1v3h-1z" />}
-        </>
-      )}
+    <svg className="puppy-cat" viewBox="0 -1 29 18" shapeRendering="crispEdges" aria-hidden="true">
+      {paint(paths)}
+      <g className="pixel-cat-ribbon">{paint(ribbon)}</g>
+      <path className="pixel-cat-eyes" fill={ink.x} d="M15 5h2v1h-1v1h-1ZM23 5h2v1h-1v1h-1Z" />
+      <g className="pixel-cat-steps">{paint(steps)}</g>
     </svg>
   );
 }

@@ -12,7 +12,7 @@ export function puppyOptions(values: Values) {
     fallback: (typeof puppyChoices)[K][number]
   ) => (values[key] ?? fallback) as (typeof puppyChoices)[K][number];
   return {
-    puppyStyle: choice('puppyStyle', 'classic'),
+    puppyStyle: choice('puppyStyle', 'pixel'),
     puppyCompanion: choice('puppyCompanion', 'pupgoblin'),
     puppyInterval: choice('puppyInterval', '15'),
     puppyCorners: choice('puppyCorners', 'true'),
@@ -103,7 +103,10 @@ export function PuppyPanel({ close }: { close: () => void }) {
               </button>
             ))}
           </div>
-          <p>Drag your buddy anywhere. Tap a passing cat for zoomies or slow motion!</p>
+          <p>
+            Pat your buddy for a reply. Drag or use the arrow keys to move them. Tap a passing cat
+            for zoomies!
+          </p>
           <label className="puppy-cadence">
             Cat messages
             <select
@@ -142,7 +145,11 @@ export function PuppyPanel({ close }: { close: () => void }) {
                 </label>
               );
             })}
-            <a href={new URL('./puppy-font/OFL.txt', import.meta.url).href} target="_blank" rel="noreferrer">
+            <a
+              href={new URL('./puppy-font/OFL.txt', import.meta.url).href}
+              target="_blank"
+              rel="noreferrer"
+            >
               Font licence ↗
             </a>
           </div>
