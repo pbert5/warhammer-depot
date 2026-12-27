@@ -283,7 +283,9 @@ test('keeps visual themes with their profiles across switches and reloads', asyn
     await check('Machine God', 'machine-god');
     await option('Classic Depot').click();
     await check('Classic Depot', 'classic');
-    await option('Classic Depot').press('ArrowLeft');
+    await option('WAAAGH!').click();
+    await check('WAAAGH!', 'ork');
+    await option('WAAAGH!').press('ArrowRight');
     await check('Transfem Puppygirl', 'puppygirl');
     await expect(option('Transfem Puppygirl')).toBeFocused();
     expect((await readPersonal(request, secondProfile)).value.values.visualTheme).toBe(
