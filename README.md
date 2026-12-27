@@ -180,6 +180,20 @@ and `DEPOT_TAILSCALE_ADDR` from `tailscale ip -6` (without brackets). Compose
 refuses to start if either address is not configured, avoiding accidental
 wildcard exposure. `DEPOT_PORT` defaults to `19096`.
 
+**Settings → Network access → LAN access** controls the optional local
+network listener. Open Settings through Depot's Tailscale or localhost URL
+to change it. Tailscale access is always available, including when LAN access
+is off. The server remembers the setting across container restarts.
+
+For a standalone Depot deployment, include `compose.depot-lan.yaml` after
+the site's usual Compose files. Set `DEPOT_LAN_IPV4_ADDR` to one private IPv4
+address assigned to the host. Set `DEPOT_LAN_CONTROL_ORIGINS` to the exact
+localhost and Tailscale URLs used to administer Depot, including the published
+port and brackets around any IPv6 address. Separate the URLs with commas and
+omit trailing slashes. The overlay reserves loopback port `19098` for the relay.
+Set `DEPOT_LAN_UPSTREAM_PORT` if that port is in use. Remove any direct LAN
+publication from the site's Compose files so the relay controls all LAN access.
+
 Stop the service with:
 
 ```sh

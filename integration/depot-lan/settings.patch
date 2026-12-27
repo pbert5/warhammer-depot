@@ -1,0 +1,10 @@
+--- a/packages/web/src/routes/settings/index.tsx
++++ b/packages/web/src/routes/settings/index.tsx
+@@ -15,1 +15,2 @@
+-import { ConfigurationLink } from '@/configuration/Settings';
++import { ConfigurationLink } from '@/configuration/Settings';
++import LanAccess from '@/depot-lan/lan-access';
+@@ -71,1 +71,2 @@
+-        <ConfigurationLink />
++        <ConfigurationLink />
++        <LanAccess />

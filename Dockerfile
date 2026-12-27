@@ -138,6 +138,10 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-card-navigation.patch
 # Generate the configuration index after all core roster types are patched.
 RUN pnpm regen-data && node packages/web/src/configuration/catalogue.mjs
 
+COPY integration/depot-lan/web/ packages/web/src/depot-lan/
+COPY integration/depot-lan/settings.patch /tmp/depot-lan-settings.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-lan-settings.patch
+
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/

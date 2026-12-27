@@ -1,0 +1,38 @@
+services:
+  web:
+    ports:
+      - target: 81
+        published: "${DEPOT_LAN_UPSTREAM_PORT:-19098}"
+        host_ip: "127.0.0.1"
+        protocol: tcp
+    volumes:
+      - ../../nginx/depot-lan.conf:/etc/nginx/depot-lan/access.conf:ro
+      - depot-lan-run:/run/depot-lan:ro
+
+  depot-lan:
+    build:
+      context: ../..
+      dockerfile: integration/depot-lan/Dockerfile
+    image: warhammer-depot-lan:local
+    network_mode: host
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    environment:
+      DEPOT_LAN_IPV4_ADDR: "${DEPOT_LAN_IPV4_ADDR:?Set DEPOT_LAN_IPV4_ADDR explicitly}"
+      DEPOT_PORT: "${DEPOT_PORT:-19096}"
+      DEPOT_LAN_UPSTREAM_PORT: "${DEPOT_LAN_UPSTREAM_PORT:-19098}"
+      DEPOT_LAN_CONTROL_ORIGINS: "${DEPOT_LAN_CONTROL_ORIGINS:?Set the trusted Depot origins}"
+      DEPOT_LAN_CONTROL_SOCKET: /run/depot-lan/control.sock
+      DEPOT_LAN_STATE_FILE: /state/enabled
+    volumes:
+      - depot-lan-run:/run/depot-lan
+      - depot-lan-state:/state
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  depot-lan-run:
+  depot-lan-state:
