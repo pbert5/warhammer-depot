@@ -68,7 +68,8 @@ test('uses the same summaries in the roster workflow and rules reference', async
   await settings.getByRole('button', { name: 'Done' }).click();
   await expect(rosterSummaries.getByTestId('detachment-summary')).toHaveText(texts);
 
-  await page.getByRole('tab', { name: 'Combined Arms' }).click();
+  await page.getByRole('navigation', { name: 'Tabs' })
+    .getByRole('button', { name: 'Combined Arms' }).click();
   const overview = page.getByTestId('detachment-overview');
   await expect(overview.getByTestId('detachment-summary')).toHaveText(texts[1]);
   await overview.getByTestId('detachment-link').click();
