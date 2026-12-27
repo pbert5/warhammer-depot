@@ -127,14 +127,16 @@ export function PuppyCompanion({
   pet,
   style,
   onPet,
+  patNumber,
   paused
 }: {
   pet: CompanionPet;
   style: CompanionStyle;
   onPet: () => void;
+  patNumber: number;
   paused: boolean;
 }) {
-  const [message, setMessage] = useState('');
+  const message = patNumber ? greetings[(patNumber - 1) % greetings.length] : '';
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const drag = useRef({ active: false, moved: false, x: 0, y: 0 });
   useEffect(() => {
@@ -142,12 +144,6 @@ export function PuppyCompanion({
     window.addEventListener('resize', reset);
     return () => window.removeEventListener('resize', reset);
   }, []);
-
-  useEffect(() => {
-    if (!message) return;
-    const timer = window.setTimeout(() => setMessage(''), 2200);
-    return () => window.clearTimeout(timer);
-  }, [message]);
 
   const down = (event: ReactPointerEvent<HTMLButtonElement>) => {
     drag.current = { active: true, moved: false, x: event.clientX, y: event.clientY };
@@ -172,7 +168,6 @@ export function PuppyCompanion({
   };
   const petCompanion = (event: React.MouseEvent) => {
     if (event.detail && drag.current.moved) return;
-    setMessage(greetings[Math.floor(Math.random() * greetings.length)]);
     onPet();
   };
 

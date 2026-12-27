@@ -71,7 +71,7 @@ export function PuppyNet() {
   const options = puppyOptions(personal.values);
   const [level, setLevel] = useState(() => puppyLevel(profileId));
   const [panel, setPanel] = useState(false);
-  const [showPet, setShowPet] = useState(false);
+  const [notice, setNotice] = useState<'heart' | 'buddy' | null>(null);
   const [paused, setPaused] = useState(false);
   const [pets, setPets] = useState(0);
   useEffect(() => {
@@ -83,11 +83,10 @@ export function PuppyNet() {
   useEffect(() => stopPuppySound, []);
 
   useEffect(() => {
-    if (!pets) return;
-    setShowPet(true);
-    const timer = window.setTimeout(() => setShowPet(false), 1900);
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), notice === 'heart' ? 1900 : 2600);
     return () => window.clearTimeout(timer);
-  }, [pets]);
+  }, [notice, pets]);
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -112,7 +111,10 @@ export function PuppyNet() {
     if (!paused && options.puppyBursts === 'true') return attachBursts();
   }, [paused, options.puppyBursts]);
 
-  const pat = () => setPets((count) => count + 1);
+  const pat = (source: 'heart' | 'buddy' | null) => {
+    setPets((count) => count + 1);
+    setNotice(source);
+  };
   return (
     <div data-puppy-original="" className="puppynet">
       <div className="puppynet-bar">
@@ -127,7 +129,7 @@ export function PuppyNet() {
           type="button"
           aria-label={`Pet the puppy. ${pets} pets`}
           title="Pet the puppy!"
-          onClick={pat}
+          onClick={() => pat('heart')}
           className="puppynet-counter"
         >
           <Heart size={15} fill="currentColor" aria-hidden="true" />
@@ -177,7 +179,7 @@ export function PuppyNet() {
         </button>
       </div>
       {panel && <PuppyPanel close={() => setPanel(false)} />}
-      {showPet && (
+      {notice === 'heart' && (
         <div key={pets} className="puppynet-pet" role="status">
           {
             [
@@ -195,7 +197,7 @@ export function PuppyNet() {
         puppies={options.puppyCorners === 'true'}
         onPet={() => {
           puppySound('cat', level);
-          pat();
+          pat(null);
         }}
       />
       {options.puppyCompanion !== 'none' && (
@@ -203,7 +205,8 @@ export function PuppyNet() {
           pet={options.puppyCompanion}
           style={options.puppyStyle}
           paused={paused}
-          onPet={pat}
+          patNumber={notice === 'buddy' ? pets : 0}
+          onPet={() => pat('buddy')}
         />
       )}
       {!paused && options.puppyTransitions === 'true' && <PuppyTransition />}
