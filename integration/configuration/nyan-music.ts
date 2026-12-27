@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { Soundtrack } from './neon/neon-tracks';
 
 export type NyanMusicMode = 'off' | 'with-cat' | 'always';
 
@@ -9,7 +10,7 @@ type NyanMusicOptions = {
   crossing: boolean;
   paused: boolean;
   volume: number;
-  bundledTrack?: string;
+  bundledTrack?: Omit<Soundtrack, 'id' | 'name'>;
   preferBundled?: boolean;
 };
 
@@ -69,8 +70,13 @@ export function useNyanMusic({
   const playerRef = useRef<HTMLAudioElement>(null);
   const localTrack = recording?.profileId === profileId ? recording.blob : undefined;
   const useLocalTrack = preferBundled && bundledTrack ? undefined : localTrack;
+  const bundledPath = bundledTrack?.path;
+  const startTime = useLocalTrack ? undefined : (
+    (mode === 'with-cat' ? bundledTrack?.crossingStartTime : undefined) ?? bundledTrack?.startTime
+  );
   const ready = enabled && mode !== 'off';
-  const shouldPlay = ready && !paused && volume > 0 && (mode === 'always' || crossing);
+  const betweenCrossings = mode === 'with-cat' && !crossing;
+  const shouldPlay = ready && !paused && volume > 0 && !betweenCrossings;
 
   useEffect(() => {
     if (!profileId) return;
@@ -94,12 +100,13 @@ export function useNyanMusic({
   useEffect(() => {
     if (!ready) return;
     const localUrl = useLocalTrack && URL.createObjectURL(useLocalTrack);
-    const source = localUrl ?? bundledTrack;
+    const source = localUrl ?? bundledPath;
     if (!source) return;
     const player = new Audio();
-    player.loop = true;
-    player.preload = 'none';
+    player.loop = startTime === undefined;
+    player.preload = startTime === undefined ? 'none' : 'metadata';
     player.src = source;
+    if (startTime !== undefined) player.currentTime = startTime;
     playerRef.current = player;
     return () => {
       playerRef.current = null;
@@ -107,7 +114,7 @@ export function useNyanMusic({
       player.removeAttribute('src');
       if (localUrl) URL.revokeObjectURL(localUrl);
     };
-  }, [ready, useLocalTrack, bundledTrack]);
+  }, [ready, useLocalTrack, bundledPath, startTime]);
 
   useEffect(() => {
     const player = playerRef.current;
@@ -117,20 +124,30 @@ export function useNyanMusic({
     player.volume = Math.min(10, Math.max(0, volume)) * 0.03;
     if (!shouldPlay) {
       player.pause();
+      if (betweenCrossings && startTime !== undefined && player.currentTime !== startTime) {
+        player.currentTime = startTime;
+      }
       return;
     }
     const play = () => {
       if (player.paused) void player.play().catch(() => {});
     };
+    if (startTime !== undefined) {
+      player.onended = () => {
+        player.currentTime = startTime;
+        play();
+      };
+    }
     play();
     // Browsers may require a gesture after a reload before they allow sound.
     document.addEventListener('click', play, true);
     document.addEventListener('keydown', play, true);
     return () => {
+      player.onended = null;
       document.removeEventListener('click', play, true);
       document.removeEventListener('keydown', play, true);
     };
-  }, [shouldPlay, volume, useLocalTrack, bundledTrack]);
+  }, [shouldPlay, betweenCrossings, volume, useLocalTrack, bundledPath, startTime]);
 
   async function installTrack(file: File) {
     if (!profileId) throw new Error('Select a profile before adding a recording.');

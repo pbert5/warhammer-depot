@@ -8,14 +8,21 @@ const options = {
   paused: false,
   crossing: false,
   volume: 5,
-  bundledTrack: '/test-recording'
+  bundledTrack: { path: '/test-recording' }
+};
+
+const nyanOptions = {
+  ...options,
+  bundledTrack: { ...options.bundledTrack, startTime: 12, crossingStartTime: 60 }
 };
 
 function mockAudio() {
   const player = {
     paused: true,
     loop: false,
+    currentTime: 0,
     volume: 0,
+    onended: null as (() => void) | null,
     play: vi.fn(async () => {
       player.paused = false;
     }),
@@ -74,4 +81,46 @@ it('waits for the next gesture when browser autoplay is denied', () => {
   expect(player.paused).toBe(true);
   fireEvent.click(document.body);
   expect(player.play).toHaveBeenCalledTimes(2);
+});
+
+it('cues each crossing from inside the track and preserves position during a crossing', () => {
+  const player = mockAudio();
+  const idle = { ...nyanOptions, mode: 'with-cat' as const };
+  const active = { ...idle, crossing: true };
+  const { rerender } = renderHook(useNyanMusic, { initialProps: idle });
+  expect(player.play).not.toHaveBeenCalled();
+
+  rerender(active);
+  expect(player.paused).toBe(false);
+  expect(player.currentTime).toBe(60);
+
+  player.currentTime = 62;
+  rerender({ ...active, paused: true });
+  rerender({ ...active, volume: 4 });
+  expect(player.paused).toBe(false);
+  expect(player.currentTime).toBe(62);
+
+  rerender(idle);
+  expect(player.paused).toBe(true);
+  rerender(active);
+  expect(player.paused).toBe(false);
+  expect(player.currentTime).toBe(60);
+});
+
+it('skips the intro on initial playback and every repeat in Always mode', () => {
+  const player = mockAudio();
+  const always = { ...nyanOptions, mode: 'always' as const };
+  const { rerender } = renderHook(useNyanMusic, { initialProps: always });
+  expect(player.currentTime).toBe(12);
+  expect(player.paused).toBe(false);
+  expect(player.loop).toBe(false);
+
+  player.currentTime = 226;
+  player.paused = true;
+  player.onended?.();
+  expect(player.currentTime).toBe(12);
+  expect(player.play).toHaveBeenCalledTimes(2);
+
+  rerender({ ...always, paused: true });
+  expect(player.onended).toBeNull();
 });

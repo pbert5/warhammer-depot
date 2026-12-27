@@ -104,7 +104,7 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
     crossing: nyanCrossing,
     paused,
     volume: level,
-    bundledTrack: neonTracks.find((track) => track.id === (scene?.neonTrack ?? 'nyancat'))?.path,
+    bundledTrack: neonTracks.find((track) => track.id === (scene?.neonTrack ?? 'nyancat')),
     preferBundled: neon
   });
   useEffect(() => {

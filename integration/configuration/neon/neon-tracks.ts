@@ -1,7 +1,21 @@
 const nekomimi = new URL('./tracks/nekomimi.mp3', import.meta.url).href;
 
-export const neonTracks = [
-  { id: 'nyancat', name: 'Nyan Cat', path: new URL('./tracks/nyancat.mp3', import.meta.url).href },
+export type Soundtrack = {
+  id: string;
+  name: string;
+  path: string;
+  startTime?: number;
+  crossingStartTime?: number;
+};
+
+export const neonTracks: readonly Soundtrack[] = [
+  {
+    id: 'nyancat',
+    name: 'Nyan Cat',
+    path: new URL('./tracks/nyancat.mp3', import.meta.url).href,
+    startTime: 12,
+    crossingStartTime: 60
+  },
   {
     id: 'nyancat-ex',
     name: 'Nyan Cat EX',
@@ -31,4 +45,4 @@ export const neonTracks = [
     name: 'Uchuu Dai Bakuhatsu',
     path: new URL('./tracks/uchu.mp3', import.meta.url).href
   }
-] as const;
+];
