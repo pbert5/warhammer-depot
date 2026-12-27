@@ -587,7 +587,7 @@ test('Nyan mixes independent artwork layers and plays the selected soundtrack', 
   await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();
   const effects = page.getByRole('dialog', { name: 'Nyan effects' });
   await expect(effects.getByLabel('Flying cat asset')).toHaveValue('lime--gif');
-  expect(await effects.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(await effects.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
   await effects.getByRole('button', { name: 'Background', exact: true }).click();
   await effects.getByLabel('Search background').fill('Sunset Grid');

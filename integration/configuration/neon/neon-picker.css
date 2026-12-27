@@ -1,5 +1,7 @@
 .neon-picker {
+  clear: both;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 9px;
   min-width: 0;
 }
@@ -13,6 +15,7 @@
 
 .neon-picker__layers button {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   align-content: center;
   gap: 3px;
@@ -35,6 +38,7 @@
 
 .neon-picker__editor {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
   padding: 9px;
@@ -44,6 +48,7 @@
 
 .neon-picker__field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   min-width: 0;
 }
