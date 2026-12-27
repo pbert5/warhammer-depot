@@ -1,56 +1,91 @@
+// Calibrate the different recordings independently so a squeak is never
+// startlingly louder than a key tap. No background or automatic playback.
 const clips = {
-  click: new URL('./click.wav', import.meta.url).href,
-  woof: new URL('./woof.wav', import.meta.url).href
-};
-const muteKey = (id: string) => 'depot:puppy-muted:' + id;
+  click: [new URL('./click.wav', import.meta.url).href, 0.32],
+  keys: [new URL('./keys.wav', import.meta.url).href, 0.17],
+  bubble: [new URL('./bubble.wav', import.meta.url).href, 0.12],
+  zap: [new URL('./zap.wav', import.meta.url).href, 0.35],
+  squeak: [new URL('./squeak.wav', import.meta.url).href, 0.11],
+  woof: [new URL('./woof.wav', import.meta.url).href, 0.4],
+  cat: [new URL('./neon.wav', import.meta.url).href, 0.19]
+} as const;
+type Cue = keyof typeof clips;
+const taps = ['click', 'keys', 'bubble', 'zap', 'squeak'] as const;
+const levelKey = (id: string) => 'depot:puppy-level:' + id;
 let playing: HTMLAudioElement | undefined;
 let nextCue = 0;
 let nextWoof = 0;
 
-export function puppyMuted(profileId: string) {
+export function puppyLevel(profileId: string) {
   try {
-    return localStorage.getItem(muteKey(profileId)) === 'true';
+    const saved = localStorage.getItem(levelKey(profileId));
+    if (saved !== null && /^(?:\d|10)$/.test(saved)) return Number(saved);
+    return localStorage.getItem('depot:puppy-muted:' + profileId) === 'true' ? 0 : 5;
   } catch {
-    return false;
+    return 5;
   }
 }
 
-export function savePuppyMute(profileId: string, muted: boolean) {
-  if (muted) playing?.pause();
-  try {
-    localStorage.setItem(muteKey(profileId), String(muted));
-  } catch {
-    // The mounted control still works if browser storage is unavailable.
-  }
-}
-
-export function puppySound(cue: keyof typeof clips) {
-  const now = performance.now();
-  if (now < nextCue || (cue === 'woof' && now < nextWoof)) return;
-  nextCue = now + 320;
-  if (cue === 'woof') nextWoof = now + 1300;
+export function stopPuppySound() {
   playing?.pause();
-  playing = new Audio(clips[cue]);
-  playing.volume = cue === 'click' ? 0.14 : 0.2;
-  playing.playbackRate = 0.94 + Math.random() * 0.12;
+  playing = undefined;
+  nextCue = nextWoof = 0;
+}
+
+export function savePuppyLevel(profileId: string, level: number) {
+  if (!level) stopPuppySound();
+  try {
+    localStorage.setItem(levelKey(profileId), String(level));
+  } catch {
+    /* The slider still works in private browsing. */
+  }
+}
+
+export function puppySound(cue: Cue, level: number) {
+  if (!level) return;
+  const now = performance.now();
+  if (cue !== 'cat' && now < nextCue) return;
+  if (cue === 'woof' && now < nextWoof) {
+    if (level < 7) return;
+    cue = 'click';
+  }
+  nextCue = now + (cue === 'cat' && level < 10 ? 1500 : 360 - level * 30);
+  if (cue === 'woof') nextWoof = now + 1600 - level * 100;
+  // Five distinct samples x 21 pitch/speed steps at full intensity.
+  if (cue === 'click' && level > 5) cue = taps[Math.floor(Math.random() * (level - 5))];
+  const [url, volume] = clips[cue];
+  playing?.pause();
+  playing = new Audio(url);
+  playing.preservesPitch = false;
+  playing.playbackRate =
+    cue === 'cat' ? 1 : 1 + (Math.floor(Math.random() * (2 * level + 1)) - level) * 0.028;
+  playing.volume = (volume * level) / 10;
   void playing.play().catch(() => {
-    // Browser audio policy or offline assets must never interrupt the action.
+    /* Browser autoplay policy or offline assets. */
   });
 }
 
-// Listen for explicit actions only. No hover, typing, page load or mascot audio.
-export function puppyAction(event: MouseEvent) {
-  if (!(event.target instanceof Element)) return;
-  const button = event.target.closest('button, [role="button"], [role="switch"], nav a');
-  if (!button || button.matches(':disabled,[aria-disabled=true]')) return;
-  const label = (button.getAttribute('aria-label') || button.textContent || '').trim();
-  if (/^(?:pet the puppy|add|adopt|create|cweate|duplicate|bookmark|new|nyew)\b/i.test(label))
-    puppySound('woof');
-  else if (
-    /^(?:save|apply|copy|fetch|confirm|update|export|import|roll|woll|shuffle|share|pin)\b/i.test(
-      label
-    ) ||
-    button.matches('nav a,[role=switch]')
+export function puppyAction(event: MouseEvent, level: number) {
+  if (!(event.target instanceof Element) || !level) return;
+  if (event.target.closest('.puppy-parade, .puppynet-volume')) return;
+  const control = event.target.closest(
+    'button,a,summary,select,input,[role=button],[role=switch],[role=tab],[role=radio],[role=checkbox]'
+  );
+  if (control?.matches(':disabled,[aria-disabled=true],input[type=range]')) return;
+  const label = (control?.getAttribute('aria-label') || control?.textContent || '').trim();
+  if (
+    /^pet\b/i.test(label) ||
+    (level >= 2 && /^(?:add|adopt|create|cweate|duplicate|bookmark|new|nyew)\b/i.test(label))
   )
-    puppySound('click');
+    puppySound('woof', level);
+  else if (
+    level === 10 ||
+    (level >= 7 && control) ||
+    (level >= 5 && control?.matches('nav a,[role=switch],select')) ||
+    (level >= 3 &&
+      /^(?:save|apply|copy|fetch|confirm|update|export|import|roll|woll|shuffle|share|pin)\b/i.test(
+        label
+      ))
+  )
+    puppySound('click', level);
 }

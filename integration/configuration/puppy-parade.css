@@ -27,15 +27,32 @@
   transform: rotate(-3deg);
 }
 .puppy-runner {
-  top: 14%;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  top: 13%;
   left: 0;
   width: max-content;
-  animation: puppy-run 29s linear infinite both;
+  border: 0;
+  background: none;
+  padding: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 2px #35163b55);
+}
+.puppy-runner[hidden] {
+  display: none;
+}
+.puppy-runner:focus-visible {
+  outline: 3px solid #ff54b4;
 }
 .puppy-runner.return-trip {
-  top: 76%;
-  animation: puppy-run 29s linear -11s infinite reverse both;
+  top: 71%;
   flex-direction: row-reverse;
+}
+.puppy-runner .puppy-cat {
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 .return-trip svg {
   scale: -1 1;
@@ -75,15 +92,6 @@
 .puppy-peek.bottom {
   bottom: 0.4rem;
 }
-@keyframes puppy-run {
-  0% {
-    transform: translateX(-110%);
-  }
-  26%,
-  100% {
-    transform: translateX(calc(100vw + 12px));
-  }
-}
 @keyframes puppy-bounce {
   from {
     transform: translateY(0) rotate(-3deg);
@@ -118,13 +126,6 @@
 @media (max-width: 42rem) {
   .puppy-parade {
     font-size: 10px;
-  }
-  .puppy-runner {
-    animation-duration: 22s;
-  }
-  .puppy-runner.return-trip {
-    animation-duration: 22s;
-    animation-delay: -8s;
   }
 }
 @media (prefers-reduced-motion: reduce) {

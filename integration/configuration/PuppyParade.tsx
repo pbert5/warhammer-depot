@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { FacetedCat, PixelPet } from './PetSprites';
+import { useEffect, useRef, useState } from 'react';
 import './puppy-parade.css';
 
 const captions = [
@@ -70,47 +71,162 @@ function TransCat({ coat }: { coat: string }) {
   );
 }
 
-export function PuppyParade() {
+const catCaptions = [
+  'i can haz gender euphoria??',
+  'trans rights! meow or never!',
+  'nyaa.exe downloaded a new gender',
+  'hiss-terical levels of estrogen',
+  'is dis a tactical blep?',
+  'ur pronouns are safe wif me!',
+  'i eated teh movement phase',
+  'local cat girl achieves orbit',
+  'i brought u a tiny sword :3'
+];
+const speeds = [1, 1.85, 0.55];
+type Art = 'classic' | 'pixel' | 'poly';
+
+export function CatArt({ style }: { style: Art }) {
+  if (style === 'pixel') return <PixelPet pet="cat" />;
+  if (style === 'poly') return <FacetedCat />;
+  return <TransCat coat="#fff7ff" />;
+}
+
+function Runner({ style, interval, onPet }: { style: Art; interval: number; onPet: () => void }) {
+  const runner = useRef<HTMLButtonElement>(null);
+  const animation = useRef<Animation | null>(null);
+  const [trip, setTrip] = useState(0);
+  const [speed, setSpeed] = useState(0);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const button = runner.current!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let timeout: number;
+    function reset() {
+      clearTimeout(timeout);
+      animation.current?.cancel();
+      animation.current = null;
+      setVisible(false);
+      setTrip(0);
+      reverse = false;
+      if (reduce.matches || document.hidden) return;
+      timeout = window.setTimeout(cross, 450);
+    }
+    let reverse = false;
+    function cross() {
+      if (document.querySelector('dialog[open],[aria-modal="true"]')) {
+        timeout = window.setTimeout(cross, 700);
+        return;
+      }
+      const started = performance.now();
+      setTrip((n) => n + 1);
+      setVisible(true);
+      setSpeed(0);
+      const frames = [
+        { transform: 'translateX(-105%)' },
+        { transform: 'translateX(calc(100vw + 12px))' }
+      ];
+      if (reverse) frames.reverse();
+      reverse = !reverse;
+      const transit = button.animate(frames, { duration: 6800, fill: 'both' });
+      animation.current = transit;
+      transit.onfinish = () => {
+        animation.current = null;
+        transit.cancel();
+        setVisible(false);
+        timeout = window.setTimeout(
+          cross,
+          Math.max(750, interval * 1000 - (performance.now() - started))
+        );
+      };
+    }
+    reset();
+    reduce.addEventListener('change', reset);
+    document.addEventListener('visibilitychange', reset);
+    return () => {
+      clearTimeout(timeout);
+      animation.current?.cancel();
+      reduce.removeEventListener('change', reset);
+      document.removeEventListener('visibilitychange', reset);
+    };
+  }, [interval]);
+
+  function pet() {
+    const next = (speed + 1) % speeds.length;
+    setSpeed(next);
+    animation.current?.updatePlaybackRate(speeds[next]);
+    onPet();
+  }
+
+  return (
+    <button
+      type="button"
+      ref={runner}
+      hidden={!visible}
+      onClick={pet}
+      className={'puppy-runner ' + (trip % 2 ? 'from-left' : 'return-trip')}
+      aria-label={'Pet the trans cat. Speed ' + speeds[speed] + '×'}
+      data-speed={speeds[speed]}
+    >
+      <CatArt style={style} />
+      <span>
+        {speed === 1
+          ? 'ZOOMIES! ×1.85'
+          : speed === 2
+            ? 'eepy mode ×0.55'
+            : catCaptions[(trip - 1) % catCaptions.length]}
+      </span>
+    </button>
+  );
+}
+
+export function PuppyParade({
+  style,
+  interval,
+  puppies,
+  onPet
+}: {
+  style: Art;
+  interval: number;
+  puppies: boolean;
+  onPet: () => void;
+}) {
   const [pup, setPup] = useState(surprise);
   return (
-    <div className="puppy-parade" aria-hidden="true">
-      <div className="puppy-runner">
-        <TransCat coat="#fff7ff" />
-        <span>i can haz gender euphoria??</span>
-      </div>
-      <div className="puppy-runner return-trip">
-        <TransCat coat="#ccedff" />
-        <span>trans rights! meow or never!</span>
-      </div>
-      <div
-        className={`puppy-peek ${pup.corner}`}
-        onAnimationIteration={(event) => {
-          if (event.animationName === 'puppy-peek') setPup(surprise());
-        }}
-      >
-        <svg
-          viewBox="0 0 86 76"
-          fill="#fff5df"
-          stroke="#42223d"
-          strokeWidth="2.5"
-          strokeLinejoin="round"
+    <div className="puppy-parade" data-puppy-parade-style={style}>
+      {interval > 0 && <Runner style={style} interval={interval} onPet={onPet} />}
+      {puppies && (
+        <div
+          aria-hidden="true"
+          className={`puppy-peek ${pup.corner}`}
+          onAnimationIteration={(event) => {
+            if (event.animationName === 'puppy-peek') setPup(surprise());
+          }}
         >
-          <path d="M14 37Q14 9 42 10Q72 9 72 39Q77 65 43 66Q8 67 14 37Z" />
-          <path
-            fill={pup.coat}
-            d="M28 16Q19 4 9 18Q-6 44 10 47Q17 48 28 16ZM58 16Q67 4 77 18Q92 44 76 47Q69 48 58 16Z"
-          />
-          <ellipse cx="32" cy="34" rx="10" ry="12" stroke="none" fill={pup.coat} opacity=".45" />
-          <Eyes x={43} y={35} />
-          <path fill="#ff82a4" d="M38 48v6q5 11 10 0v-6" />
-          <path fill="#412039" d="M39 42q4-2 8 0q-4 7-8 0" />
-          <path d="M34 46q4 6 9 0q5 6 9 0" />
-          <path d="M13 70q-3-18 11-14q9 2 7 14ZM55 70q-2-12 7-14q14-4 11 14Z" />
-          <path d="M19 65v5m6-5v5m36-5v5m6-5v5" strokeWidth="1.5" />
-          <path fill="#ff93ca" d="M45 15Q35 6 39 4Q43 1 45 6Q53 0 52 7Z" />
-        </svg>
-        <span>{pup.caption}</span>
-      </div>
+          <svg
+            viewBox="0 0 86 76"
+            fill="#fff5df"
+            stroke="#42223d"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          >
+            <path d="M14 37Q14 9 42 10Q72 9 72 39Q77 65 43 66Q8 67 14 37Z" />
+            <path
+              fill={pup.coat}
+              d="M28 16Q19 4 9 18Q-6 44 10 47Q17 48 28 16ZM58 16Q67 4 77 18Q92 44 76 47Q69 48 58 16Z"
+            />
+            <ellipse cx="32" cy="34" rx="10" ry="12" stroke="none" fill={pup.coat} opacity=".45" />
+            <Eyes x={43} y={35} />
+            <path fill="#ff82a4" d="M38 48v6q5 11 10 0v-6" />
+            <path fill="#412039" d="M39 42q4-2 8 0q-4 7-8 0" />
+            <path d="M34 46q4 6 9 0q5 6 9 0" />
+            <path d="M13 70q-3-18 11-14q9 2 7 14ZM55 70q-2-12 7-14q14-4 11 14Z" />
+            <path d="M19 65v5m6-5v5m36-5v5m6-5v5" strokeWidth="1.5" />
+            <path fill="#ff93ca" d="M45 15Q35 6 39 4Q43 1 45 6Q53 0 52 7Z" />
+          </svg>
+          <span>{pup.caption}</span>
+        </div>
+      )}
     </div>
   );
 }

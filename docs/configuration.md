@@ -8,7 +8,11 @@ Go to **Settings → Visual theme** and choose **Machine God**, **Matrix**, **WA
 
 **Transfem Puppygirl** starts in its regular pastel style. Turn on **Extreme Puppygirl** below the picker to launch PuppyNet ’98. The current profile remembers that switch, even after you try another theme. Shared packs cannot switch it on for other players.
 
-Tap the heart to pet the puppy, the speaker to mute sounds for this profile on this browser, or **Pause** to hide the animals and stop the news crawl. Reduced motion also stops the animation. The filter rewrites interface text on screen and leaves saved data alone. Mark content that must keep its exact wording with `data-puppy-original`.
+Open **PuppyNet effects** at the top right to pick Classic, 8-bit or Low poly art and a draggable desk buddy. **Cat messages** sets the interval between passing cats. Tap a cat to play a short jingle and cycle between fast, slow and normal speed. You can turn off the news, corner puppies, click effects and page transitions individually. Choose **Save effects** to keep these choices with the profile.
+
+The sound slider remembers this profile on this browser. Zero is silent. At 10 nearly every click makes a sound. **Pause** stops the animation, and system reduced motion is respected. The heart counts pats for this visit.
+
+Puppy talk now includes faction and model names, headings, rules and notes. Search using the original names. Select **Original wording** and save to check a rule while keeping the rest of the theme. Display changes leave stored data, links and exports alone. Mark content that must keep its exact wording with `data-puppy-original`.
 
 Machine God is the built-in default. Classic Depot matches the previous off setting. To bring over a browser preference, open **Review previous browser settings**, select **Visual theme** and choose **Copy selected**. To follow your pack again, reset **Visual theme** under **Configuration → Appearance** and save.
 

@@ -1,12 +1,17 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { Heart, Pause, Play, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { Heart, Pause, Play, Sparkles, Volume2, VolumeX, Settings2 } from 'lucide-react';
 import { ToggleSwitch } from '@/components/ui';
 import { useConfiguration } from './Provider';
 import { PuppyParade } from './PuppyParade';
 import { decoratePuppyText } from './puppy-text';
-import { puppyAction, puppyMuted, puppySound, savePuppyMute } from './puppy-sound';
+import { puppyAction, puppyLevel, puppySound, savePuppyLevel, stopPuppySound } from './puppy-sound';
 import './puppy-extreme.css';
 import './puppy-net.css';
+import './puppy-font.css';
+import { PuppyPanel, puppyOptions } from './PuppyPanel';
+import { PuppyCompanion } from './PuppyCompanion';
+import { PuppyTransition } from './PuppyTransition';
+import { attachBursts } from './puppy-bursts';
 
 export function PuppySwitch() {
   const { values, personal, profileId, savePersonal, loading } = useConfiguration();
@@ -15,7 +20,7 @@ export function PuppySwitch() {
 
   const enabled = personal.values.puppyExtreme === 'true';
   async function change(next: boolean) {
-    if (next && !puppyMuted(profileId)) puppySound('click');
+    if (next) puppySound('click', puppyLevel(profileId));
     setSaving(true);
     try {
       await savePersonal({
@@ -42,7 +47,7 @@ export function PuppySwitch() {
           <p className="text-sm text-muted">
             {enabled
               ? 'PuppyNet is online! Turn off for regular Puppygirl. ₍ᐢ. .ᐢ₎'
-              : 'Unleash the trans LOLcats, surprise puppies, glitter, soft sound effects and uwu talk.'}
+              : 'Unleash the trans LOLcats, surprise puppies, glitter, adjustable sound effects and uwu talk.'}
           </p>
         </div>
         <ToggleSwitch label="" ariaLabel="Extreme Puppygirl" enabled={enabled} onChange={change} />
@@ -62,16 +67,20 @@ const headlines = [
 ];
 
 export function PuppyNet() {
-  const { profileId } = useConfiguration();
-  const [muted, setMuted] = useState(() => puppyMuted(profileId));
+  const { profileId, personal } = useConfiguration();
+  const options = puppyOptions(personal.values);
+  const [level, setLevel] = useState(() => puppyLevel(profileId));
+  const [panel, setPanel] = useState(false);
   const [showPet, setShowPet] = useState(false);
   const [paused, setPaused] = useState(false);
   const [pets, setPets] = useState(0);
   useEffect(() => {
-    if (muted) return;
-    document.addEventListener('click', puppyAction, true);
-    return () => document.removeEventListener('click', puppyAction, true);
-  }, [muted]);
+    if (!level) return;
+    const cue = (event: MouseEvent) => puppyAction(event, level);
+    document.addEventListener('click', cue, true);
+    return () => document.removeEventListener('click', cue, true);
+  }, [level]);
+  useEffect(() => stopPuppySound, []);
 
   useEffect(() => {
     if (!pets) return;
@@ -83,9 +92,8 @@ export function PuppyNet() {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.puppyExtreme = 'true';
-    const restore = decoratePuppyText(document.body);
+
     return () => {
-      restore();
       delete root.dataset.puppyExtreme;
     };
   }, []);
@@ -96,26 +104,15 @@ export function PuppyNet() {
     return () => root.removeAttribute('data-puppy-paused');
   }, [paused]);
 
-  useEffect(() => {
-    if (paused) return;
-    function sparkle(event: PointerEvent) {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const star = document.createElement('span');
-      star.className = 'puppy-poof';
-      star.setAttribute('aria-hidden', 'true');
-      star.textContent = ['✧', '♥', '✦', '♡'][Math.floor(Math.random() * 4)];
-      star.style.left = event.clientX + 'px';
-      star.style.top = event.clientY + 'px';
-      document.body.append(star);
-      star.onanimationend = () => star.remove();
-    }
-    document.addEventListener('pointerdown', sparkle);
-    return () => {
-      document.removeEventListener('pointerdown', sparkle);
-      document.querySelectorAll('.puppy-poof').forEach((star) => star.remove());
-    };
-  }, [paused]);
+  useLayoutEffect(() => {
+    if (options.puppyTalk === 'true') return decoratePuppyText(document.body);
+  }, [options.puppyTalk]);
 
+  useEffect(() => {
+    if (!paused && options.puppyBursts === 'true') return attachBursts();
+  }, [paused, options.puppyBursts]);
+
+  const pat = () => setPets((count) => count + 1);
   return (
     <div data-puppy-original="" className="puppynet">
       <div className="puppynet-bar">
@@ -123,32 +120,43 @@ export function PuppyNet() {
           PuppyNet<span> ’98</span>
         </strong>
         <div className="puppynet-news" aria-hidden="true">
-          {[0, 1].map((copy) => (
-            <span key={copy}>{headlines.join('　 ✦　 ')}　♡　</span>
-          ))}
+          {options.puppyNews === 'true' &&
+            [0, 1].map((copy) => <span key={copy}>{headlines.join('　 ✦　 ')}　♡　</span>)}
         </div>
         <button
           type="button"
           aria-label={`Pet the puppy. ${pets} pets`}
           title="Pet the puppy!"
-          onClick={() => setPets((count) => count + 1)}
+          onClick={pat}
           className="puppynet-counter"
         >
           <Heart size={15} fill="currentColor" aria-hidden="true" />
           <span>{String(pets).padStart(4, '0')}</span>
         </button>
-        <button
-          type="button"
-          title={muted ? 'Unmute puppy sounds' : 'Mute puppy sounds'}
-          aria-label={muted ? 'Unmute puppy sounds' : 'Mute puppy sounds'}
-          onClick={() => {
-            savePuppyMute(profileId, !muted);
-            setMuted(!muted);
-            if (muted) puppySound('click');
-          }}
+        <label
+          className="puppynet-volume"
+          title="Sound intensity · 0 is silent · 10 is absolute chaos"
         >
-          {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-        </button>
+          {level ? <Volume2 size={15} /> : <VolumeX size={15} />}
+          <input
+            type="range"
+            aria-label="Sound intensity"
+            min="0"
+            max="10"
+            step="1"
+            value={level}
+            aria-valuetext={
+              level === 0 ? 'Silent' : level === 10 ? '10 · Absolute chaos' : String(level)
+            }
+            onChange={(event) => {
+              const next = event.target.valueAsNumber;
+              setLevel(next);
+              savePuppyLevel(profileId, next);
+              if (next) puppySound('click', next);
+            }}
+          />
+          <span>{level}</span>
+        </label>
         <button
           type="button"
           className="puppynet-pause"
@@ -156,9 +164,19 @@ export function PuppyNet() {
           onClick={() => setPaused(!paused)}
         >
           {paused ? <Play size={15} /> : <Pause size={15} />}
-          {paused ? 'Resume' : 'Pause'}
+          <span>{paused ? 'Resume' : 'Pause'}</span>
+        </button>
+        <button
+          type="button"
+          aria-label="PuppyNet effects"
+          title="PuppyNet effects"
+          aria-haspopup="dialog"
+          onClick={() => setPanel(true)}
+        >
+          <Settings2 size={18} />
         </button>
       </div>
+      {panel && <PuppyPanel close={() => setPanel(false)} />}
       {showPet && (
         <div key={pets} className="puppynet-pet" role="status">
           {
@@ -171,7 +189,24 @@ export function PuppyNet() {
           }
         </div>
       )}
-      <PuppyParade />
+      <PuppyParade
+        style={options.puppyStyle}
+        interval={paused ? 0 : Number(options.puppyInterval)}
+        puppies={options.puppyCorners === 'true'}
+        onPet={() => {
+          puppySound('cat', level);
+          pat();
+        }}
+      />
+      {options.puppyCompanion !== 'none' && (
+        <PuppyCompanion
+          pet={options.puppyCompanion}
+          style={options.puppyStyle}
+          paused={paused}
+          onPet={pat}
+        />
+      )}
+      {!paused && options.puppyTransitions === 'true' && <PuppyTransition />}
     </div>
   );
 }

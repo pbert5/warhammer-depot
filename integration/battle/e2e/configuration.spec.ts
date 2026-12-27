@@ -208,7 +208,9 @@ test('copies a browser opt-out only when the player chooses to import it', async
   expect((await readPersonal(request, e2eProfileId)).value.values.visualTheme).toBeUndefined();
   await page.getByRole('button', { name: 'Copy selected' }).click();
   await expect(page.getByRole('radio', { name: 'Classic Depot' })).toBeChecked();
-  expect((await readPersonal(request, e2eProfileId)).value.values.visualTheme).toBe('Classic Depot');
+  expect((await readPersonal(request, e2eProfileId)).value.values.visualTheme).toBe(
+    'Classic Depot'
+  );
 });
 
 test('keeps visual themes with their profiles across switches and reloads', async ({
@@ -309,9 +311,11 @@ test('Extreme Puppygirl layers stay opt-in, pausable, responsive, and profile-sc
   });
   await page.addInitScript(() => {
     HTMLMediaElement.prototype.play = function () {
-      void (window as unknown as {
-        recordPuppySound?: (src: string, volume: number) => void;
-      }).recordPuppySound?.(this.currentSrc || this.src, this.volume);
+      void (
+        window as unknown as {
+          recordPuppySound?: (src: string, volume: number) => void;
+        }
+      ).recordPuppySound?.(this.currentSrc || this.src, this.volume);
       return Promise.resolve();
     };
   });
@@ -332,7 +336,8 @@ test('Extreme Puppygirl layers stay opt-in, pausable, responsive, and profile-sc
   expect(sounds.length).toBeGreaterThan(0);
   expect(sounds.at(-1)?.src).toMatch(/click/i);
   expect(sounds.at(-1)?.volume).toBeLessThanOrEqual(0.2);
-  await expect.poll(async () => (await readPersonal(request, e2eProfileId)).value.values.puppyExtreme)
+  await expect
+    .poll(async () => (await readPersonal(request, e2eProfileId)).value.values.puppyExtreme)
     .toBe('true');
 
   const probeText = 'Hello friend, welcome to the library!';
@@ -354,7 +359,9 @@ test('Extreme Puppygirl layers stay opt-in, pausable, responsive, and profile-sc
   const pause = page.getByRole('button', { name: 'Pause puppy animations', exact: true });
   await expect(pause).toBeVisible();
   await pause.click();
-  await expect(page.getByRole('button', { name: 'Resume puppy animations', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Resume puppy animations', exact: true })
+  ).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-puppy-paused', '');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -371,21 +378,28 @@ test('Extreme Puppygirl layers stay opt-in, pausable, responsive, and profile-sc
   expect(sounds.at(-1)?.src).toMatch(/woof/i);
   expect(sounds.at(-1)?.volume).toBeLessThanOrEqual(0.2);
 
-  const mute = page.getByRole('button', { name: 'Mute puppy sounds', exact: true });
-  await expect(mute).toBeVisible();
-  await mute.click();
-  await expect(page.getByRole('button', { name: 'Unmute puppy sounds', exact: true })).toBeVisible();
-  const mutedCount = sounds.length;
-  await page.waitForTimeout(1350);
+  const intensity = page.getByRole('slider', { name: 'Sound intensity', exact: true });
+  await expect(intensity).toBeVisible();
+  await expect(intensity).toHaveValue('5');
+  await intensity.fill('0');
+  await expect(intensity).toHaveValue('0');
+  const silentCount = sounds.length;
   await pet.click();
   await page.waitForTimeout(100);
-  expect(sounds.length).toBe(mutedCount);
+  expect(sounds.length).toBe(silentCount);
+  await intensity.fill('10');
+  await expect(intensity).toHaveValue('10');
+  await pet.click();
+  await page.waitForTimeout(100);
+  expect(sounds.length).toBeGreaterThan(silentCount);
 
   await page.reload();
   await expect(page.getByRole('radio', { name: 'Transfem Puppygirl', exact: true })).toBeChecked();
   await expect(page.getByRole('switch', { name: 'Extreme Puppygirl', exact: true })).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-puppy-extreme', 'true');
-  await expect(page.getByRole('button', { name: 'Unmute puppy sounds', exact: true })).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'Sound intensity', exact: true })).toHaveValue(
+    '10'
+  );
   await page.getByRole('radio', { name: 'Machine God', exact: true }).click();
   await expect(page.locator('.puppynet-bar')).toHaveCount(0);
   await expect(extreme).toHaveCount(0);
@@ -394,7 +408,9 @@ test('Extreme Puppygirl layers stay opt-in, pausable, responsive, and profile-sc
   await expect(page.locator('.puppynet-bar')).toBeVisible();
 });
 
-test('PuppyNet confirms the exact collection name, action and permanent consequence', async ({ page }) => {
+test('PuppyNet confirms the exact collection name, action and permanent consequence', async ({
+  page
+}) => {
   const name = 'My New Roster ' + Date.now();
   await page.goto('/collections');
   await page.getByTestId('create-collection-button').click();
@@ -423,6 +439,66 @@ test('PuppyNet confirms the exact collection name, action and permanent conseque
   page.once('dialog', (dialog) => dialog.accept());
   await remove.click();
   await expect(card).toHaveCount(0);
+});
+
+test('PuppyNet effects remember pet art, message pace, and original wording', async ({ page }) => {
+  const sounds: string[] = [];
+  await page.exposeFunction('recordPuppySound', (src: string) => sounds.push(src));
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () {
+      void (window as unknown as { recordPuppySound?: (src: string) => void }).recordPuppySound?.(
+        this.currentSrc || this.src
+      );
+      return Promise.resolve();
+    };
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Transfem Puppygirl', exact: true }).click();
+  await page.getByRole('switch', { name: 'Extreme Puppygirl', exact: true }).click();
+  await expect(page.locator('.puppynet-bar')).toBeVisible();
+
+  await page.getByRole('button', { name: 'PuppyNet effects', exact: true }).click();
+  const effects = page.getByRole('dialog', { name: 'PuppyNet effects', exact: true });
+  await expect(effects).toBeVisible();
+  await effects.getByRole('button', { name: '8-bit', exact: true }).click();
+  await effects.getByRole('button', { name: 'Puppy snotling', exact: true }).click();
+  await effects.getByLabel('Cat messages').selectOption('8');
+  await effects.getByRole('button', { name: 'Save effects', exact: true }).click();
+  await expect(effects).toBeHidden();
+  await expect(page.locator('.puppy-parade[data-puppy-parade-style="pixel"]')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pet Puppy snotling' })).toBeVisible();
+
+  const cat = page.locator('.puppy-runner').first();
+  await expect(cat).toBeVisible();
+  const before = await cat.getAttribute('aria-label');
+  await cat.evaluate((element) => (element as HTMLButtonElement).click());
+  await expect.poll(async () => cat.getAttribute('aria-label')).not.toBe(before);
+  const after = await cat.getAttribute('aria-label');
+  expect(after).not.toBe(before);
+  await expect.poll(() => sounds.some((src) => /neon-.*wav/i.test(src))).toBe(true);
+
+  await page.goto('/faction/orks/datasheet/boyz');
+  await expect(page.locator('body')).toContainText('Girls');
+  const body = await page.locator('body').innerText();
+  expect(body).toContain('Girls');
+  expect(body).not.toContain('Boyz');
+  expect(body).toMatch(/packs?/i);
+  expect(body).toMatch(/6[”"]|5\+|7\+/);
+
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'PuppyNet effects', exact: true }).click();
+  const originalEffects = page.getByRole('dialog', { name: 'PuppyNet effects', exact: true });
+  await originalEffects.getByRole('checkbox', { name: 'Original wording', exact: true }).check();
+  await originalEffects.getByRole('button', { name: 'Save effects', exact: true }).click();
+  await expect(originalEffects).toBeHidden();
+  await page.goto('/faction/orks/datasheet/boyz');
+  await expect(page.locator('body')).toContainText('Boyz');
+  const originalBody = await page.locator('body').innerText();
+  expect(originalBody).toContain('Boyz');
+  await page.reload();
+  await expect(page.locator('.puppy-parade[data-puppy-parade-style="pixel"]')).toBeVisible();
 });
 
 for (const width of [390, 360]) {

@@ -11,6 +11,9 @@ it('gives hand-written copy priority and applies phonetics to new sentences', ()
 });
 
 it.each([
+  'Ld',
+  'Sv',
+  'M T Sv W Ld OC',
   'D6+1',
   'AP −1',
   'M 6″',
@@ -53,9 +56,9 @@ it('rewrites game text and protects personal names, form values and alerts intac
 
 it('recognizes faction names and prioritizes longer labels over words inside them', () => {
   expect(Object.keys(puppyFactions)).toHaveLength(25);
-  for(const group of Object.values(puppyFactions)){
-    for(const [name, alias] of Object.entries(group)){
-      expect(alias.match(/\d+/g),name).toEqual(name.match(/\d+/g));
+  for (const group of Object.values(puppyFactions)) {
+    for (const [name, alias] of Object.entries(group)) {
+      expect(alias.match(/\d+/g), name).toEqual(name.match(/\d+/g));
       expect(alias).not.toMatch(/boys?\b|boyz\b|\bunits?\b/i);
     }
   }
@@ -63,11 +66,15 @@ it('recognizes faction names and prioritizes longer labels over words inside the
   expect(puppyText('Kommandos')).toBe('Command Woowoos');
   expect(puppyText('Infiltrators')).toBe('Sniffiltrators');
   expect(puppyText('Stompa')).toBe('Steppa');
-  expect(puppyText('Your units: Kill Rig, Lootas, Boyz')).toBe('Ur packs: Neon Rig, Shiny Lootas, Girls');
+  expect(puppyText('Your units: Kill Rig, Lootas, Boyz')).toBe(
+    'Ur packs: Neon Rig, Shiny Lootas, Girls'
+  );
 });
 
 it('rewrites rule and equipment prose without dropping conditions or changing thresholds', () => {
-  expect(puppyText('Every Boy is equipped with a choppa.')).toContain('Girl iz kitted out wif a Chompa');
+  expect(puppyText('Every Boy is equipped with a choppa.')).toContain(
+    'Girl iz kitted out wif a Chompa'
+  );
   expect(puppyText('Re-roll hit rolls of one.')).toContain('We-woll boop wolls of one.');
   const rule = puppyText('This unit cannot target enemy units within 6″. D6+1 attacks, AP -2, 3+.');
   expect(rule).toContain('pack cannot tawget enyemy packs within 6″');

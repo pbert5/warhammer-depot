@@ -1,0 +1,46 @@
+/* Nunito is SIL OFL 1.1. This local face has heart-shaped dot contours in
+   lowercase i and j. See puppy-font/OFL.txt and puppy-nunito-final.woff2. */
+@font-face {
+  font-family: 'Puppy Nunito';
+  src: url('./puppy-font/puppy-nunito-final.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root[data-puppy-extreme] {
+  --puppy-rounded-font: 'Puppy Nunito', Nunito, 'Trebuchet MS', system-ui, sans-serif;
+}
+
+:root[data-puppy-extreme] body,
+:root[data-puppy-extreme] button,
+:root[data-puppy-extreme] input,
+:root[data-puppy-extreme] select,
+:root[data-puppy-extreme] textarea {
+  font-family: var(--puppy-rounded-font);
+}
+
+:root[data-puppy-extreme] :is(h1, h2, h3, h4, h5, h6):not(.type-section) {
+  font-family: var(--puppy-rounded-font);
+  font-weight: 850;
+}
+
+/* Values, dice expressions and source snippets stay aligned and easy to scan. */
+:root[data-puppy-extreme]
+  :is(
+    .type-stat,
+    .type-label,
+    .type-section,
+    code,
+    pre,
+    kbd,
+    .font-mono,
+    [data-numeric='true'],
+    input[type='number']
+  ) {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+:root[data-puppy-extreme] :is(.type-stat, .type-label, .type-section) {
+  font-weight: 700;
+}

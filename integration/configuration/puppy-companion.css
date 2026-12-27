@@ -1,0 +1,123 @@
+.puppy-companion {
+  position: fixed;
+  z-index: 19;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  width: clamp(70px, 7.5vw, 108px);
+
+  isolation: isolate;
+}
+
+.puppy-companion__hit {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 1.5rem;
+  background: transparent;
+  color: inherit;
+  cursor: grab;
+  touch-action: none;
+  filter: drop-shadow(0 0.5rem 0.4rem rgb(37 15 49 / 0.22));
+}
+.puppy-companion__hit:active {
+  cursor: grabbing;
+}
+.puppy-companion__hit:focus-visible {
+  outline: 0.2rem solid #ed4f98;
+  outline-offset: 0.2rem;
+}
+.puppy-companion__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.puppy-companion__art--pixel {
+  image-rendering: pixelated;
+}
+.puppy-companion__head,
+.puppy-companion__ear {
+  stroke: #251a2d;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.puppy-companion__brow,
+.puppy-companion__mouth {
+  fill: none;
+  stroke: #251a2d;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.puppy-companion__fang {
+  stroke: #251a2d;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.puppy-companion__facets {
+  pointer-events: none;
+}
+.puppy-companion__speech {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 0.25rem);
+  width: max-content;
+  max-width: 13rem;
+  padding: 0.35rem 0.55rem;
+  border: 2px solid #4c285a;
+  border-radius: 0.8rem 0.8rem 0.2rem 0.8rem;
+  background: #fffaff;
+  color: #35133f;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.15;
+  box-shadow: 3px 3px 0 rgb(237 79 152 / 0.55);
+  pointer-events: none;
+}
+.puppy-companion__speech:empty {
+  display: none;
+}
+.puppy-companion:not(.puppy-companion--paused) .puppy-companion__art {
+  animation: companion-wiggle 3.8s ease-in-out infinite;
+}
+.puppy-companion--paused .puppy-companion__art {
+  animation-play-state: paused;
+}
+
+@keyframes companion-wiggle {
+  0%,
+  85%,
+  100% {
+    transform: rotate(0) translateY(0);
+  }
+  89% {
+    transform: rotate(-2deg) translateY(-2px);
+  }
+  93% {
+    transform: rotate(2deg) translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .puppy-companion {
+    transition: none;
+  }
+  .puppy-companion__art {
+    animation: none !important;
+  }
+}
+@media (max-width: 600px) {
+  .puppy-companion {
+    right: 0.4rem;
+    bottom: calc(3.9rem + env(safe-area-inset-bottom));
+    width: 68px;
+  }
+  .puppy-companion__speech {
+    max-width: 10rem;
+    font-size: 0.62rem;
+  }
+}
+
+body:has(dialog[open], [aria-modal='true']) .puppy-companion {
+  display: none;
+}

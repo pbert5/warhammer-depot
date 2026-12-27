@@ -30,8 +30,17 @@ it('keeps visual themes independent of light and dark mode and inherits until ov
   expect(resolve(initialBook, initialPersonal).visualTheme).toBe('Machine God');
   const book = validateBook({ ...initialBook, base: { visualTheme: 'Classic Depot' } });
   expect(resolve(book, initialPersonal).visualTheme).toBe('Classic Depot');
-  for (const visualTheme of ['Machine God', 'Matrix', 'WAAAGH!', 'Transfem Puppygirl', 'Classic Depot']) {
-    const profile = validatePersonal({ ...initialPersonal, values: { visualTheme, theme: 'dark' } });
+  for (const visualTheme of [
+    'Machine God',
+    'Matrix',
+    'WAAAGH!',
+    'Transfem Puppygirl',
+    'Classic Depot'
+  ]) {
+    const profile = validatePersonal({
+      ...initialPersonal,
+      values: { visualTheme, theme: 'dark' }
+    });
     expect(resolve(book, profile)).toMatchObject({ visualTheme, theme: 'dark' });
   }
   expect(() => validatePersonal({ ...initialPersonal, values: { visualTheme: 'dark' } })).toThrow();
@@ -86,7 +95,12 @@ it('prefers layer priority before model specificity and leaves the hidden row in
 });
 
 it('keeps PuppyNet controls personal and rejects unrecognized pet styles and frequencies', () => {
-  const values = { puppyStyle: 'poly', puppyCompanion: 'snotling', puppyInterval: '15', puppyTalk: 'false' };
+  const values = {
+    puppyStyle: 'poly',
+    puppyCompanion: 'snotling',
+    puppyInterval: '15',
+    puppyTalk: 'false'
+  };
   expect(validatePersonal({ ...initialPersonal, values }).values).toEqual(values);
   for (const [key, value] of Object.entries(values)) {
     expect(() => validateBook({ ...initialBook, base: { [key]: value } })).toThrow();
