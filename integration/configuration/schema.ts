@@ -38,6 +38,14 @@ const size = (label: string, initial: number, min = 10, max = 64, unit = 'px'): 
   unit,
   group: 'Sizes'
 });
+export const visualThemes = {
+  'Machine God': 'machine-god',
+  'WAAAGH!': 'ork',
+  'Transfem Puppygirl': 'puppygirl',
+  'Classic Depot': 'classic'
+} as const;
+export type VisualTheme = keyof typeof visualThemes;
+
 export const fields: Record<string, Field> = {
   font: {
     label: 'Text font',
@@ -52,8 +60,14 @@ export const fields: Record<string, Field> = {
     options: ['Atkinson Hyperlegible Mono', 'ui-monospace', 'Courier New', 'monospace']
   },
   textScale: { ...size('Text scale', 100, 85, 150, '%'), group: 'Typography' },
+  visualTheme: {
+    label: 'Visual theme',
+    group: 'Colours',
+    initial: 'Machine God',
+    options: Object.keys(visualThemes)
+  },
   theme: {
-    label: 'Theme',
+    label: 'Light or dark mode',
     group: 'Colours',
     initial: 'system',
     options: ['system', 'light', 'dark']

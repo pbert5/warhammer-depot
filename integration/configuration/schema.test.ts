@@ -26,6 +26,17 @@ it('retains explicit booleans and zero across pack changes, and resets one spars
     ).catalogueSize
   ).toBe('25');
 });
+it('keeps visual themes independent of light and dark mode and inherits until overridden', () => {
+  expect(resolve(initialBook, initialPersonal).visualTheme).toBe('Machine God');
+  const book = validateBook({ ...initialBook, base: { visualTheme: 'Classic Depot' } });
+  expect(resolve(book, initialPersonal).visualTheme).toBe('Classic Depot');
+  for (const visualTheme of ['Machine God', 'WAAAGH!', 'Transfem Puppygirl', 'Classic Depot']) {
+    const profile = validatePersonal({ ...initialPersonal, values: { visualTheme, theme: 'dark' } });
+    expect(resolve(book, profile)).toMatchObject({ visualTheme, theme: 'dark' });
+  }
+  expect(() => validatePersonal({ ...initialPersonal, values: { visualTheme: 'dark' } })).toThrow();
+});
+
 it('rejects invalid values, duplicates and cross-scope writes', () => {
   expect(validateBook(initialBook)).toEqual(initialBook);
   expect(validatePersonal(initialPersonal)).toEqual(initialPersonal);
