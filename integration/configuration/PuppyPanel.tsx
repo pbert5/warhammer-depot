@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useConfiguration } from './Provider';
-import { CatArt } from './PuppyParade';
+import { CatArt, findNyanVariant } from './PuppyParade';
 import { PetArt, petNames } from './PuppyCompanion';
 import { puppyChoices, type Values } from './schema';
+import { nyanVariants } from './nyan-cat/variants';
+import type { useNyanMusic } from './nyan-music';
 import './puppy-panel.css';
 
 export function puppyOptions(values: Values) {
@@ -13,6 +15,8 @@ export function puppyOptions(values: Values) {
   ) => (values[key] ?? fallback) as (typeof puppyChoices)[K][number];
   return {
     puppyStyle: choice('puppyStyle', 'pixel'),
+    puppyNyanVariant: values.puppyNyanVariant ?? findNyanVariant().id,
+    puppyNyanMusic: choice('puppyNyanMusic', 'off'),
     puppyCompanion: choice('puppyCompanion', 'pupgoblin'),
     puppyInterval: choice('puppyInterval', '15'),
     puppyCorners: choice('puppyCorners', 'true'),
@@ -31,12 +35,21 @@ const toggles = [
   ['puppyTalk', 'Original wording']
 ] as const;
 
-export function PuppyPanel({ close }: { close: () => void }) {
+export function PuppyPanel({
+  close,
+  music
+}: {
+  close: () => void;
+  music: ReturnType<typeof useNyanMusic>;
+}) {
   const { personal, savePersonal, loading } = useConfiguration();
   const [draft, setDraft] = useState(() => puppyOptions(personal.values));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [trackBusy, setTrackBusy] = useState(false);
+  const [trackError, setTrackError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
+  const nyan = findNyanVariant(draft.puppyNyanVariant);
   // Close while the dialog is still connected so the browser restores focus.
   useLayoutEffect(() => {
     const element = dialog.current!;
@@ -51,6 +64,18 @@ export function PuppyPanel({ close }: { close: () => void }) {
     } catch {
       setFailed(true);
       setBusy(false);
+    }
+  }
+
+  async function changeTrack(action: () => Promise<void>) {
+    setTrackBusy(true);
+    setTrackError('');
+    try {
+      await action();
+    } catch (error) {
+      setTrackError(error instanceof Error ? error.message : 'Couldn’t update the recording.');
+    } finally {
+      setTrackBusy(false);
     }
   }
   return (
@@ -73,7 +98,7 @@ export function PuppyPanel({ close }: { close: () => void }) {
             <X size={19} />
           </button>
         </header>
-        <fieldset disabled={busy}>
+        <fieldset disabled={busy || trackBusy}>
           <legend>Pet graphics</legend>
           <div className="puppy-styles">
             {puppyChoices.puppyStyle.map((style, i) => (
@@ -83,11 +108,28 @@ export function PuppyPanel({ close }: { close: () => void }) {
                 aria-pressed={draft.puppyStyle === style}
                 onClick={() => setDraft((current) => ({ ...current, puppyStyle: style }))}
               >
-                <CatArt style={style} />
+                <CatArt style={style} nyan={nyan} />
                 {['Classic', '8-bit', 'Low poly'][i]}
               </button>
             ))}
           </div>
+          {draft.puppyStyle === 'pixel' && (
+            <>
+              <label className="puppy-option">
+                Nyan Cat variant
+                <select
+                  value={nyan.id}
+                  onChange={(event) => setDraft({ ...draft, puppyNyanVariant: event.target.value })}
+                >
+                  {nyanVariants.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                </select>
+              </label>
+              <p className="puppy-art-credit">
+                Nyan Cat art by Chris Torres ·{' '}
+                <a href="https://www.nyan.cat" target="_blank" rel="noreferrer">www.nyan.cat</a>
+              </p>
+            </>
+          )}
           <h3>Pick a desk buddy</h3>
           <div className="puppy-pets">
             {puppyChoices.puppyCompanion.map((pet) => (
@@ -106,10 +148,6 @@ export function PuppyPanel({ close }: { close: () => void }) {
           <p>
             Pat your buddy for a reply. Drag or use the arrow keys to move them. Tap a passing cat
             for zoomies!
-          </p>
-          <p className="puppy-art-credit">
-            Nyan Cat art by Chris Torres ·{' '}
-            <a href="https://www.nyan.cat" target="_blank" rel="noreferrer">www.nyan.cat</a>
           </p>
           <label className="puppy-cadence">
             Cat messages
@@ -130,6 +168,50 @@ export function PuppyPanel({ close }: { close: () => void }) {
               ))}
             </select>
           </label>
+          <label className="puppy-option">
+            Nyan Cat music
+            <select
+              value={draft.puppyNyanMusic}
+              onChange={(event) => setDraft({
+                ...draft,
+                puppyNyanMusic: event.target.value as typeof draft.puppyNyanMusic
+              })}
+            >
+              <option value="off">Off</option>
+              <option value="with-cat">During crossings</option>
+              <option value="always">Always</option>
+            </select>
+          </label>
+          <div className="puppy-recording">
+            <label>
+              {music.hasLocalTrack ? 'Replace recording' : 'Upload recording'}
+              <input
+                type="file"
+                accept="audio/*,.mp3,.ogg,.opus,.wav,.m4a,.flac"
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = '';
+                  if (file) void changeTrack(() => music.installTrack(file));
+                }}
+              />
+            </label>
+            <small role="status">
+              {music.hasLocalTrack ? 'Recording saved on this browser.'
+                : music.hasTrack ? 'Recording included.'
+                : 'Upload an audio file to play music on this browser.'}
+            </small>
+            <small>
+              <a href="https://aidn.jp/nyancatsong/" target="_blank" rel="noreferrer">
+                Nyan Cat song by daniwell
+              </a>
+            </small>
+            {music.hasLocalTrack && (
+              <button type="button" onClick={() => void changeTrack(music.removeTrack)}>
+                Remove recording
+              </button>
+            )}
+            {trackError && <p role="alert">{trackError}</p>}
+          </div>
           <div className="puppy-bits">
             {toggles.map(([key, label]) => {
               const enabled = key === 'puppyTalk' ? 'false' : 'true';

@@ -512,6 +512,10 @@ test('PuppyNet effects remember pet art, message pace, and original wording', as
   const effects = page.getByRole('dialog', { name: 'PuppyNet effects', exact: true });
   await expect(effects).toBeVisible();
   await effects.getByRole('button', { name: '8-bit', exact: true }).click();
+  await expect(effects.getByLabel('Nyan Cat variant')).toHaveValue('nyan-cat');
+  await expect(effects.getByLabel('Nyan Cat music')).toHaveValue('off');
+  await effects.getByLabel('Nyan Cat variant').selectOption('lime');
+  await effects.getByLabel('Nyan Cat music').selectOption('with-cat');
   await effects.getByRole('button', { name: 'Puppy snotling', exact: true }).click();
   await effects.getByLabel('Cat messages').selectOption('8');
   await effects.getByRole('button', { name: 'Save effects', exact: true }).click();
@@ -522,6 +526,8 @@ test('PuppyNet effects remember pet art, message pace, and original wording', as
   const cat = page.locator('.puppy-runner').first();
   await expect(cat).toBeVisible();
   const before = await cat.getAttribute('aria-label');
+  expect(before).toMatch(/^Pet Neon Cat/);
+  await expect(cat.locator('img')).toHaveAttribute('src', /\/assets\/lime-.*\.gif$/);
   await cat.evaluate((element) => (element as HTMLButtonElement).click());
   await expect.poll(async () => cat.getAttribute('aria-label')).not.toBe(before);
   const after = await cat.getAttribute('aria-label');
@@ -539,6 +545,8 @@ test('PuppyNet effects remember pet art, message pace, and original wording', as
   await page.goto('/settings');
   await page.getByRole('button', { name: 'PuppyNet effects', exact: true }).click();
   const originalEffects = page.getByRole('dialog', { name: 'PuppyNet effects', exact: true });
+  await expect(originalEffects.getByLabel('Nyan Cat variant')).toHaveValue('lime');
+  await expect(originalEffects.getByLabel('Nyan Cat music')).toHaveValue('with-cat');
   await originalEffects.getByRole('checkbox', { name: 'Original wording', exact: true }).check();
   await originalEffects.getByRole('button', { name: 'Save effects', exact: true }).click();
   await expect(originalEffects).toBeHidden();

@@ -1,7 +1,6 @@
 import { FacetedCat } from './PetSprites';
-import nyanCatFlight from './nyan-cat/nyan-cat.gif';
-import nyanCatPreview from './nyan-cat/nyan-cat.png';
-import { useEffect, useRef, useState } from 'react';
+import { nyanVariants, type NyanVariant } from './nyan-cat/variants';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import './puppy-parade.css';
 
 const captions = [
@@ -103,15 +102,27 @@ const catCaptions = [
 const speeds = [1, 1.85, 0.55];
 const reactions = ['wink', 'surprise', 'love'] as const;
 type Art = 'classic' | 'pixel' | 'poly';
+export function findNyanVariant(id?: string): NyanVariant {
+  return nyanVariants.find((variant) => variant.id === id) ?? nyanVariants[0];
+}
 
-export function CatArt({ style, flying = false }: { style: Art; flying?: boolean }) {
+export function CatArt({
+  style,
+  nyan = findNyanVariant(),
+  flying = false
+}: {
+  style: Art;
+  nyan?: NyanVariant;
+  flying?: boolean;
+}) {
   if (style === 'pixel') {
+    const art = flying ? nyan.flight : nyan.preview;
     return (
       <img
         className="puppy-cat puppy-cat--pixel"
-        src={flying ? nyanCatFlight : nyanCatPreview}
-        width={flying ? 52 : 51}
-        height={flying ? 21 : 20}
+        src={art.src}
+        width={art.width}
+        height={art.height}
         alt=""
         draggable={false}
       />
@@ -121,7 +132,19 @@ export function CatArt({ style, flying = false }: { style: Art; flying?: boolean
   return <TransCat coat="#fff7ff" />;
 }
 
-function Runner({ style, interval, onPet }: { style: Art; interval: number; onPet: () => void }) {
+function Runner({
+  style,
+  nyan,
+  interval,
+  onPet,
+  onNyanCrossing
+}: {
+  style: Art;
+  nyan: NyanVariant;
+  interval: number;
+  onPet: () => void;
+  onNyanCrossing?: (crossing: boolean) => void;
+}) {
   const runner = useRef<HTMLButtonElement>(null);
   const animation = useRef<Animation | null>(null);
   const [trip, setTrip] = useState(0);
@@ -143,6 +166,7 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
       animation.current?.cancel();
       animation.current = null;
       setVisible(false);
+      onNyanCrossing?.(false);
       setTrip(0);
       reverse = false;
       if (reduce.matches || document.hidden) return;
@@ -157,6 +181,7 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
       const started = performance.now();
       setTrip((n) => n + 1);
       setVisible(true);
+      if (style === 'pixel') onNyanCrossing?.(true);
       setSpeed(0);
       setReaction(undefined);
       const frames = [
@@ -175,6 +200,7 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
         animation.current = null;
         transit.cancel();
         setVisible(false);
+        onNyanCrossing?.(false);
         timeout = window.setTimeout(
           cross,
           Math.max(750, interval * 1000 - (performance.now() - started))
@@ -187,10 +213,11 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
     return () => {
       clearTimeout(timeout);
       animation.current?.cancel();
+      onNyanCrossing?.(false);
       reduce.removeEventListener('change', reset);
       document.removeEventListener('visibilitychange', reset);
     };
-  }, [interval, style]);
+  }, [interval, onNyanCrossing, style]);
 
   function pet() {
     const next = (speed + 1) % speeds.length;
@@ -200,6 +227,10 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
     onPet();
   }
 
+  const spriteWidth = (limit: number) => {
+    const width = nyan.flight.width;
+    return Math.min(limit, Math.max(1, Math.floor(limit / width)) * width) + 'px';
+  };
   return (
     <button
       type="button"
@@ -207,7 +238,11 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
       hidden={!visible}
       onClick={pet}
       className={'puppy-runner ' + (trip % 2 ? 'from-left' : 'return-trip')}
-      aria-label={`Pet ${style === 'pixel' ? 'Nyan Cat' : 'the trans cat'}. Speed ${speeds[speed]}×`}
+      aria-label={`Pet ${style === 'pixel' ? nyan.name : 'the trans cat'}. Speed ${speeds[speed]}×`}
+      style={style === 'pixel' ? {
+        '--nyan-width-narrow': spriteWidth(156),
+        '--nyan-width-wide': spriteWidth(208)
+      } as CSSProperties : undefined}
       data-speed={speeds[speed]}
       data-reaction={reaction}
       onFocus={event => {
@@ -217,7 +252,7 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
         if (animation.current?.playState === 'paused') animation.current.play();
       }}
     >
-      {visible && <CatArt style={style} flying />}
+      {visible && <CatArt style={style} nyan={nyan} flying />}
       {reaction && (
         <svg key={reaction} className="cat-reaction" viewBox="0 0 24 14" shapeRendering="crispEdges" aria-hidden="true">
           <g stroke="#421c50" strokeWidth="1.4" paintOrder="stroke">
@@ -245,19 +280,25 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
 
 export function PuppyParade({
   style,
+  nyan,
   interval,
   puppies,
-  onPet
+  onPet,
+  onNyanCrossing
 }: {
   style: Art;
+  nyan: NyanVariant;
   interval: number;
   puppies: boolean;
   onPet: () => void;
+  onNyanCrossing?: (crossing: boolean) => void;
 }) {
   const [pup, setPup] = useState(surprise);
   return (
     <div className="puppy-parade" data-puppy-parade-style={style}>
-      {interval > 0 && <Runner style={style} interval={interval} onPet={onPet} />}
+      {interval > 0 && (
+        <Runner style={style} nyan={nyan} interval={interval} onPet={onPet} onNyanCrossing={onNyanCrossing} />
+      )}
       {puppies && (
         <div
           aria-hidden="true"

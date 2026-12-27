@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { Heart, Pause, Play, Sparkles, Volume2, VolumeX, Settings2 } from 'lucide-react';
 import { ToggleSwitch } from '@/components/ui';
 import { useConfiguration } from './Provider';
-import { PuppyParade } from './PuppyParade';
+import { findNyanVariant, PuppyParade } from './PuppyParade';
+import { useNyanMusic } from './nyan-music';
 import { decoratePuppyText } from './puppy-text';
 import { puppyAction, puppyLevel, puppySound, savePuppyLevel, stopPuppySound } from './puppy-sound';
 import './puppy-extreme.css';
@@ -74,6 +75,15 @@ export function PuppyNet() {
   const [notice, setNotice] = useState<'heart' | 'buddy' | null>(null);
   const [paused, setPaused] = useState(false);
   const [pets, setPets] = useState(0);
+  const [nyanCrossing, setNyanCrossing] = useState(false);
+  const music = useNyanMusic({
+    profileId,
+    mode: options.puppyNyanMusic,
+    enabled: true,
+    crossing: options.puppyStyle === 'pixel' && nyanCrossing,
+    paused,
+    volume: level
+  });
   useEffect(() => {
     if (!level) return;
     const cue = (event: MouseEvent) => puppyAction(event, level);
@@ -178,7 +188,7 @@ export function PuppyNet() {
           <Settings2 size={18} />
         </button>
       </div>
-      {panel && <PuppyPanel close={() => setPanel(false)} />}
+      {panel && <PuppyPanel close={() => setPanel(false)} music={music} />}
       {notice === 'heart' && (
         <div key={pets} className="puppynet-pet" role="status">
           {
@@ -193,8 +203,10 @@ export function PuppyNet() {
       )}
       <PuppyParade
         style={options.puppyStyle}
+        nyan={findNyanVariant(options.puppyNyanVariant)}
         interval={paused ? 0 : Number(options.puppyInterval)}
         puppies={options.puppyCorners === 'true'}
+        onNyanCrossing={setNyanCrossing}
         onPet={() => {
           puppySound('cat', level);
           pat(null);

@@ -70,12 +70,12 @@
   animation: none;
 }
 [data-puppy-parade-style='pixel'] .puppy-runner {
-  --cat-width: 156px;
+  --cat-width: var(--nyan-width-narrow);
   filter: drop-shadow(0 2px #41154444);
 }
 @media (min-width: 840px) {
   [data-puppy-parade-style='pixel'] .puppy-runner {
-    --cat-width: 208px;
+    --cat-width: var(--nyan-width-wide);
   }
 }
 [data-puppy-parade-style='pixel'] .puppy-runner span {

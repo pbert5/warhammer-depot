@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PuppyNet } from './PuppyNet';
-import { CatArt } from './PuppyParade';
+import { CatArt, findNyanVariant } from './PuppyParade';
 
 const personal = vi.hoisted(() => ({ values: {} as Record<string, string> }));
 vi.mock('./Provider', () => ({
@@ -70,8 +70,21 @@ it('counts every pat and gives only the chosen control its message', () => {
 });
 
 it('shows a still Nyan Cat in the effects picker', () => {
-  const { container } = render(<CatArt style="pixel" />);
+  const { container, rerender } = render(<CatArt style="pixel" nyan={findNyanVariant('unknown')} />);
   expect(container.querySelector('img')).toHaveAttribute('src', expect.stringContaining('nyan-cat.png'));
+  rerender(<CatArt style="pixel" nyan={findNyanVariant('lime')} />);
+  expect(container.querySelector('img')).toHaveAttribute('src', expect.stringContaining('lime.png'));
+});
+
+it('flies the selected Nyan Cat variant', () => {
+  personal.values.puppyNyanVariant = 'lime';
+  personal.values.puppyInterval = '15';
+  const { container } = render(<PuppyNet />);
+  const runner = container.querySelector('.puppy-runner')!;
+  Object.assign(runner, { animate: () => ({ cancel: vi.fn() }) });
+  advance(1000);
+  expect(runner).toHaveAccessibleName('Pet Neon Cat. Speed 1×');
+  expect(runner.querySelector('img')).toHaveAttribute('src', expect.stringContaining('lime.gif'));
 });
 
 it.each(['classic', 'pixel', 'poly'])('cycles %s cat speeds with a temporary reaction and no other messages', style => {

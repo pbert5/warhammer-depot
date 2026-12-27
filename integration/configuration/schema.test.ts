@@ -109,6 +109,26 @@ it('keeps PuppyNet controls personal and rejects unrecognized pet styles and fre
   }
 });
 
+it('round-trips personal Nyan Cat settings and rejects shared or invalid values', () => {
+  const puppyNyanVariant = 'technyancolor';
+  for (const puppyNyanMusic of ['off', 'with-cat', 'always']) {
+    const profile = { ...initialPersonal, values: { puppyNyanVariant, puppyNyanMusic } };
+    expect(validatePersonal(JSON.parse(JSON.stringify(profile)))).toEqual(profile);
+  }
+  for (const [key, value] of Object.entries({ puppyNyanVariant, puppyNyanMusic: 'with-cat' })) {
+    expect(() => validateBook({ ...initialBook, base: { [key]: value } })).toThrow();
+    const pack = { ...initialBook.packs[0], values: { [key]: value } };
+    expect(() => validateBook({ ...initialBook, packs: [pack] })).toThrow();
+  }
+  for (const invalidVariant of ['', '../nyan-cat', 'Nyan Cat', 'nyan-cat\n', 'x'.repeat(81), 1]) {
+    const values = { puppyNyanVariant: invalidVariant };
+    expect(() => validatePersonal({ ...initialPersonal, values })).toThrow();
+  }
+  expect(() =>
+    validatePersonal({ ...initialPersonal, values: { puppyNyanMusic: 'auto' } })
+  ).toThrow();
+});
+
 it('keeps every WAAAGH! effect profile-only with explicit choices', () => {
   for (const [key, choices] of Object.entries(orkChoices)) {
     for (const value of choices) {

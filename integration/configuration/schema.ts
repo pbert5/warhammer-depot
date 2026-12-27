@@ -291,6 +291,7 @@ export const puppyChoices = {
   puppyStyle: ['classic', 'pixel', 'poly'],
   puppyCompanion: ['none', 'goblin', 'pupgoblin', 'snotling', 'mage'],
   puppyInterval: ['0', '8', '15', '30', '60', '120'],
+  puppyNyanMusic: ['off', 'with-cat', 'always'],
   puppyCorners: onOff,
   puppyBursts: onOff,
   puppyTransitions: onOff,
@@ -316,6 +317,11 @@ function checkValues(values: unknown, personal = false) {
   if (!record(values) || Object.keys(values).length > 50000)
     throw new Error('Invalid configuration rows');
   for (const [key, value] of Object.entries(values)) {
+    // Keep asset IDs portable between profile exports and catalogue releases.
+    if (personal && key === 'puppyNyanVariant') {
+      if (!text(value, 80) || !idPattern.test(value)) throw new Error('Invalid Nyan Cat variant');
+      continue;
+    }
     if (personal && Object.hasOwn(personalChoices, key)) {
       const choices: readonly string[] = personalChoices[key as keyof typeof personalChoices];
       if (typeof value !== 'string' || !choices.includes(value))
