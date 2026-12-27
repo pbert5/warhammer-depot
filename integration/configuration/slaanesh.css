@@ -87,3 +87,24 @@
     url('./slaanesh-masquerade.webp') 88% bottom / auto 77% no-repeat,
     #28142e;
 }
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] #app-content {
+  background:
+    linear-gradient(180deg, #190e2070, #190e20d9 24rem, #190e20 38rem),
+    url('/slaanesh-art/cabanel.webp') center top / max(100%, 46rem) auto no-repeat,
+    #190e20;
+}
+
+:root[data-depot-theme='slaanesh'][data-slaanesh-art] aside:has(> nav[aria-label='Primary']) {
+  background:
+    linear-gradient(180deg, #28142e 0 31%, #28142eb0 50%, #28142e26 76%, #28142ec9),
+    url('/slaanesh-art/stuck.webp') center 82% / 100% auto no-repeat,
+    #28142e;
+}
+
+.slaanesh-art-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}

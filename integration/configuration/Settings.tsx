@@ -2,6 +2,7 @@ import { ThemeStyle, VisualThemePicker } from './VisualTheme';
 import { PuppyNet, PuppySwitch } from './PuppyNet';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { OrkRadio, OrkSwitch } from './OrkRadio';
+import { SlaaneshArt, SlaaneshArtSettings } from './SlaaneshArt';
 import { ThemeCredits } from './ThemeCredits';
 import { ToggleSwitch } from '@/components/ui';
 import { AssignedSymbol } from '@/unit-art/model-glyph';
@@ -46,6 +47,7 @@ export function Presentation() {
   return (
     <>
       <ThemeStyle />
+      <SlaaneshArt />
       {values.visualTheme === 'WAAAGH!' && personal.values.orkExtreme === 'true' && (
         <OrkRadio key={profileId} />
       )}
@@ -178,6 +180,7 @@ export function ConfigurationLink() {
       <VisualThemePicker key={`theme-${profileId}`} />
       <PuppySwitch key={`puppy-${profileId}`} />
       <OrkSwitch key={`ork-${profileId}`} />
+      <SlaaneshArtSettings />
       <ThemeCredits />
       <Link
         to="/settings/configuration"

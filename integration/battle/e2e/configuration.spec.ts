@@ -242,13 +242,26 @@ test('keeps visual themes with their profiles across switches and reloads', asyn
   };
 
   // Use the fixture cookie alone so the profile selector can switch identities in place.
+  const adultArtRequests: string[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.startsWith("/slaanesh-art/")) adultArtRequests.push(request.url());
+  });
+  const adultArt = page.getByRole("checkbox", { name: "Show 18+ Slaanesh artwork" });
+  const gallery = page.locator(".slaanesh-art-gallery");
   await page.context().setExtraHTTPHeaders({});
   await page.goto('/settings');
   await check('Machine God', 'machine-god');
   await option('Slaanesh').click();
   await check('Slaanesh', 'slaanesh');
+  await expect(adultArt).not.toBeChecked();
+  await expect(gallery).toHaveCount(0);
+  expect(adultArtRequests).toEqual([]);
+  await adultArt.check();
+  await expect(page.locator("html")).toHaveAttribute("data-slaanesh-art");
+  await expect(gallery.locator("img")).toHaveCount(3);
   await page.reload();
   await check('Slaanesh', 'slaanesh');
+  await expect(adultArt).toBeChecked();
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: 844 });
     await fits();
@@ -256,6 +269,7 @@ test('keeps visual themes with their profiles across switches and reloads', asyn
   await page.setViewportSize({ width: 1280, height: 844 });
   await option('Matrix').click();
   await check('Matrix', 'matrix');
+  await expect(page.locator("html")).not.toHaveAttribute("data-slaanesh-art");
   const signal = page.locator('.matrix-signal');
   await expect(signal).toHaveAttribute('aria-hidden', 'true');
   await expect(signal.locator('canvas')).toBeVisible();
@@ -281,6 +295,10 @@ test('keeps visual themes with their profiles across switches and reloads', asyn
     expect(originalIndex).toBeGreaterThanOrEqual(0);
     await page.getByRole('button', { name: displayName }).click();
     await check('Machine God', 'machine-god');
+    await option("Slaanesh").click();
+    await check("Slaanesh", "slaanesh");
+    await expect(adultArt).not.toBeChecked();
+    await expect(gallery).toHaveCount(0);
     await option('Classic Depot').click();
     await check('Classic Depot', 'classic');
     await option('WAAAGH!').click();

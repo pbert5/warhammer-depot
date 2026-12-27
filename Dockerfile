@@ -210,6 +210,7 @@ FROM depot-source AS source
 COPY data/unit-art/ packages/web/src/unit-art/
 COPY integration/unit-art/ packages/web/src/unit-art/
 COPY integration/neon-art/ packages/web/public/neon-art/
+COPY integration/slaanesh-art/ packages/web/public/slaanesh-art/
 RUN node packages/web/src/unit-art/install.mjs
 
 FROM source AS standalone-build
