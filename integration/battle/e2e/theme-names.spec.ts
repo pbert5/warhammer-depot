@@ -28,9 +28,8 @@ test('Transfem and Nyan show the same catalogue aliases and preserve original se
       await expect(page.getByRole('switch', { name: 'Extreme Puppygirl' })).not.toBeChecked();
     }
 
-    await page.goto('/faction/orks');
+    await page.goto('/faction/orks?q=Breaka+Boyz');
     const search = page.getByTestId('datasheet-search');
-    await search.fill('Breaka Boyz');
     await expect(search).toHaveValue('Breaka Boyz');
     await page.getByTestId('datasheet-results').getByText('Breakup Boys', { exact: true }).click();
     await expect(page).toHaveURL(/\/faction\/orks\/datasheet\/breaka-boyz$/);
