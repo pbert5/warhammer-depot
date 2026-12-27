@@ -85,6 +85,12 @@ color, and keep a visible keyboard focus ring. Space inline targets so adjacent 
 Do not rely on color alone. Do not use motion that obscures the rule or
 prevents dismissal.
 
+Let players combine values in a categorical filter without holding a modifier
+key. Match any selected value within a group and every active group across
+groups. Keep search and sorting available alongside the filters. Clearing
+a group includes all its values. Expose each selection to keyboard and
+screen-reader users, and preserve the combination when returning from a card.
+
 When a card opens a summary from a list, put **Previous** and **Next** at the
 bottom and keep the controls in place as the summary changes height. Follow
 the visible card order after filtering, sorting and grouping.

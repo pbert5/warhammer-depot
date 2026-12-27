@@ -1,0 +1,91 @@
+--- a/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.tsx
++++ b/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.tsx
+@@ -2,13 +2,13 @@
+ import type { depot } from '@depot/core';
+ 
+ // UI Components
+-import { Filters, Grid, LinkCard, Search, SelectField } from '@/components/ui';
++import { Filters, Grid, LinkCard, Search } from '@/components/ui';
+ import InfoChip from '@/components/shared/info-chip';
+ import { DetachmentSummary } from '@/battle/detachment-summary';
+ 
+ // Hooks
+ import useDebounce from '@/hooks/use-debounce';
+-import useSelect from '@/hooks/use-select';
++import { FilterChoices } from '@/configuration/FilterChoices';
+ 
+ // Utils
+ import { sortByName } from '@depot/core/utils/common';
+@@ -31,23 +31,18 @@
+     () => [...new Set(detachments.map(dispositionOf).filter(Boolean))].sort(),
+     [detachments]
+   );
+-  const {
+-    description: disposition,
+-    value,
+-    onChange,
+-    options
+-  } = useSelect(dispositions, 'All force dispositions');
++  const [selected, setSelected] = useState<string[]>([]);
+ 
+   const filtered = useMemo(() => {
+     const needle = debouncedQuery.trim().toLowerCase();
+     return sortByName(
+       detachments.filter(
+         (detachment) =>
+-          (value === 0 || dispositionOf(detachment) === disposition) &&
++          (!selected.length || selected.includes(dispositionOf(detachment))) &&
+           (!needle || detachment.name.toLowerCase().includes(needle))
+       )
+     );
+-  }, [detachments, debouncedQuery, disposition, value]);
++  }, [detachments, debouncedQuery, selected]);
+ 
+   if (detachments.length === 0) {
+     return (
+@@ -60,10 +55,10 @@
+   return (
+     <div className="flex flex-col gap-4" data-testid="faction-detachments">
+       <Filters
+-        showClear={value !== 0 || !!query}
++        showClear={selected.length > 0 || !!query}
+         onClear={() => {
+           setQuery('');
+-          onChange(0);
++          setSelected([]);
+         }}
+       >
+         <Search
+@@ -73,13 +68,8 @@
+           onChange={setQuery}
+           testId="detachment-search"
+         />
+-        <SelectField
+-          name="disposition"
+-          value={value}
+-          aria-label="Filter by force disposition"
+-          onChange={(e) => onChange(Number(e.target.value))}
+-          options={options}
+-        />
++        <FilterChoices label="Force disposition" selected={selected} onChange={setSelected}
++          options={dispositions.map(value => ({ value, label: value }))} />
+       </Filters>
+ 
+       <Grid>
+--- a/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.test.tsx
++++ b/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.test.tsx
+@@ -59,10 +59,11 @@
+       </TestWrapper>
+     );
+ 
+-    fireEvent.change(screen.getByLabelText('Filter by force disposition'), {
+-      target: { value: '1' }
+-    });
++    fireEvent.click(screen.getByText('Force disposition · All'));
++    fireEvent.click(screen.getByRole('checkbox', { name: 'Boarding Actions' }));
+     expect(screen.getAllByTestId('detachment-card')).toHaveLength(1);
+     expect(screen.getByTestId('detachment-card')).toHaveTextContent('Shield of the Void');
++    fireEvent.click(screen.getByRole('checkbox', { name: 'Take and Hold' }));
++    expect(screen.getAllByTestId('detachment-card')).toHaveLength(2);
+   });
+ });

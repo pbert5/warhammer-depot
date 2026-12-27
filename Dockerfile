@@ -149,6 +149,9 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/detachment-summaries.patch \
 COPY integration/keyword-help/ packages/web/src/keyword-help/
 RUN patch --batch --forward --fuzz=0 -p1 -i packages/web/src/keyword-help/render.patch
 
+COPY integration/filter-controls/disposition.patch /tmp/disposition.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/disposition.patch
+
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/
