@@ -40,6 +40,7 @@ const size = (label: string, initial: number, min = 10, max = 64, unit = 'px'): 
 });
 export const visualThemes = {
   'Machine God': 'machine-god',
+  Matrix: 'matrix',
   'WAAAGH!': 'ork',
   'Transfem Puppygirl': 'puppygirl',
   'Classic Depot': 'classic'

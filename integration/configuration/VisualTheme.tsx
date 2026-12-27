@@ -1,12 +1,12 @@
 import { useLayoutEffect, useState } from 'react';
-import { Cog, PawPrint, Shield } from 'lucide-react';
+import { Cog, PawPrint, Shield, Terminal } from 'lucide-react';
 import { useConfiguration } from './Provider';
 import { visualThemes, type VisualTheme } from './schema';
 import './machine-god.css';
 import './themes.css';
 import './theme-picker.css';
 
-const icons = { 'machine-god': Cog, ork: null, puppygirl: PawPrint, classic: Shield };
+const icons = { 'machine-god': Cog, matrix: Terminal, ork: null, puppygirl: PawPrint, classic: Shield };
 
 export function ThemeStyle() {
   const { visualTheme } = useConfiguration().values;

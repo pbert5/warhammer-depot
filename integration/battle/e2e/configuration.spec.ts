@@ -243,6 +243,10 @@ test('keeps visual themes with their profiles across switches and reloads', asyn
   await page.context().setExtraHTTPHeaders({});
   await page.goto('/settings');
   await check('Machine God', 'machine-god');
+  await option('Matrix').click();
+  await check('Matrix', 'matrix');
+  await page.reload();
+  await check('Matrix', 'matrix');
   await option('WAAAGH!').click();
   await check('WAAAGH!', 'ork');
   expect((await readPersonal(request, e2eProfileId)).value.values.visualTheme).toBe('WAAAGH!');

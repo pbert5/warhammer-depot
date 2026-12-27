@@ -66,6 +66,13 @@
   padding-block-end: 9px;
 }
 
+.theme-sample[data-sample='matrix'] {
+  color: #5cff8a;
+  background: #020b05;
+  border: 1px solid #1f8f43;
+  box-shadow: inset 0 0 0 1px #06391a;
+}
+
 .theme-sample[data-sample='ork']::before {
   content: '';
   width: 1.65rem;

@@ -30,7 +30,7 @@ it('keeps visual themes independent of light and dark mode and inherits until ov
   expect(resolve(initialBook, initialPersonal).visualTheme).toBe('Machine God');
   const book = validateBook({ ...initialBook, base: { visualTheme: 'Classic Depot' } });
   expect(resolve(book, initialPersonal).visualTheme).toBe('Classic Depot');
-  for (const visualTheme of ['Machine God', 'WAAAGH!', 'Transfem Puppygirl', 'Classic Depot']) {
+  for (const visualTheme of ['Machine God', 'Matrix', 'WAAAGH!', 'Transfem Puppygirl', 'Classic Depot']) {
     const profile = validatePersonal({ ...initialPersonal, values: { visualTheme, theme: 'dark' } });
     expect(resolve(book, profile)).toMatchObject({ visualTheme, theme: 'dark' });
   }

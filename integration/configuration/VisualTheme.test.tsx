@@ -61,6 +61,7 @@ it('saves just the visual choice to the active profile and restores it after swi
   expect(radio('Machine God')).toBeDisabled();
   await waitFor(() => expect(radio('Machine God')).toBeEnabled());
   expect(root).toHaveAttribute('data-depot-theme', 'machine-god');
+  expect(radio('Matrix')).toBeInTheDocument();
   fireEvent.click(radio('WAAAGH!'));
   await waitFor(() => expect(radio('WAAAGH!')).toBeChecked());
   const [url, request] = fetchMock.mock.calls[2];
