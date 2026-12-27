@@ -133,6 +133,9 @@ export function PuppyCompanion({
   const drag = useRef({ id: -1, moved: false, x: 0, y: 0 });
   const down = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (drag.current.id !== -1 || event.button !== 0) return;
+    // Native mouse dragging cancels our captured pointer after the first move.
+    event.preventDefault();
+    event.currentTarget.focus({ preventScroll: true });
     drag.current = { id: event.pointerId, moved: false, x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture(event.pointerId);
     motion.setHeld(true);
