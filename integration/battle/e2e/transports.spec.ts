@@ -225,6 +225,11 @@ test('organizes a squad into a transport and drags one model back on foot from Q
   await expect(quick.locator('.quick-unit')).toHaveCount(3);
   const boyz = page.getByRole('button', { name: 'Boyz, 10/10 alive' });
   const trukk = page.getByRole('button', { name: 'Trukk, 1/1 alive' });
+  await expect(trukk).toHaveAttribute('data-capacity', '0/12 used · 12 left');
+  const stompa = page.getByRole('button', { name: 'Stompa, 1/1 alive' });
+  await stompa.click();
+  await expect(trukk).toHaveAttribute('data-nest', "Won’t fit");
+  await boyz.click();
   const saved = page.waitForResponse(
     (response) => response.url().includes('/api/rosters/') && response.request().method() === 'PUT' && response.ok()
   );
@@ -235,6 +240,7 @@ test('organizes a squad into a transport and drags one model back on foot from Q
   else await boyz.dragTo(trukk);
   await saved;
   await expect(quick.locator('.quick-child')).toContainText('Boyz');
+  await expect(trukk).toHaveAttribute('data-capacity', '10/12 used · 2 left');
 
   await page.getByRole('button', { name: 'Finish organizing' }).click();
   await page.reload();
@@ -253,7 +259,50 @@ test('organizes a squad into a transport and drags one model back on foot from Q
   else await model.dragTo(onFoot);
   await moved;
   await expect(model).toContainText('On foot');
+  const occupiedTrukk = quick.locator('button.quick-child');
+  const returned = page.waitForResponse(
+    (response) => response.url().includes('/api/rosters/') && response.request().method() === 'PUT' && response.ok()
+  );
+  await occupiedTrukk.scrollIntoViewIfNeeded();
+  if ((await page.evaluate(() => innerWidth)) <= 600) await holdDrag(page, model, occupiedTrukk);
+  else await model.dragTo(occupiedTrukk);
+  await returned;
+  await expect(model).toContainText('In Trukk');
+  await expect(quick.locator('.quick-child')).toContainText('Boyz');
   await page.getByRole('button', { name: 'Finish organizing' }).click();
+});
+
+test('packs Quick tiles dynamically and restores regular rows when packing is disabled', async ({ page }) => {
+  await resetClientState(page);
+  const roster = await addOrkTransportRoster(page);
+  await page.goto(`${roster.rosterBaseUrl}?view=quick`);
+  const quick = page.getByRole('group', { name: 'Quick nav units' });
+  const settingsButton = page.getByRole('button', { name: 'Quick view settings' });
+  await settingsButton.click();
+  const settings = page.getByRole('dialog', { name: 'Quick view settings' });
+  await settings.getByRole('button', { name: '2 per row' }).click();
+  await expect(settings.getByRole('checkbox', { name: 'Dynamic fill' })).toBeChecked();
+  await settings.getByRole('button', { name: 'Done' }).click();
+
+  const tiles = quick.locator(':scope > .quick-group');
+  await expect(tiles).toHaveCount(3);
+  await tiles.first().locator('.quick-unit').evaluate((node) => {
+    (node as HTMLElement).style.minHeight = '14rem';
+  });
+  const second = tiles.nth(1);
+  const third = tiles.nth(2);
+  await expect.poll(async () => {
+    const [a, b, c] = await Promise.all([tiles.first().boundingBox(), second.boundingBox(), third.boundingBox()]);
+    return !!a && !!b && !!c && c.y >= b.y + b.height && c.y < a.y + a.height && Math.abs(c.x - b.x) < 1;
+  }).toBe(true);
+
+  await settingsButton.click();
+  await settings.getByRole('checkbox', { name: 'Dynamic fill' }).uncheck();
+  await settings.getByRole('button', { name: 'Done' }).click();
+  await expect.poll(async () => {
+    const boxes = await Promise.all([tiles.first().boundingBox(), second.boundingBox(), third.boundingBox()]);
+    return boxes.every(Boolean) && Math.abs(boxes[0]!.y - boxes[1]!.y) < 1 && boxes[2]!.y >= boxes[0]!.y + boxes[0]!.height;
+  }).toBe(true);
 });
 
 test('offers legal destinations from the passenger and blocks vehicle passengers', async ({ page }) => {

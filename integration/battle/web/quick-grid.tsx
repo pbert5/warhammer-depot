@@ -1,6 +1,7 @@
-import type { ButtonHTMLAttributes, RefObject } from 'react';
+import type { ButtonHTMLAttributes, HTMLAttributes, RefObject } from 'react';
 import { unitPoints } from '@depot/core/utils/model-costs';
 import { Skull } from 'lucide-react';
+import { transportCapacity } from './transport-rules';
 import type { Plan } from './passengers';
 import type { quickGroups } from './quick-groups';
 import type { BattleUnit } from './attacks';
@@ -18,11 +19,12 @@ export interface QuickGridProps {
   pickerRef?: RefObject<HTMLDivElement | null>;
   /** Attributes used by the organizer. The normal grid leaves tiles ordinary buttons. */
   tileProps?: (id: string) => ButtonHTMLAttributes<HTMLButtonElement>;
+  groupProps?: (id: string) => HTMLAttributes<HTMLDivElement>;
   organizing?: boolean;
 }
 
 /** The single Quick View tile renderer, shared by browsing and organizing. */
-export function QuickGrid({ plan, groups, squads, open, pickerRef, tileProps, organizing = false }: QuickGridProps) {
+export function QuickGrid({ plan, groups, squads, open, pickerRef, tileProps, groupProps, organizing = false }: QuickGridProps) {
   const { columns, icons, thumbnails, points } = useGridSettings('quick');
 
   function tile(id: string): React.ReactNode {
@@ -35,8 +37,11 @@ export function QuickGrid({ plan, groups, squads, open, pickerRef, tileProps, or
     const count = total ? `${alive}/${total}` : '';
     const leader = groups.attached.get(id);
     const rides = groups.partial.filter((ride) => ride.passenger.id === id);
+    const capacity = entry.carrier
+      ? transportCapacity(entry, plan.rides.filter(ride => ride.carrier.id === id))
+      : undefined;
     return (
-      <div key={id} className="quick-group">
+      <div key={id} className="quick-group" {...groupProps?.(id)}>
         <button
           type="button"
           id={'quick-' + unit.id}
@@ -44,6 +49,8 @@ export function QuickGrid({ plan, groups, squads, open, pickerRef, tileProps, or
           aria-haspopup={organizing ? undefined : 'dialog'}
           aria-label={count ? `${entry.label}, ${count} alive` : entry.label}
           onClick={() => open(unit.id)}
+          data-capacity={capacity}
+          aria-describedby={capacity ? 'capacity-' + id : undefined}
           {...tileProps?.(id)}
         >
           {thumbnails && <UnitArt sheet={unit.datasheet} variant="cover" interactive={false} />}
@@ -67,6 +74,7 @@ export function QuickGrid({ plan, groups, squads, open, pickerRef, tileProps, or
           {rides.map(({ carrier, selected }) => (
             <small key={carrier.id}>{selected.length}/{total} in {carrier.label}</small>
           ))}
+          {capacity && <small id={'capacity-' + id} className="quick-capacity">{capacity}</small>}
         </button>
         {groups.children(id).map((child) => (
           <div className="quick-child" key={child}>

@@ -91,9 +91,32 @@ function parseRule(carrier: Entry) {
   };
 }
 
+export function transportCapacity(carrier: Entry, passengers: Passenger[]): string {
+  const rule = parseRule(carrier);
+  if (loadPassengers(rule, carrier, passengers)) return 'Capacity unavailable';
+  const { spaces, exclusive } = rule;
+  const bays = exclusive && spaces.some(space => space.used) ? spaces.filter(space => space.used) : spaces;
+  return bays.map(({ allowed, count, used, unit }) => {
+    const label = spaces.length > 1 ? (allowed.join('/') || 'Bay') + ' · ' : '';
+    return label + `${used}/${count} ${unit ? 'units ' : ''}used · ${Math.max(0, count - used)} left`;
+  }).join(exclusive ? ' or ' : ' · ');
+}
+
 export function transportIssue(carrier: Entry, passengers: Passenger[]): string | undefined {
-  const { rule, spaces, weights, banned, exception, exclusive, names, reduced } =
-    parseRule(carrier);
+  const rule = parseRule(carrier);
+  const issue = loadPassengers(rule, carrier, passengers);
+  if (issue) return issue;
+  const full = rule.spaces.find(({ used, count }) => used > count);
+  if (full)
+    return `${carrier.label} has room for ${full.count} ${full.unit ? 'unit' : 'spaces'} (${full.used} selected).`;
+}
+
+// Both the meter and validation use the same allocation, including weighted
+// passengers, alternative bays and equipment-dependent limits.
+function loadPassengers(
+  { rule, spaces, weights, banned, exception, exclusive, names, reduced }: ReturnType<typeof parseRule>,
+  carrier: Entry, passengers: Passenger[]
+): string | undefined {
   if (!spaces.length) return 'Transport capacity unavailable. Check the datasheet.';
   for (const { passenger, selected } of passengers) {
     if (!selected.length) return 'Passenger model count unavailable.';
@@ -144,7 +167,4 @@ export function transportIssue(carrier: Entry, passengers: Passenger[]): string 
   if (exclusive && spaces.filter((space) => space.used).length > 1)
     return 'Choose one passenger type.';
   if (reduced && spaces[1]?.used) spaces[0].count = reduced;
-  const full = spaces.find(({ used, count }) => used > count);
-  if (full)
-    return `${carrier.label} has room for ${full.count} ${full.unit ? 'unit' : 'spaces'} (${full.used} selected).`;
 }

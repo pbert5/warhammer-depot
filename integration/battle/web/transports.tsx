@@ -14,6 +14,7 @@ import {
   attachmentTargets
 } from './passengers';
 import { movePassengers } from './quick-moves';
+import { transportCapacity } from './transport-rules';
 import './transports.css';
 
 export function useTransports(roster: depot.Roster, squads: BattleUnit[]) {
@@ -60,6 +61,7 @@ export function useTransports(roster: depot.Roster, squads: BattleUnit[]) {
                 : editable
                   ? 'Add passengers'
                   : 'No passengers'}
+              {entry.carrier && ' · ' + transportCapacity(entry, aboard)}
             </span>
           </button>
         )}

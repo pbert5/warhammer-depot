@@ -138,10 +138,15 @@ button.quick-child { min-height: 2.75rem; cursor: pointer; }
   outline: 2px solid var(--color-accent-500);
   background: var(--surface-accent);
 }
-.quick-organizer .quick-unit[data-drop] { position: relative; }
+.quick-organizer .quick-unit[data-token] { position: relative; }
 .quick-organizer [data-nest] { border: 1px solid var(--fg-accent); box-shadow: inset 0 0 0 1px var(--fg-accent); }
 .quick-organizer [data-drop][data-over=Before] { box-shadow: -5px 0 var(--fg-accent); }
 .quick-organizer [data-drop][data-over=After] { box-shadow: 5px 0 var(--fg-accent); }
+.quick-organizer .quick-unit[data-nest="Won’t fit"]::after,
+.quick-organizer [data-drop][data-over="Won’t fit"] {
+  outline-color: var(--color-danger-500, #b42318);
+  color: var(--fg-danger, #b42318);
+}
 .quick-organizer .quick-unit:is([data-nest], [data-over])::after {
   content: attr(data-nest);
   position: absolute;
@@ -153,6 +158,9 @@ button.quick-child { min-height: 2.75rem; cursor: pointer; }
   font-size: .6875rem;
 }
 .quick-organizer .quick-unit[data-over]::after { content: attr(data-over); }
+.quick-organizer .quick-unit[data-nest="Won’t fit"]::after { content: "✕ Won’t fit"; }
+.quick-organizer .quick-unit[data-nest="Embark"]::after { content: "✓ Fits"; }
+.quick-organizer .quick-unit[data-over]:is([data-over="Before"], [data-over="After"])::after { content: attr(data-over); }
 .quick-models {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(6rem,100%),1fr));
@@ -162,6 +170,7 @@ button.quick-child { min-height: 2.75rem; cursor: pointer; }
   padding: .25rem;
 }
 .quick-models small { color: var(--fg-accent); }
+.quick-capacity { color: var(--fg-accent); font-variant-numeric: tabular-nums; }
 .quick-ghost {
   position: fixed;
   top: 0;

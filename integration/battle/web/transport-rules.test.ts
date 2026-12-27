@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMockDatasheet } from '@/test/mock-data';
-import { transportIssue } from './transport-rules';
+import { transportCapacity, transportIssue } from './transport-rules';
 import type { Entry } from './passengers';
 
 function entry(
@@ -32,6 +32,14 @@ function entry(
 }
 
 describe('transport restrictions', () => {
+  it('reports a simple model-space capacity for organizer summaries', () => {
+    const carrier = entry('c', 'Truck', 'This model has a transport capacity of 12 models.');
+    const squad = entry('s', 'Squad', '', [], ['A', 'B']);
+    expect(transportCapacity(carrier, [{ passenger: squad, selected: ['A', 'B'] }])).toBe('2/12 used · 10 left');
+    const weighted = entry('w', 'Truck', 'This model has a transport capacity of 2 models. Each Ogryn model takes up the space of 3 models.');
+    const ogryn = entry('o', 'Ogryn', '', [], ['O']);
+    expect(transportCapacity(weighted, [{ passenger: ogryn, selected: ['O'] }])).toBe('3/2 used · 0 left');
+  });
   it('enforces faction and role restrictions', () => {
     const carrier = entry(
       'c',
@@ -127,6 +135,7 @@ describe('transport restrictions', () => {
         { passenger, selected: Array.from({ length: n }, (_, i) => 'Guard ' + i) }
       ]);
     expect(check(6)).toBeUndefined();
+    expect(transportCapacity(carrier, [{ passenger: dread, selected: ['Dread'] }])).toContain('0/6 used · 6 left');
     expect(check(7)).toMatch(/room for 6/);
   });
 

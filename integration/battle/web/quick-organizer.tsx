@@ -10,7 +10,7 @@ import { QuickGrid } from './quick-grid';
 import { useHoldDrag } from './hold-drag';
 
 type Picked = { id: string; key?: string };
-type Drop = { label: string; run: () => void };
+type Drop = { label: string; run: () => void; valid?: boolean };
 
 export function Organizer({ plan, groups, squads, reorder, finish }: {
   roster: depot.Roster;
@@ -55,6 +55,9 @@ export function Organizer({ plan, groups, squads, reorder, finish }: {
     if (!picked) return;
     const next = movePassengers(plan, picked.id, picked.key ? [picked.key] : undefined, destination);
     if (next) return { label: destination ? 'Embark' : 'On foot', run: () => save(() => saveTransports(next)) };
+    if (destination && destination !== picked.id) {
+      return { label: 'Won’t fit', valid: false, run: () => setError('Won’t fit in ' + plan.byId.get(destination)?.label) };
+    }
   }
 
   function attach(destination: string | null): Drop | undefined {
@@ -92,13 +95,18 @@ export function Organizer({ plan, groups, squads, reorder, finish }: {
   // The middle of a legal destination nests the token. Its edges still allow sorting.
   function dropAt(target: HTMLElement | null, x: number) {
     if (!target || saving || !picked) return;
-    const id = target.dataset.token;
+    const id = target.dataset.group;
     if (!id) return target.dataset.drop === 'foot' ? foot : detach;
     const bounds = target.getBoundingClientRect();
     const fraction = (x - bounds.left) / bounds.width;
     const move = position(id);
     if (move && (fraction < 0.2 || fraction > 0.8)) return move;
-    return nest(id) ?? move;
+    const direct = nest(id) ?? move;
+    if (direct) return direct;
+    // A hit on existing cargo belongs to its carrier unless the child
+    // itself accepts an attachment or sibling reorder.
+    const carrier = target.parentElement?.closest<HTMLElement>('[data-carrier]');
+    return carrier && ride(carrier.dataset.group!);
   }
 
   function start(item: Picked) {
@@ -108,7 +116,9 @@ export function Organizer({ plan, groups, squads, reorder, finish }: {
 
   function over(target: HTMLElement | null, x: number) {
     const action = dropAt(target, x);
-    setHover(action ? target!.dataset.drop + ':' + action.label : '');
+    const section = action && ['Embark', 'Won’t fit'].includes(action.label)
+      ? target?.closest<HTMLElement>('[data-carrier]') : target;
+    setHover(action ? section?.dataset.drop + ':' + action.label : '');
     return action;
   }
 
@@ -129,13 +139,15 @@ export function Organizer({ plan, groups, squads, reorder, finish }: {
     return {
       'data-drop': name,
       'data-over': hover.startsWith(name + ':') ? hover.slice(name.length + 1) : undefined,
-      onDragOver(event: DragEvent<HTMLButtonElement>) {
+      onDragOver(event: DragEvent<HTMLElement>) {
+        event.stopPropagation();
         if (!dragging || !over(event.currentTarget, event.clientX)) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'move';
       },
       onDragLeave: () => setHover(''),
-      onDrop(event: DragEvent<HTMLButtonElement>) {
+      onDrop(event: DragEvent<HTMLElement>) {
+        event.stopPropagation();
         event.preventDefault();
         if (dragging) end(event.currentTarget, event.clientX);
       }
@@ -196,7 +208,7 @@ export function Organizer({ plan, groups, squads, reorder, finish }: {
           )}
           {plan.entries.map(entry => {
             const action = nest(entry.id);
-            return action && (
+            return action && action.valid !== false && (
               <button type="button" key={entry.id} onClick={action.run}>
                 {entry.carrier ? 'Place in ' : 'Attach to '}{entry.label}
               </button>
@@ -224,10 +236,15 @@ export function Organizer({ plan, groups, squads, reorder, finish }: {
       )}
       <QuickGrid plan={plan} groups={groups} squads={squads} organizing
         open={id => { pick({ id }); expand(id); }}
+        groupProps={id => ({
+          ...target('unit-' + id),
+          'data-group': id,
+          'data-carrier': plan.byId.get(id)?.carrier || undefined
+        })}
         tileProps={id => ({
           ...source({ id }),
-          ...target('unit-' + id),
-          'data-nest': nest(id)?.label
+          'data-nest': nest(id)?.label,
+          'data-over': target('unit-' + id)['data-over']
         })}
       />
     </div>

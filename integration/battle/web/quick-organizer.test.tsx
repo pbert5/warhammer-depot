@@ -85,3 +85,40 @@ it('offers only eligible bodyguards even when there are no transports', () => {
   expect(screen.queryByRole('button', { name: 'Attach to Vehicle' })).toBeNull();
   expect(screen.getByRole('button', { name: 'On foot' })).toBeDisabled();
 });
+
+it('accepts drops over existing cargo and prevents an invalid drop from saving or sorting', async () => {
+  saveTransports.mockClear();
+  const units = ['Truck', 'Aboard', 'Fits', 'Too big'].map(id => createMockRosterUnit({
+    id, datasheet: createMockDatasheet({
+      name: id, transport: id === 'Truck' ? 'This model has a transport capacity of 2 models.' : ''
+    })
+  }));
+  const first = { unitId: 'Aboard', transportId: 'Truck' };
+  const roster = createMockRoster({ units, transports: [first] });
+  const squads = units.map(unit => ({
+    ...battleLoadout(unit), dead: new Set<string>(),
+    models: (unit.id === 'Too big' ? ['One', 'Two'] : ['One']).map(key => ({ key, equipment: [] }))
+  }));
+  const plan = transportPlan(roster, squads);
+  const reorder = vi.fn();
+  render(<Organizer roster={roster} plan={plan} groups={quickGroups(roster, plan, [])}
+    squads={new Map(squads.map(squad => [squad.unit.id, squad]))} reorder={reorder} finish={vi.fn()} />);
+  const truck = screen.getByRole('button', { name: /^Truck/ });
+  const cargo = screen.getByRole('button', { name: /^Aboard/ });
+  expect(truck).toHaveAccessibleDescription('1/2 used · 1 left');
+  const drag = { dataTransfer: { setData: vi.fn() } };
+  fireEvent.dragStart(screen.getByRole('button', { name: /^Too big/ }), drag);
+  fireEvent.dragOver(cargo, drag);
+  expect(truck).toHaveAttribute('data-over', 'Won’t fit');
+  fireEvent.drop(cargo, drag);
+  expect(screen.getByRole('alert')).toHaveTextContent('Won’t fit in Truck');
+  expect(saveTransports).not.toHaveBeenCalled();
+  expect(reorder).not.toHaveBeenCalled();
+
+  fireEvent.dragStart(screen.getByRole('button', { name: /^Fits/ }), drag);
+  fireEvent.dragOver(cargo, drag);
+  expect(truck).toHaveAttribute('data-over', 'Embark');
+  fireEvent.drop(cargo, drag);
+  await waitFor(() => expect(truck).toBeEnabled());
+  expect(saveTransports).toHaveBeenCalledExactlyOnceWith([first, { unitId: 'Fits', transportId: 'Truck' }]);
+});
