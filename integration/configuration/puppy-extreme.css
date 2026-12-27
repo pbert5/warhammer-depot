@@ -1,0 +1,232 @@
+/* Extreme Transfem Puppygirl theme. Everything is scoped to the opt-in root
+   attribute so it can coexist with the standard palettes. */
+
+:root[data-puppy-extreme] {
+  color-scheme: light;
+  --surface-base: #fff1fb;
+  --surface-card: #fffaff;
+  --surface-muted: #f9dff0;
+  --surface-soft: #f3c8e2;
+  --surface-elevated: #ffffff;
+  --surface-accent: #ffd6eb;
+  --surface-overlay: rgb(53 19 66 / 0.45);
+  --fg: #35133f;
+  --fg-body: #4f2457;
+  --fg-muted: #704c79;
+  --fg-subtle: #704776;
+  --fg-hint: #774d7f;
+  --fg-accent: #a21c64;
+  --color-accent-400: #ff70ad;
+  --color-accent-500: #ed4f98;
+  --color-accent-600: #c92b76;
+  --color-accent-700: #a21c64;
+  --color-accent-ink: #3e1035;
+  --line-subtle: #e8b9d8;
+  --line-strong: #c985b5;
+  --line-accent: #cc347e;
+  --success-fg: #136d52;
+  --success-surface: #dcfaeb;
+  --success-line: #8ad1b0;
+  --warning-fg: #805000;
+  --warning-surface: #fff2c9;
+  --warning-line: #e8c66d;
+  --danger-fg: #a51f42;
+  --danger-surface: #ffe0e8;
+  --danger-line: #ee91a8;
+  --info-fg: #145f86;
+  --info-surface: #daf3ff;
+  --info-line: #8fcbe5;
+  --elevation-1: 0 2px 0 rgb(117 45 108 / 0.16), 0 4px 10px rgb(117 45 108 / 0.12);
+  --elevation-2: 0 4px 0 rgb(117 45 108 / 0.14), 0 10px 22px rgb(117 45 108 / 0.18);
+  --elevation-3: 0 7px 0 rgb(117 45 108 / 0.14), 0 18px 40px rgb(117 45 108 / 0.2);
+}
+
+:root.dark[data-puppy-extreme] {
+  color-scheme: dark;
+  --surface-base: #211328;
+  --surface-card: #321a3a;
+  --surface-muted: #2a1631;
+  --surface-soft: #48214b;
+  --surface-elevated: #3e2046;
+  --surface-accent: #542044;
+  --surface-overlay: rgb(12 4 17 / 0.68);
+  --fg: #fff0fb;
+  --fg-body: #f2d9ee;
+  --fg-muted: #d4afd1;
+  --fg-subtle: #bd94ba;
+  --fg-hint: #ca9ac9;
+  --fg-accent: #ff9dcc;
+  --color-accent-400: #ffb6d8;
+  --color-accent-500: #ff79b8;
+  --color-accent-600: #ff5da8;
+  --color-accent-700: #ffb6d8;
+  --color-accent-ink: #3f102e;
+  --line-subtle: #68405f;
+  --line-strong: #97628b;
+  --line-accent: #ff70b4;
+  --success-fg: #93f1c5;
+  --success-surface: #143b32;
+  --success-line: #327c65;
+  --warning-fg: #ffe084;
+  --warning-surface: #483214;
+  --warning-line: #866128;
+  --danger-fg: #ff9eb1;
+  --danger-surface: #4d1e32;
+  --danger-line: #a24c68;
+  --info-fg: #9fddff;
+  --info-surface: #173b51;
+  --info-line: #4385a7;
+  --elevation-1: 0 2px 0 rgb(0 0 0 / 0.45), 0 5px 12px rgb(0 0 0 / 0.38);
+  --elevation-2: 0 4px 0 rgb(0 0 0 / 0.4), 0 12px 24px rgb(0 0 0 / 0.48);
+  --elevation-3: 0 8px 0 rgb(0 0 0 / 0.35), 0 22px 46px rgb(0 0 0 / 0.56);
+}
+
+:root[data-puppy-extreme] :is(h1, h2, h3):not(.type-section) {
+  color: var(--fg);
+  font-family: 'Trebuchet MS', system-ui, sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.015em;
+  text-shadow: 1px 1px 0 rgb(255 255 255 / 0.8);
+}
+
+:root.dark[data-puppy-extreme] :is(h1, h2, h3):not(.type-section) {
+  text-shadow: 1px 1px 0 rgb(41 11 47 / 0.9);
+}
+
+:root[data-puppy-extreme] [data-testid='page-header'] h1 {
+  border: 2px solid var(--line-accent);
+  border-radius: 1rem;
+  background: linear-gradient(105deg, var(--surface-elevated), var(--surface-accent));
+  box-shadow: var(--elevation-1);
+  padding: 0.32rem 0.75rem;
+}
+
+:root[data-puppy-extreme] aside:has(> nav[aria-label='Primary']) {
+  border-right: 3px solid var(--line-accent);
+  background-color: var(--surface-card);
+  background-size: auto;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgb(91 207 242 / 0.18) 0 18%,
+      rgb(245 169 184 / 0.18) 18% 36%,
+      rgb(255 255 255 / 0.1) 36% 54%,
+      rgb(245 169 184 / 0.18) 54% 72%,
+      rgb(91 207 242 / 0.18) 72%
+    ),
+    repeating-linear-gradient(45deg, transparent 0 16px, rgb(255 255 255 / 0.08) 16px 18px);
+}
+
+:root[data-puppy-extreme] nav[aria-label='Primary'] a {
+  border-radius: 0.75rem;
+  margin-inline: 0.125rem;
+}
+
+:root[data-puppy-extreme] nav[aria-label='Primary'] a[aria-current='page'] {
+  background: linear-gradient(135deg, #a0e6ff, #ffadd5);
+  color: var(--color-accent-ink);
+  box-shadow:
+    inset 0 2px rgb(255 255 255 / 0.55),
+    0 2px 0 rgb(117 45 108 / 0.22);
+  font-weight: 800;
+}
+
+:root[data-puppy-extreme] :is(.surface-card, .surface-elevated, .surface-raised) {
+  border: 2px solid var(--line-subtle);
+  border-radius: 1rem;
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 0.72), transparent 36%), var(--surface-card);
+  box-shadow: var(--elevation-1);
+}
+
+:root.dark[data-puppy-extreme] :is(.surface-card, .surface-elevated, .surface-raised) {
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 0.08), transparent 36%), var(--surface-card);
+}
+
+:root[data-puppy-extreme] :is(button, a, select, textarea, input, [role='button']):focus-visible {
+  outline: 3px solid var(--color-accent-500);
+  outline-offset: 3px;
+}
+
+:root[data-puppy-extreme] :is(.border-border-subtle, .border-subtle) {
+  border-color: var(--line-subtle);
+}
+
+:root[data-puppy-extreme] :is(.type-label, .type-stat, .type-section) {
+  font-weight: 800;
+}
+
+:root[data-puppy-extreme] .type-section {
+  color: var(--fg-accent);
+  letter-spacing: 0.12em;
+}
+
+:root[data-puppy-paused] .puppynet-news span {
+  animation-play-state: paused;
+}
+
+/* Let the sheet or confirmation take priority over all the mascots. */
+body:has(dialog[open], [aria-modal='true']) .puppy-parade {
+  display: none;
+}
+
+/* Let compact game controls keep their size and their success/danger colours. */
+:root[data-puppy-extreme] :is(.input-base, select, textarea) {
+  border-radius: 0.7rem;
+  border-color: var(--line-strong);
+  background-color: var(--surface-elevated);
+  box-shadow: inset 0 2px 3px #8b1c6520;
+}
+:root[data-puppy-extreme] :is(button, a).bg-accent-600:not(:disabled),
+:root[data-puppy-extreme] [role='radio'][aria-checked='true'] {
+  border-radius: 0.7rem;
+  border: 1px solid #992258;
+  background: linear-gradient(#ffebf8, #ffaad7 48%, #ff89c1 50%, #ffaddb);
+  color: #481034;
+  box-shadow:
+    inset 0 2px #fff9,
+    0 2px #9a3165;
+}
+:root[data-puppy-extreme] :is(.type-section, .type-label) {
+  font-family: 'Chivo Mono', var(--font-mono);
+}
+
+:root[data-puppy-extreme] #app-content {
+  background:
+    url('./puppy-paper.svg') center top / 168px 150px,
+    repeating-linear-gradient(90deg, #ff70bc0a 0 10px, transparent 10px 20px),
+    repeating-linear-gradient(#5bcff210 0 10px, transparent 10px 20px),
+    var(--surface-base);
+}
+
+:root[data-puppy-extreme] aside nav[aria-label='Primary']::after {
+  content: '★  TRANS PUPS  ★ 　　webring • est. 1998';
+  display: block;
+  align-self: center;
+  max-width: 10rem;
+  padding: 0.5rem;
+  margin-top: 1.6rem;
+  text-align: center;
+  background: linear-gradient(
+    #73ddff 20%,
+    #ffb8da 20% 40%,
+    #fff 40% 60%,
+    #ffb8da 60% 80%,
+    #73ddff 80%
+  );
+  color: #4a1141;
+  border: 3px dotted #672558;
+  outline: 2px solid white;
+  box-shadow: 4px 5px #7c246066;
+  font:
+    800 0.76rem/1.35 'Chivo Mono',
+    monospace;
+  transform: rotate(-4deg);
+}
+
+@media (max-height: 620px) {
+  :root[data-puppy-extreme] aside nav[aria-label='Primary']::after {
+    display: none;
+  }
+}

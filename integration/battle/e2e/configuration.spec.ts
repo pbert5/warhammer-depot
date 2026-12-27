@@ -279,9 +279,13 @@ test('keeps visual themes with their profiles across switches and reloads', asyn
       'Transfem Puppygirl'
     );
 
+    await page.getByRole('switch', { name: 'Extreme Puppygirl' }).click();
+    await expect(page.locator('.puppynet-bar')).toBeVisible();
     await page.setViewportSize({ width: 360, height: 844 });
     await fits();
     await profiles.nth(originalIndex).click();
+    await expect(page.locator('.puppynet-bar')).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-puppy-extreme');
     await check('WAAAGH!', 'ork');
     await fits();
   } finally {
@@ -299,6 +303,18 @@ test('Extreme Puppygirl layers stay opt-in, pausable, responsive, and profile-sc
   request,
   e2eProfileId
 }) => {
+  const sounds: Array<{ src: string; volume: number }> = [];
+  await page.exposeFunction('recordPuppySound', (src: string, volume: number) => {
+    sounds.push({ src, volume });
+  });
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () {
+      void (window as unknown as {
+        recordPuppySound?: (src: string, volume: number) => void;
+      }).recordPuppySound?.(this.currentSrc || this.src, this.volume);
+      return Promise.resolve();
+    };
+  });
   await page.setViewportSize({ width: 360, height: 844 });
   await page.goto('/settings');
   await page.getByRole('radio', { name: 'Transfem Puppygirl', exact: true }).check();
@@ -309,9 +325,13 @@ test('Extreme Puppygirl layers stay opt-in, pausable, responsive, and profile-sc
   await expect(extreme).not.toBeChecked();
   await expect(page.locator('html')).not.toHaveAttribute('data-puppy-extreme');
 
-  await extreme.check();
+  await extreme.click();
   await expect(extreme).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-puppy-extreme', 'true');
+  await page.waitForTimeout(450);
+  expect(sounds.length).toBeGreaterThan(0);
+  expect(sounds.at(-1)?.src).toMatch(/click/i);
+  expect(sounds.at(-1)?.volume).toBeLessThanOrEqual(0.2);
   await expect.poll(async () => (await readPersonal(request, e2eProfileId)).value.values.puppyExtreme)
     .toBe('true');
 
@@ -325,10 +345,10 @@ test('Extreme Puppygirl layers stay opt-in, pausable, responsive, and profile-sc
   const probeLocator = page.locator('[data-testid="puppy-copy-probe"]');
   await expect.poll(async () => await probeLocator.textContent()).not.toBe(probeText);
 
-  await extreme.uncheck();
+  await extreme.click();
   await expect(page.locator('html')).not.toHaveAttribute('data-puppy-extreme');
   await expect.poll(async () => await probeLocator.textContent()).toBe(probeText);
-  await extreme.check();
+  await extreme.click();
   await expect(page.locator('html')).toHaveAttribute('data-puppy-extreme', 'true');
 
   const pause = page.getByRole('button', { name: 'Pause puppy animations', exact: true });
@@ -341,10 +361,37 @@ test('Extreme Puppygirl layers stay opt-in, pausable, responsive, and profile-sc
   await expect(page.locator('.puppy-parade')).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
+  const pet = page.getByRole('button', { name: /^Pet the puppy\./ });
+  await expect(pet).toBeVisible();
+  await page.waitForTimeout(450);
+  const beforePet = sounds.length;
+  await pet.click();
+  await page.waitForTimeout(100);
+  expect(sounds.length).toBeGreaterThan(beforePet);
+  expect(sounds.at(-1)?.src).toMatch(/woof/i);
+  expect(sounds.at(-1)?.volume).toBeLessThanOrEqual(0.2);
+
+  const mute = page.getByRole('button', { name: 'Mute puppy sounds', exact: true });
+  await expect(mute).toBeVisible();
+  await mute.click();
+  await expect(page.getByRole('button', { name: 'Unmute puppy sounds', exact: true })).toBeVisible();
+  const mutedCount = sounds.length;
+  await page.waitForTimeout(1350);
+  await pet.click();
+  await page.waitForTimeout(100);
+  expect(sounds.length).toBe(mutedCount);
+
   await page.reload();
   await expect(page.getByRole('radio', { name: 'Transfem Puppygirl', exact: true })).toBeChecked();
   await expect(page.getByRole('switch', { name: 'Extreme Puppygirl', exact: true })).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-puppy-extreme', 'true');
+  await expect(page.getByRole('button', { name: 'Unmute puppy sounds', exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'Machine God', exact: true }).click();
+  await expect(page.locator('.puppynet-bar')).toHaveCount(0);
+  await expect(extreme).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Transfem Puppygirl', exact: true }).click();
+  await expect(extreme).toBeChecked();
+  await expect(page.locator('.puppynet-bar')).toBeVisible();
 });
 
 for (const width of [390, 360]) {

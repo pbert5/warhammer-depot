@@ -3,11 +3,18 @@ import { Cog, PawPrint, Shield, Terminal } from 'lucide-react';
 import { useConfiguration } from './Provider';
 import { MatrixSignal } from './MatrixSignal';
 import { visualThemes, type VisualTheme } from './schema';
+import { puppyMuted, puppySound } from './puppy-sound';
 import './machine-god.css';
 import './themes.css';
 import './theme-picker.css';
 
-const icons = { 'machine-god': Cog, matrix: Terminal, ork: null, puppygirl: PawPrint, classic: Shield };
+const icons = {
+  'machine-god': Cog,
+  matrix: Terminal,
+  ork: null,
+  puppygirl: PawPrint,
+  classic: Shield
+};
 
 export function ThemeStyle() {
   const { visualTheme } = useConfiguration().values;
@@ -27,6 +34,12 @@ export function VisualThemePicker() {
 
   async function choose(visualTheme: string) {
     if (saving) return;
+    if (
+      visualTheme === 'Transfem Puppygirl' &&
+      personal.values.puppyExtreme === 'true' &&
+      !puppyMuted(profileId)
+    )
+      puppySound('click');
     setSaving(true);
     try {
       await savePersonal({ ...personal, values: { ...personal.values, visualTheme } });

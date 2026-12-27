@@ -1,0 +1,151 @@
+.puppy-mode {
+  padding: 0.75rem;
+  border: 2px dashed var(--line-accent);
+}
+:root[data-puppy-extreme] {
+  --puppy-bar: 42px;
+}
+:root[data-puppy-extreme] .fixed.inset-0:has(> aside > nav[aria-label='Primary']) {
+  top: var(--puppy-bar);
+}
+.puppynet-bar {
+  position: fixed;
+  z-index: 21;
+  inset: 0 0 auto;
+  height: var(--puppy-bar);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  background: linear-gradient(#fff, #ffa6d6 10%, #ff79c2 84%, #d43a90);
+  border-bottom: 2px solid #77225e;
+  color: #501943;
+  font:
+    bold 12px/1 'Chivo Mono',
+    monospace;
+  white-space: nowrap;
+}
+.puppynet-brand {
+  transform: rotate(-3deg);
+  color: #741b63;
+  padding-inline: 4px;
+  font:
+    italic 900 17px/1.15 'Trebuchet MS',
+    sans-serif;
+  text-shadow:
+    1px 1px white,
+    -1px -1px white,
+    -1px 1px white,
+    1px -1px white,
+    2px 3px #7adeff;
+}
+.puppynet-news {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  border: 2px inset #ffa0da;
+  background: #371c4a;
+  color: #aaf2ff;
+  padding: 5px 0;
+}
+.puppynet-news span {
+  flex: none;
+  padding-inline-start: 1em;
+  animation: puppy-news 62s linear infinite;
+}
+@keyframes puppy-news {
+  to {
+    transform: translateX(-100%);
+  }
+}
+.puppynet-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 34px;
+  height: 34px;
+  border: 2px outset white;
+  background: linear-gradient(#fff 10%, #c6f6ff 48%, #89defc 49%, #e5fbff);
+  border-radius: 6px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+.puppynet-bar button:active {
+  border-style: inset;
+}
+.puppynet-counter span {
+  font-variant-numeric: tabular-nums;
+  color: white;
+  background: #38143d;
+  padding: 3px;
+  letter-spacing: 0.1em;
+}
+.puppynet-counter svg {
+  color: #be206e;
+}
+.puppynet-pet {
+  position: fixed;
+  z-index: 20;
+  top: 48px;
+  right: 8px;
+  max-width: 90vw;
+  padding: 6px 12px;
+  background: #fff;
+  color: #7d265b;
+  border-radius: 12px;
+  border: 2px solid #ff69b4;
+  font-weight: 700;
+  pointer-events: none;
+}
+.puppy-poof {
+  pointer-events: none;
+  position: fixed;
+  z-index: 22;
+  animation: puppy-poof 0.6s ease-out forwards;
+  text-shadow:
+    1px 1px white,
+    1em 0.45em #78dffe,
+    -0.8em 0.25em #ffe56b;
+  color: #ff53a3;
+  font-size: 18px;
+}
+@keyframes puppy-poof {
+  from {
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  to {
+    transform: translate(-50%, -300%) scale(1.4) rotate(30deg);
+    opacity: 0;
+  }
+}
+@media (max-width: 540px) {
+  .puppynet-brand span {
+    display: none;
+  }
+  .puppynet-brand {
+    font-size: 14px;
+  }
+  .puppynet-bar {
+    padding-inline: 3px;
+    gap: 3px;
+  }
+  .puppynet-bar button {
+    padding-inline: 3px;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .puppynet-news span {
+    animation: none;
+  }
+  .puppynet-bar .puppynet-pause {
+    display: none;
+  }
+}
+@media print {
+  .puppynet,
+  .puppy-poof {
+    display: none;
+  }
+}

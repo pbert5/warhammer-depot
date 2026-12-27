@@ -1,4 +1,5 @@
 import { ThemeStyle, VisualThemePicker } from './VisualTheme';
+import { PuppyNet, PuppySwitch } from './PuppyNet';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { ToggleSwitch } from '@/components/ui';
 import { AssignedSymbol } from '@/unit-art/model-glyph';
@@ -14,7 +15,7 @@ import './presentation.css';
 const copiedKey = 'depot-configuration-migration-v1';
 
 export function Presentation() {
-  const { values } = useConfiguration();
+  const { values, personal, profileId } = useConfiguration();
   useEffect(() => {
     const style = document.documentElement.style;
     const variables: Values = {
@@ -37,7 +38,14 @@ export function Presentation() {
       for (const name of Object.keys(variables)) style.removeProperty(name);
     };
   }, [values]);
-  return <ThemeStyle />;
+  return (
+    <>
+      <ThemeStyle />
+      {values.visualTheme === 'Transfem Puppygirl' && personal.values.puppyExtreme === 'true' && (
+        <PuppyNet key={profileId} />
+      )}
+    </>
+  );
 }
 
 function BrowserPreferences() {
@@ -162,6 +170,7 @@ export function ConfigurationLink() {
   return (
     <section className="flex flex-col gap-2">
       <VisualThemePicker key={`theme-${profileId}`} />
+      <PuppySwitch key={`puppy-${profileId}`} />
       <Link
         to="/settings/configuration"
         className="surface-card focus-ring-primary flex items-center gap-3 p-4"
