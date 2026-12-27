@@ -284,12 +284,30 @@ export function validateCell(key: string, value: string): void {
       fail();
   }
 }
+// Personal effects never propagate to other players through packs.
+const onOff = ['true', 'false'] as const;
+export const puppyChoices = {
+  puppyExtreme: onOff,
+  puppyStyle: ['classic', 'pixel', 'poly'],
+  puppyCompanion: ['none', 'goblin', 'pupgoblin', 'snotling', 'mage'],
+  puppyInterval: ['0', '8', '15', '30', '60', '120'],
+  puppyCorners: onOff,
+  puppyBursts: onOff,
+  puppyTransitions: onOff,
+  puppyTalk: onOff,
+  puppyNews: onOff
+} as const;
+
 function checkValues(values: unknown, personal = false) {
   if (!record(values) || Object.keys(values).length > 50000)
     throw new Error('Invalid configuration rows');
   for (const [key, value] of Object.entries(values)) {
-    // Animated effects require personal opt-in. A shared pack cannot enable them.
-    if (personal && key === 'puppyExtreme' && (value === 'true' || value === 'false')) continue;
+    if (personal && Object.hasOwn(puppyChoices, key)) {
+      const choices: readonly string[] = puppyChoices[key as keyof typeof puppyChoices];
+      if (typeof value !== 'string' || !choices.includes(value))
+        throw new Error('Invalid personal effect');
+      continue;
+    }
     validateCell(key, value as string);
   }
 }

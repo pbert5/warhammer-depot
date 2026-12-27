@@ -84,3 +84,12 @@ it('prefers layer priority before model specificity and leaves the hidden row in
     ]
   ).toBe('model:boy');
 });
+
+it('keeps PuppyNet controls personal and rejects unrecognized pet styles and frequencies', () => {
+  const values = { puppyStyle: 'poly', puppyCompanion: 'snotling', puppyInterval: '15', puppyTalk: 'false' };
+  expect(validatePersonal({ ...initialPersonal, values }).values).toEqual(values);
+  for (const [key, value] of Object.entries(values)) {
+    expect(() => validateBook({ ...initialBook, base: { [key]: value } })).toThrow();
+    expect(() => validatePersonal({ ...initialPersonal, values: { [key]: 'bogus' } })).toThrow();
+  }
+});
