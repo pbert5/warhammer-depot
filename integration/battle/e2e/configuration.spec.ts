@@ -546,6 +546,9 @@ test('Extreme WAAAGH layers stay profile-scoped, loud, responsive, and reversibl
   await effects.click();
   const dialog = page.getByRole('dialog', { name: 'WAAAGH! effects', exact: true });
   await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(effects).toBeFocused();
+  await effects.click();
   await dialog.getByRole('button', { name: '8-bit', exact: true }).click();
   await dialog.getByRole('button', { name: 'Squig', exact: true }).click();
   await dialog.getByLabel('Buggy messages').selectOption('8');
