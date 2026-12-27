@@ -245,6 +245,15 @@ test('keeps visual themes with their profiles across switches and reloads', asyn
   await page.context().setExtraHTTPHeaders({});
   await page.goto('/settings');
   await check('Machine God', 'machine-god');
+  await option('Slaanesh').click();
+  await check('Slaanesh', 'slaanesh');
+  await page.reload();
+  await check('Slaanesh', 'slaanesh');
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    await fits();
+  }
+  await page.setViewportSize({ width: 1280, height: 844 });
   await option('Matrix').click();
   await check('Matrix', 'matrix');
   const signal = page.locator('.matrix-signal');

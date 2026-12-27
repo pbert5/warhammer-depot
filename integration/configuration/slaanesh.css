@@ -1,0 +1,82 @@
+:root[data-depot-theme='slaanesh'] {
+  --surface-base: #190e20;
+  --surface-card: #28142e;
+  --surface-muted: #221228;
+  --surface-soft: #381c3c;
+  --surface-elevated: #442344;
+  --surface-accent: #51263d;
+  --surface-overlay: rgb(21 8 24 / 0.83);
+  --fg: #fff3e8;
+  --fg-body: #eed8e9;
+  --fg-muted: #d8afcb;
+  --fg-subtle: #c399b8;
+  --fg-hint: #b484a6;
+  --fg-accent: #ffd7a1;
+  --readout: #ffd7a1;
+  --line-subtle: #825072;
+  --line-strong: #b17a8f;
+  --line-accent: #e3af78;
+  --color-accent-400: #ffe2b5;
+  --color-accent-500: #f3c68e;
+  --color-accent-600: #e0a86f;
+  --color-accent-700: #b97854;
+  --color-accent-ink: #2b101c;
+  color-scheme: dark;
+}
+
+:root[data-depot-theme='slaanesh'] #app-content {
+  background:
+    radial-gradient(ellipse at 50% 0, #9e37665c, transparent 42rem),
+    repeating-linear-gradient(105deg, transparent 0 2.4rem, #c8798810 2.5rem 2.65rem, transparent 2.9rem),
+    linear-gradient(105deg, #35152e, #190e20 50%, #35152e);
+}
+
+:root[data-depot-theme='slaanesh'] :is(h1, h2, .type-section) {
+  font-family: Cinzel, Georgia, serif;
+  text-wrap: balance;
+}
+
+:root[data-depot-theme='slaanesh'] h1 {
+  color: #ffe0b9;
+  text-shadow: 0 0 1em #f17c9d5c;
+}
+
+:root[data-depot-theme='slaanesh'] :is(.surface-card, [data-testid='link-card']) {
+  border-color: #986476;
+  border-radius: 1.15rem 0.2rem;
+  background-image: linear-gradient(135deg, #e2a17122, transparent 38%, #bd497322);
+  box-shadow: 0 3px 14px #13071485, inset 0 0 0 2px #af716225;
+}
+
+:root[data-depot-theme='slaanesh'] [data-testid='link-card']:is(:hover, :focus-within) {
+  border-color: #ffd7a1;
+  box-shadow: inset 0 0 0 2px #e4a9775e, 0 0 18px #ed81b22d;
+}
+
+:root[data-depot-theme='slaanesh'] :is(aside:has(> nav[aria-label='Primary']), nav[aria-label='Primary'].lg\:hidden, [data-testid='desktop-top-bar']) {
+  border-color: #d7a474;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 1.8rem, #eb9a9c10 1.8rem 1.9rem),
+    linear-gradient(135deg, #622851, #2d1333 45%, #4d1e37);
+}
+
+:root[data-depot-theme='slaanesh'] aside:has(> nav[aria-label='Primary']) {
+  border-inline-end: 3px double #d7a474;
+}
+
+:root[data-depot-theme='slaanesh'] nav[aria-label='Primary'] a[aria-current='page'] {
+  color: #ffebb9;
+  background: #642d51;
+}
+
+:root[data-depot-theme='slaanesh'] :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #ffbfe0;
+  outline-offset: 2px;
+}
+
+.theme-sample[data-sample='slaanesh'] {
+  color: #ffdc9c;
+  background: radial-gradient(ellipse at 20% 0, #ac4d7b, #4f234c 65%, #27132c);
+  border: 3px double #e8b77f;
+  border-radius: 0.8rem 0.15rem;
+}

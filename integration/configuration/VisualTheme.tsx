@@ -8,6 +8,7 @@ import { puppyLevel, puppySound } from './puppy-sound';
 import { decoratePuppyText } from './puppy-text';
 import './machine-god.css';
 import './themes.css';
+import './slaanesh.css';
 import './theme-picker.css';
 
 const icons = {
@@ -16,6 +17,7 @@ const icons = {
   ork: null,
   puppygirl: PawPrint,
   neon: Sparkles,
+  slaanesh: Sparkles,
   classic: Shield
 };
 

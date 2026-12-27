@@ -44,6 +44,7 @@ export const visualThemes = {
   'WAAAGH!': 'ork',
   'Transfem Puppygirl': 'puppygirl',
   Nyan: 'neon',
+  Slaanesh: 'slaanesh',
   'Classic Depot': 'classic'
 } as const;
 export type VisualTheme = keyof typeof visualThemes;

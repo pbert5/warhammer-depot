@@ -42,6 +42,7 @@ it('keeps visual themes independent of light and dark mode and inherits until ov
     'WAAAGH!',
     'Transfem Puppygirl',
     'Nyan',
+    'Slaanesh',
     'Classic Depot'
   ]) {
     const profile = validatePersonal({
