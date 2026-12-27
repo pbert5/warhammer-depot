@@ -266,13 +266,15 @@ test('keeps visual themes with their profiles across switches and reloads', asyn
   const roles = page.getByTestId("datasheet-role-character");
   await expect(roles).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-slaanesh-art");
-  const frieze = await page.locator("#app-content").evaluate(element => getComputedStyle(element, "::before").backgroundImage);
-  for (const file of ["stuck.webp", "cabanel.webp", "courbet.webp"]) expect(frieze).toContain(file);
+  const frieze = () => page.locator("#app-content").evaluate(element =>
+    getComputedStyle(element, "::before").backgroundImage
+  );
+  await expect.poll(frieze).toMatch(/stuck\.webp.*cabanel\.webp.*courbet\.webp/);
   await roles.click();
   await expect(roles).toHaveAttribute("aria-pressed", "true");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const animation = () => page.locator("html").evaluate(element => getComputedStyle(element, "::view-transition-new(root)").animationName);
-  expect(await animation()).toBe("court-curtain-open");
+  await expect.poll(animation).toBe("court-curtain-open");
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await animation()).not.toBe("court-curtain-open");
   for (const width of [390, 360]) {
