@@ -1,0 +1,80 @@
+import { useLayoutEffect, useState } from 'react';
+import { Cog, PawPrint, Shield, Skull } from 'lucide-react';
+import { useConfiguration } from './Provider';
+import { visualThemes, type VisualTheme } from './schema';
+import './machine-god.css';
+import './themes.css';
+import './theme-picker.css';
+
+const icons = { 'machine-god': Cog, ork: Skull, puppygirl: PawPrint, classic: Shield };
+
+export function ThemeStyle() {
+  const { visualTheme } = useConfiguration().values;
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.depotTheme = visualThemes[visualTheme as VisualTheme];
+    return () => {
+      delete root.dataset.depotTheme;
+    };
+  }, [visualTheme]);
+  return null;
+}
+
+export function VisualThemePicker() {
+  const { values, loading, profileId, personal, savePersonal } = useConfiguration();
+  const [saving, setSaving] = useState(false);
+
+  async function choose(visualTheme: string) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await savePersonal({ ...personal, values: { ...personal.values, visualTheme } });
+    } catch {
+      // ConfigurationLink displays the provider error. Keep the last saved choice checked.
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <fieldset
+      className="surface-card min-w-0 p-3"
+      disabled={loading || !profileId}
+      aria-busy={saving}
+    >
+      <legend className="sr-only">Visual theme</legend>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3">
+        <strong>Visual theme</strong>
+        <span className="text-sm text-muted" role="status">
+          {loading
+            ? 'Loading…'
+            : !profileId
+              ? 'Select a profile to save a theme.'
+              : saving
+                ? 'Saving…'
+                : 'Saves to this profile'}
+        </span>
+      </div>
+      <div className="theme-options">
+        {Object.entries(visualThemes).map(([name, id]) => {
+          const Icon = icons[id];
+          return (
+            <label key={id}>
+              <span className="theme-sample" data-sample={id} aria-hidden="true">
+                <Icon size={24} strokeWidth={2.3} />
+              </span>
+              <span>{name}</span>
+              <input
+                type="radio"
+                name="visualTheme"
+                value={name}
+                checked={values.visualTheme === name}
+                onChange={() => void choose(name)}
+              />
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}

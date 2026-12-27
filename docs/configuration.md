@@ -2,6 +2,12 @@
 
 Open **Settings → Configuration**. In narrow windows, use the sheet selector at the top in place of the directory. The old `/settings/symbols` link opens the Symbols sheet. Changing display rows leaves roster contents, loadouts, rules, points and legal model counts alone.
 
+## Choose a visual theme
+
+Go to **Settings → Visual theme** and choose **Machine God**, **WAAAGH!**, **Transfem Puppygirl** or **Classic Depot**. Depot saves the choice to the current profile. Switching profiles or opening that profile on another device restores its theme. Use **Appearance** to choose Light, System or Dark independently.
+
+Machine God is the built-in default. Classic Depot matches the previous off setting. To bring over a browser preference, open **Review previous browser settings**, select **Visual theme** and choose **Copy selected**. To follow your pack again, reset **Visual theme** under **Configuration → Appearance** and save.
+
 ## Edit a profile or a shared pack
 
 1. Pick **Shared defaults**, **Compact**, **Tabletop**, or another active pack. Settings saves a pack selection immediately. Configuration stages the selection until you choose **Save changes**.

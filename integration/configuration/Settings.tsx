@@ -1,4 +1,4 @@
-import { MachineGodStyle, MachineGodSwitch } from './MachineGod';
+import { ThemeStyle, VisualThemePicker } from './VisualTheme';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { ToggleSwitch } from '@/components/ui';
 import { AssignedSymbol } from '@/unit-art/model-glyph';
@@ -37,7 +37,7 @@ export function Presentation() {
       for (const name of Object.keys(variables)) style.removeProperty(name);
     };
   }, [values]);
-  return <MachineGodStyle />;
+  return <ThemeStyle />;
 }
 
 function BrowserPreferences() {
@@ -62,6 +62,9 @@ function BrowserPreferences() {
       let offered = false;
       try {
         offered = localStorage.getItem(copiedKey) === 'done';
+        const machineGod = localStorage.getItem('depot-machine-god');
+        if (machineGod === 'off' || machineGod === 'on')
+          old.visualTheme = machineGod === 'off' ? 'Classic Depot' : 'Machine God';
         const group = localStorage.getItem('depot-group-unit-symbols');
         if (group === 'true' || group === 'false') old.groupUnitSymbols = group;
       } catch {
@@ -158,7 +161,7 @@ export function ConfigurationLink() {
   }
   return (
     <section className="flex flex-col gap-2">
-      <MachineGodSwitch />
+      <VisualThemePicker key={profileId} />
       <Link
         to="/settings/configuration"
         className="surface-card focus-ring-primary flex items-center gap-3 p-4"
