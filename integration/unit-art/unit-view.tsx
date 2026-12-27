@@ -57,8 +57,13 @@ function GridRoot({ children }: { children: ReactNode }) {
       selectors.push('#datasheet-results, .model-picker-tiles, .unit-group, .unit-summary, .unit-draft, [data-library-grid], [data-testid="collection-inventory"], [data-testid="collection-unit-cards"], [data-testid$="-previews"], [data-testid^="armies-recent-"] > .grid, .rules-reference-grid, .detachment-tiles, .faction-tiles');
       selectors.push(view === 'grid' ? '.roster-tiles, #rules-phase-grid' : '.quick-tiles:not(.equipment-quick-grid)');
     }
-    return dynamicFill(root.current!, selectors.join(', '));
-  }, [view, cards.fill, quick.fill, equipment.fill, equipmentQuick.fill]);
+    return dynamicFill(root.current!, selectors.join(', '), grid => {
+      if (grid.matches('.quick-nav')) return quick.stretch;
+      if (grid.matches('.equipment-quick-grid')) return equipmentQuick.stretch;
+      if (grid.matches('.equipment-grid')) return equipment.stretch;
+      return cards.stretch;
+    });
+  }, [view, cards.fill, cards.stretch, quick.fill, quick.stretch, equipment.fill, equipment.stretch, equipmentQuick.fill, equipmentQuick.stretch]);
   return (
     <div ref={root} className="contents" data-unit-view={view}
       style={{

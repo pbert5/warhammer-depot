@@ -5,7 +5,29 @@ import { Drawer } from '@/components/ui';
 type Mode = 'list' | 'cards' | 'quick' | 'equipment' | 'equipmentList' | 'equipmentQuick';
 export type Feature = 'icons' | 'thumbnails' | 'details' | 'points';
 const limit = 24;
-const defaults = { columns: 0, icons: true, thumbnails: true, details: true, points: false, fill: true };
+export const defaultStretch = 150;
+
+export function readStretch(value: unknown) {
+  return typeof value === 'number' && value >= 100 && value <= 200 && value % 5 === 0
+    ? value : defaultStretch;
+}
+
+export function StretchLimit({ value, change }: { value: number; change: (value: number) => void }) {
+  return (
+    <div className="my-2">
+      <label className="flex-wrap">
+        <span className="grow">Stretch limit</span>
+        <span className="font-semibold tabular-nums">{value}%</span>
+        <input type="range" min="100" max="200" step="5" value={value}
+          aria-label="Stretch limit" aria-valuetext={value + '%'}
+          onChange={event => change(Number(event.target.value))} />
+      </label>
+      <p className="text-xs text-muted">Cards below this percentage of the shortest card’s height line up. Taller cards form separate groups.</p>
+    </div>
+  );
+}
+
+const defaults = { columns: 0, icons: true, thumbnails: true, details: true, points: false, fill: true, stretch: defaultStretch };
 function initial(mode: Mode) {
   return { ...defaults, thumbnails: mode !== 'quick' && mode !== 'equipmentQuick' };
 }
@@ -21,6 +43,7 @@ function read(mode: Mode): Settings {
       details: saved?.details !== false,
       points: saved?.points === true,
       fill: saved?.fill !== false,
+      stretch: readStretch(saved?.stretch),
       thumbnails: typeof saved?.thumbnails === 'boolean' ? saved.thumbnails : fallback.thumbnails
     };
   } catch {
@@ -186,7 +209,7 @@ export function GridSettings({ mode, features = ['icons', 'thumbnails'], selecto
       hideColumns={list} selector={selector ?? results} description={quick ? 'Quick view settings' : undefined}
       onReset={() => {
         const reset = initial(mode);
-        const patch: Partial<Settings> = { columns: 0, fill: reset.fill };
+        const patch: Partial<Settings> = { columns: 0, fill: reset.fill, stretch: reset.stretch };
         for (const feature of features) patch[feature] = reset[feature];
         change(patch);
       }}>
@@ -194,6 +217,7 @@ export function GridSettings({ mode, features = ['icons', 'thumbnails'], selecto
         <input type="checkbox" checked={settings.fill} onChange={e => change({ fill: e.target.checked })} />
         Dynamic fill
       </label>}
+      {!list && settings.fill && <StretchLimit value={settings.stretch} change={stretch => change({ stretch })} />}
       {features.map(feature => (
         <label key={feature}>
           <input type="checkbox" checked={settings[feature]} onChange={e => change({ [feature]: e.target.checked })} />

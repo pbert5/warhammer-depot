@@ -68,6 +68,7 @@ it('remembers independent grid and quick details without changing unit settings'
   click('Grid settings');
   click('2 per row');
   fireEvent.click(screen.getByLabelText('Dynamic fill'));
+  expect(screen.queryByLabelText('Stretch limit')).toBeNull();
   fireEvent.click(screen.getByLabelText('Show timing'));
   click('Done');
   expect(screen.queryByText('Shooting phase')).toBeNull();
@@ -77,6 +78,9 @@ it('remembers independent grid and quick details without changing unit settings'
   click('Quick nav');
   click('Quick view settings');
   expect(screen.getByLabelText('Show timing')).toBeChecked();
+  expect(screen.getByLabelText('Stretch limit')).toHaveValue('150');
+  fireEvent.change(screen.getByLabelText('Stretch limit'), { target: { value: '175' } });
+  expect(screen.getByText('175%')).toBeVisible();
   expect(screen.getByLabelText('Dynamic fill')).toBeChecked();
   click('3 per row');
   fireEvent.click(screen.getByLabelText('Show stratagem type'));

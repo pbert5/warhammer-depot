@@ -261,5 +261,13 @@
 [data-fill-tile] {
   grid-row-end: span var(--fill-span, 1);
   align-self: start;
-  height: auto !important;
+  --fill-height: auto;
+  height: var(--fill-height) !important;
+}
+
+.grid-settings input[type="range"] {
+  min-width: 0;
+  width: 100%;
+  height: 2.75rem;
+  cursor: pointer;
 }

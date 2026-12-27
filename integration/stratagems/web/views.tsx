@@ -4,7 +4,7 @@ import StratagemCard from '@/components/shared/stratagem-card';
 import { Drawer } from '@/components/ui';
 import { ViewSwitch, type View } from '@/unit-art/unit-view';
 import { dynamicFill } from '@/unit-art/dynamic-fill';
-import { ColumnSettings } from '@/unit-art/grid-settings';
+import { ColumnSettings, defaultStretch, readStretch, StretchLimit } from '@/unit-art/grid-settings';
 import { getStratagemTurnStyle } from '@/utils/stratagem-styles';
 import { CardNavigation } from '@/components/shared/card-navigation';
 import '@/battle/quick-nav.css';
@@ -13,9 +13,9 @@ const key = 'depot:stratagem-views';
 const defaults = {
   view: 'grid' as View,
   quick: false,
-  listDetails: { columns: 0, fill: true, timing: true, type: true },
-  gridDetails: { columns: 0, fill: true, timing: true, type: true },
-  quickDetails: { columns: 0, fill: true, timing: true, type: false }
+  listDetails: { columns: 0, fill: true, stretch: defaultStretch, timing: true, type: true },
+  gridDetails: { columns: 0, fill: true, stretch: defaultStretch, timing: true, type: true },
+  quickDetails: { columns: 0, fill: true, stretch: defaultStretch, timing: true, type: false }
 };
 
 function readPreferences() {
@@ -26,6 +26,7 @@ function readPreferences() {
       return {
         columns: Number.isInteger(value?.columns) && value.columns > 0 && value.columns <= 24 ? value.columns : 0,
         fill: value?.fill !== false,
+        stretch: readStretch(value?.stretch),
         timing: value?.timing !== false,
         type: typeof value?.type === 'boolean' ? value.type : defaults[mode].type
       };
@@ -51,8 +52,8 @@ export function StratagemViews({ children, testId }: { children: ReactNode; test
   const details = prefs[mode];
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (mode !== 'listDetails' && details.fill) return dynamicFill(root.current!, '.stratagem-grid');
-  }, [mode, details.fill]);
+    if (mode !== 'listDetails' && details.fill) return dynamicFill(root.current!, '.stratagem-grid', details.stretch);
+  }, [mode, details.fill, details.stretch]);
   function update(change: Partial<typeof defaults>) {
     const next = { ...prefs, ...change };
     setPrefs(next);
@@ -78,6 +79,9 @@ export function StratagemViews({ children, testId }: { children: ReactNode; test
                 <input type="checkbox" checked={details.fill} onChange={e => customize({ fill: e.target.checked })} />
                 Dynamic fill
               </label>}
+              {mode !== 'listDetails' && details.fill && (
+                <StretchLimit value={details.stretch} change={stretch => customize({ stretch })} />
+              )}
               <label>
                 <input type="checkbox" checked={details.timing} onChange={e => customize({ timing: e.target.checked })} />
                 Show timing
