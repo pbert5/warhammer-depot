@@ -37,7 +37,7 @@ function readLosses(storageKey: string): Losses {
 }
 
 // Keep play state out of roster saves, exports, and the loadout editor.
-export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
+export function useBattle(storageKey: string, units: depot.RosterUnit[], detachmentSummaryOption = false) {
   const quickNav = useQuickNav();
   const [losses, setLosses] = useState(() => readLosses(storageKey));
   const [temporary, setTemporary] = useState(false);
@@ -102,7 +102,7 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[]) {
         </Button>
       )}
       <WeaponKey squad={current[0]} />
-      <UnitViewSwitch quickNav={quickNav} />
+      <UnitViewSwitch quickNav={quickNav} detachmentSummaryOption={detachmentSummaryOption} />
       {temporary && (
         <p role="alert" className="w-full text-sm text-danger-fg">
           Browser storage unavailable. Changes will be lost when you leave this tab.

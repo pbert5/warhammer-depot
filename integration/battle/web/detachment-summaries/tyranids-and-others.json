@@ -1,0 +1,194 @@
+{
+  "000000884": [
+    "Host of Ascension rewards Cult Ambush staging, letting units emerge from reserves with Sustained Hits 1 and Ignores Cover until the end of their next Fight phase.",
+    "Keep characters and infantry positioned to exploit those arrivals, then charge or shoot the exposed target before the temporary bonuses expire."
+  ],
+  "000000885": [
+    "Xenocreed Congregation makes Acolyte Hybrids, Hybrid Metamorphs and Neophyte Hybrids reroll Advance and Charge rolls while led by a Character.",
+    "A Magus, Primus or Acolyte Iconward leading one of those units also grants itself Feel No Pain 3+, making character placement central to each push."
+  ],
+  "000000886": [
+    "Hypermorphic Fury gives Aberrants, Biophagus units and Purestrain Genestealers +1 to Charge rolls.",
+    "Their melee weapons gain one attack per model when the unit fights after charging that turn."
+  ],
+  "000000887": [
+    "Outlander Claw gives Cults Mounted and Vehicle models +1 Objective Control while they are not Battle-shocked.",
+    "At the end of your Command phase, an Atalan Jackals unit within range of an objective you control keeps that objective until the opponent's Level of Control exceeds yours."
+  ],
+  "000000888": [
+    "Brood Brother Auxilia allows Astra Militarum allies up to 500, 1000 or 1500 points at Incursion, Strike Force or Onslaught respectively, with a Cults Warlord and listed keyword exclusions.",
+    "Astra Militarum units select a visible enemy within 18 inches when shooting, marking it as overlapping fire so Genestealer Cults ranged attacks against it gain 1 to Hit."
+  ],
+  "000000939": [
+    "Cult Unveiled can select a Cults unit not in Engagement Range at the end of Shooting, operate an adjacent open Hatchway and make a Normal move up to 3 inches.",
+    "That unit cannot declare a charge this turn, so use Harassing Fire to claim position or open the next lane rather than to set up immediate melee."
+  ],
+  "000000940": [
+    "Genespawn Onslaught makes an enemy unit charging Cults take a Leadership test before the charge is resolved.",
+    "If it fails, that enemy suffers minus 1 to Hit for the rest of the turn, so stage the hybrids where a failed charge leaves the attacker exposed."
+  ],
+  "000000941": [
+    "Infestation Swarm protects Great Devourer units from distant shooting, imposing minus 1 to Hit when the attacker is more than 6 inches away.",
+    "Keep the assault brood outside that close range until it is ready to strike, using the penalty to make open-board approaches less punishing."
+  ],
+  "000001002": [
+    "Final Day lets you include Tyranids Vanguard Invaders up to 500, 1000 or 1500 points by battle size, while no Tyranids model may be your Warlord.",
+    "At the end of Movement, a nearby Synapse unit can deal D3+1 mortal wounds to a Cults unit to heal a Tyranid unit by that amount and give it plus 1 to Hit until your next Movement."
+  ],
+  "000001188": [
+    "Heroes of the Uprising gives Kelermorph, Locus, Reductus Saboteur and Sanctus models the KILLER keyword.",
+    "Those Killer models reroll hit and wound rolls of 1, so build firing lanes and charge routes around these characters rather than exposing them in unsupported trades."
+  ],
+  "000001189": [
+    "Purestrain Broodswarm lets an unengaged Purestrain Genestealer unit enter Strategic Reserves at the end of the opponent's Fight phase.",
+    "Use that timing to strike, survive the counterattack and disappear for a later angle, remembering this detachment cannot be combined with another Purestrain detachment."
+  ],
+  "000001190": [
+    "Xenocult Masses heals a Neophyte Hybrids unit by 3 wounds in your Command phase when it is within a terrain area.",
+    "Keep the horde in terrain while contesting objectives, and remember the Hosts tag prevents taking another Hosts detachment."
+  ],
+  "000000969": [
+    "Chosen Cabal gives ranged weapons equipped by Thousand Sons models the Ignores Cover ability.",
+    "Use that constant accuracy advantage to punish defenders behind hatchways or terrain, especially when a narrow firing lane makes every shot count."
+  ],
+  "000000970": [
+    "Devoted Thralls gives Thousand Sons melee weapons Sustained Hits 1 while targeting an enemy unit within range of an objective marker.",
+    "Fight on mission points whenever possible, using the thralls to occupy the marker so the army's melee pressure also generates extra hits."
+  ],
+  "000000971": [
+    "Fateseekers improves Overwatch so Thousand Sons models hit on unmodified 5+, and Scarab Occult Terminators can Set Overwatch in the same turn they Secure Site.",
+    "Use the Terminators to make an objective dangerous to enter, then preserve the firing lane for the opponent's movement phase."
+  ],
+  "000000983": [
+    "Hexwarp Thrallband's deployment zone is always in the Flow of Magic, while No Man's Land joins it for a phase when you control at least half its objectives.",
+    "Psychic attacks reroll Wounds of 1 in the Flow, and gain plus 1 to Wound when the attacker is wholly within it, rewarding deliberate objective control."
+  ],
+  "000001061": [
+    "Grand Coven selects one unique Command phase power each battle, adding 6 inches to Psychic weapon range, plus 1 to Psychic Wounds, or granting Devastating Wounds.",
+    "Rotate those powers to match the turn's target, keeping the sorcerers alive so the chosen effect lasts until your next Command phase."
+  ],
+  "000001062": [
+    "Changehost of Deceit permits Scintillating Legions allies up to 500, 1000 or 1500 points by battle size, with no ally as Warlord.",
+    "Keep a Thousand Sons Psyker within 6 inches and visible to a Scintillating Legions unit for its 4+ ranged invulnerable save and Cabal of Sorcerers ability."
+  ],
+  "000001063": [
+    "Warpmeld Pact lets a Tzeentch Mutant unit sacrifice itself when selected to shoot or fight, gaining plus 1 to Wound for the phase and suffering D3 mortal wounds afterward.",
+    "When targeted by enemy attacks, the same sacrifice instead subtracts 1 from Wound rolls against it, so spend the cost on the phase that matters most."
+  ],
+  "000001064": [
+    "Rubricae Phalanx improves Rubricae armour saves by 1 against attacks with an unmodified Damage characteristic of 1.",
+    "Keep the brick concentrated on the central lane and force opponents to commit high-damage weapons rather than relying on massed small-arms fire."
+  ],
+  "000001065": [
+    "Warpforged Cabal lets each Thousand Sons Vehicle reroll one Hit, Wound or Damage roll, or reroll all three when within 6 inches of a friendly Psyker.",
+    "Keep Psykers near volatile vehicles because a Deadly Demise vehicle within 6 inches inflicts mortal wounds on a 5+ when destroyed."
+  ],
+  "000001170": [
+    "Ritual of Regeneration heals a non-Monster Thousand Sons Psyker unit by D3 wounds once per turn when it successfully manifests a Ritual.",
+    "Keep the Psyker active through the turn's key ritual and use the recovery to hold a lane rather than retreating from ordinary chip damage."
+  ],
+  "000001171": [
+    "Sekhetar Cohort gives Sekhetar Robots the Psychic ability on their attacks and grants Thousand Sons Psykers an aura that improves nearby robots' melee Weapon Skill by 1.",
+    "Keep a Psyker within 12 inches of the robots so the constructs receive that melee accuracy while they anchor the key lane."
+  ],
+  "000001172": [
+    "Servants of Change makes Tzaangors Battleline, while enemy units gain 6 inches of detection range when a friendly Mutant unit shoots.",
+    "Use the horde to occupy objectives and accept that its shooting will expose targets more readily, with the MUTANT tag preventing another Mutant detachment."
+  ],
+  "000000748": [
+    "Invasion Fleet selects one Hyper-adaptation at the start of the first battle round and keeps it for the battle.",
+    "Swarming Instincts grants Sustained Hits 1 against Infantry or Swarms, Hyper-aggression grants Lethal Hits against Monsters or Vehicles, and Hive Predators gives Critical Hits Precision against Characters."
+  ],
+  "000000769": [
+    "Crusher Stampede gives Tyranid Monsters plus 1 to Hit when below Starting Strength and plus 1 to Wound when Below Half-strength.",
+    "A non-Battle-shocked Monster at Starting Strength also gains 2 Objective Control, so decide whether to preserve a healthy anchor or trade it for damage."
+  ],
+  "000000770": [
+    "Unending Swarm lets an Endless Multitude unit make a surge move up to D6 inches in the opponent's Shooting phase after enemy fire destroys one of its models.",
+    "Layer waves across objectives so casualties create movement and the surviving brood can occupy a better position before the next activation."
+  ],
+  "000000771": [
+    "Assimilation Swarm lets each Harvester regenerate one nearby Tyranids unit in your Command phase, either healing D3+1 wounds or returning one destroyed Infantry model.",
+    "Endless Multitude units instead return up to three models, so keep Harvesters within 6 inches of the brood that most needs to recover."
+  ],
+  "000000772": [
+    "Vanguard Onslaught lets Tyranids charge after Falling Back, while Vanguard Invaders can charge after Advancing.",
+    "Use those permissions to keep fast organisms in contact with the priority target, trading a normal movement restriction for a decisive follow-up charge."
+  ],
+  "000000773": [
+    "Synaptic Nexus selects one Synaptic Imperative at the start of each battle round, and each can be selected only once per battle.",
+    "Within Synapse Range, choose a 5+ invulnerable save, plus 1 to Advance and Charge, or plus 1 to melee Hit rolls for the turn's key push."
+  ],
+  "000000973": [
+    "Tyranid Attack makes Shadow in the Warp impose minus 1 on every resulting Battle-shock test.",
+    "Each enemy unit that fails one of those tests cannot Fire Overwatch this turn, opening a safer charge route through the ship's corridors."
+  ],
+  "000000974": [
+    "Boarding Swarm lets a Tyranids unit make a Normal move up to 3 inches after an enemy Falls Back from its Engagement Range, provided no other enemy remains engaged.",
+    "Use the permission to retake a hatchway or maintain pressure on the fleeing prey instead of letting the opponent reset the corridor."
+  ],
+  "000000975": [
+    "Biotide lets Tyranids models move through friendly Tyranids models, and adds 1 to roll-offs when attempting to operate a closed Hatchway an opponent contests.",
+    "Pack the corridor with overlapping broods so friendly bodies never block the route, then use the improved roll to force entry into the next room."
+  ],
+  "000000979": [
+    "Infestation Swarm gives Great Devourer units minus 1 to Hit against ranged attacks from models more than 6 inches away.",
+    "Keep those units at the safer distance until the assault turn, then close inside the penalty's range only when the charge or objective is worth the risk."
+  ],
+  "000000982": [
+    "Warrior Bioform Onslaught makes both Tyranid Warrior weapon variants Battleline, while Tyranid Warriors, Tyranid Primes and Winged Tyranid Primes gain a 5+ invulnerable save.",
+    "Keep the Warrior core central so its improved resilience supports the smaller broods and fills the army's Battleline requirement."
+  ],
+  "000001057": [
+    "Subterranean Assault gives every Tyranid model rerolls of Hit rolls of 1 and lets Burrower units place a Tunnel Marker within 1 inch when arriving from Reserves.",
+    "Later reinforcements can arrive wholly within 9 inches of that marker and more than 6 inches from enemies, but an enemy ending a move within 3 inches removes it."
+  ],
+  "000001197": [
+    "Ambush Predators gives Deathleaper, Lictor and Neurolictor units Deep Strike, while Lictors and Neurolictors reroll Hit rolls of 1 against Character units.",
+    "Use Deep Strike to threaten a leader from an unexpected angle, then preserve the assassin until the rerolls can secure the decisive attack."
+  ],
+  "000001198": [
+    "Talons of the Norn Queen lets a Norn Emissary or Norn Assimilator use Protean Purpose once per battle in your Command phase.",
+    "That unit can replace its previous Singular Purpose selection, so delay the choice until the opponent reveals which objective or target the Norn must solve."
+  ],
+  "000000777": [
+    "Berzerker Warband gives a World Eaters unit plus 1 Attack and plus 2 Strength on melee weapons after it makes a Charge move.",
+    "Chain charges into the nearest valuable target so the bonus lasts through the turn's fights and the army never loses momentum."
+  ],
+  "000000977": [
+    "Boarding Butchers forces every enemy unit targeted by a World Eaters charge to take a Battle-shock test.",
+    "Stage units behind hatchways and declare multi-unit charges when possible, using failed tests to make the close-quarters assault more decisive."
+  ],
+  "000000978": [
+    "Skullsworn gives a destroyed World Eaters model a 5+ chance to remain and fight after a melee attack if it has not fought that phase, excluding Kharn.",
+    "Commit the unit where a final swing can change the combat, then remove the model after it fights if the Reap the Tally roll succeeds."
+  ],
+  "000001007": [
+    "Vessels of Wrath lets non-Epic Hero World Eaters Character models choose Cleave 1 or plus 1 Armour Penetration for their melee attacks when selected to fight.",
+    "Build charge lanes for the champion and choose Cleave against a horde or extra AP against a durable target."
+  ],
+  "000001042": [
+    "Cult of Blood selects one unique Idols of Khorne ability each Command phase for its Titanic and Monster units.",
+    "The selected aura can give nearby Jakhals or Goremongers plus 1 to Hit and Wound, plus 1 inch Move with plus 1 to Advance and Charge, or a 4+ invulnerable save."
+  ],
+  "000001043": [
+    "Khorne Daemonkin gains one Blood Tithe point on a 3+ each time a Blood Legions or World Eaters unit destroys an enemy unit.",
+    "Spend 2 to gain Feel No Pain 5+ against Psychic attacks and mortal wounds, 3 for Lance, 4 for a 4+ invulnerable save, or 5 for Blessings of Khorne."
+  ],
+  "000001044": [
+    "Possessed Slaughterband lets a World Eaters Possessed unit make a D6-inch surge move in the opponent's Shooting phase after enemy fire destroys one of its models.",
+    "Advance possessed units through cover and use the reactive move to reach a better charge lane or objective before the next turn."
+  ],
+  "000001045": [
+    "Goretrack Onslaught gives a World Eaters unit plus 1 to Charge rolls and Lance on melee weapons until the end of the turn when it disembarks from a Transport.",
+    "Time disembarkation for the turn of impact, then direct the enhanced charge into the hardest target the transport can reach."
+  ],
+  "000001178": [
+    "Brazen Engines lets each friendly Daemon Vehicle select one enemy unit engaged with it at the start of the Fight phase for a Battle-shock roll at minus 1.",
+    "Concentrate engines on key defenders and use the repeated pressure to weaken objective holders, remembering the Onslaught tag blocks another Onslaught detachment."
+  ],
+  "000001179": [
+    "Butchers of Khorne rolls for an extra Blessing of Khorne at the start of the Fight phase when a Terminator Squad is engaged.",
+    "Keep the elite block advancing toward a mission-critical lane so the temporary Blessing activates for every friendly Terminator Squad during that phase."
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "000000750": [
+    "Gladius rewards a flexible battle plan, choose each Combat Doctrine once from the Command phase.",
+    "Devastator permits shooting after Advancing, Tactical permits shooting and charging after Falling Back, and Assault permits charging after Advancing for Adeptus Astartes units."
+  ],
+  "000000758": [
+    "Liberator Assault Group is a close-combat Blood Angels formation built around decisive charges.",
+    "After a Charge move, each Adeptus Astartes unit gains +1 Attack and +2 Strength for melee weapons until the phase ends, the army must use Blood Angels units only."
+  ],
+  "000000793": [
+    "Anvil Siege Force favors patient gunlines and fortified firing lanes.",
+    "All Adeptus Astartes ranged weapons gain Heavy, and weapons already Heavy gain +1 to wound when their unit Remained Stationary, so plan firing positions before the Command phase ends."
+  ],
+  "000000794": [
+    "Ironstorm Spearhead turns every phase into a coordinated armoured push.",
+    "Once per phase for each Adeptus Astartes unit, reroll one Hit, Wound, or Damage roll for a model in that unit, smoothing the key roll without requiring a stationary position."
+  ],
+  "000000795": [
+    "Firestorm Assault Force wants transports and infantry inside lethal short range.",
+    "Adeptus Astartes ranged weapons gain Assault, and attacks against targets within 12 inches gain +1 Strength, rewarding aggressive positioning before shooting."
+  ],
+  "000000796": [
+    "Stormlance Task Force is a mobile shock force that keeps pressure on exposed flanks.",
+    "Adeptus Astartes units remain eligible to declare charges after Advancing or Falling Back, turning movement into a charge-enabling tool rather than a retreat."
+  ],
+  "000000797": [
+    "Vanguard Spearhead is a stealth and reconnaissance detachment that survives by controlling distance.",
+    "Unless the attacker is within 12 inches, ranged attacks against Adeptus Astartes units grant the target Benefit of Cover, close-range attackers bypass this protection."
+  ],
+  "000000798": [
+    "The 1st Company Task Force concentrates veterans against one decisive Oath of Moment target.",
+    "Once per battle, use the rule in your Command phase so attacks by models with Oath of Moment can also reroll Wounds against that selected target until the next Command phase."
+  ],
+  "000000808": [
+    "Black Spear Task Force adapts its Deathwatch mission tactic to the prey in front of it.",
+    "At Command phase start choose Furor for Sustained Hits 1, Malleus for Lethal Hits, or Purgatus for Precision on Critical Hits, each tactic is usable once per battle."
+  ],
+  "000000834": [
+    "Unforgiven Task Force is a Dark Angels force that refuses to surrender objectives under pressure.",
+    "Battle-shocked Adeptus Astartes units retain OC 1, while your Command phase can give one unit +1 OC until the next Command phase, only Dark Angels units are eligible."
+  ],
+  "000000835": [
+    "Inner Circle Task Force makes objective selection the centre of its Deathwing plan.",
+    "At Movement phase start choose a controlled objective for Defensive Footing or uncontrolled objectives for Aggressive Push, Deathwing Infantry gain +1 to wound near a Vowed objective during Aggressive Push."
+  ],
+  "000000836": [
+    "Company of Hunters is a manoeuvre-focused Dark Angels force, especially effective with mounted units.",
+    "Adeptus Astartes units gain Assault after Falling Back, while Mounted units can still charge after Advancing or Falling Back and Outrider Squads become Battleline."
+  ],
+  "000000900": [
+    "The Lost Brethren turns Death Company attrition into relentless melee pressure.",
+    "Death Company melee attacks reroll Wounds of 1 below Starting Strength and reroll Wounds instead when Below Half-strength, Death Company Marines gain Battleline, with a Blood Angels-only army restriction."
+  ],
+  "000000901": [
+    "The Angelic Host is a Blood Angels jump-pack detachment built around repeated descent.",
+    "At opponent-turn end, select Jump Pack units not in Engagement Range, place them in Strategic Reserves, and set them up with Deep Strike next Movement phase, the count depends on battle size."
+  ],
+  "000000905": [
+    "Boarding Strike is a close-quarters force that turns hatchway fights into volleys.",
+    "When a unit shoots with a model within 1 inch of an open Hatchway and wholly on one side, its ranged weapons gain Sustained Hits 1 against an enemy opposite until phase end."
+  ],
+  "000000906": [
+    "Pilum Strike Team is a Phobos-armoured infiltration force for fast voidship raids.",
+    "Adeptus Astartes units remain eligible to shoot in a turn when they Advanced or Fell Back, keeping their mobile firepower active through tight corridors."
+  ],
+  "000000907": [
+    "Terminator Assault is a resilient boarding detachment designed to hold cramped corridors through concentrated firepower.",
+    "Once per battle, when selecting the Oath of Moment target in your Command phase, Sacred Oath lets Adeptus Astartes models reroll Wounds against it until the next Command phase."
+  ],
+  "000000981": [
+    "Lion’s Blade Task Force combines Ravenwing speed with Deathwing follow-through.",
+    "Enemy non-Monster, non-Vehicle units Falling Back from Ravenwing must take Desperate Escape tests, and Deathwing charges gain +2 when a Ravenwing unit already engages a target."
+  ],
+  "000000994": [
+    "Librarius Conclave lets psykers shift disciplines to answer the battlefield’s problem.",
+    "At battle-round start choose Biomancy (+2 Move), Divination (reroll hit and wound 1s), Pyromancy (+1 AP within 12 inches), Telekinesis (-1 enemy Strength), or Telepathy (ignore BS, WS, and hit modifiers)."
+  ],
+  "000001004": [
+    "Angelic Inheritors lets Blood Angels Characters carry chosen legacies through the battle.",
+    "At first battle-round start select two, Fall Back and still shoot or charge, reroll hit and wound 1s, or reroll Advances and Charges, choices remain active all battle."
+  ],
+  "000001006": [
+    "Wrathful Procession builds a Black Templars battle line around Chaplain-led resolve.",
+    "Friendly Chaplain units gain a 5+ invulnerable save against ranged attacks, giving these leaders a durable anchor for the procession."
+  ],
+  "000001008": [
+    "Champions of Fenris turns Space Wolves Infantry Characters into reactive leaders of the hunt.",
+    "Once per battle round per unit, an eligible Infantry Character can use Heroic Intervention regardless of other uses, and that use does not limit Heroic Intervention elsewhere in the phase."
+  ],
+  "000001059": [
+    "Wrath of the Rock is a durable Dark Angels formation for surviving high-strength fire.",
+    "When a Strength-greater-than-Toughness attack targets Adeptus Astartes Infantry or Mounted, subtract 1 from that Wound roll."
+  ],
+  "000001068": [
+    "Saga of the Hunter rewards Space Wolves that coordinate packs against isolated prey.",
+    "A melee attack gains +1 Hit when its target is engaged by another Adeptus Astartes unit or outnumbered, after the Quarry tally reaches the battle-size threshold, completed Saga also grants +1 Wound."
+  ],
+  "000001069": [
+    "Saga of the Bold is a Space Wolves hero force that builds power through boasts.",
+    "Characters can reroll one Hit, Wound, or Damage roll when shooting or fighting, and three different boasts complete the Saga to unlock all three rerolls for every Adeptus Astartes unit."
+  ],
+  "000001070": [
+    "Saga of the Beastslayer is a Space Wolves force built to hunt Characters, Monsters, and Vehicles.",
+    "Those targets grant Lethal Hits, while destroying enough of them to meet the battle-start Beastslayer tally completes the Saga and extends Lethal Hits to all attacks."
+  ],
+  "000001086": [
+    "Forgefather’s Seekers is a Salamanders force for aggressive short-range firefights.",
+    "Adeptus Astartes ranged weapons gain Assault and +1 Strength within 12 inches, while with Vulkan He’stan, Infernus Squads can start Actions after Advancing or shoot after starting an Action."
+  ],
+  "000001091": [
+    "Companions of Vehemence is a Black Templars assault force built for relentless movement.",
+    "Adeptus Astartes units can reroll Advance and Charge rolls, giving the crusade dependable reach without requiring a separate target or phase trigger."
+  ],
+  "000001092": [
+    "Vindication Task Force is a Black Templars objective force built around Ancient standards and Crusader surges.",
+    "Ancient units near objectives subtract 1 from stronger attacks’ Wound rolls, while Crusader Squads can direct a surge move toward their nearest objective instead of selecting a surge target."
+  ],
+  "000001093": [
+    "Godhammer Assault Force is a mechanised Black Templars spearhead built around decisive disembarkations.",
+    "A unit disembarking before a charge forces one charge target to take Battle-shock, and its models add 1 to melee Hit rolls that turn."
+  ],
+  "000001103": [
+    "Emperor’s Shield is an Imperial Fists veteran formation that focuses coordinated fire on the Oath target.",
+    "Models with Oath of Moment reroll Wounds of 1 against that target, while Darnath Lysander’s unit rerolls Wounds outright, the army must use Imperial Fists units only."
+  ],
+  "000001104": [
+    "Shadowmark Talon is a Raven Guard ambush force that protects operatives while they reposition.",
+    "Unless the attacker is within 12 inches, ranged attacks grant Benefit of Cover, and once per battle round Into Darkness costs 0CP while Aethon Shaan is on the battlefield."
+  ],
+  "000001118": [
+    "Hammer of Avernii is an Iron Hands veteran force that keeps its Oath target under relentless calculation.",
+    "Oath of Moment attacks reroll Wounds of 1, and once per battle round Caanok Var can nominate a visible replacement target after the current Oath target is destroyed."
+  ],
+  "000001119": [
+    "Spearpoint Task Force is a White Scars mounted spearhead designed to strike and disengage.",
+    "Units can charge after Advancing or Falling Back, after Suboden Khan destroys an enemy and is no longer engaged, his unit can move up to 6 inches at Fight phase end."
+  ],
+  "000001120": [
+    "Blade of Ultramar is a combined-arms Ultramarines detachment that cycles Codex doctrines with discipline.",
+    "Across up to three Command phases choose Devastator, Tactical, or Assault Doctrine, enabling shoot-after-Advance, shoot-and-charge-after-Fall-Back, or charge-after-Advance, Marneus Calgar allows a doctrine to be repeated."
+  ],
+  "000001123": [
+    "Rage-cursed Onslaught is a Blood Angels melee force that turns a charge into a decisive killing wave.",
+    "Adeptus Astartes melee attacks reroll Wounds of 1, and a unit that charged gains +1 Attack, if Battle-shocked, that charged unit gains +2 Attacks instead."
+  ],
+  "000001126": [
+    "Each Hunting Pack can normally be chosen once and grants Adeptus Astartes Advance and Charge rerolls, better ranged accuracy or a choice of melee hit effects.",
+    "Once per battle, Logan Grimnar can repeat a pack while on the battlefield."
+  ],
+  "000001130": [
+    "Bastion Task Force uses Battleline squads to hold ground, counterattack, and redeploy.",
+    "Battleline units can shoot, charge, and start Actions after Advancing or Falling Back, after they attack, mark a hit enemy as auspex scanned and reroll Hit rolls of 1 against it."
+  ],
+  "000001131": [
+    "Orbital Assault Force is a drop assault putting reinforcements into battle.",
+    "At Declare Battle Formations select non-Titanic units for Deep Strike—two in Incursion, three in Strike Force, or four in Onslaught, units set up this turn reroll Wounds and Hits after Drop Pod arrival."
+  ],
+  "000001132": [
+    "Reclamation Force is an Ultramarines objective assault that grows tougher while reclaiming territory.",
+    "Melee attacks against units within objective range gain +1 AP, attacks against a unit holding an objective controlled at phase start suffer -1 to wound when stronger than Toughness, or against Titus."
+  ],
+  "000001139": [
+    "Shield of the Void is a boarding force built to purge enemy vessels deck by deck.",
+    "Overwatch attacks hit on unmodified 5s, while attacks against an Adeptus Astartes unit Set To Defend suffer -1 to Hit."
+  ],
+  "000001146": [
+    "Ceramite Sentinels makes terrain a temporary Space Marines strongpoint.",
+    "Inside a terrain feature, models reroll Hit and Wound rolls of 1, a unit gains Entrenched if it started on the battlefield, moved no more than 3 inches, and remains there."
+  ],
+  "000001147": [
+    "Armoured Speartip is a transport-heavy force for delivering infantry through a collapsing line.",
+    "After a non-Fly Transport moves normally or Advances, disembarking units can move D6 inches, or D3+3 from a Heavy Transport, vehicles with 14+ Wounds gain Heavy Transport."
+  ],
+  "000001148": [
+    "Headhunter Task Force is an elite armoured formation that turns tanks into mobile hunters.",
+    "Tank Ace units add 6 inches to Move instead of rolling when Advancing and reroll Damage when shooting without Advancing, up to three eligible vehicles gain Character during Muster Armies."
+  ],
+  "000001210": [
+    "The Living Miracle is a Black Templars detachment themed around the Emperor’s Champion and exceptional deeds.",
+    "The Emperor’s Champion can reroll one Hit roll and one Wound roll when selected to fight, and enhancements from this detachment do not count toward the army enhancement total."
+  ],
+  "000001209": [
+    "Marshal’s Household is a Black Templars character-led force centred on warrior-knights and the Emperor’s Champion.",
+    "Friendly Sword Brethren Squads gain +1 Objective Control, making these units stronger anchors for contested objectives."
+  ],
+  "000001213": [
+    "Legacy of Grace is a Blood Angels character detachment that turns leaders into faster assault anchors.",
+    "Friendly Blood Angels Infantry Characters, except Commander Dante, add 1 to Advance and Charge rolls, its GRACE tag prevents taking another GRACE detachment."
+  ],
+  "000001214": [
+    "Encarmine Speartip is a Blood Angels formation built around golden elite counterassaults.",
+    "Sanguinary Guard can Fall Back and remain eligible to shoot and declare a charge, allowing them to disengage and immediately reclaim the initiative."
+  ],
+  "000001215": [
+    "Wrath of the Doomed is a Death Company assault force that treats speed as a dangerous bargain.",
+    "When a Death Company unit Advances, suffer D3+1 mortal wounds to keep it eligible to charge, the detachment carries the DOOMED tag."
+  ],
+  "000001204": [
+    "Dark Age Arsenal is a Dark Angels plasma-focused detachment that pushes ancient weapons past normal output.",
+    "Adeptus Astartes weapon profiles with Plasma in their names count as plasma profiles, and those profiles gain +1 Strength, the army must use Dark Angels units only."
+  ],
+  "000001205": [
+    "Darkflight Pursuit is a Ravenwing air-and-speeder detachment for controlling lanes at speed.",
+    "Ravenwing FLY units’ ranged attacks gain Ignores Cover, making their opening passes reliable against prepared targets."
+  ],
+  "000001206": [
+    "Interrogation Conclave weaponises Dark Angels Chaplains’ fear and battlefield presence.",
+    "When a Chaplain destroys an enemy unit in the Fight phase, enemy units within 6 inches take Battle-shock tests, and enemies within 6 inches of a Chaplain suffer -1 Leadership."
+  ],
+  "000001207": [
+    "Legends of Saga and Song is a Space Wolves Terminator assault force that prizes the charge.",
+    "Adeptus Astartes Terminator units add 1 to Charge rolls, helping elite squads commit reliably to close combat."
+  ],
+  "000001208": [
+    "Veterans of the Fang is a Space Wolves force that turns Grey Hunters into flexible mission specialists.",
+    "Grey Hunters can start an Action without losing eligibility to shoot, and one Grey Hunters unit can split into two roughly equal units during Declare Battle Formations."
+  ],
+  "000001221": [
+    "Vengeful Hosts is an airborne Space Marines detachment that rewards decisive ingress and charges.",
+    "After a friendly Adeptus Astartes FLY Infantry unit makes an ingress or charge move, its attacks can reroll Hit rolls of 1 that turn."
+  ],
+  "000001211": [
+    "Fulguris Task Force is a fast Dark Angels speeder force built to arrive before the enemy can react.",
+    "Selected Land Speeder, Storm Speeder Hailstrike, Hammerstrike, and Thunderstrike units gain Speeder, and Speeder units can make an ingress move in your first Movement phase."
+  ],
+  "000001212": [
+    "Subversion Assets turns Phobos and Scouts into Raven Guard threat detectors.",
+    "In the Shooting phase, a Phobos or Scout Squad can detect one visible enemy within 12 inches, increasing that enemy’s detection range by 3 inches while detected."
+  ]
+}

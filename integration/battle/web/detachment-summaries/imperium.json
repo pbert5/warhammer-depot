@@ -1,0 +1,222 @@
+{
+  "000000765": [
+    "Shield Host is a Custodes assault formation built to win decisive melee exchanges around key objectives.",
+    "At each battle-round start, choose Martial Ka’tah Critical Hits on unmodified 5+ or improve melee Armour Penetration by 1 until the next round."
+  ],
+  "000000861": [
+    "Talons Of The Emperor rewards a coordinated Custodes and Sisters of Silence force that stays mutually supporting.",
+    "Anathema Psykana within 6 inches grant nearby Custodes a 5+ Feel No Pain against Psychic Attacks and mortal wounds, while nearby Sisters gain +1 to Hit."
+  ],
+  "000000862": [
+    "Null Maiden Vigil turns Anathema Psykana into a pressure net for disrupting psykers and weakened enemy units.",
+    "In the opponent’s Command phase, enemy Psykers or units below Starting Strength within 12 inches must take Battle-shock, with Below Half-strength units suffering -1 to that test."
+  ],
+  "000000863": [
+    "Auric Champions focuses Custodes Characters into a character-led spearhead that hunts one priority target at a time.",
+    "At your Command phase start, select an enemy unit. Until your next Command phase, Custodes Character units add 1 to Wound rolls against it."
+  ],
+  "000000909": [
+    "Voyagers in Darkness is a void-fighting Custodes detachment suited to boarding actions and aggressive shipboard advances.",
+    "While an enemy is within Engagement Range of Custodes, subtract 1 from that enemy unit’s Objective Control."
+  ],
+  "000000910": [
+    "Black Ship Guardians frames Sisters of Silence defending psykers or sweeping enemy vessels clean.",
+    "At the first battle-round start, select up to two quarries including the enemy Warlord. Sisters reroll Hit rolls of 1 against them and may charge them without visibility."
+  ],
+  "000000986": [
+    "Solar Spearhead centers Custodes Vehicles and Walkers in an advancing engine assault.",
+    "Vehicles gain +2 Objective Control at Starting Strength and hit rerolls as damaged. Walkers gain 2 inches Move and +1 Advance and Charge, while two can become Characters during mustering."
+  ],
+  "000001029": [
+    "Lions of the Emperor is an elite Custodes assault concept for small groups of exceptional champions striking independently.",
+    "Custodes units excluding Vehicles add 1 to Hit and Wound rolls when no other friendly unit is within 6 inches."
+  ],
+  "000001164": [
+    "Might of the Moritoi is built around Auramite-clad Dreadnoughts that bring ancient walkers directly into crushing melee.",
+    "Custodes Walker units gain 2 inches Move and add 1 to Advance and Charge rolls, and this Armoury detachment cannot pair with another Armoury detachment."
+  ],
+  "000001165": [
+    "Silent Hunters presents the Sisters of Silence as a mobile pursuit force stalking prey through concealment and sudden attacks.",
+    "Anathema Psykana can Advance and still start an action. In Shooting, they select an enemy within 12 inches to increase its detection range by 3 inches."
+  ],
+  "000001166": [
+    "Tharanatoi Hammerblow emphasizes Terminator-armoured Custodes delivering a compact, hard-hitting assault.",
+    "Custodes Terminator units that made an ingress move this turn can reroll their Charge roll, and this Lions detachment cannot pair with another Lions detachment."
+  ],
+  "000000762": [
+    "Rad-Zone Corps turns the Mechanicus deployment zone into a hazardous opening and continuing morale problem for intruders.",
+    "At round one’s start, enemies there choose cover or standing firm before bombardment. From round two onward, roll each Command phase for mortal wounds and Battle-shock."
+  ],
+  "000000820": [
+    "Skitarii Infantry, Skitarii Mounted units and Ironstrider Ballistarii gain Stealth.",
+    "Use their protection from ranged fire to screen advances and hold exposed firing positions."
+  ],
+  "000000821": [
+    "Choose a battle-long Benediction at the start of round one to shape your Cult Mechanicus force.",
+    "Pick better Armour Penetration at half range or extra melee Strength and Attacks for units fighting after a charge."
+  ],
+  "000000822": [
+    "Explorator Maniple makes one objective the anchor for a methodical Mechanicus advance and coordinated fire.",
+    "At each Command phase start, designate an Acquisition objective. Mechanicus models reroll Wound rolls of 1 when their unit or target is within its range."
+  ],
+  "000000823": [
+    "Cohort Cybernetica favors Legio Cybernetica robots as fast-moving objective holders rather than static gun platforms.",
+    "Legio Cybernetica models gain 2 inches Move, and gain +1 Objective Control while their unit is not Battle-shocked."
+  ],
+  "000000912": [
+    "Electromartyrs depicts Tech-Priests spending expendable resources and dangerous technology to seize shipboard relics.",
+    "When an Adeptus Mechanicus unit shoots, it can improve ranged Armour Penetration by 1 until phase end, but those weapons gain Hazardous."
+  ],
+  "000000913": [
+    "Response Clade is a Skitarii shipboard defense force designed to answer intrusions and then counterboard the attacker.",
+    "At each battle-round start, choose melee or ranged attacks, then Skitarii reroll a Hit roll of 1 for attacks of that type until round end."
+  ],
+  "000000914": [
+    "Machine Cult treats a Mechanicus voidship as a forge-temple whose tech-clergy can erupt into zealous close-quarters warfare.",
+    "Tech-Priest and Electro-Priest units add 1 to Advance rolls, Charge rolls, and Battle-shock tests."
+  ],
+  "000000984": [
+    "Haloscreed Battle Clade rewards active noospheric command, rewriting Mechanicus units’ battlefield functions each turn.",
+    "In your Command phase, select one, two, or three units by battle size. Until next Command phase they gain Halo Override and one bonus of Move, Toughness, Advance-charge access, or Stealth."
+  ],
+  "000001143": [
+    "Eradication Cohort is a Mechanicus assault formation aimed at systematically removing enemy forces through concentrated destruction.",
+    "Skitarii reroll a Hit roll of 1 under the Protector Imperative and reroll a Wound roll of 1 under the Conqueror Imperative."
+  ],
+  "000001158": [
+    "Cohort Acquisitus presents adapted Skitarii hunters as a forward reconnaissance force that identifies and eliminates priority targets.",
+    "Pteraxii, Infiltrators, Rangers, and Serberys units gain Recon Augury, letting them mark a visible enemy within 12 inches to increase its detection range by 3 inches."
+  ],
+  "000001159": [
+    "Lords of the Forge centers senior cyber-clergy directing loyal Mechanicus forces toward carefully chosen objectives.",
+    "Tech-Priests gain a 4+ invulnerable save and Feel No Pain 5+, and can roll to Battle-shock a nearby Vehicle at -1 or remain hidden while shooting."
+  ],
+  "000001160": [
+    "Luminen Auto-choir focuses Electro-Priests whose ecstatic chants drive a disruptive, energized advance.",
+    "Corpuscarii ranged attacks gain Lethal Hits, while Fulgurites heal D3 wounds after fighting, and this Data-Psalm detachment cannot pair with another Data-Psalm detachment."
+  ],
+  "000000927": [
+    "Embarked Regiment is a balanced shipboard Guard force built to fortify compartments, defend billets, and board enemy vessels.",
+    "When an Astra Militarum unit shoots, it can ignore another friendly non-Ogryn unit for visibility until phase end."
+  ],
+  "000000928": [
+    "Tempestus Boarding Regiment favors fast raids that seize vital ship locations before the enemy can regroup.",
+    "If a Militarum Tempestus unit is within 1 inch of an open Hatchway and shares its side, its ranged weapons gain Lethal Hits against an enemy across that Hatchway."
+  ],
+  "000000760": [
+    "Combined Arms rewards an Astra Militarum battle group that pairs Regiment infantry with Squadron armor and targets the right prey.",
+    "Regiment ranged attacks against visible non-Monsters and non-Vehicles gain Lethal Hits, while Squadron ranged attacks against visible Monsters or Vehicles gain Lethal Hits."
+  ],
+  "000000996": [
+    "Bridgehead Strike makes Militarum Tempestus an elite force for rapid assaults onto key targets.",
+    "With a Militarum Tempestus Officer Warlord, Tempestus Scions gain Battleline and +1 Objective Control. Units set up this turn gain +1 ranged Hit when selected to shoot."
+  ],
+  "000001010": [
+    "Siege Regiment is a Guard formation for grinding through fortified positions and disrupting enemy defenses.",
+    "At each battle-round start choose artillery support, with Creeping Barrage shaking distant units, Incendiary Bombardment removing their cover, or Smoke Shells granting Stealth."
+  ],
+  "000001011": [
+    "Mechanised Assault combines Guard infantry and transports for a mobile force that reaches objectives under armored protection.",
+    "Astra Militarum models add 1 to Wound rolls for ranged attacks in a turn when they disembarked from a Transport."
+  ],
+  "000001012": [
+    "Hammer of the Emperor is a direct Guard offensive built to overwhelm enemies through disciplined, concentrated firepower.",
+    "Squadron units advancing add 6 inches to Move without rolling, can pass through Engagement Range, and cannot end that move there."
+  ],
+  "000001013": [
+    "Recon Element emphasizes forward observers and screening troops that locate threats before the main Astra Militarum force commits.",
+    "Astra Militarum units excluding Titanic units have Stealth, making the formation suited to covered reconnaissance and forward positioning."
+  ],
+  "000001121": [
+    "Grizzled Company relies on veteran soldiers whose discipline lets them hold priority ground through prolonged, bloody fighting.",
+    "Astra Militarum Officers issue one additional Order, and ordered units reroll Hit rolls of 1 for their attacks."
+  ],
+  "000001149": [
+    "Steel Hammer is an armored Guard spearhead using tanks and super-heavy guns to smash resistance.",
+    "Titanic and Squadron units can shoot enemies within Engagement Range without the usual Hit penalty when no other friendly unit is engaged, and selected Titanic units can become Characters."
+  ],
+  "000001150": [
+    "Armoured Infantry pairs transports and foot soldiers to seize objectives, reinforce weak lines, and turn mobility into staying power.",
+    "Officers can Order Armoured Skirmishers to make a D6-inch Normal move when an enemy ends a Normal or Advance move within 8 inches."
+  ],
+  "000001161": [
+    "Abhuman Auxiliaries highlights Ogryn and Ratling specialists whose unusual talents add flexible muscle to a Guard objective force.",
+    "Bullgryn, Ogryn, and Ratling units gain Abhuman, while Commissars can issue Take Aim or one Order to an Abhuman unit."
+  ],
+  "000001163": [
+    "Designation Force is a forward reconnaissance formation tasked with exposing hidden enemy positions for destruction.",
+    "Scout Sentinels and Astra Militarum Infantry Smoke units can mark a visible enemy within 12 inches to increase its detection range by 3 inches."
+  ],
+  "000000892": [
+    "Choose a mission tactic at the start of your Command phase, using each once per battle.",
+    "Until your next Command phase, Deathwatch units gain Sustained Hits 1, Lethal Hits or Precision on Critical Wounds, depending on the tactic."
+  ],
+  "000000893": [
+    "Ordo Hereticus Purgation Force is a specialist anti-heretic force that strips cover advantages and punishes massed Chaos units.",
+    "Ranged weapons of the listed Arbites, Inquisitorial, and Ordo Hereticus models Ignore Cover. Attacks against Chaos units of five or more models also gain Sustained Hits 1."
+  ],
+  "000000894": [
+    "Ordo Malleus Daemon Hunters builds around Inquisitorial specialists whose reliable attacks improve further against daemonic targets.",
+    "Inquisitors, Inquisitorial Agents, and Ordo Malleus models reroll Hit rolls of 1, and also reroll Wound rolls of 1 when attacking a Daemon unit."
+  ],
+  "000000895": [
+    "Imperialis Fleet is an Agents force that alternates between eliminating targets and securing objectives.",
+    "At Command phase start, choose an enemy for +1 Hit, or an objective whose nearby Agents gain +1 Leadership, +1 Objective Control, and a 5+ invulnerable save until next Command phase."
+  ],
+  "000000924": [
+    "Voidship’s Company is a balanced naval garrison that advances compartment by compartment to defend systems or seize them from boarders.",
+    "Voidfarers units can operate a closed Hatchway during a Normal move when no enemy is within 1 inch, but cannot operate another Hatchway that turn."
+  ],
+  "000000925": [
+    "Interdiction Team is an Arbites boarding force for rapid, uncompromising raids against smugglers, corruptors, and proscribed cargo.",
+    "In the opponent’s Command phase, enemy units within 3 inches of Adeptus Arbites take Battle-shock, with -1 if Below Half-strength."
+  ],
+  "000000987": [
+    "Veiled Blade Elimination Force assembles assassins and supporting agents to breach defenses and deliver an execution strike.",
+    "Officio Assassinorum units can use Overkill, Soulless Horror, and Shieldbreaker twice per battle, not more than once per round. Each pays its listed Extremis cost during mustering."
+  ],
+  "000000943": [
+    "Void Purge Force is a Grey Knights boarding formation that hits warp-tainted vessels hard and leaves no hostile survivors.",
+    "Grey Knights units add 1 to Advance and Charge rolls, supporting rapid movement through tight shipboard approaches."
+  ],
+  "000000944": [
+    "Baneslayer Strike concentrates Grey Knights Terminators against the worst daemonic, heretical, or xenos threats in confined spaces.",
+    "In the first Movement phase, one Grey Knights Reserves unit can Deep Strike more than 6 inches from enemies, but cannot charge that turn."
+  ],
+  "000000992": [
+    "Warpbane Task Force turns Purifier positions and objectives into sanctified ground for a Grey Knights advance.",
+    "Deployment zones are always Hallowed Ground. Purifiers or objective control unlock more areas, where Grey Knights reroll Hit rolls of 1, and eligible units reroll the full Hit roll."
+  ],
+  "000001081": [
+    "Brotherhood Strike is a balanced Grey Knights force using teleportation, sorcery, and armor to answer supernatural threats precisely.",
+    "Units set up using Deep Strike reroll Hit and Wound rolls of 1 until the end of that turn."
+  ],
+  "000001082": [
+    "Hallowed Conclave masses Terminator-armoured Grey Knights into a resilient central wedge that advances through fire and melee.",
+    "Grey Knights Terminator units remain eligible to shoot and charge in a turn when they Fell Back."
+  ],
+  "000001083": [
+    "Banishers focuses psychic Grey Knights whose arcane weapons and warding rites are suited to purging corrupt or supernatural enemies.",
+    "When selected to fight, a Grey Knights unit can pass a Leadership test to give Psychic melee weapons Sustained Hits 1 or Lethal Hits."
+  ],
+  "000001084": [
+    "Sanctic Spearhead is an armored Grey Knights assault built around Dreadknights, transports, gunships, and other sanctified engines.",
+    "Grey Knights Vehicles advancing add 6 inches to Move without rolling and gain Assault on ranged weapons until turn end."
+  ],
+  "000001085": [
+    "Augurium Task Force rewards Grey Knights who exploit foreknowledge to pre-position, teleport into openings, and disrupt enemy plans.",
+    "From round two, a Grey Knights unit that could have used Gate of Infinity can move into Strategic Reserves at your Movement phase start."
+  ],
+  "000001216": [
+    "Argent Assault sends Grey Knights champions toward the enemy’s most dangerous targets in a focused purgation strike.",
+    "When a Paladin Squad fights a target with higher Toughness than its attacks’ Strength, those attacks add 1 to Wound rolls."
+  ],
+  "000001217": [
+    "Fires of Purgation emphasizes Purgation Squads and overwhelming ranged firepower to cleanse the battlefield from standoff range.",
+    "When a Purgation Squad pins an enemy with Righteous Persecution, that enemy takes a Battle-shock roll at -1."
+  ],
+  "000001218": [
+    "Immaterial Interdiction is a mobile Grey Knights interception force that uses Warp travel to meet each new enemy push.",
+    "After an Interceptor Squad shoots, it can make a D6+1-inch surge move, but then cannot use Personal Teleporters that turn."
+  ]
+}

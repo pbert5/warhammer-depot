@@ -142,6 +142,10 @@ COPY integration/depot-lan/web/ packages/web/src/depot-lan/
 COPY integration/depot-lan/settings.patch /tmp/depot-lan-settings.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-lan-settings.patch
 
+COPY integration/battle/detachment-summaries.patch /tmp/detachment-summaries.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/detachment-summaries.patch \
+    && sed -i 's|"include": \["src",|"include": ["src", "src/battle/detachment-summaries/*.json",|' packages/web/tsconfig.json
+
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/

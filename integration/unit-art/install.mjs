@@ -129,12 +129,11 @@ integrate('../../routes/rosters/[rosterId]/_components/units-tab.tsx', [
   ['className="flex flex-col gap-4" data-testid="units-tab"', 'className="roster-tiles flex flex-col gap-4" data-testid="units-tab"'],
   ['<RosterSection key={role}', '<RosterSection className="roster-role" key={role}']
 ], '');
-layout('routes/rosters/[rosterId]/edit/index', [
+integrate('../../routes/rosters/[rosterId]/edit/index.tsx', [
   ['<div className="flex flex-col gap-3">\n        <div className="surface-card', '<div className="roster-tiles flex flex-col gap-3">\n        <div className="surface-card'],
   ['<RosterSection\n              key={role}', '<RosterSection className="roster-role"\n              key={role}'],
-  ['        {sections.length > 0 ? (', '        {sections.length > 0 && <UnitViewSwitch />}\n        {sections.length > 0 ? ('],
   ['className="grid gap-1 lg:grid-cols-2"', 'className="unit-group grid gap-1 lg:grid-cols-2"']
-]);
+], '');
 
 layout('components/shared/selection-summary', [
   ['          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-2">',

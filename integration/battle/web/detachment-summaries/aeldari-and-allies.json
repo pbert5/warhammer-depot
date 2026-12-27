@@ -1,0 +1,218 @@
+{
+  "000000919": [
+    "Khaine’s Arrow lets an Aeldari unit making a Normal move operate one nearby closed Hatchway, paying 2 inches and requiring no enemy within 1 inch.",
+    "Plan movement around this single hatchway attempt to secure boarding lanes."
+  ],
+  "000000920": [
+    "Protector Host gives Guardians and Dire Avengers +1 to armour saves against attacks while their unit is within objective range.",
+    "Keep these units on mission markers to anchor your defence."
+  ],
+  "000000921": [
+    "Wraiths of the Void lets an Aeldari unit on an objective you control take a Command-phase Leadership test to make that marker Secured, with Wraith Constructs testing at -2.",
+    "Use Wraiths to lock down captured ground when the test is favorable."
+  ],
+  "000000922": [
+    "Star-dancer Masque lets an Aeldari model destroyed by melee fight after the attacker on a 3+ if it has not fought, then be removed.",
+    "Trade performers for a final counterblow when the roll is favorable."
+  ],
+  "000000990": [
+    "Armoured Warhost gives friendly Aeldari Vehicles Assault on ranged weapons, letting them fire after advancing.",
+    "Use mobile tanks and walkers to seize firing lanes early."
+  ],
+  "000001017": [
+    "Warhost supplies one extra Battle Focus token each round, adds 1 inch to Swift as the Wind manoeuvres, and adds 1 to Agile Manoeuvre rolls involving a D6.",
+    "Spend the extra mobility to redeploy while saving tokens for key turns."
+  ],
+  "000001018": [
+    "Windrider Host puts Asuryani Mounted and Vyper units into Strategic Reserves, treats the battle round as one higher on arrival, and can recycle unengaged units after the opponent’s turn.",
+    "Returned unit limits are one, two or three by battle size, while Windriders become Battleline."
+  ],
+  "000001019": [
+    "Spirit Conclave gives enemies that destroy Asuryani Psykers Vengeful Dead tokens, granting Wraith Constructs +1 to hit and wound against them.",
+    "Psykers within 12 inches give Wraithblades, Wraithguard and Wraithlords Battle Focus, and Wraithblades and Wraithguard become Battleline."
+  ],
+  "000001020": [
+    "Guardian Battlehost gives Dire Avengers, Guardians, Support Weapons and War Walkers +1 to Hit when their unit or target is within objective range.",
+    "Stage attacks around markers so either side of the engagement qualifies."
+  ],
+  "000001021": [
+    "Ghosts of the Webway lets Harlequins models move through enemies when charging, while Troupes become Battleline with Objective Control 2.",
+    "You may include up to three Death Jesters, Shadowseers and Troupe Masters, and choose a Harlequin Character as Warlord."
+  ],
+  "000001022": [
+    "Devoted of Ynnead lets a nearby Ynnari Infantry or Mounted unit move D6+1 after Ynnari units die in the opponent’s Shooting phase.",
+    "Once per turn Fade Back can become a D6+1 surge, while a damaged non-Titanic Ynnari unit gains Fights First."
+  ],
+  "000001023": [
+    "Seer Council starts with 3, 6 or 9 Fate dice for Incursion, Strike Force or Onslaught and can discard matching values to reduce listed Stratagems by 1CP.",
+    "Match dice to Presentiment of Dread through Psychic Shield for efficient command spending."
+  ],
+  "000001024": [
+    "Aspect Host lets each Aspect Warriors or Avatar of Khaine unit selected to shoot or fight reroll Hit rolls of 1 or Wound rolls of 1 until phase end.",
+    "Choose the reroll that best matches the unit’s target each activation."
+  ],
+  "000001124": [
+    "Serpent’s Brood gives Harlequins Mounted and Vehicle weapons Sustained Hits 1, and grants it to units disembarking from Transports until turn end.",
+    "Coordinate transports with a disembark volley, while Troupes become Battleline with Objective Control 2."
+  ],
+  "000001135": [
+    "Eldritch Raiders lets Aeldari units charge after Advancing, while Anhrathe, Rangers and Shroud Runners reroll Advance rolls.",
+    "Anhrathe units may buy unique Corsair Enhancements, paying their listed points cost."
+  ],
+  "000001136": [
+    "Corsair Coterie deals D3 mortal wounds on a 2+ when enemies end movement on your objective, and Anhrathe units keep your marker until enemy control exceeds yours.",
+    "Fight from objectives to combine the hazard with Void Thieves control."
+  ],
+  "000001201": [
+    "Fateful Performance lets a friendly Harlequins unit move through enemies while making a charge move.",
+    "Its ACROBATIC tag prevents selection alongside another ACROBATIC detachment, so build around one acrobatic package."
+  ],
+  "000001202": [
+    "Path of the Outcast gives enemy units +6 inches detection range when a friendly Rangers or Shroud Runners unit is selected to shoot, lasting until that unit fires.",
+    "Use the temporary exposure window to shape movement before firing."
+  ],
+  "000001203": [
+    "Twilight Flickers gives friendly Harlequins units Stealth, helping them cross open ground or prepare charges.",
+    "Its ACROBATIC tag prevents selection alongside another ACROBATIC detachment."
+  ],
+  "000000791": [
+    "Hallowed Martyrs gives a Below Half-strength Adepta Sororitas unit +1 to Hit and doubles its Objective Control.",
+    "Use damaged squads as stubborn counterpunchers on objectives."
+  ],
+  "000000878": [
+    "Penitent Host chooses one once-per-battle Vow each round, granting Penitent speed, charge damage or a 2+ last fight after melee destruction.",
+    "Use Path of the Penitent for movement, Absolution after charges and Death Before Disgrace before a model fights."
+  ],
+  "000000879": [
+    "Bringers of Flame gives Adepta Sororitas ranged weapons Assault and +1 Strength against targets within 6 inches.",
+    "Push flame units into that short band after advancing for both effects."
+  ],
+  "000000880": [
+    "Army of Faith lets each Adepta Sororitas unit perform up to two Acts of Faith per phase instead of one.",
+    "Spread Miracle-dice uses across units or stack them on the phase’s decisive rolls."
+  ],
+  "000000916": [
+    "Pious Protectors gives most Adepta Sororitas units within objective range a 4+ invulnerable save, improving to 3+ after Secure Site in the previous Shooting phase.",
+    "Arco-Flagellants and Repentia are excluded, so prepare the holder one turn ahead."
+  ],
+  "000000917": [
+    "Penitents and Pilgrims makes the first Miracle die each turn from an Arco-Flagellants or Repentia unit being destroyed an automatic 6.",
+    "Use sacrificial penitents to create a predictable high-value Miracle die."
+  ],
+  "000001003": [
+    "Champions of Faith marks up to three Adepta Sororitas units as Righteous in the Command phase, including embarked units, granting 1 inch Move, +1 Leadership and specified BS and WS improvements.",
+    "Non-Battle-shocked Celestian Sacresants also gain +1 Objective Control."
+  ],
+  "000001155": [
+    "Chorus of Condemnation lets Adepta Sororitas Infantry with Fly condemn one visible enemy within 12 inches in the Shooting phase, increasing its detection range by 3 inches.",
+    "Use flying infantry to expose targets for the detachment’s detection game."
+  ],
+  "000001156": [
+    "Sacred Champions gives friendly Celestian units +1 Ballistic Skill and +1 Weapon Skill.",
+    "Its REVEREND tag prevents selection alongside another REVEREND detachment."
+  ],
+  "000001157": [
+    "Sanctified Orators makes its selected Enhancements ignore the army’s enhancement total and gives friendly Adepta Sororitas Characters +1 Leadership.",
+    "Use the extra enhancement capacity to customize character support."
+  ],
+  "000000831": [
+    "Skysplinter Assault gives a disembarking Drukhari unit ranged weapons that ignore cover and melee weapons with Lance until turn end.",
+    "Time transports to deliver a decisive volley and charge in the same turn."
+  ],
+  "000000934": [
+    "Space Lane Raiders grants a Pain token when a Drukhari Character destroys an enemy Character and lets one token reduce Battlefield Command by 1CP.",
+    "Hunt opposing Characters with your leaders to fund command tricks."
+  ],
+  "000000935": [
+    "Kabalite Corsairs gains a Pain token when a Drukhari unit destroys an enemy unit that began the phase on an opponent objective.",
+    "Spend one in your Command phase to make a controlled marker Secured when Kabal units are nearby."
+  ],
+  "000000936": [
+    "Ship-killer Cult gains a Pain token after Drukhari units destroy two or more enemies in a Fight phase, and Empowered Wyches gain Anti-infantry 4+.",
+    "Seek multi-unit combat turns and direct Wyches into infantry fights."
+  ],
+  "000000937": [
+    "Painbringers gains a Pain token after four successful Coven Feel No Pain rolls in one phase, while the first Empowered Coven unit each round recovers wounds or returns a Wrack.",
+    "Keep Coven units under pressure without losing them to fuel recovery."
+  ],
+  "000000993": [
+    "Reaper’s Wager gives the side that most recently destroyed an enemy rerolls of Hit rolls of 1, while the losing side also rerolls Wound rolls of 1.",
+    "Use Harlequins within battle-size points limits, and never make one your Warlord."
+  ],
+  "000000804": [
+    "Realspace Raiders starts with two Pain tokens for each Archon and Kabalite, Succubus and Wych, or Haemonculus and Wrack pairing present.",
+    "Include all three pairings to begin with six tokens, even when units are not Attached together."
+  ],
+  "000001113": [
+    "Spectacle of Spite selects Combat Drugs each Command phase, granting Wych Cult models attacks, speed, Weapon Skill, Toughness, Strength or Leadership and BS improvements.",
+    "Choose one unused drug or roll two, remembering random duplicates add no effect."
+  ],
+  "000001114": [
+    "Covenite Coterie subtracts 1 from Wound rolls against a Haemonculus Covens unit when the attacker’s Strength exceeds its Toughness.",
+    "Use Coven units to blunt stronger weapons and hold the line."
+  ],
+  "000001115": [
+    "Kabalite Cartel assigns a Contract to an enemy Character, Infantry or Mounted unit, or Monster or Vehicle, granting matching Kabal attacks Precision, Sustained Hits 1 or Lethal Hits.",
+    "Destroying the Contract unit completes it and grants 3 Pain tokens in your Command phase."
+  ],
+  "000001185": [
+    "Exhibition of Slaughter gives friendly Wych Cult melee attacks Lethal Hits against non-Monster and non-Vehicle targets.",
+    "Its WYCH CULT tag prevents selection alongside another Wych Cult detachment, so send Wyches into infantry."
+  ],
+  "000001186": [
+    "Kabalite Agonysts gives friendly Blades for Hire and Kabal ranged attacks Sustained Hits 1 against non-Monster and non-Vehicle targets.",
+    "Its KABAL tag prevents selection alongside another Kabal detachment."
+  ],
+  "000001187": [
+    "Tools of Torment subtracts 1 from Wound rolls against Cronos and Talos when the attacker’s Strength exceeds their Toughness.",
+    "Its COVENS tag prevents selection alongside another Covens detachment."
+  ],
+  "000000950": [
+    "Void Salvagers lets a Votann unit that destroyed an enemy by shooting and is not engaged make a 3-inch Normal move and operate a Hatchway.",
+    "Use successful volleys to advance through boarding lanes or claim access."
+  ],
+  "000000951": [
+    "Hearthfire Strike adds 1 to Advance and Charge rolls for every Leagues of Votann unit.",
+    "Use the bonus to reach objectives or convert a shooting turn into a charge."
+  ],
+  "000001001": [
+    "Hearthband rerolls Wounds of 1 when attacks target the closest eligible unit or an enemy within Engagement Range, while Kâhls and Hearthguard gain +1 AP.",
+    "Keep the elite core close to its priority target to unlock both improvements."
+  ],
+  "000001096": [
+    "Needgaârd Oathband grants 1 YP whenever an enemy unit is destroyed.",
+    "Prioritize achievable finishes to build its resource engine."
+  ],
+  "000001097": [
+    "Persecution Prospect lets a Votann unit select one non-Monster and non-Vehicle enemy while shooting, making it assailed after a hit and pinned if already assailed.",
+    "Pinned units suffer -2 inches Move and -2 Charge, rewarding concentrated fire."
+  ],
+  "000001098": [
+    "Dêlve Assault Shift gives Cthonian Beserks Deep Strike and makes them Battleline.",
+    "Keep Beserks off the table until a decisive arrival point and use them to pressure objectives."
+  ],
+  "000001099": [
+    "Brandfast Oathband gives Infantry wholly within 6 inches of a friendly Votann Transport Sustained Hits 1 on ranged weapons.",
+    "Keep squads near their transport while firing to generate extra hits."
+  ],
+  "000001100": [
+    "Hearthfyre Arsenal gains up to 2 YP per Command phase from forward objectives near Iron-master or Memnyr Strategist models, then spends 1 YP for rerolls of Hit rolls of 1.",
+    "Fund shooting rerolls for Brôkhyr, Ironkin Steeljacks and Arkanyst Evaluators."
+  ],
+  "000001137": [
+    "Mercenary Oathband starts with Hostile Acquisition and spends 3 YP at the end of your Command phase to swap all Votann units to Fortify Takeover or back again.",
+    "Budget YP before switching between the two mission modes."
+  ],
+  "000001194": [
+    "Armoured Trailblazers gives friendly Sagitaur units Scouts 6 inches.",
+    "Use the pre-battle move to establish firing lanes or threaten objectives."
+  ],
+  "000001195": [
+    "Farseekers gives Hernkyn ranged attacks +1 to hit against targets within 12 inches.",
+    "Advance scouts into that band before firing to gain the accuracy bonus."
+  ],
+  "000001196": [
+    "Hearthguard Covenant lets Kâhl, Einhyr Champion, Einhyr Hearthguard and Ûthar units reroll Wounds of 1 with ranged attacks against targets within 9 inches.",
+    "Its HEARTHGUARD tag prevents selection alongside another Hearthguard detachment."
+  ]
+}

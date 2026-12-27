@@ -8,10 +8,19 @@ import './unit-view.css';
 import './rules-views.css';
 
 const preference = 'depot:unit-view';
+const detachmentSummaryPreference = 'depot:roster-detachment-summaries';
 export type View = 'list' | 'grid';
 type Layout = View | 'quick';
-const ViewContext = createContext<{ view: Layout; choose: (view: Layout) => void }>({
-  view: 'list', choose: () => {}
+const ViewContext = createContext<{
+  view: Layout;
+  choose: (view: Layout) => void;
+  showDetachmentSummaries: boolean;
+  setShowDetachmentSummaries: (show: boolean) => void;
+}>({
+  view: 'list',
+  choose: () => {},
+  showDetachmentSummaries: true,
+  setShowDetachmentSummaries: () => {}
 });
 
 export const useUnitView = () => useContext(ViewContext);
@@ -25,6 +34,14 @@ export function UnitViewProvider({ children }: { children: ReactNode }) {
       return 'list';
     }
   });
+  const [showDetachmentSummaries, setSummaryVisibility] = useState(() => {
+    try {
+      return localStorage.getItem(detachmentSummaryPreference) !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
   function choose(next: Layout) {
     setView(next);
     try {
@@ -33,8 +50,18 @@ export function UnitViewProvider({ children }: { children: ReactNode }) {
       // In private browsing the choice can still last for this visit.
     }
   }
+
+  function setShowDetachmentSummaries(show: boolean) {
+    setSummaryVisibility(show);
+    try {
+      localStorage.setItem(detachmentSummaryPreference, String(show));
+    } catch {
+      // Keep the choice in memory when storage is blocked.
+    }
+  }
+
   return (
-    <ViewContext.Provider value={{ view, choose }}>
+    <ViewContext.Provider value={{ view, choose, showDetachmentSummaries, setShowDetachmentSummaries }}>
       <GridProvider><GridRoot>{children}</GridRoot></GridProvider>
     </ViewContext.Provider>
   );
@@ -123,12 +150,13 @@ export function ViewSwitch({ view, choose, quickNav, settings, label = 'Card lay
   );
 }
 
-export function UnitViewSwitch({ quickNav, features, selector }: {
+export function UnitViewSwitch({ quickNav, features, selector, detachmentSummaryOption }: {
   quickNav?: ViewSwitchProps['quickNav'];
   features?: readonly Feature[];
   selector?: string;
+  detachmentSummaryOption?: boolean;
 }) {
-  const { view, choose } = useUnitView();
+  const { view, choose, showDetachmentSummaries, setShowDetachmentSummaries } = useUnitView();
   const base = view === 'grid' ? 'grid' : 'list';
   const quick = quickNav ?? {
     active: view === 'quick',
@@ -139,7 +167,20 @@ export function UnitViewSwitch({ quickNav, features, selector }: {
     : features ?? ['icons', 'thumbnails', 'details'];
   return (
     <ViewSwitch view={base} choose={choose} quickNav={quick}
-      settings={<GridSettings mode={mode} features={options} selector={quickNav && quick.active ? ".quick-nav" : selector} />}
+      settings={
+        <GridSettings mode={mode} features={options} selector={quickNav && quick.active ? '.quick-nav' : selector}>
+          {detachmentSummaryOption && (
+            <label>
+              <input
+                type="checkbox"
+                checked={showDetachmentSummaries}
+                onChange={(event) => setShowDetachmentSummaries(event.target.checked)}
+              />
+              Show detachment summaries
+            </label>
+          )}
+        </GridSettings>
+      }
     />
   );
 }

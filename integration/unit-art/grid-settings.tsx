@@ -190,10 +190,11 @@ const labels: Record<Feature, string> = {
   icons: 'Show icons', thumbnails: 'Show thumbnails', details: 'Show details', points: 'Show points'
 };
 
-export function GridSettings({ mode, features = ['icons', 'thumbnails'], selector }: {
+export function GridSettings({ mode, features = ['icons', 'thumbnails'], selector, children }: {
   mode: Mode;
   features?: readonly Feature[];
   selector?: string;
+  children?: ReactNode;
 }) {
   const grids = useContext(GridContext);
   const settings = grids[mode];
@@ -224,6 +225,7 @@ export function GridSettings({ mode, features = ['icons', 'thumbnails'], selecto
           {labels[feature]}
         </label>
       ))}
+      {children}
     </ColumnSettings>
   );
 }

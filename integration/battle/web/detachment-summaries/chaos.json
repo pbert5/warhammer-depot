@@ -1,0 +1,230 @@
+{
+  "000000779": [
+    "Daemonic Incursion rewards a broad daemon host that contests objectives through relentless pressure and varied threats.",
+    "Deep-striking daemon units wholly within Shadow of Chaos or near a matching Greater Daemon can arrive more than 6 inches from enemies instead of more than 8."
+  ],
+  "000000953": [
+    "Daemonic Incursion is a close-quarters boarding force built to flood corridors with daemons and overwhelm isolated defenders.",
+    "Daemon units can perform Secure Site, Set To Defend, or Set Overwatch in a turn when they Advanced or Fell Back."
+  ],
+  "000000954": [
+    "Infernal Onslaught centres Khorne daemons and immediate melee violence, ideal for clearing compartments by concentrating charges.",
+    "Khorne units that open a Hatchway keep it open, and gain 1 to charges targeting enemies on its opposite side that turn."
+  ],
+  "000000955": [
+    "Rotten and Rusted suits Nurgle daemons that grind through shipboard lanes while spreading attrition and corruption.",
+    "Enemies within 3 inches of Nurgle units halve their Move and subtract 1 from Advance and Charge rolls, ignoring walls and closed Hatchways."
+  ],
+  "000000956": [
+    "Dread Carnival favours Slaanesh daemons, using speed and sensory terror to isolate victims in cramped boarding fights.",
+    "Slaanesh infantry can move through models, but each model passing through an enemy risks inflicting a mortal wound on a 1 or 2."
+  ],
+  "000000957": [
+    "Pandaemoniac Inferno is a Tzeentch daemon assault themed around warp fire, mutation, and ranged pressure through tight corridors.",
+    "Tzeentch units can shoot enemies within Engagement Range of friendly Tzeentch units, and gain Sustained Hits 1 against such targets."
+  ],
+  "000000997": [
+    "Legion of Excess rewards Slaanesh daemon pressure around key assets, with Beguiling Aura and Seductive Gambit supporting an alluring control game.",
+    "Slaanesh units can charge after Falling Back, or trade Fights First for rerolled Hits and Wounds of 1 after a charge."
+  ],
+  "000000998": [
+    "Scintillating Legion turns Tzeentch daemons into a flexible shooting-and-mobility force, with Fates in Flux signalling adaptable battlefield control.",
+    "Start with three Flux tokens and spend them to reroll a Tzeentch roll, save, or Hazardous test, while spent tokens pass to your opponent."
+  ],
+  "000000999": [
+    "Blood Legion is an aggressive Khorne daemon detachment for trading units in melee and forcing decisive objective swings.",
+    "After destroying an enemy near an objective, a superior Khorne Level of Control keeps it yours, while nearby enemies ending moves can trigger a D6-inch surge."
+  ],
+  "000001000": [
+    "Plague Legion favours durable Nurgle daemons that occupy ground and wear opponents down through attrition.",
+    "Enemies within 9 inches of Nurgle units enter Shadow of Chaos, and one enemy unit there must take Battle-shock in each Command phase."
+  ],
+  "000001027": [
+    "Shadow Legion is a mixed-daemon control force suited to denying objectives and punishing exposed units rather than relying on one god’s theme.",
+    "God-marked units gain benefits such as Advance shooting and charging, Stealth with melee Hit penalties, or stronger Dark Pacts and Deep Strike."
+  ],
+  "000001175": [
+    "Cavalcade of Chaos concentrates daemon cavalry for rapid disruption, using mounted threats to reach weak flanks and contest space.",
+    "Mounted daemon units that Fell Back remain eligible to shoot and declare a charge that turn."
+  ],
+  "000001176": [
+    "Lords of the Warp pairs powerful champions with daemon retinues, making a compact force that anchors contested objectives.",
+    "Non-Monster daemon Characters gain plus 1 Leadership and Objective Control, strengthening their command of contested ground."
+  ],
+  "000001177": [
+    "Warptide is a massed daemon tide focused on reconnaissance and flooding the table with bodies that can screen and claim ground.",
+    "Daemon Battleline units that Advance gain Assault and remain eligible to declare a charge that turn."
+  ],
+  "000000751": [
+    "Pactbound Zealots assign Heretic Astartes units a god keyword at mustering, turning Dark Pacts into god-specific weapon abilities.",
+    "Match keywords for Characters and transports, while Dark Pacts can heal Tzeentch, protect Nurgle, or let Slaanesh units advance or fall back before shooting and charging."
+  ],
+  "000000867": [
+    "Veterans of the Long War is an anti-target detachment built around selecting an enemy and concentrating veteran fire and melee into it.",
+    "Select a focus in your Command phase, then until your next Command phase Heretic Astartes attacks against it can reroll Hits."
+  ],
+  "000000868": [
+    "Deceptors reward misdirection and pre-battle positioning, letting a cunning Chaos force create threats from unexpected angles and punish overextension.",
+    "Before deployment, grant Infiltrators to up to two, three, or four Legionaries and Cultist Mob units per battle size, including attached non-Epic Hero Characters."
+  ],
+  "000000869": [
+    "Renegade Raiders favour mobile Heretic Astartes that seize exposed objectives, exploit weak flanks, and keep pressure moving across the table.",
+    "Heretic Astartes ranged weapons gain Assault, and attacks against units within objective range improve Armour Penetration by 1."
+  ],
+  "000000870": [
+    "Dread Talons are a terror-and-disruption force that uses jump troops and fear to make enemy positions unreliable.",
+    "Below-Strength enemies within 12 inches must take Battle-shock in the opponent’s Command phase, with affected tests suffering minus 1."
+  ],
+  "000000871": [
+    "Fellhammer Siege-host supports a resilient gunline that absorbs punishment while methodically dismantling enemy strongpoints.",
+    "Against non-Damned units, ranged attacks with Strength greater than the target’s Toughness suffer minus 1 to wound."
+  ],
+  "000000872": [
+    "Chaos Cult builds around expendable cultists and desperate objective play, trading bodies to create openings for harder-hitting Heretic Astartes.",
+    "Damned units can risk a Desperate Pact for plus 2 Move and plus 2 to charges, suffering D3 mortal wounds if their Leadership test fails."
+  ],
+  "000000873": [
+    "Soulforged Warpack is a daemon-engine spearhead that rewards aggressive machinery and concentrated attacks on priority targets.",
+    "A Daemon Vehicle can invoke its contract after a Dark Pact, taking minus 1 Leadership for plus 1 ranged Wounds and plus 2 melee Attacks."
+  ],
+  "000000946": [
+    "Infernal Reavers are Chaos boarding raiders built for sudden corridor assaults, close-range violence, and seizing a ship’s critical spaces.",
+    "Each Dark Pacts Leadership test of 9 or more grants 1 Command point."
+  ],
+  "000000947": [
+    "Underdeck Uprising turns corrupted crew and mutants into a mass boarding assault that overwhelms defenders through numbers and pressure.",
+    "After enemy shooting destroys Heretic Astartes models, each affected unit can Rush up to 3 inches toward the attacker unless Battle-shocked."
+  ],
+  "000000948": [
+    "Champions of Chaos is an elite boarding force for decisive characters and chosen warriors who attack command points and hold them brutally.",
+    "Heretic Astartes units consolidating outside Engagement Range can move toward the closest objective if they end in range and maintain coherency."
+  ],
+  "000000991": [
+    "Creations of Bile make enhanced infantry the centre of a hard-charging force, rewarding aggressive trades and close-range pressure.",
+    "At battle start choose or randomly roll augmentations for non-Damned Infantry, improving Attacks, Move, Weapon Skill, Toughness, Strength, or Ballistic Skill."
+  ],
+  "000001058": [
+    "Cabal of Chaos suits a sorcerer-led force using psychic support and warp manipulation to disrupt enemy plans.",
+    "A Psyker making a Dark Pact gains plus 1 ranged Strength, while a non-Khorne Daemon Prince gains plus 2 melee Strength and plus 1 AP."
+  ],
+  "000001122": [
+    "Nightmare Hunt uses terror, ambushes, and fast killers to isolate prey, turning enemy mistakes into openings for shock assaults.",
+    "Below-Strength enemies within 12 inches test Battle-shock at minus 1, while attacks against Below Half-strength or Battle-shocked targets gain Hit or Wound bonuses."
+  ],
+  "000001133": [
+    "Huron’s Marauders reward Red Corsair aggression, combining fast attacks with pressure to secure objectives and satisfy a tyrant’s demands.",
+    "Choose Huron’s Elite for plus 1 Hit or Mobile Marauders for shooting and charging after Falling Back, with visible units gaining both each phase."
+  ],
+  "000001134": [
+    "Renegade Warband is a flexible force adapting its plan around priority assets instead of serving a single god.",
+    "Units lose Dark Pacts but gain Assault, choose Fall Back shooting and charging or Advance charges after Battle-shock, and reroll Hits against a Vendetta target."
+  ],
+  "000001141": [
+    "Warpstrike Champions deploy elite killers through sudden warp attacks, ideal for appearing beside vulnerable targets and breaking lines from within.",
+    "At the opponent’s turn end, place up to one, two, or three eligible Terminator, Obliterator, or Mutilator units into Strategic Reserves by battle size."
+  ],
+  "000001142": [
+    "Cult of the Arkifane centres Daemon Engines, tanks, and Helbrutes, using armoured firepower to dominate priority assets.",
+    "Vehicles, Lord Discordant, and Vashtorr gain Soul Forge and a 5+ invulnerable save, while all Heretic Astartes Vehicles gain the Daemon keyword."
+  ],
+  "000001183": [
+    "Devotees of Destruction build a firepower-heavy Chaos force that makes concentrated shooting the route to clearing key objectives.",
+    "Havocs and Obliterators gain Heavy on their ranged attacks, rewarding stationary firing lanes and deliberate target selection."
+  ],
+  "000001184": [
+    "Murdertalon Raiders focus Raptors and Warp Talons on rapid flanking assaults, hunting isolated units and contesting exposed ground.",
+    "Infantry with Fly reroll Hit 1s against Battle-shocked or half-strength units, while those enemies suffer minus 1 to hit when attacking them."
+  ],
+  "000000930": [
+    "Vectors of Decay are a Death Guard boarding force that advances through ship corridors while infecting defenders and critical systems.",
+    "For every seven enemy models destroyed, units gain 2 inches of Contagion Range after attacks resolve, steadily expanding the corruption zone."
+  ],
+  "000000931": [
+    "Unclean Uprising floods a voidship with diseased cultists and plague entities, overwhelming defenders through bodies and persistent contamination.",
+    "Death Guard units can consolidate D3 plus 3 inches and move in any direction when no visible enemy can be reached."
+  ],
+  "000000932": [
+    "Arch-Contaminators use elite Death Guard to spearhead assaults or hold vital chambers with grim, resilient force.",
+    "Enemies attempting Tactical Manoeuvres within Contagion Range must pass Leadership or fail, and contested objectives can cease being Secured on a 5+."
+  ],
+  "000000980": [
+    "Flyblown Host advances behind a haze of daemon flies, using Plague Marines and contamination to pressure objectives while obscuring the approach.",
+    "Before deployment, up to two Plague Marines units gain Infiltrators, and this detachment cannot pair with another Flyblown detachment."
+  ],
+  "000001049": [
+    "Virulent Vectorium spreads Death Guard contagion across the battlefield, combining durable infantry, armour, and disease-focused pressure around objectives.",
+    "An objective controlled in your Command phase becomes Secured, and enemies within range remain Afflicted until you lose control."
+  ],
+  "000001050": [
+    "Mortarion’s Hammer is an armoured siege detachment that opens lanes with tanks, artillery, and Daemon Engines before infantry closes in.",
+    "At battle-round start, Afflict one, two, or three enemy units more than 12 inches from your army, according to battle size."
+  ],
+  "000001051": [
+    "Champions of Contagion make specialist Death Guard characters the engine of a close-range plague force supporting relentless Plague Marines.",
+    "At battle-round start choose one Plague from Nurgle’s Gift, replacing the previously chosen Plague for the rest of the battle."
+  ],
+  "000001052": [
+    "Tallyband Summoners blend Death Guard with Nurgle daemons, using summoned bodies and foul pressure to disrupt enemy formations.",
+    "Plague Legions within 7 inches of Death Guard gain Nurgle’s Gift, while nearby Death Guard gain 3 inches of Contagion Range."
+  ],
+  "000001053": [
+    "Shamblerot Vectorium uses masses of Poxwalkers to encircle and bog down enemies before Death Guard counterattack into isolated pockets.",
+    "Add a ten-model Poxwalkers unit to Strategic Reserves in Command phases of rounds 2 and 3, with later rounds included at larger battle sizes."
+  ],
+  "000001054": [
+    "Death Lord’s Chosen concentrates Terminators and senior champions into a durable spearhead for assassinations and priority-objective assaults.",
+    "In the opponent’s Command phase, each Afflicted enemy rolls 2D6 and suffers D3 mortal wounds on 6 or less, reduced to 5 or less below half-strength."
+  ],
+  "000001168": [
+    "Contagion Engines puts infected war machines at the centre, using fast mechanical threats to spread pressure and seize reconnaissance lanes.",
+    "Bloat-Drones, Helbrutes, and Myphitic Blight-haulers gain Contagion Engine, and its ranged weapons gain Assault."
+  ],
+  "000001169": [
+    "Paragons of Putrescence is a champion-led Death Guard force that rewards resilient leaders and lethal contagion at close range.",
+    "Death Guard Character units gain 3 inches of Contagion Range, capped at 12 inches."
+  ],
+  "000001033": [
+    "Mercurial Host turns Emperor’s Children speed and sonic firepower into a mobile force that shifts between targets before the enemy can settle.",
+    "Emperor’s Children units can reroll Advance rolls, making fast objective grabs and charge setups more dependable."
+  ],
+  "000001034": [
+    "Peerless Bladesmen centres elite melee specialists that challenge enemy champions and take priority assets through precise close combat.",
+    "After charging, choose Lethal Hits or Sustained Hits 1 for that unit’s melee weapons while resolving its attacks."
+  ],
+  "000001035": [
+    "Rapid Evisceration uses Emperor’s Children transports and armoured firepower to cross the table, disgorge assault units, and keep momentum.",
+    "Transports and models disembarking this turn can reroll one Hit and one Wound roll for each attack they make."
+  ],
+  "000001036": [
+    "Carnival of Excess pairs Emperor’s Children with Slaanesh daemons, using speed, sensory disruption, and layered melee threats to overwhelm a flank.",
+    "Units within 6 inches across the two factions become Empowered, gaining Sustained Hits 1 or Critical Hits on 5s if already equipped."
+  ],
+  "000001037": [
+    "Coterie of the Conceited rewards a mixed force that takes dangerous pacts for stronger attacks and aggressive objective pressure.",
+    "Pledge enemy kills each battle round to earn Pact points, but failing the pledge inflicts D3 mortal wounds on the Warlord and grants no points."
+  ],
+  "000001038": [
+    "Slaanesh’s Chosen gathers favoured champions into a rivalry-driven assault force that seeks kills and decisive melee superiority.",
+    "Characters ignore Move and Advance or Charge modifiers, while the current Favoured Champions unit can reroll Wounds after a Character claims a kill."
+  ],
+  "000001125": [
+    "Court of the Phoenician makes the battlefield a Slaanesh spectacle, rewarding characters and units that perform dramatically while taking objectives.",
+    "Charging units can gain plus 1 Strength and AP against fresh targets, and once per round a Fulgrim stratagem costs 1 CP less."
+  ],
+  "000001154": [
+    "Sublime Strike is an Emperor’s Children boarding force built around a small, elite party that humiliates defenders with a rapid decisive blow.",
+    "Emperor’s Children units can move through friendly and enemy models during Normal, Advance, or Fall Back moves."
+  ],
+  "000001180": [
+    "Elegant Brutes centres resilient Slaanesh Terminators that hold key ground and combine durability with punishing melee counterattacks.",
+    "Emperor’s Children Terminators gain plus 1 to Charge rolls when set up, turning reserves into more reliable assaults."
+  ],
+  "000001181": [
+    "Frenzied Host focuses Tormentors and Infractors, using frantic speed and aggressive melee to keep pressure on exposed objectives.",
+    "Emperor’s Children Battleline units gain plus 1 Strength after selecting an Advance or Fall Back move that turn."
+  ],
+  "000001182": [
+    "Spectacle of Slaughter places Flawless Blades at centre stage, turning duels and conspicuous kills into a disruptive assault plan.",
+    "Flawless Blades units have Fights First, letting them dominate the opening exchange around objectives."
+  ]
+}

@@ -1,0 +1,234 @@
+{
+  "000000756": [
+    "Awakened Dynasty rewards a character-led phalanx that advances methodically and returns to the fight.",
+    "While a Necron Character leads a unit, its models add 1 to Hit rolls, and Protocol of the Undying Legions reanimates D3 wounds after enemy attacks."
+  ],
+  "000000815": [
+    "Annihilation Legion makes Destroyer Cults and Flayed Ones relentless hunters of weakened prey.",
+    "Insanity’s Ire grants an unengaged targeted unit a D6-inch surge move, while The Spoor of Frailty improves attacks against below-Strength targets."
+  ],
+  "000000816": [
+    "Canoptek Court builds a Power Matrix around Crypteks and Canoptek constructs.",
+    "A unit wholly within the Matrix can gain Devastating Wounds for the phase, while a charged Canoptek unit can reanimate after being selected as a charge target."
+  ],
+  "000000817": [
+    "Obeisance Phalanx is a disciplined Lychguard and Triarch formation that holds ground through ordered violence.",
+    "Territorial Obsession adds Objective Control to eligible units until your next Command phase, while Suffer No Rival gives eligible melee weapons Precision."
+  ],
+  "000000818": [
+    "Hypercrypt Legion weaponises translocation, redeploying Necrons where the enemy cannot comfortably answer.",
+    "Cosmic Precision places an ingressing non-Monster over 6 inches from enemies but prevents charging, while Hyperphasic Recall relocates damaged Infantry beside a Monolith."
+  ],
+  "000000959": [
+    "Tomb Ship Complement is a boarding force built to reclaim shipboard positions with resilient Necron soldiery.",
+    "Necron attacks near objectives gain 1 AP on Critical Wounds, while a unit Set to Defend can gain Sustained Hits 2 in the Fight phase."
+  ],
+  "000000960": [
+    "Deranged Outcasts makes Destroyer Cults and Flayed Ones terrifying boarding hunters.",
+    "Flayed Ones in Reserves can gain Deep Strike, and a Destroyer Cult destroying an enemy can secure an objective held at phase start."
+  ],
+  "000000961": [
+    "Canoptek Harvesters pair Crypteks with constructs that defend their master through narrow shipboard routes.",
+    "After an enemy destroys a Cryptek, Canoptek attacks against it gain +1 Hit and Wound for the battle, while Phase-Shift lets Wraiths cross walls and closed Hatchways."
+  ],
+  "000000985": [
+    "Starshatter Arsenal uses mobile Necron engines to reclaim objectives while vehicles keep moving.",
+    "Chronoshift gives an eligible Vehicle or Mounted unit a fixed 6-inch Advance bonus, while Endless Servitude reanimates a unit controlling an objective."
+  ],
+  "000001127": [
+    "Cryptek Conclave makes battlefield experimentation the plan, layering augmentations onto Necron retinues.",
+    "Untapped Power selects one additional augmentation when a Cryptek unit shoots, while Potentiality Syphon reanimates an objective-holding unit and adds a wound for Crypteks."
+  ],
+  "000001128": [
+    "Cursed Legion spreads methodical Destroyer madness through its ranks.",
+    "Driven to Butchery lets a Destroyer Cult shoot and charge after advancing once per turn, while Mortis Protocols reanimates a nearby eligible unit after a kill."
+  ],
+  "000001129": [
+    "Pantheon of Woe commits multiple C’tan shards to destabilising assault.",
+    "Chronodistortion lets eligible models fight on a 4+ when destroyed before fighting, while Molecular Erosion forces a visible unravelling unit to Battle-shock at -1."
+  ],
+  "000001140": [
+    "Harbinger Cabal is a close-quarters Cryptek expedition dominating confined objectives and firing lanes.",
+    "Hologyric Simulation grants Hit rerolls near a friendly Cryptek and Crypteks reroll Wounds, while Continuum Realignment permits a 3-inch move after fighting."
+  ],
+  "000001191": [
+    "Hand of the Dynasty advances Immortal and Warrior phalanxes to take and retain ground.",
+    "Dominance Protocols gives Immortals +1 Objective Control, while Will of the Conqueror makes an objective your unit controls secured at the end of Movement."
+  ],
+  "000001192": [
+    "Skyshroud Spearhead uses mounted Necrons for fast harassment and objective pressure.",
+    "Omnilocked Strafing keeps a mounted unit eligible to shoot after Falling Back, while Evasive Protocols gives -1 to Wound against stronger ranged attacks."
+  ],
+  "000001193": [
+    "The Phaeron’s Armoury unleashes colossal Necron engines to dominate open lanes.",
+    "Subsurface Quantumweave reduces incoming AP by 1 against a Titanic Fly unit, while Cosmic Storm adds 1 AP to Tesla Spheres on an Obelisk or Tesseract Vault."
+  ],
+  "000000852": [
+    "War Horde sends mobs and vehicles surging toward the fight through raw aggression.",
+    "Friendly Ork units’ melee attacks have Sustained Hits 1, making massed charges and objective brawls especially productive."
+  ],
+  "000000853": [
+    "Da Big Hunt makes Beast Snaggas pursue the largest targets with mobility and ferocity.",
+    "After an enemy shoots, a wounded unengaged Beast Snagga unit can surge D6 inches, rerolling if riled up, while engaged enemies Falling Back use Desperate Escape."
+  ],
+  "000000854": [
+    "Kult of Speed turns Speed Freeks into a racing attack force that keeps moving.",
+    "Speed Freeks gain Sustained Hits 1, targeted ranged attacks fail on unmodified Hit rolls of 1–3, and Rukkatrukk Squigbuggies can heal nearby Ork Infantry by 3 wounds."
+  ],
+  "000000855": [
+    "Dread Mob makes Ork Walkers the centrepiece of risky Mek experimentation.",
+    "A Walker can become riled up until your next turn, while Stomping Juggernaut gives it Mobile when moving or charging and targeted Walkers can keep destroyed models fighting on a 4+."
+  ],
+  "000000856": [
+    "Green Tide wins through massed Boyz and brutal objective brawls.",
+    "A charging Boyz unit gains +1 Attack, while a 13-plus-model Infantry unit can make a visible friendly Ork unit within 12 inches automatically pass Battle-shock."
+  ],
+  "000000857": [
+    "Bully Boyz centres Meganobz and Nobz as arrogant elite brawlers.",
+    "Armed to da Teef rerolls Hit rolls of 1, or all Hits while riled up, and Too Arrogant to Die can let targeted destroyed models fight on a 4+."
+  ],
+  "000000963": [
+    "Ramship Raiders are Ork boarding specialists who smash into enemy interiors and endure close-quarters punishment.",
+    "Against attacks whose Strength exceeds an Ork unit’s Toughness, Belligerent Boarders subtracts 1 from the Wound roll, excluding Gretchin units."
+  ],
+  "000000964": [
+    "Kaptin Killers focus the boarding assault on enemy commanders, sending Warbosses and Boyz straight through the ship.",
+    "Comin’ Through automatically passes Desperate Escape tests for Ork models and lets Ork units move through lower-Toughness models during Normal, Advance or Fall Back moves."
+  ],
+  "000000995": [
+    "Taktikal Brigade tempers Ork disorder with organisation, letting backstabbers and rokkiteers exploit openings.",
+    "Stormboyz become Battleline, and Boyz, Kommandos or Stormboyz can Fall Back without losing eligibility to declare a charge that turn."
+  ],
+  "000001152": [
+    "Blitz Brigade turns wagons and rigs into a rolling armoured assault.",
+    "After a Wagon moves, Readied Brawlers lets embarked units assault-disembark, while after it charges Impending Krunch forces engaged enemies to Battle-shock at -1."
+  ],
+  "000001222": [
+    "Wreckas are loot-driven Orks who contest prized targets with destructive force.",
+    "Breaka Boyz, Flash Gitz or Tankbustas can reroll Hit rolls of 1 when shooting if they or their target are within objective range."
+  ],
+  "000001223": [
+    "Runt Swarm makes Gretchin numbers and sneaky objective play the army’s practical edge.",
+    "Gretchin become Battleline, and an advancing or Falling Back Gretchin unit remains eligible to start an action."
+  ],
+  "000001224": [
+    "Shoota Boyz build around massed dakka, saturating targets while contesting firing lanes.",
+    "Ork Infantry ranged attacks gain Assault, and a riled-up unit adds 3 inches to its ranged weapons."
+  ],
+  "000001225": [
+    "Madcap Meks reward contraptions, unstable ammunition and customised walkers with unpredictable output.",
+    "When eligible Mek-led units target one enemy unit, Unpredictable Genius can grant +1 Hit, strip cover, reduce Toughness or inflict mortal wounds based on a D6."
+  ],
+  "000001226": [
+    "Brute Bosses make the army’s largest leaders the spearhead.",
+    "When a Warboss is destroyed before its unit fights, ’Ard as Nails can keep that model fighting on a 3+, improved by 1 if the unit is riled up."
+  ],
+  "000001227": [
+    "Flyboyz turn aircraft and Deffkoptas into a high-speed dakka wing.",
+    "When an enemy ends a move within 8 inches, an unengaged Deffkoptas unit moves D6 inches or 6 if riled up, while destroyed aircraft can inflict eight 4+ mortal-wound dice."
+  ],
+  "000001228": [
+    "Wurrband makes Weirdboyz the focus of a Waaagh-powered force, with nearby Orks feeding supernatural surges.",
+    "Ork Psykers gain Strength, scaling by five models, and can force Battle-shock or gain Fights First through their listed psychic abilities."
+  ],
+  "000000988": [
+    "Questor Forgepact joins Knightly Nobles to Mechanicus allies bound by shared Machine Cult purpose.",
+    "Mechanicus allies may total 500 points, Tech-Priests heal a nearby Knight D3 wounds, and Knights near Mechanicus gain improved ranged Ballistic Skill and Heavy."
+  ],
+  "000001106": [
+    "Valourstrike Lance is an aggressive Knight formation built around a fast, crushing advance.",
+    "After an Imperial Knights unit Advances, its army’s ranged weapons gain Assault until the end of the turn."
+  ],
+  "000001107": [
+    "Gate Warden Lance treats the battlefield as a defended realm, anchoring positions before countercharging.",
+    "At battle round one’s start, two foundation objectives define a defensive line where Knights ignore Hit modifiers and gain Sustained Hits 1 against visible enemies."
+  ],
+  "000001108": [
+    "Questoris Companions are heroic all-rounders whose Knights pursue quests together.",
+    "When an Oath is fulfilled, Heroes of Legend grants another Oath without repeating choices, while Valour’s Reward unexpends Enhancements and earns 1CP for each new Deed."
+  ],
+  "000001109": [
+    "Spearhead-at-Arms makes Armigers the fast vanguard for their Noble masters.",
+    "The first Bondsman use each turn can affect up to three Armigers within 12 inches, or 15 while Honoured, and Armigers gain Battleline."
+  ],
+  "000001145": [
+    "Freeblade Company gathers independent Knights into an unpredictable strike force.",
+    "Imperial Knights models gain Feel No Pain 6+, and each model regains 1 lost wound at the start of your Command phase."
+  ],
+  "000001219": [
+    "Dominus Foebreakers concentrate towering Dominus Knights on priority assets.",
+    "Dominus units gain +1 to Hit when their attacks target a unit within a terrain area, rewarding fire from or into defended ground."
+  ],
+  "000001167": [
+    "Throne-Bonded Outriders send Armigers ahead as hunting hounds for their Noble masters.",
+    "An Armiger affected by Bondsman grants its ranged attacks Ignores Cover, while this detachment cannot be combined with another Armigers detachment."
+  ],
+  "000000806": [
+    "Traitoris Lance is a Chaos Knight assault built around fear and relentless advance.",
+    "At battle round one’s start, Paragons of Terror lets you activate one additional Dread ability after selecting your army’s first abilities."
+  ],
+  "000000989": [
+    "Iconoclast Fiefdom surrounds its Knights with mortal thralls who support a brutal advance.",
+    "You may include up to 500 points of Damned units, and friendly Damned units can reroll Leadership rolls."
+  ],
+  "000001075": [
+    "Infernal Lance infuses Chaos Knights with warp-tainted power and dangerous choices.",
+    "In your Command phase, a unit can risk D3 mortal wounds on a Leadership test to become Empowered, then choose speed, offensive, or defensive power once."
+  ],
+  "000001076": [
+    "Lords of Dread turns Fallen Nobles into competing tyrants seeking battlefield glory.",
+    "Chaos Knights Characters gain 2 Objective Control, and once per battle round you can use Claimed for the Dark Gods for 0CP while your Warlord is present."
+  ],
+  "000001077": [
+    "Houndpack Lance fields War Dogs as swift packs that isolate and drag down prey.",
+    "Mark one enemy each Command phase so visible War Dogs gain Sustained Hits 1 against it, while three chosen War Dogs become Characters and all become Battleline."
+  ],
+  "000001144": [
+    "Helhunt Lance coordinates War Dogs and larger Knights as a hunting party.",
+    "When two or more War Dogs are within a Titanic Knight’s Aura, that Knight is affected by the Aura too, extending its pack-based support to itself."
+  ],
+  "000001173": [
+    "Bastions of Tyranny put towering Knight Tyrants at the centre of the assault.",
+    "Knight Tyrant attacks gain +1 to Hit against battle-shocked units, rewarding pressure that first breaks enemy morale."
+  ],
+  "000001174": [
+    "Hunting Warpack makes War Dogs fast, predatory disruptors that expose hidden prey.",
+    "Once per battle round, a War Dog within 12 inches can give a visible enemy +6 inches of detection range, and this detachment cannot combine with another War Dogs detachment."
+  ],
+  "000000781": [
+    "Kauyon rewards patience by drawing enemies into a decisive late-game volley.",
+    "During rounds three to five, T’au ranged weapons gain Sustained Hits 1, and Guided attacks against Spotted units ignore Ballistic Skill and Hit modifiers."
+  ],
+  "000000845": [
+    "Mont’ka is the T’au’s direct strike plan for overwhelming early targets.",
+    "During rounds one to three, T’au ranged weapons gain Assault, and Guided units gain Lethal Hits while targeting their Spotted prey."
+  ],
+  "000000846": [
+    "Retaliation Cadre sends bonded Battlesuit pilots into close-range fighting.",
+    "Battlesuit ranged attacks within 12 inches gain 1 Strength, and attacks within 8 inches also improve Armour Penetration by 1."
+  ],
+  "000000847": [
+    "Kroot Hunting Pack uses fieldcraft and predatory instinct to skirmish around weakened enemies.",
+    "Kroot gain 1 to Hit against damaged targets and another 1 to Wound below half-strength, while their saves are 6+ against melee and 5+ against ranged attacks."
+  ],
+  "000000966": [
+    "Starfire Cadre uses Air caste coordination and markerlights to clear decks methodically.",
+    "T’au units excluding Kroot improve Ballistic Skill by 1 and gain Sustained Hits 1 when shooting visible units marked by a non-engaged friendly Markerlight."
+  ],
+  "000000967": [
+    "Kroot Raiding Party fights through ship interiors with stealth and sudden violence.",
+    "Whenever an enemy selects Overwatch, a 4+ prevents that unit from making Overwatch attacks against your Kroot for the rest of the turn."
+  ],
+  "000001005": [
+    "Auxiliary Cadre makes alien allies a coordinated instrument of the Greater Good.",
+    "Kroot and Vespid can prey-mark a visible enemy within 12 inches, while nearby Ghostkeel or Stealth Battlesuits let their shooting remain hidden."
+  ],
+  "000001028": [
+    "Experimental Prototype Cadre equips elite cadres with cutting-edge Earth caste designs.",
+    "Battlesuit Characters’ ranged weapons gain 6 inches of range, and this detachment cannot combine with another Battlesuit detachment."
+  ],
+  "000001200": [
+    "Advanced Acquisition Cadre uses infiltrators and fieldcraft to seize vital locations before the main strike.",
+    "Pathfinder Teams and Stealth Battlesuits can shoot in a way that does not prevent their unit from remaining hidden."
+  ]
+}

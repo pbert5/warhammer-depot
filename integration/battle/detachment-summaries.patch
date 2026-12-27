@@ -1,0 +1,187 @@
+diff --git a/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.tsx b/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.tsx
+index b1bb3e3..6948098 100644
+--- a/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.tsx
++++ b/packages/web/src/routes/factions/[factionSlug]/_components/faction-detachments.tsx
+@@ -4,6 +4,7 @@ import type { depot } from '@depot/core';
+ // UI Components
+ import { Filters, Grid, LinkCard, Search, SelectField } from '@/components/ui';
+ import InfoChip from '@/components/shared/info-chip';
++import { DetachmentSummary } from '@/battle/detachment-summary';
+
+ // Hooks
+ import useDebounce from '@/hooks/use-debounce';
+@@ -88,7 +89,12 @@ const FactionDetachments: React.FC<FactionDetachmentsProps> = ({ factionSlug, de
+             to={`/faction/${factionSlug}/detachment/${detachment.slug}`}
+             showArrow
+             data-testid="detachment-card"
+-            standaloneMetadata={<DetachmentMeta detachment={detachment} />}
++            standaloneMetadata={
++              <div className="flex min-w-0 flex-col gap-2">
++                <DetachmentSummary detachment={detachment} />
++                <DetachmentMeta detachment={detachment} />
++              </div>
++            }
+           >
+             <div className="flex flex-col gap-2">
+               <span className="font-medium text-foreground transition-colors duration-200 group-hover/link:text-accent">
+diff --git a/packages/web/src/routes/factions/[factionSlug]/detachment/[detachmentSlug]/index.tsx b/packages/web/src/routes/factions/[factionSlug]/detachment/[detachmentSlug]/index.tsx
+index 5fc4d7a..d8fe5cb 100644
+--- a/packages/web/src/routes/factions/[factionSlug]/detachment/[detachmentSlug]/index.tsx
++++ b/packages/web/src/routes/factions/[factionSlug]/detachment/[detachmentSlug]/index.tsx
+@@ -6,6 +6,7 @@ import { useParams } from 'react-router-dom';
+ import AppLayout from '@/components/layout';
+ import { ErrorState, Grid, PageHeaderSkeleton, SectionHeader, SkeletonCard } from '@/components/ui';
+ import { DetachmentAbilityCard, EnhancementCard } from '@/components/shared';
++import { DetachmentSummary } from '@/battle/detachment-summary';
+
+ // hooks
+ import useFaction from '@/hooks/use-faction';
+@@ -130,6 +131,7 @@ const DetachmentPage: FC = () => {
+       ]}
+     >
+       <div className="flex flex-col gap-3">
++        <DetachmentSummary detachment={detachment} />
+         {settings?.showFluff && detachment.legend ? (
+           <div
+             className="text-sm text-muted font-medium italic"
+diff --git a/packages/web/src/routes/rosters/[rosterId]/_components/detachment-overview.tsx b/packages/web/src/routes/rosters/[rosterId]/_components/detachment-overview.tsx
+index 34872a4..cd5b00b 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/detachment-overview.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/detachment-overview.tsx
+@@ -4,6 +4,7 @@ import type { depot } from '@depot/core';
+ import { Link } from '@/lib/navigation';
+ import DetachmentAbilityCard from '@/components/shared/detachment-ability-card';
+ import EnhancementCard from '@/components/shared/enhancement-card';
++import { DetachmentSummary } from '@/battle/detachment-summary';
+
+ import { sortByName } from '@depot/core/utils/common';
+ import { DetachmentMeta } from '@/routes/factions/[factionSlug]/_components/faction-detachments';
+@@ -58,6 +59,7 @@ const DetachmentTab: React.FC<DetachmentTabProps> = ({
+         </h3>
+         <DetachmentMeta detachment={detachment} />
+       </div>
++      <DetachmentSummary detachment={detachment} />
+       <section className="flex flex-col gap-2" data-testid="detachment-abilities-section">
+         <h3 className="text-sm font-semibold uppercase tracking-wide text-body">
+           Detachment Abilities
+diff --git a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
+index 46c1c29..5941bc7 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
+@@ -3,14 +3,16 @@ import type { depot } from '@depot/core';
+ import { getRosterBattlefieldRole, validateRoster } from '@depot/core/utils/roster-legality';
+ import { BATTLEFIELD_ROLES, BATTLEFIELD_ROLE_LABELS } from '@depot/core/utils/datasheets';
+ import { unitPoints } from '@depot/core/utils/model-costs';
+-import { rosterUnitLabel } from '@depot/core/utils/roster';
++import { getRosterDetachments, rosterUnitLabel } from '@depot/core/utils/roster';
+ import { RosterEmptyState, RosterSection } from '@/components/shared';
+ import { useLocation, useNavigate } from 'react-router-dom';
+ import UnitSheet from '@/battle/unit-sheet';
+ import { QuickNav, quickRosterIds, useQuickOrder, type RenderQuickPreview } from '@/battle/quick-nav';
+ import { useProfileContext } from '@/contexts/profile/context';
+ import { useBattle, type BattleUnit } from '@/battle/battle';
++import { RosterDetachmentSummaries } from '@/battle/detachment-summary';
+ import { useTransports } from '@/battle/transports';
++import { UnitViewSwitch } from '@/unit-art/unit-view';
+ import ViewRosterUnitCard from './view-roster-unit-card';
+
+ interface UnitsTabProps {
+@@ -29,7 +31,9 @@ const UnitsTab: React.FC<UnitsTabProps> = (props) => {
+
+ const BattleRoster = ({ roster, storageKey, heroicIntervention, detachmentStratagems, duplicateUnit, removeUnit }: UnitsTabProps & { storageKey: string }) => {
+   const { units } = roster;
+-  const { current, destroyed, controls, edit, update, quickNav } = useBattle(storageKey, units);
++  const detachments = getRosterDetachments(roster);
++  const hasDetachments = detachments.length > 0;
++  const { current, destroyed, controls, edit, update, quickNav } = useBattle(storageKey, units, hasDetachments);
+   const transport = useTransports(roster, current);
+   const { search, hash, state } = useLocation();
+   const navigate = useNavigate();
+@@ -67,8 +71,16 @@ const BattleRoster = ({ roster, storageKey, heroicIntervention, detachmentStrata
+     [roster.enhancements]
+   );
+
++  const summaries = <RosterDetachmentSummaries detachments={detachments} factionSlug={roster.factionSlug} />;
++
+   if (units.length === 0) {
+-    return <RosterEmptyState title="No units in this roster" dataTestId="empty-roster-message" />;
++    return (
++      <div className="flex flex-col gap-4">
++        {hasDetachments && <UnitViewSwitch detachmentSummaryOption />}
++        {summaries}
++        <RosterEmptyState title="No units in this roster" dataTestId="empty-roster-message" />
++      </div>
++    );
+   }
+
+   const unitOrder = quickNav.active
+@@ -108,6 +120,7 @@ const BattleRoster = ({ roster, storageKey, heroicIntervention, detachmentStrata
+   return (
+     <div className="flex flex-col gap-4" data-testid="units-tab">
+       {controls}
++      {summaries}
+       {transport.dialog}
+       {/* Keep the open sheet mounted when its card moves into or out of Destroyed. */}
+       {selected && (
+diff --git a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx b/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
+index 59c6b49..3463cd5 100644
+--- a/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/edit/index.tsx
+@@ -17,7 +17,7 @@ import {
+   RosterUnitCardEdit,
+   RosterEmptyState
+ } from '@/components/shared/roster';
+-import { getRosterSubtitle } from '@depot/core/utils/roster';
++import { getRosterDetachments, getRosterSubtitle } from '@depot/core/utils/roster';
+ import { validateRoster } from '@depot/core/utils/roster-legality';
+ import {
+   BATTLEFIELD_ROLES,
+@@ -26,6 +26,8 @@ import {
+ import { getRosterBattlefieldRole } from '@depot/core/utils/roster-legality';
+ import { unitPoints } from '@depot/core/utils/model-costs';
+ import RosterIssues from '@/routes/rosters/_components/roster-issues';
++import { RosterDetachmentSummaries } from '@/battle/detachment-summary';
++import { UnitViewSwitch } from '@/unit-art/unit-view';
+
+ const RosterEdit: FC = () => {
+   const { state: roster, loadError, removeUnit } = useRoster();
+@@ -89,6 +91,7 @@ const RosterEdit: FC = () => {
+   const addFromRules = () => navigate(addUnitsPath);
+
+   const rosterPath = `/rosters/${roster.id}`;
++  const detachments = getRosterDetachments(roster);
+
+   return (
+     <AppLayout
+@@ -169,6 +172,11 @@ const RosterEdit: FC = () => {
+
+         <RosterIssues roster={roster} />
+
++        {(sections.length > 0 || detachments.length > 0) && (
++          <UnitViewSwitch detachmentSummaryOption={detachments.length > 0} />
++        )}
++        <RosterDetachmentSummaries detachments={detachments} factionSlug={roster.factionSlug} />
++
+         {sections.length > 0 ? (
+           sections.map(({ role, units, points }) => (
+             <RosterSection
+diff --git a/packages/web/src/routes/rosters/_components/detachment-info-sheet.tsx b/packages/web/src/routes/rosters/_components/detachment-info-sheet.tsx
+index 49b0705..d8fcf42 100644
+--- a/packages/web/src/routes/rosters/_components/detachment-info-sheet.tsx
++++ b/packages/web/src/routes/rosters/_components/detachment-info-sheet.tsx
+@@ -5,6 +5,7 @@ import type { depot } from '@depot/core';
+ import { getDetachmentDp } from '@depot/core/utils/roster-legality';
+
+ import { DetachmentAbilityCard, EnhancementCard } from '@/components/shared';
++import { DetachmentSummary } from '@/battle/detachment-summary';
+ import { Grid, SectionHeader, Sheet } from '@/components/ui';
+ import { Link } from '@/lib/navigation';
+
+@@ -41,6 +42,7 @@ const DetachmentInfoSheet: FC<DetachmentInfoSheetProps> = ({
+     >
+       {detachment ? (
+         <div className="flex flex-col gap-4">
++          <DetachmentSummary detachment={detachment} />
+           {detachment.abilities.length > 0 ? (
+             <section className="flex flex-col gap-2">
+               <SectionHeader title="Detachment Abilities" />
