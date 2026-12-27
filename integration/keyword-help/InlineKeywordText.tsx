@@ -17,11 +17,32 @@ function resolve(label: string) {
   return getWeaponRule(normalized);
 }
 
+// Some catalogue entries wrap each word in a separate keyword-style span.
+function joinPrintedKeywords(content: DocumentFragment) {
+  for (const first of content.querySelectorAll<HTMLElement>('span.kwb,span.kwbu')) {
+    let label = first.textContent ?? '';
+    if (!label.startsWith('[') || label.includes(']') || first.children.length) continue;
+    const siblings: ChildNode[] = [];
+    for (let next = first.nextSibling; next; next = next.nextSibling) {
+      if (next.nodeType === Node.TEXT_NODE && next.textContent?.trim()) break;
+      if (next instanceof Element && (!next.matches('span.kwb,span.kwbu') || next.children.length)) break;
+      siblings.push(next);
+      label += next.textContent ?? '';
+      if (!label.includes(']')) continue;
+      if (label.endsWith(']') && resolve(label)) {
+        first.textContent = label;
+        siblings.forEach(node => node.remove());
+      }
+      break;
+    }
+  }
+}
 // Only transform text nodes in the catalogue's HTML. Preserve markup, attributes and existing controls.
 function annotate(html: string, plain: boolean) {
   const template = document.createElement('template');
   if (plain) template.content.textContent = html;
   else template.innerHTML = html;
+  joinPrintedKeywords(template.content);
   const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
   while (walker.nextNode()) nodes.push(walker.currentNode as Text);

@@ -26,3 +26,9 @@ it('preserves the printed value, markup, existing controls and unknown keywords'
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(keyword).toHaveFocus();
 });
+
+it('links a bracketed rule printed across separate catalogue spans', () => {
+  render(<InlineKeywordText html={'<span class="kwb">[LETHAL</span> <span class="tt kwbu">HITS]</span>'} />);
+  fireEvent.click(screen.getByRole('button', { name: '[LETHAL HITS]' }));
+  expect(screen.getByRole('dialog')).toHaveTextContent('you may take an automatic wound');
+});
