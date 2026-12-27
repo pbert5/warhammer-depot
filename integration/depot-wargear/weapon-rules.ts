@@ -26,17 +26,17 @@ const fixedRules: Readonly<Record<string, string>> = {
     'The target loses the benefit of cover against this attack, unless the target has Stealth.',
   'INDIRECT FIRE':
     'In indirect shooting, this weapon can target units the attacker cannot see. The target gets cover, and hit rolls cannot be re-rolled. Unmodified hit rolls of 1–5 fail, or 1–3 if the attacking unit stayed stationary and a friendly unit can see the target.',
-  LANCE: 'Add 1 to wound rolls if the attacking unit charged this turn.',
+  LANCE: 'If the attacking unit charged this turn, add 1 to its wound rolls with this weapon.',
   'LETHAL HITS':
-    'On a critical hit, you may take an automatic wound instead of making a wound roll. If you do, it cannot be a critical wound.',
-  'ONE SHOT': 'Each copy of this weapon can be selected to attack only once per battle.',
+    'On a critical hit, you may take an automatic wound instead of rolling to wound. An automatic wound cannot be a critical wound.',
+  'ONE SHOT': 'Select each copy of this weapon to attack only once per battle.',
   PISTOL: closeQuarters,
   PRECISION:
     'At the start of allocation, you may direct these attacks to an allocation group containing a CHARACTER visible to an attacking model. That group takes these attacks until it is destroyed or the attacks are resolved.',
   PSYCHIC:
     'You may ignore any modifiers to the attack’s Ballistic Skill or Weapon Skill and its hit roll. These count as psychic attacks.',
-  TORRENT: 'Attacks automatically hit, without a hit roll.',
-  'TWIN-LINKED': 'You may re-roll the wound roll for each attack.'
+  TORRENT: 'When resolving an attack, skip the hit roll. The attack automatically hits.',
+  'TWIN-LINKED': 'When resolving an attack, you may re-roll its wound roll.'
 };
 
 export const weaponRuleNames = [...Object.keys(fixedRules), "BLAST", "CLEAVE", "MELTA", "RAPID FIRE", "SUSTAINED HITS"];
