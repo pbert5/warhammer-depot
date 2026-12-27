@@ -201,6 +201,39 @@
   animation-name: pixel-buddy-sneeze;
   animation-duration: 0.8s;
 }
+.puppy-companion[data-action='scratch'] .pixel-buddy__sprite {
+  animation-name: pixel-buddy-scratch;
+  animation-duration: 1.05s;
+}
+.puppy-companion[data-action='peek'] .pixel-buddy__sprite {
+  animation-name: pixel-buddy-peek;
+  animation-duration: 1.25s;
+}
+.puppy-companion[data-action='howl'] .pixel-buddy__sprite {
+  animation-name: pixel-buddy-howl;
+  animation-duration: 1.35s;
+}
+.puppy-companion[data-action='roll'] .pixel-buddy__sprite {
+  transform-origin: center;
+  animation-name: pixel-buddy-roll;
+  animation-duration: 1.25s;
+}
+.puppy-companion[data-action='shiver'] .pixel-buddy__sprite {
+  animation-name: pixel-buddy-shiver;
+  animation-duration: 0.72s;
+}
+.puppy-companion[data-action='squint'] .pixel-buddy__sprite {
+  animation-name: pixel-buddy-squint;
+  animation-duration: 1.15s;
+}
+.puppy-companion[data-action='kiss'] .pixel-buddy__sprite {
+  animation-name: pixel-buddy-kiss;
+  animation-duration: 1.1s;
+}
+.puppy-companion[data-action='prance'] .pixel-buddy__sprite {
+  animation-name: pixel-buddy-prance;
+  animation-duration: 0.62s;
+}
 
 .puppy-companion[data-action='wave'] .paw-0,
 .puppy-companion[data-action='beg'] .pixel-buddy__paws {
@@ -223,6 +256,281 @@
 }
 .puppy-companion[data-action='pant'] .pixel-buddy__face {
   animation: pixel-buddy-pant-face 0.25s steps(2, end) infinite alternate;
+}
+.pixel-buddy__head,
+.pixel-buddy__mouth,
+.pixel-buddy__foot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.puppy-companion[data-action='scratch'] .foot-1 {
+  animation: pixel-buddy-scratch-paw 0.35s steps(3, end) infinite alternate;
+  transform-origin: center bottom;
+}
+.puppy-companion[data-action='scratch'] .pixel-buddy__head {
+  animation: pixel-buddy-scratch-head 1.05s steps(2, end) infinite;
+  transform-origin: center bottom;
+}
+.puppy-companion[data-action='peek'] .pixel-buddy__paws {
+  animation: pixel-buddy-peek-paws 1.25s steps(3, end) infinite;
+  transform-origin: center bottom;
+}
+.puppy-companion[data-action='peek'] .pixel-buddy__eyes {
+  animation: pixel-buddy-peek-eyes 1.25s steps(1, end) infinite;
+}
+.puppy-companion[data-action='howl'] .pixel-buddy__head {
+  animation: pixel-buddy-howl-head 1.35s steps(3, end) infinite;
+  transform-origin: center bottom;
+}
+.puppy-companion[data-action='howl'] .pixel-buddy__mouth {
+  animation: pixel-buddy-howl-mouth 1.35s steps(2, end) infinite;
+  transform-origin: center;
+}
+.puppy-companion[data-action='roll'] .pixel-buddy__tail {
+  animation: pixel-buddy-roll-tail 1.25s steps(3, end) infinite;
+}
+.puppy-companion[data-action='shiver']
+  :is(.pixel-buddy__ears, .pixel-buddy__floppy-ears, .pixel-buddy__tail) {
+  animation: pixel-buddy-shiver-parts 0.18s steps(2, end) infinite alternate;
+}
+.puppy-companion[data-action='squint'] .pixel-buddy__eyes {
+  animation: pixel-buddy-squint-eyes 1.15s steps(2, end) infinite;
+}
+.puppy-companion[data-action='squint'] .pixel-buddy__head {
+  animation: pixel-buddy-search 1.15s steps(2, end) infinite;
+  transform-origin: center bottom;
+}
+.puppy-companion[data-action='kiss'] .pixel-buddy__mouth {
+  animation: pixel-buddy-kiss-mouth 1.1s steps(2, end) infinite;
+}
+.puppy-companion[data-action='prance'] .pixel-buddy__foot {
+  animation: pixel-buddy-prance-feet 0.31s steps(2, end) infinite alternate;
+  transform-origin: center bottom;
+}
+.puppy-companion[data-action='prance'] .foot-1 {
+  animation-direction: alternate-reverse;
+}
+
+@keyframes pixel-buddy-scratch {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translate(-1px, -2px) rotate(-3deg);
+  }
+  70% {
+    transform: translate(1px, 0);
+  }
+}
+@keyframes pixel-buddy-scratch-paw {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  50% {
+    transform: translate(-8px, -13px) rotate(-24deg);
+  }
+}
+@keyframes pixel-buddy-scratch-head {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: translate(-1px, 1px) rotate(-6deg);
+  }
+}
+@keyframes pixel-buddy-peek {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  35%,
+  65% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes pixel-buddy-peek-paws {
+  0%,
+  28% {
+    transform: translateY(0);
+  }
+  48%,
+  72% {
+    transform: translate(1px, -10px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes pixel-buddy-peek-eyes {
+  0%,
+  45% {
+    transform: scaleY(1);
+  }
+  52%,
+  70% {
+    transform: scaleY(0.25);
+  }
+  78%,
+  100% {
+    transform: scaleY(1);
+  }
+}
+@keyframes pixel-buddy-howl {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  30%,
+  70% {
+    transform: translateY(-4px) rotate(-4deg);
+  }
+}
+@keyframes pixel-buddy-howl-head {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  35%,
+  70% {
+    transform: translateY(-3px) rotate(-9deg);
+  }
+}
+@keyframes pixel-buddy-howl-mouth {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45%,
+  75% {
+    transform: translateY(1px) scale(1.25, 1.6);
+  }
+}
+@keyframes pixel-buddy-roll {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  38% {
+    transform: translate(3px, 2px) rotate(90deg);
+  }
+  72% {
+    transform: translate(-2px, 3px) rotate(180deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(360deg);
+  }
+}
+@keyframes pixel-buddy-roll-tail {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  45% {
+    transform: rotate(28deg);
+  }
+  75% {
+    transform: rotate(-24deg);
+  }
+}
+@keyframes pixel-buddy-shiver {
+  0%,
+  100% {
+    transform: translateX(0) scaleY(1);
+  }
+  25% {
+    transform: translateX(-2px) scaleY(0.98);
+  }
+  50% {
+    transform: translateX(2px) scaleY(1.02);
+  }
+  75% {
+    transform: translateX(-1px);
+  }
+}
+@keyframes pixel-buddy-shiver-parts {
+  from {
+    transform: translateX(-2px) rotate(-4deg);
+  }
+  to {
+    transform: translateX(2px) rotate(4deg);
+  }
+}
+@keyframes pixel-buddy-squint {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  35% {
+    transform: translateX(-2px);
+  }
+  70% {
+    transform: translateX(2px);
+  }
+}
+@keyframes pixel-buddy-squint-eyes {
+  0%,
+  25%,
+  100% {
+    transform: scaleY(1);
+  }
+  40%,
+  72% {
+    transform: scaleY(0.3);
+  }
+}
+@keyframes pixel-buddy-search {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  35% {
+    transform: rotate(-5deg);
+  }
+  70% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes pixel-buddy-kiss {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  42% {
+    transform: translateY(-2px) scale(1.05);
+  }
+  62% {
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes pixel-buddy-kiss-mouth {
+  0%,
+  35%,
+  100% {
+    transform: scaleX(1);
+  }
+  48%,
+  70% {
+    transform: scaleX(1.45);
+  }
+}
+@keyframes pixel-buddy-prance {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-2deg);
+  }
+}
+@keyframes pixel-buddy-prance-feet {
+  from {
+    transform: translateY(0) rotate(-5deg);
+  }
+  to {
+    transform: translateY(-5px) rotate(7deg);
+  }
 }
 
 @keyframes pixel-buddy-idle {

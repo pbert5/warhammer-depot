@@ -68,8 +68,37 @@
   top: 72%;
   animation-delay: 0.32s;
 }
+.buddy-emotes[data-glyph='note'] svg {
+  top: 18%;
+  fill: #ffe666;
+  animation-duration: 1.35s;
+}
+.buddy-emotes[data-glyph='note'] svg:nth-child(2) {
+  top: 32%;
+}
+.buddy-emotes[data-glyph='note'] svg:nth-child(3) {
+  top: 12%;
+}
+.buddy-emotes[data-glyph='heart'] svg {
+  animation-duration: 1.25s;
+}
+.buddy-emotes[data-glyph='heart'] svg:nth-child(2) {
+  fill: #ff9aba;
+}
+.buddy-emotes[data-glyph='heart'] svg:nth-child(3) {
+  fill: #ffcf5c;
+}
 [data-facing='right'] .buddy-emotes[data-glyph='speed'] {
   scale: -1 1;
+}
+.puppy-companion--paused .buddy-emotes svg,
+.puppy-panel .buddy-emotes svg {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .buddy-emotes svg {
+    animation: none !important;
+  }
 }
 @keyframes buddy-spark {
   0% {

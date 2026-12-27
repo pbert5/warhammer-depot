@@ -127,7 +127,10 @@ export function PixelBuddy({ pet }: { pet: CompanionPet }) {
               />
               <path className="pixel-buddy__blush" fill="#ff6995" d="M8 16h3v1H8ZM21 16h3v1h-3Z" />
               <path fill={c.light} d="M12 16h2v-1h4v1h2v2h-2v1h-4v-1h-2Z" />
-              <path d="M14 15h4v1h-1v1h-2v-1h-1ZM12 17h3v1h-3ZM17 17h3v1h-3Z" />
+              <path
+                className="pixel-buddy__mouth"
+                d="M14 15h4v1h-1v1h-2v-1h-1ZM12 17h3v1h-3ZM17 17h3v1h-3Z"
+              />
               <path className="pixel-buddy__tongue" fill="#fa5586" d="M15 17h2v3h-2Z" />
               {pet === 'snotling' && <path fill="#36c876" d="M17 16h1v3h-1Z" />}
             </g>

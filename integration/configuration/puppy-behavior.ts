@@ -2,24 +2,32 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // Each outing tells a short story. Play them all before repeating one.
 const outings = [
-  ['wave', 'trot', 'sniff', 'dig', 'surprise', 'hop'],
+  ['wave', 'trot', 'squint', 'sniff', 'dig', 'surprise', 'hop'],
   ['bow', 'zoom', 'spin', 'zoom', 'pant'],
   ['stretch', 'trot', 'sniff', 'sneeze', 'shake'],
   ['beg', 'hop', 'dance', 'wiggle', 'love'],
   ['trot', 'stretch', 'nap', 'wake', 'shake'],
   ['sniff', 'hop', 'sniff', 'hop', 'dig', 'zoom'],
   ['surprise', 'zoom', 'bow', 'hop', 'pant', 'wave'],
-  ['wiggle', 'trot', 'dance', 'spin', 'bow']
+  ['wiggle', 'prance', 'dance', 'spin', 'bow'],
+  ['scratch', 'shiver', 'shake', 'prance', 'peek'],
+  ['squint', 'prance', 'howl', 'wiggle', 'kiss'],
+  ['trot', 'sniff', 'roll', 'scratch', 'zoom'],
+  ['peek', 'bow', 'roll', 'prance', 'hop', 'pant']
 ] as const;
 
 const pats = [
   ['love', 'awruff! right behind the ears ♡'],
+  ['peek', 'where did i go? …boo!'],
   ['wiggle', 'tail speed +10!'],
+  ['kiss', 'a little smooch for u ♡'],
   ['beg', 'one more? pretty please?'],
   ['dance', 'happy paws! happy paws!'],
   ['hop', 'boing! caught a heart!'],
   ['pant', 'blep. that’s puppy for thanks!'],
   ['spin', 'a twirl for my favourite human!'],
+  ['howl', 'awoooo! sing it with me!'],
+  ['scratch', 'you found the good spot!'],
   ['wave', 'high paw!'],
   ['bow', 'ready for fetch, captain!'],
   ['shake', 'fluff reset complete!'],
@@ -34,7 +42,14 @@ const durations: Partial<Record<Action, number>> = {
   spin: 700,
   sneeze: 800,
   dig: 1650,
-  wake: 950
+  wake: 950,
+  scratch: 2100,
+  peek: 1250,
+  howl: 1350,
+  roll: 1250,
+  shiver: 720,
+  squint: 1150,
+  kiss: 1100
 };
 type Point = { x: number; y: number };
 const origin = { x: 0, y: 0 };
@@ -116,7 +131,7 @@ export function useBuddyMotion(pixel: boolean, paused: boolean, patNumber: numbe
         return;
       }
       if (waiting) {
-        const poses = ['beg', 'wave', 'wiggle', 'bow', 'pant'] as const;
+        const poses = ['beg', 'peek', 'wave', 'wiggle', 'kiss', 'bow', 'pant'] as const;
         setAction(poses[greeting++ % poses.length]);
         timer = window.setTimeout(next, 1800);
         return;
@@ -134,14 +149,14 @@ export function useBuddyMotion(pixel: boolean, paused: boolean, patNumber: numbe
         return;
       }
       setAction(pose);
-      if (pose === 'trot' || pose === 'zoom' || pose === 'hop') {
+      if (pose === 'trot' || pose === 'zoom' || pose === 'hop' || pose === 'prance') {
         travel(pose);
       } else {
         timer = window.setTimeout(next, durations[pose] ?? 1250);
       }
     }
 
-    function travel(gait: 'hop' | 'zoom' | 'trot') {
+    function travel(gait: 'hop' | 'zoom' | 'trot' | 'prance') {
       const node = buddy.current!;
       const start = position.current;
       const anchor = home.current;
@@ -149,7 +164,7 @@ export function useBuddyMotion(pixel: boolean, paused: boolean, patNumber: numbe
       const min = anchor ? Math.max(left, anchor.x - 128) : left;
       const max = anchor ? Math.min(right, anchor.x + 128) : right;
       const direction = start.x > (min + max) / 2 ? -1 : 1;
-      const range = gait === 'hop' ? 75 : gait === 'trot' ? 240 : 640;
+      const range = { hop: 75, trot: 240, prance: 180, zoom: 640 }[gait];
       const dx =
         clip(start.x + direction * range * (0.65 + Math.random() * 0.5), min, max) - start.x;
       const dy = Math.max(top, (anchor?.y ?? 0) - Math.round(Math.random() * 48)) - start.y;
@@ -164,9 +179,10 @@ export function useBuddyMotion(pixel: boolean, paused: boolean, patNumber: numbe
         }
         const t = ++frame / frames;
         const lift = gait === 'hop' ? 32 : gait === 'zoom' ? 15 : 0;
+        const skip = gait === 'prance' ? 11 * Math.abs(Math.sin(2 * Math.PI * t)) : 0;
         place(
           Math.round(start.x + dx * t),
-          Math.round(Math.max(top, start.y + dy * t - lift * 4 * t * (1 - t)))
+          Math.round(Math.max(top, start.y + dy * t - skip - lift * 4 * t * (1 - t)))
         );
         timer = window.setTimeout(frame === frames ? next : tick, 80);
       }

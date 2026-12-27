@@ -27,7 +27,15 @@ const effects: Record<string, keyof typeof glyphs> = {
   spin: 'star',
   hop: 'star',
   wave: 'star',
-  wake: 'star'
+  wake: 'star',
+  scratch: 'dust',
+  peek: 'star',
+  howl: 'note',
+  roll: 'dust',
+  shiver: 'drop',
+  squint: 'alert',
+  kiss: 'heart',
+  prance: 'star'
 };
 
 export function BuddyEffects({ pose }: { pose: string }) {
