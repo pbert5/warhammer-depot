@@ -272,38 +272,43 @@ test('organizes a squad into a transport and drags one model back on foot from Q
   await page.getByRole('button', { name: 'Finish organizing' }).click();
 });
 
-test('packs Quick tiles dynamically and restores regular rows when packing is disabled', async ({ page }) => {
-  await resetClientState(page);
-  const roster = await addOrkTransportRoster(page);
-  await page.goto(`${roster.rosterBaseUrl}?view=quick`);
-  const quick = page.getByRole('group', { name: 'Quick nav units' });
-  const settingsButton = page.getByRole('button', { name: 'Quick view settings' });
-  await settingsButton.click();
-  const settings = page.getByRole('dialog', { name: 'Quick view settings' });
-  await settings.getByRole('button', { name: '2 per row' }).click();
-  await expect(settings.getByRole('checkbox', { name: 'Dynamic fill' })).toBeChecked();
-  await settings.getByRole('button', { name: 'Done' }).click();
+for (const mode of ['Grid', 'Quick']) {
+  test(`packs ${mode} tiles dynamically and restores regular rows when packing is disabled`, async ({ page }) => {
+    await resetClientState(page);
+    const roster = await addOrkTransportRoster(page);
+    await page.goto(`${roster.rosterBaseUrl}?view=quick`);
+    if (mode === 'Grid') await page.getByRole('button', { name: 'Grid view' }).click();
+    const name = mode === 'Grid' ? 'Grid settings' : 'Quick view settings';
+    const settingsButton = page.getByRole('button', { name });
+    await settingsButton.click();
+    const settings = page.getByRole('dialog', { name });
+    await settings.getByRole('button', { name: '2 per row' }).click();
+    await expect(settings.getByRole('checkbox', { name: 'Dynamic fill' })).toBeChecked();
+    await settings.getByRole('button', { name: 'Done' }).click();
 
-  const tiles = quick.locator(':scope > .quick-group');
-  await expect(tiles).toHaveCount(3);
-  await tiles.first().locator('.quick-unit').evaluate((node) => {
-    (node as HTMLElement).style.minHeight = '14rem';
+    const tiles = page.locator(mode === 'Grid' ? '.unit-group > .battle-card' : '.quick-nav > .quick-group');
+    await expect(tiles).toHaveCount(3);
+    await tiles.evaluateAll(nodes => {
+      const first = nodes[0] as HTMLElement;
+      const zoom = parseFloat(getComputedStyle(first).zoom) || 1;
+      first.style.minHeight = (nodes[1].getBoundingClientRect().height + 240) / zoom + 'px';
+    });
+    const second = tiles.nth(1);
+    const third = tiles.nth(2);
+    await expect.poll(async () => {
+      const [a, b, c] = await Promise.all([tiles.first().boundingBox(), second.boundingBox(), third.boundingBox()]);
+      return !!a && !!b && !!c && c.y >= b.y + b.height && c.y < a.y + a.height && Math.abs(c.x - b.x) < 1;
+    }).toBe(true);
+
+    await settingsButton.click();
+    await settings.getByRole('checkbox', { name: 'Dynamic fill' }).uncheck();
+    await settings.getByRole('button', { name: 'Done' }).click();
+    await expect.poll(async () => {
+      const boxes = await Promise.all([tiles.first().boundingBox(), second.boundingBox(), third.boundingBox()]);
+      return boxes.every(Boolean) && Math.abs(boxes[0]!.y - boxes[1]!.y) < 1 && boxes[2]!.y >= boxes[0]!.y + boxes[0]!.height;
+    }).toBe(true);
   });
-  const second = tiles.nth(1);
-  const third = tiles.nth(2);
-  await expect.poll(async () => {
-    const [a, b, c] = await Promise.all([tiles.first().boundingBox(), second.boundingBox(), third.boundingBox()]);
-    return !!a && !!b && !!c && c.y >= b.y + b.height && c.y < a.y + a.height && Math.abs(c.x - b.x) < 1;
-  }).toBe(true);
-
-  await settingsButton.click();
-  await settings.getByRole('checkbox', { name: 'Dynamic fill' }).uncheck();
-  await settings.getByRole('button', { name: 'Done' }).click();
-  await expect.poll(async () => {
-    const boxes = await Promise.all([tiles.first().boundingBox(), second.boundingBox(), third.boundingBox()]);
-    return boxes.every(Boolean) && Math.abs(boxes[0]!.y - boxes[1]!.y) < 1 && boxes[2]!.y >= boxes[0]!.y + boxes[0]!.height;
-  }).toBe(true);
-});
+}
 
 test('offers legal destinations from the passenger and blocks vehicle passengers', async ({ page }) => {
   await resetClientState(page);
