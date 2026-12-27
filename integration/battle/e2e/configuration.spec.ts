@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Locator } from '@playwright/test';
 
 type Personal = {
   version: 1;
@@ -557,6 +557,19 @@ test('PuppyNet effects remember pet art, message pace, and original wording', as
   await expect(page.locator('.puppy-parade[data-puppy-parade-style="pixel"]')).toBeVisible();
 });
 
+async function openNyanChooser(effects: Locator, layer: string) {
+  await effects.getByRole('button', { name: layer, exact: true }).click();
+  const title = layer === '3D model' ? layer : layer.toLowerCase();
+  const chooser = effects.page().getByRole('dialog', { name: `Choose ${title}`, exact: true });
+  await expect(chooser).toBeVisible();
+  return chooser;
+}
+
+async function findNyanCard(chooser: Locator, query: string, id: string) {
+  await chooser.getByRole('searchbox').fill(query);
+  return chooser.locator(`[data-neon-asset-id="${id}"]`);
+}
+
 test('Nyan mixes independent artwork layers and plays the selected soundtrack', async ({ page }) => {
   const artworkRequests: string[] = [];
   const playback: Array<{ src: string; action: string; loop: boolean }> = [];
@@ -586,25 +599,34 @@ test('Nyan mixes independent artwork layers and plays the selected soundtrack', 
   await expect(page.locator('html')).toHaveAttribute('data-depot-theme', 'neon');
   await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();
   const effects = page.getByRole('dialog', { name: 'Nyan effects' });
-  await expect(effects.getByLabel('Flying cat asset')).toHaveValue('lime--gif');
+  const cats = await openNyanChooser(effects, 'Flying cat');
+  const neon = await findNyanCard(cats, 'Neon Cat', 'lime--gif');
+  await expect(neon).toHaveAttribute('aria-pressed', 'true');
+  await expect(neon.locator('img')).toHaveAttribute('src', /\/previews\/art\/lime\/lime--gif\.gif\.webp$/);
+  await expect.poll(() => neon.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  expect(await cats.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(cats).toBeHidden();
+  await expect(effects.getByRole('button', { name: 'Flying cat', exact: true })).toBeFocused();
   expect(await effects.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
-  await effects.getByRole('button', { name: 'Background', exact: true }).click();
-  await effects.getByLabel('Search background').fill('Sunset Grid');
-  await effects.getByLabel('Background asset').selectOption('backgrounds--x7');
-  await effects.getByRole('button', { name: 'Extra art', exact: true }).click();
-  await effects.getByLabel('Search extra art').fill('Nyan Head');
-  await effects.getByLabel('Extra art asset').selectOption('misc--x81');
-  await effects.getByRole('button', { name: '3D model', exact: true }).click();
-  await effects.getByLabel('Search 3d model').fill('glb-og');
-  await effects.getByLabel('3D model asset').selectOption('glb-og');
-  await effects.getByLabel('Soundtrack').selectOption('momocat');
-  await effects.getByLabel('Music playback').selectOption('always');
+  const background = await openNyanChooser(effects, 'Background');
+  await (await findNyanCard(background, 'Sunset Grid', 'backgrounds--x7')).click();
+  const extraArt = await openNyanChooser(effects, 'Extra art');
+  await (await findNyanCard(extraArt, 'Nyan Head', 'misc--x81')).click();
+  const model = await openNyanChooser(effects, '3D model');
+  const modelCard = await findNyanCard(model, 'glb-og', 'glb-og');
+  await expect(modelCard.locator('img')).toHaveAttribute('src', /\/previews\/models\/glb\/og\.glb\.webp$/);
+  await expect.poll(() => modelCard.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await modelCard.click();
+  const music = await openNyanChooser(effects, 'Soundtrack');
+  await (await findNyanCard(music, 'Nyan Cat Momo', 'momocat')).click();
+  await effects.getByRole('group', { name: 'Music playback' }).getByRole('button', { name: 'Always', exact: true }).click();
   await effects.getByRole('button', { name: 'Save effects', exact: true }).click();
   await expect(effects).toBeHidden();
 
   await expect(page.locator('html')).toHaveCSS('--neon-background-art', /backgrounds--x7/);
-  await expect(page.locator('.neon-scene__misc')).toHaveAttribute('src', /misc--x81\.png$/);
+  await expect(page.locator('.neon-scene__misc img')).toHaveAttribute('src', /misc--x81\.png$/);
   await expect(page.locator('model-viewer')).toHaveAttribute('src', '/neon-models/glb/og.glb');
   await expect.poll(() => playback.some(({ src, action, loop }) =>
     /momocat-.*\.mp3$/.test(src) && action === 'play' && loop
@@ -615,12 +637,16 @@ test('Nyan mixes independent artwork layers and plays the selected soundtrack', 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.reload();
   await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();
-  await expect(effects.getByLabel('Soundtrack')).toHaveValue('momocat');
-  await expect(effects.getByLabel('Music playback')).toHaveValue('always');
-  await effects.getByRole('button', { name: 'Background', exact: true }).click();
-  await expect(effects.getByLabel('Background asset')).toHaveValue('backgrounds--x7');
-  await effects.getByRole('button', { name: 'Extra art', exact: true }).click();
-  await expect(effects.getByLabel('Extra art asset')).toHaveValue('misc--x81');
+  const savedMusic = await openNyanChooser(effects, 'Soundtrack');
+  await expect(await findNyanCard(savedMusic, 'Nyan Cat Momo', 'momocat')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(effects.getByRole('group', { name: 'Music playback' }).getByRole('button', { name: 'Always' })).toHaveAttribute('aria-pressed', 'true');
+  const savedBackground = await openNyanChooser(effects, 'Background');
+  await expect(await findNyanCard(savedBackground, 'Sunset Grid', 'backgrounds--x7')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  const savedExtra = await openNyanChooser(effects, 'Extra art');
+  await expect(await findNyanCard(savedExtra, 'Nyan Head', 'misc--x81')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(effects).toBeHidden();
 
@@ -662,8 +688,8 @@ test('Nyan artwork travels through the scene and honors motion controls', async 
   const scene = page.locator('.neon-scene');
   const wanderers = scene.locator('.neon-scene__wanderer');
   await expect(scene).toHaveAttribute('data-moving', 'true');
-  await expect(scene).toHaveAttribute('aria-hidden', 'true');
   await expect(wanderers).toHaveCount(2);
+  await expect(wanderers.first()).toHaveAttribute('aria-hidden', 'true');
   await expect(scene.locator('.neon-scene__wanderer[src*="/angel/"]')).toHaveCount(1);
   await expect(page.locator('#app-content')).toHaveCSS('animation-play-state', 'running');
   await expect(page.locator('.puppy-runner .puppy-cat')).toHaveCSS('animation-name', 'neon-passing-glide');
@@ -676,7 +702,7 @@ test('Nyan artwork travels through the scene and honors motion controls', async 
     await page.setViewportSize({ width, height: 844 });
     for (const name of actors) {
       const actor = scene.locator(`.neon-scene__${name}`);
-      await expect(actor).toHaveCSS('pointer-events', 'none');
+      await expect(actor).toHaveCSS('pointer-events', name.startsWith('wanderer') ? 'none' : 'auto');
       await expect.poll(() => actor.evaluate((node) =>
         node.getAnimations().some(({ effect, playState }) => {
           if (!(effect instanceof KeyframeEffect) || playState !== 'running') return false;
@@ -710,7 +736,8 @@ test('Nyan artwork travels through the scene and honors motion controls', async 
   await expect(scene).toHaveAttribute('data-moving', 'true');
   await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();
   const effects = page.getByRole('dialog', { name: 'Nyan effects' });
-  await effects.getByLabel('Flying cat asset').selectOption('none');
+  const cats = await openNyanChooser(effects, 'Flying cat');
+  await cats.getByRole('button', { name: 'Clear selection', exact: true }).click();
   await effects.getByRole('button', { name: 'Save effects', exact: true }).click();
   await expect(effects).toBeHidden();
   await expect(wanderers).toHaveCount(0);
@@ -719,6 +746,46 @@ test('Nyan artwork travels through the scene and honors motion controls', async 
   await page.getByRole('radio', { name: 'Classic Depot', exact: true }).click();
   await expect(scene).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveAttribute('data-neon-moving');
+});
+
+test('Nyan props can be dragged, nudged, and reset', async ({ page, request, e2eProfileId }) => {
+  const current = await readPersonal(request, e2eProfileId);
+  const saved = await request.put('/api/profile-configuration', {
+    headers: profileHeaders(e2eProfileId, { 'if-match': current.etag }),
+    data: {
+      ...current.value,
+      values: { ...current.value.values, visualTheme: 'Nyan', neonWinky: 'winky--x2' }
+    }
+  });
+  expect(saved.status()).toBe(200);
+
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/settings');
+  const winky = page.getByRole('button', { name: /^Move Winky/ });
+  await expect(winky).toBeVisible();
+  const original = (await winky.boundingBox())!;
+  const center = { x: original.x + original.width / 2, y: original.y + original.height / 2 };
+  await page.mouse.move(center.x, center.y);
+  await page.mouse.down();
+  await page.mouse.move(center.x + 105, center.y - 80, { steps: 6 });
+  await page.mouse.up();
+  await expect(winky).toHaveAttribute('data-placed', 'true');
+  const moved = (await winky.boundingBox())!;
+  expect(moved.x).toBeGreaterThan(original.x + 80);
+  expect(moved.y).toBeLessThan(original.y - 60);
+
+  await page.reload();
+  await expect(winky).toHaveAttribute('data-placed', 'true');
+  const reloaded = (await winky.boundingBox())!;
+  expect(reloaded.x).toBeCloseTo(moved.x, 0);
+  expect(reloaded.y).toBeCloseTo(moved.y, 0);
+  await winky.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect((await winky.boundingBox())!.x).toBeLessThan(reloaded.x - 15);
+  await page.keyboard.press('Home');
+  await expect(winky).toHaveAttribute('data-placed', 'false');
+  expect((await winky.boundingBox())!.x).toBeCloseTo(original.x, 0);
 });
 
 test('Extreme WAAAGH layers stay profile-scoped, loud, responsive, and reversible', async ({

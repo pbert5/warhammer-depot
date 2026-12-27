@@ -48,8 +48,13 @@ vi.mock('./neon-catalogue', () => ({
       animated: false
     }
   ],
-  neonModels: [],
-  neonTracks: []
+  neonModels: [
+    { id: 'glb-og', name: 'Nyan Cat', path: '/neon-models/glb/og.glb', format: 'glb' }
+  ],
+  neonTracks: [
+    { id: 'nyancat', name: 'Nyan Cat', path: '/music/nyancat.mp3' },
+    { id: 'momocat', name: 'Nyan Cat Momo 10th', path: '/music/momocat.mp3' }
+  ]
 }));
 
 function SceneDraft() {
@@ -72,35 +77,72 @@ function SceneDraft() {
 
 it('keeps layer choices while browsing, searching and clearing other layers', () => {
   render(<SceneDraft />);
-  const cat = screen.getByRole('combobox', { name: 'Flying cat asset' });
-  expect(cat).toHaveValue('lime--gif');
-  expect(within(cat).queryByRole('option', { name: 'Cat 44' })).toBeNull();
+  const cat = screen.getByRole('button', { name: 'Flying cat' });
+  fireEvent.click(cat);
+  const picker = screen.getByRole('dialog', { name: 'Choose flying cat' });
+  const cards = within(picker);
+  const search = cards.getByRole('searchbox', { name: 'Search flying cat' });
+  expect(search).toHaveFocus();
+  const neonCat = cards.getByRole('button', { name: 'Neon Cat · Transparent animation' });
+  expect(neonCat).toHaveAttribute('aria-pressed', 'true');
+  expect(neonCat.querySelector('img')).toHaveAttribute('src', '/neon-art/previews/art/lime.gif.webp');
+  expect(picker.querySelectorAll('[data-neon-asset-id] img')).toHaveLength(24);
+  expect(cards.queryByRole('button', { name: 'Cat 44' })).toBeNull();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  expect(within(cat).getByRole('option', { name: 'Cat 44' })).toBeInTheDocument();
-  expect(cat).toHaveValue('lime--gif');
-
-  fireEvent.change(screen.getByRole('searchbox', { name: 'Search flying cat' }), {
+  fireEvent.click(cards.getByRole('button', { name: 'Next' }));
+  expect(cards.getByRole('button', { name: 'Cat 44' })).toBeInTheDocument();
+  fireEvent.change(search, {
     target: { value: '44 PNG' }
   });
-  expect(within(cat).getAllByRole('option')).toHaveLength(3);
-  fireEvent.change(cat, { target: { value: 'cat-44--short' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Balloon' }));
-  const balloon = screen.getByRole('combobox', { name: 'Balloon asset' });
-  fireEvent.change(balloon, { target: { value: 'balloon-a' } });
-  expect(balloon).toHaveValue('balloon-a');
-  fireEvent.change(balloon, { target: { value: 'none' } });
-  const flyingCatLayer = screen.getByRole('button', { name: 'Flying cat' });
-  expect(flyingCatLayer).toHaveAccessibleDescription('Cat 44');
-  fireEvent.click(flyingCatLayer);
-  expect(screen.getByRole('combobox', { name: 'Flying cat asset' })).toHaveValue('cat-44--short');
+  expect(picker.querySelectorAll('[data-neon-asset-id] img')).toHaveLength(1);
+  fireEvent.click(cards.getByRole('button', { name: 'Cat 44' }));
+  expect(picker).not.toBeInTheDocument();
+  expect(cat).toHaveAccessibleDescription('Cat 44');
+  expect(cat).toHaveFocus();
+
+  const balloon = screen.getByRole('button', { name: 'Balloon' });
+  fireEvent.click(balloon);
+  fireEvent.click(screen.getByRole('button', { name: 'Balloon A' }));
+  expect(balloon).toHaveAccessibleDescription('Balloon A');
+  fireEvent.click(balloon);
+  fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+  expect(balloon).toHaveAccessibleDescription('None');
+  expect(cat).toHaveAccessibleDescription('Cat 44');
 });
 
-it('shows a still until the user chooses to preview the animation', () => {
+it('keeps the parent effects dialog open when Escape dismisses a picker', () => {
+  const closeEffects = vi.fn();
+  render(
+    <dialog open aria-label="Nyan effects" onCancel={closeEffects}>
+      <SceneDraft />
+    </dialog>
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Balloon' }));
+  const picker = screen.getByRole('dialog', { name: 'Choose balloon' });
+  fireEvent(picker, new Event('cancel', { bubbles: true, cancelable: true }));
+  expect(closeEffects).not.toHaveBeenCalled();
+  expect(screen.getByRole('dialog', { name: 'Nyan effects' })).toHaveAttribute('open');
+  expect(screen.getByRole('button', { name: 'Balloon' })).toHaveFocus();
+});
+
+it('shows model thumbnails and lets users search tracks and change playback', () => {
   render(<SceneDraft />);
-  expect(screen.getByRole('img')).toHaveAttribute('src', '/neon-art/lime.png');
-  fireEvent.click(screen.getByRole('button', { name: 'Preview animation' }));
-  expect(screen.getByRole('img')).toHaveAttribute('src', '/neon-art/lime.gif');
-  fireEvent.click(screen.getByRole('button', { name: 'Stop animation' }));
-  expect(screen.getByRole('img')).toHaveAttribute('src', '/neon-art/lime.png');
+  fireEvent.click(screen.getByRole('button', { name: '3D model' }));
+  const model = screen.getByRole('button', { name: 'Nyan Cat' });
+  expect(model.querySelector('img')).toHaveAttribute('src', '/neon-art/previews/models/glb/og.glb.webp');
+  fireEvent.click(model);
+
+  const soundtrack = screen.getByRole('button', { name: 'Soundtrack' });
+  fireEvent.click(soundtrack);
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search soundtrack' }), {
+    target: { value: 'momo' }
+  });
+  const tracks = within(screen.getByRole('dialog', { name: 'Choose soundtrack' }));
+  expect(tracks.queryByRole('button', { name: 'Nyan Cat' })).toBeNull();
+  fireEvent.click(tracks.getByRole('button', { name: 'Nyan Cat Momo 10th' }));
+  expect(soundtrack).toHaveAccessibleDescription('Nyan Cat Momo 10th');
+  const playback = within(screen.getByRole('group', { name: 'Music playback' }));
+  const always = playback.getByRole('button', { name: 'Always' });
+  fireEvent.click(always);
+  expect(always).toHaveAttribute('aria-pressed', 'true');
 });

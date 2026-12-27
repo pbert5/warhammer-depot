@@ -1,0 +1,23 @@
+services:
+  model-previews:
+    image: node:24-bookworm-slim
+    user: "${NEON_PREVIEW_UID:-1000}:${NEON_PREVIEW_GID:-100}"
+    environment:
+      npm_config_cache: /tmp/npm-cache
+    volumes:
+      - ../..:/workspace:ro
+      - ../neon-art/previews/models:/workspace/integration/neon-art/previews/models
+    command:
+      - sh
+      - -ec
+      - |
+        umask 0002
+        npm install --prefix /tmp --no-package-lock --no-audit --no-fund --ignore-scripts three@0.183.2
+        exec node /workspace/integration/neon-models/render-previews.mjs
+
+  chrome-devtools-mcp:
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile.chrome-devtools-mcp
+    shm_size: 1gb
+    init: true

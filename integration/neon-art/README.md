@@ -18,3 +18,20 @@ The library generates additional sizes of the same artwork in the browser. The l
 library keeps the original published file for each of those designs. Its update history
 also lists earlier revisions that have no public file URL. This snapshot includes the
 revisions that still have a published URL.
+
+## Gallery previews
+
+The gallery uses static lossless WebP previews at up to 192 × 160 pixels. GIF
+previews use the first composed frame. Regenerate the previews from the checkout
+root with ImageMagick 7 and WebP support.
+
+```sh
+jq -r 'map(.path) | unique[] | ltrimstr("/neon-art/")' integration/configuration/neon/neon-art.json |
+while IFS= read -r relative; do
+    original="integration/neon-art/$relative"
+    preview="integration/neon-art/previews/art/$relative.webp"
+    mkdir -p "${preview%/*}"
+    magick -limit thread 1 "${original}[0]" -coalesce -sample '192x160>' \
+        -strip -define webp:lossless=true "$preview" || exit
+done
+```

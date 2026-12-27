@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowLeft, Check, Music2 } from 'lucide-react';
 import {
   neonArt,
   neonModels,
@@ -15,101 +16,114 @@ const layers = [
   { key: 'neonBackground', group: 'background', label: 'Background' },
   { key: 'neonWinky', group: 'winky', label: 'Winky' },
   { key: 'neonMisc', group: 'misc', label: 'Extra art' },
-  { key: 'neonModel', group: 'model', label: '3D model' }
+  { key: 'neonModel', group: 'model', label: '3D model' },
+  { key: 'neonTrack', group: 'track', label: 'Soundtrack' }
 ] as const;
 
 type Layer = (typeof layers)[number];
-type Art = (typeof neonArt)[number];
-type Asset = Art | (typeof neonModels)[number];
-const pageSize = 40;
+type Asset = (typeof neonArt)[number] | (typeof neonModels)[number] | (typeof neonTracks)[number];
+const pageSize = 24;
 
-const assetsFor = (layer: Layer): readonly Asset[] =>
-  layer.group === 'model'
-    ? neonModels
-    : neonArt.filter((art) => art.group === layer.group).sort((first, second) =>
-      Number(Boolean(second.featured)) - Number(Boolean(first.featured)) ||
-      first.name.localeCompare(second.name)
-    );
+function assetsFor(layer: Layer): readonly Asset[] {
+  if (layer.group === 'model') return neonModels;
+  if (layer.group === 'track') return neonTracks;
+  return neonArt.filter((art) => art.group === layer.group).sort((first, second) =>
+    Number(Boolean(second.featured)) - Number(Boolean(first.featured)) ||
+    first.name.localeCompare(second.name)
+  );
+}
 
 const library = new Map(layers.map((layer) => [layer.key, assetsFor(layer)]));
 
-function assetName(asset: Asset) {
-  if ('format' in asset) return `${asset.name} (${asset.format.toUpperCase()})`;
-  return asset.name;
+function assetKind(asset: Asset) {
+  if ('format' in asset) return asset.format.toUpperCase();
+  if ('animated' in asset) return asset.animated ? 'Animated GIF' : 'PNG';
+  return 'Song';
 }
 
-function stillFor(art: Art) {
-  if (!art.animated) return art;
-  const [, version] = art.id.match(/--([0-9]+)$/) ?? [];
-  const originalId = version ? art.id.slice(0, -version.length - 2) : art.id;
-  const stillId = originalId.replace(/--gif$/, '--short');
-  if (stillId === originalId) return;
-  const id = version ? `${stillId}--${version}` : stillId;
-  return neonArt.find((candidate) => candidate.id === id && !candidate.animated);
+function thumbnail(asset: Asset) {
+  if ('format' in asset) {
+    return asset.path.replace('/neon-models/', '/neon-art/previews/models/') + '.webp';
+  }
+  if ('animated' in asset) {
+    return asset.path.replace('/neon-art/', '/neon-art/previews/art/') + '.webp';
+  }
 }
 
-export function NeonPicker({
-  values,
-  onChange
+function Gallery({
+  layer,
+  selectedId,
+  opener,
+  close,
+  choose
 }: {
-  values: NeonValues;
-  onChange: (key: NeonKey, value: string) => void;
+  layer: Layer;
+  selectedId: string;
+  opener: HTMLButtonElement;
+  close: () => void;
+  choose: (id: string) => void;
 }) {
-  const editorId = useId();
-  const [layer, setLayer] = useState<Layer>(layers[0]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const resultsScroller = useRef<HTMLDivElement>(null);
+  const headingId = useId();
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
-  const [animatedPreview, setAnimatedPreview] = useState(false);
-  const options = library.get(layer.key) ?? [];
-  const selected = options.find((asset) => asset.id === values[layer.key]);
-  const art = selected && 'animated' in selected ? selected : undefined;
-  const preview = art && (animatedPreview ? art : stillFor(art));
+  const assets = library.get(layer.key) ?? [];
   const terms = query.trim().toLowerCase().split(/\s+/);
-  const results = options.filter((asset) => {
-    const keywords = 'animated' in asset
-      ? `${asset.character} ${asset.animated ? 'animated gif' : 'still png'}`
-      : asset.format;
-    const searchable = `${assetName(asset)} ${asset.id} ${keywords}`.toLowerCase();
-    return terms.every((term) => searchable.includes(term));
-  });
+  const searching = Boolean(terms[0]);
+  const matches = searching ? assets.filter((asset) => {
+    const character = 'character' in asset ? asset.character : '';
+    const words = `${asset.name} ${asset.id} ${assetKind(asset)} ${character}`.toLowerCase();
+    return terms.every((term) => words.includes(term));
+  }) : assets;
+  const selection = !searching && matches.find((asset) => asset.id === selectedId);
+  const results = selection ? [selection, ...matches.filter((asset) => asset !== selection)] : matches;
   const start = page * pageSize;
-  const pageAssets = results.slice(start, start + pageSize);
-  const keepSelection = selected && !pageAssets.some((asset) => asset.id === selected.id);
+  const visible = results.slice(start, start + pageSize);
+  const heading = `Choose ${layer.group === 'model' ? layer.label : layer.label.toLowerCase()}`;
 
-  function editLayer(next: Layer) {
-    if (layer.key === next.key) return;
-    setLayer(next);
-    setQuery('');
-    setPage(0);
-    setAnimatedPreview(false);
-  }
+  useLayoutEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    search.current?.focus({ preventScroll: true });
+    return () => {
+      element.close();
+      opener.focus({ preventScroll: true });
+    };
+  }, [opener]);
+
+  useLayoutEffect(() => {
+    if (resultsScroller.current) resultsScroller.current.scrollTop = 0;
+  }, [page, query]);
 
   return (
-    <section className="neon-picker" aria-label="Nyan scene">
-      <div className="neon-picker__layers" role="group" aria-label="Scene layers">
-        {layers.map((item) => {
-          const selection = library.get(item.key)?.find((asset) => asset.id === values[item.key]);
-          const selectionId = `${editorId}-${item.key}`;
-          return (
-            <button
-              type="button"
-              key={item.key}
-              aria-controls={editorId}
-              aria-pressed={layer.key === item.key}
-              aria-label={item.label}
-              aria-describedby={selectionId}
-              onClick={() => editLayer(item)}
-            >
-              <span>{item.label}</span>
-              <small id={selectionId} title={selection?.name}>{selection?.name ?? 'None'}</small>
-            </button>
-          );
-        })}
-      </div>
-      <div id={editorId} className="neon-picker__editor" role="group" aria-label={layer.label}>
-        <label className="neon-picker__field">
+    <dialog
+      className="neon-picker-menu"
+      ref={dialog}
+      aria-labelledby={headingId}
+      data-puppy-original=""
+      onCancel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          event.stopPropagation();
+          close();
+        }
+      }}
+    >
+      <div className="neon-picker-menu__body">
+        <div className="neon-picker-menu__heading">
+          <button type="button" onClick={close}><ArrowLeft size={16} aria-hidden="true" />Back</button>
+          <h2 id={headingId}>{heading}</h2>
+        </div>
+        <label className="neon-picker-menu__search">
           <span>Search {layer.label.toLowerCase()}</span>
           <input
+            ref={search}
             type="search"
             value={query}
             onChange={(event) => {
@@ -118,33 +132,52 @@ export function NeonPicker({
             }}
           />
         </label>
-        <label className="neon-picker__field">
-          <span>{layer.label} asset</span>
-          <select
-            value={selected?.id ?? 'none'}
-            onChange={(event) => {
-              setAnimatedPreview(false);
-              onChange(layer.key, event.target.value);
-            }}
+        <div className="neon-picker-menu__results" ref={resultsScroller}>
+          <button
+            type="button"
+            className="neon-picker-menu__clear"
+            aria-pressed={selectedId === 'none'}
+            onClick={() => choose('none')}
           >
-            <option value="none">None</option>
-            {keepSelection && <option value={selected.id}>{assetName(selected)}</option>}
-            {pageAssets.map((asset) => (
-              <option key={asset.id} value={asset.id}>{assetName(asset)}</option>
-            ))}
-          </select>
-        </label>
-        {results.length === 0 && <small role="status">No matching assets</small>}
+            {layer.group === 'track' ? 'Use uploaded recording' : 'Clear selection'}
+          </button>
+          {visible.length === 0 ? <p role="status">No matching assets</p> : (
+            <div className="neon-picker-menu__cards">
+              {visible.map((asset) => {
+                const src = thumbnail(asset);
+                const selected = asset.id === selectedId;
+                const formatId = `${headingId}-${asset.id}`;
+                return (
+                  <button
+                    className="neon-picker-menu__asset"
+                    type="button"
+                    key={asset.id}
+                    aria-label={asset.name}
+                    aria-describedby={formatId}
+                    aria-pressed={selected}
+                    data-neon-asset-id={asset.id}
+                    onClick={() => choose(asset.id)}
+                  >
+                    <span className="neon-picker-menu__thumb" aria-hidden="true">
+                      {src
+                        ? <img src={src} alt="" loading="lazy" decoding="async" />
+                        : <Music2 size={24} />}
+                      {selected && <Check className="neon-picker-menu__check" size={18} />}
+                    </span>
+                    <span className="neon-picker-menu__name">{asset.name}</span>
+                    <small id={formatId}>{assetKind(asset)}</small>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
         {results.length > pageSize && (
-          <div className="neon-picker__paging">
-            <button
-              type="button"
-              disabled={page === 0}
-              onClick={() => setPage(page - 1)}
-            >
+          <div className="neon-picker-menu__paging">
+            <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>
               Previous
             </button>
-            <small role="status">{start + 1}–{start + pageAssets.length} of {results.length}</small>
+            <small role="status">{start + 1}–{start + visible.length} of {results.length}</small>
             <button
               type="button"
               disabled={start + pageSize >= results.length}
@@ -154,60 +187,99 @@ export function NeonPicker({
             </button>
           </div>
         )}
-        {art && (
-          <div className="neon-picker__preview">
-            {preview && (
-              <img
-                src={preview.path}
-                width={preview.width}
-                height={preview.height}
-                alt={preview.name}
-                loading="lazy"
-                decoding="async"
-              />
-            )}
-            {art.animated && (
-              <button type="button" onClick={() => setAnimatedPreview(!animatedPreview)}>
-                {animatedPreview ? 'Stop animation' : 'Preview animation'}
-              </button>
-            )}
-          </div>
-        )}
       </div>
-      <label className="neon-picker__field">
-        <span>Soundtrack</span>
-        <select
-          value={values.neonTrack}
-          onChange={(event) => onChange('neonTrack', event.target.value)}
-        >
-          <option value="none">Use uploaded recording</option>
-          {neonTracks.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-        </select>
-      </label>
-      <div className="neon-picker__sound">
-        <label className="neon-picker__field">
-          <span>Music playback</span>
-          <select
-            value={values.neonMusic}
-            onChange={(event) => onChange('neonMusic', event.target.value)}
-          >
-            <option value="off">Off</option>
-            <option value="with-cat">During crossings</option>
-            <option value="always">Always</option>
-          </select>
-        </label>
-        <label className="neon-picker__field">
-          <span>Effect intensity</span>
-          <select
-            value={values.neonIntensity}
-            onChange={(event) => onChange('neonIntensity', event.target.value)}
-          >
-            <option value="light">Light</option>
-            <option value="vivid">Vivid</option>
-            <option value="max">Maximum</option>
-          </select>
-        </label>
+    </dialog>
+  );
+}
+
+const playbackChoices = [
+  ['off', 'Off'], ['with-cat', 'During crossings'], ['always', 'Always']
+] as const;
+const intensityChoices = [
+  ['light', 'Light'], ['vivid', 'Vivid'], ['max', 'Maximum']
+] as const;
+
+function ButtonChoices({
+  label,
+  choices,
+  current,
+  choose
+}: {
+  label: string;
+  choices: readonly (readonly [string, string])[];
+  current: string;
+  choose: (value: string) => void;
+}) {
+  return (
+    <div className="neon-picker__choice" role="group" aria-label={label}>
+      <span>{label}</span>
+      <div>
+        {choices.map(([value, name]) => (
+          <button key={value} type="button" aria-pressed={current === value} onClick={() => choose(value)}>
+            {name}
+          </button>
+        ))}
       </div>
+    </div>
+  );
+}
+
+export function NeonPicker({
+  values,
+  onChange
+}: {
+  values: NeonValues;
+  onChange: (key: NeonKey, value: string) => void;
+}) {
+  const pickerId = useId();
+  const [active, setActive] = useState<{ layer: Layer; opener: HTMLButtonElement }>();
+
+  return (
+    <section className="neon-picker" aria-label="Nyan scene">
+      <div className="neon-picker__layers" role="group" aria-label="Scene layers and soundtrack">
+        {layers.map((layer) => {
+          const selection = library.get(layer.key)?.find((asset) => asset.id === values[layer.key]);
+          const summary = selection?.name ?? (layer.group === 'track' ? 'Use uploaded recording' : 'None');
+          const summaryId = `${pickerId}-${layer.key}`;
+          return (
+            <button
+              type="button"
+              key={layer.key}
+              aria-haspopup="dialog"
+              aria-label={layer.label}
+              aria-describedby={summaryId}
+              onClick={(event) => setActive({ layer, opener: event.currentTarget })}
+            >
+              <span>{layer.label}</span>
+              <small id={summaryId} title={summary}>{summary}</small>
+            </button>
+          );
+        })}
+      </div>
+      {active && (
+        <Gallery
+          layer={active.layer}
+          opener={active.opener}
+          selectedId={values[active.layer.key]}
+          close={() => setActive(undefined)}
+          choose={(id) => {
+            onChange(active.layer.key, id);
+            setActive(undefined);
+          }}
+        />
+      )}
+      <ButtonChoices
+        label="Music playback"
+        choices={playbackChoices}
+        current={values.neonMusic}
+        choose={(value) => onChange('neonMusic', value)}
+      />
+      <ButtonChoices
+        label="Effect intensity"
+        choices={intensityChoices}
+        current={values.neonIntensity}
+        choose={(value) => onChange('neonIntensity', value)}
+      />
       <small className="neon-picker__credits">
         Art by Chris Torres ·{' '}
         <a href="https://www.nyan.cat" target="_blank" rel="noreferrer">www.nyan.cat</a>

@@ -36,8 +36,8 @@
   opacity: var(--neon-sprite-alpha);
   pointer-events: none;
 }
-.neon-scene img,
-.neon-scene__model {
+.neon-scene__wanderer,
+.neon-scene__actor {
   position: absolute;
   object-fit: contain;
   image-rendering: pixelated;

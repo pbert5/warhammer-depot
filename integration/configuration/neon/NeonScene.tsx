@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { findNeonArt, findNeonModel, stillNeonArt, type NeonArt, type NeonGroup, type NeonValues } from './neon-catalogue';
+import { DraggableNeonActor } from './DraggableNeonActor';
 import './neon-scene.css';
 
 const NeonModel = lazy(() => import('./NeonModel').then((module) => ({ default: module.NeonModel })));
@@ -28,6 +29,7 @@ function WanderingCat({ route, selected, moving }: {
       className={`neon-scene__wanderer neon-scene__wanderer--${route}`}
       src={art.path}
       alt=""
+      aria-hidden="true"
       onAnimationIteration={() => {
         if (moving) setTrip((current) => (current + 1) % pool.length);
       }}
@@ -35,7 +37,11 @@ function WanderingCat({ route, selected, moving }: {
   );
 }
 
-export function NeonScene({ values, paused }: { values: NeonValues; paused: boolean }) {
+export function NeonScene({ profileId, values, paused }: {
+  profileId: string;
+  values: NeonValues;
+  paused: boolean;
+}) {
   const [allowMotion, setAllowMotion] = useState(() => !document.hidden && !matchMedia(motionQuery).matches);
   useEffect(() => {
     const query = matchMedia(motionQuery);
@@ -49,16 +55,15 @@ export function NeonScene({ values, paused }: { values: NeonValues; paused: bool
     };
   }, []);
   const moving = !paused && allowMotion;
-  const layer = (id: string, group: NeonGroup) => {
-    const item = findNeonArt(id, group);
-    return item && !moving ? stillNeonArt(item) : item;
-  };
+  const visibleArt = (item?: NeonArt) => item && !moving ? stillNeonArt(item) : item;
   const selectedCat = findNeonArt(values.neonCat, 'cat');
-  const background = layer(values.neonBackground, 'background');
-  const sky = layer(values.neonSky, 'sky');
-  const balloon = layer(values.neonBalloon, 'balloon');
-  const winky = layer(values.neonWinky, 'winky');
-  const misc = layer(values.neonMisc, 'misc');
+  const background = visibleArt(findNeonArt(values.neonBackground, 'background'));
+  const sky = visibleArt(findNeonArt(values.neonSky, 'sky'));
+  const propLayers = [
+    ['balloon', values.neonBalloon],
+    ['winky', values.neonWinky],
+    ['misc', values.neonMisc]
+  ] satisfies ReadonlyArray<readonly [NeonGroup, string]>;
   const model = findNeonModel(values.neonModel);
 
   useLayoutEffect(() => {
@@ -78,22 +83,40 @@ export function NeonScene({ values, paused }: { values: NeonValues; paused: bool
   }, [background?.path, sky?.path, values.neonIntensity, moving]);
 
   return (
-    <div className="neon-scene" aria-hidden="true" data-moving={moving}>
+    <div className="neon-scene" data-moving={moving}>
       {selectedCat && (
         <>
           <WanderingCat route="rise" selected={selectedCat} moving={moving} />
           <WanderingCat route="drift" selected={selectedCat} moving={moving} />
         </>
       )}
-      {balloon && <img className="neon-scene__balloon" src={balloon.path} alt="" />}
-      {winky && <img className="neon-scene__winky" src={winky.path} alt="" />}
-      {misc && <img className="neon-scene__misc" src={misc.path} alt="" />}
+      {propLayers.map(([role, id]) => {
+        const selected = findNeonArt(id, role);
+        const art = visibleArt(selected);
+        return selected && art && (
+          <DraggableNeonActor
+            key={`${role}:${id}`}
+            profileId={profileId}
+            assetId={id}
+            label={selected.name}
+            className={`neon-scene__${role}`}
+          >
+            <img src={art.path} alt="" draggable={false} />
+          </DraggableNeonActor>
+        );
+      })}
       {model && (
-        <div className="neon-scene__model">
+        <DraggableNeonActor
+          key={`model:${model.id}`}
+          profileId={profileId}
+          assetId={model.id}
+          label={model.name}
+          className="neon-scene__model"
+        >
           <Suspense fallback={null}>
             <NeonModel src={model.path} label={model.name} animated={moving} />
           </Suspense>
-        </div>
+        </DraggableNeonActor>
       )}
     </div>
   );

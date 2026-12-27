@@ -5,7 +5,6 @@ import { useConfiguration } from './Provider';
 import { findNyanVariant, PuppyParade } from './PuppyParade';
 import { useNyanMusic } from './nyan-music';
 import { neonTracks } from './neon/neon-tracks';
-import { decoratePuppyText } from './puppy-text';
 import { puppyAction, puppyLevel, puppySound, savePuppyLevel, stopPuppySound } from './puppy-sound';
 import './puppy-extreme.css';
 import './puppy-net.css';
@@ -137,10 +136,6 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
     return () => root.removeAttribute('data-puppy-paused');
   }, [paused]);
 
-  useLayoutEffect(() => {
-    if (options.puppyTalk === 'true') return decoratePuppyText(document.body);
-  }, [options.puppyTalk]);
-
   useEffect(() => {
     if (!paused && options.puppyBursts === 'true') return attachBursts();
   }, [paused, options.puppyBursts]);
@@ -214,7 +209,7 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
         </button>
       </div>
       {panel && <PuppyPanel close={() => setPanel(false)} music={music} initialScene={scene} />}
-      {scene && <Suspense fallback={null}><NeonScene values={scene} paused={paused} /></Suspense>}
+      {scene && <Suspense fallback={null}><NeonScene profileId={profileId} values={scene} paused={paused} /></Suspense>}
       {notice === 'heart' && (
         <div key={pets} className="puppynet-pet" role="status">
           {

@@ -53,9 +53,11 @@ function ModelViewer({ src, label, animated }: ModelProps) {
     ref: viewer,
     alt: label,
     'aria-hidden': true,
+    tabIndex: -1,
     loading: 'lazy',
     'interaction-prompt': 'none',
     'environment-image': 'neutral',
+    'camera-orbit': src.endsWith('.vrm') && src.includes('-v0-') ? '180deg 75deg 105%' : undefined,
     style: { display: 'block', width: '100%', height: '100%', pointerEvents: 'none' }
   });
 }
