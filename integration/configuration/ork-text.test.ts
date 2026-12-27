@@ -42,6 +42,8 @@ it('preserves every Ork datasheet, model and weapon name in isolation and in pro
 
 it('keeps Ork spelling and casing while translating surrounding prose and other factions', () => {
   expect(orkText('Boyz, Kommandos and Squighog Boyz')).toBe('Boyz, Kommandos an Squighog Boyz');
+  expect(orkText('1-2 Nob models and 9-18 Boy models')).toBe('1-2 Nob models an 9-18 Boy models');
+  expect(orkText('The Boss Nob is equipped with')).toBe('Da Boss Nob iz kitted wiv');
   expect(orkText('Orks: BOYZ, Lootas and boys')).toBe('Orks: BOYZ, Lootas an boys');
   expect(orkText('Big Mek with Shokk Attack Gun and POWER KLAW')).toBe(
     'Big Mek with Shokk Attack Gun an POWER KLAW'
