@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { InlineKeywordText, KeywordPopup } from '@/keyword-help/InlineKeywordText';
 import { Info } from 'lucide-react';
 import type { depot } from '@depot/core';
 
@@ -110,6 +111,7 @@ export function WeaponKeyword({
   abilities,
   openReference
 }: WeaponKeywordProps) {
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const rule = getWeaponRule(keyword);
   const numericRange = range.match(/^(\d+(?:\.\d+)?)\s*["″]?$/);
   const details: ReferenceDetails | undefined = rule
@@ -125,6 +127,14 @@ export function WeaponKeyword({
     : undefined;
   const ability = details ? undefined : getProfileRule(keyword, abilities);
   const reference = details ?? (ability ? { type: 'profile' as const, keyword, weapon, weaponName, ability } : undefined);
+  if (details?.type === 'keyword') return <>
+    <button type="button" aria-haspopup="dialog" className={CHIP} onClick={event => { event.stopPropagation(); setTrigger(event.currentTarget); }}>{keyword}</button>
+    {trigger && <KeywordPopup title={keyword} trigger={trigger} close={() => setTrigger(null)}>
+      <p>{details.description}</p>
+      {details.restriction && <p>{details.restriction}</p>}
+      {details.halfRange !== undefined && <p>{weapon} reaches half range at {details.halfRange}&Prime;.</p>}
+    </KeywordPopup>}
+  </>;
   if (!reference) {
     return (
       <ReferenceButton
@@ -234,7 +244,7 @@ export function WargearReferenceSheet({
           <div className="min-w-[min(100%,16rem)] flex-1">
             {reference.type === 'explanation' ? (
               <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
-                {reference.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+                {reference.paragraphs.map((paragraph, index) => <p key={index}><InlineKeywordText plain html={paragraph} /></p>)}
                 {datasheet && (
                   <a
                     className="self-start text-accent underline"
@@ -249,10 +259,7 @@ export function WargearReferenceSheet({
             ) : reference.type === 'profile' ? (
               <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">
                 {reference.ability.legend ? <p className="italic">{reference.ability.legend}</p> : null}
-                <div
-                  className="ability-rich-text"
-                  dangerouslySetInnerHTML={{ __html: reference.ability.description }}
-                />
+                <InlineKeywordText className="ability-rich-text" html={reference.ability.description} />
               </div>
             ) : reference.type === 'keyword' ? (
               <div className="flex flex-col gap-2 text-sm leading-relaxed text-body">

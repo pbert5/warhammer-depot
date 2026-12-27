@@ -108,3 +108,32 @@ for (const width of [390, 360]) {
     expect((await bounds(dialog)).width).toBe(width);
   });
 }
+
+for (const width of [1280, 360]) {
+  test(`explains inline weapon rules inside an ability and dismisses on the next tap at ${width}px`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width, height: 844 }, hasTouch: true });
+    const page = await context.newPage();
+    try {
+      await page.goto('/faction/orks/datasheet/big-mek-in-mega-armour');
+      await page.getByRole('button', { name: /^more dakka$/i }).tap();
+      const ability = page.getByTestId('ability-sheet');
+      const keyword = ability.getByRole('button', { name: /sustained hits 1/i });
+      await keyword.tap();
+      const definition = page.getByText('Each critical hit scores 1 additional hit.', { exact: true });
+      await expect(definition).toBeVisible();
+      const box = await bounds(definition);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+      await definition.tap();
+      await expect(definition).toBeHidden();
+      await expect(ability).toBeVisible();
+      await keyword.press('Enter');
+      await expect(definition).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(definition).toBeHidden();
+      await expect(ability).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}

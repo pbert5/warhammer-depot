@@ -1,3 +1,4 @@
+import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
 import type { depot } from '@depot/core';
 import { Link } from '@/lib/navigation';
 import { useUnitView } from '@/unit-art/unit-view';
@@ -6,7 +7,7 @@ import { describeDetachment } from './detachment-summaries/catalogue';
 export function DetachmentSummary({ detachment }: { detachment: depot.Detachment }) {
   return (
     <p className="break-words text-sm leading-relaxed text-body" data-testid="detachment-summary">
-      {describeDetachment(detachment).join(' ')}
+      <InlineKeywordText plain html={describeDetachment(detachment).join(' ')} />
     </p>
   );
 }

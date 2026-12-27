@@ -146,6 +146,9 @@ COPY integration/battle/detachment-summaries.patch /tmp/detachment-summaries.pat
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/detachment-summaries.patch \
     && sed -i 's|"include": \["src",|"include": ["src", "src/battle/detachment-summaries/*.json",|' packages/web/tsconfig.json
 
+COPY integration/keyword-help/ packages/web/src/keyword-help/
+RUN patch --batch --forward --fuzz=0 -p1 -i packages/web/src/keyword-help/render.patch
+
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/

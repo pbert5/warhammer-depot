@@ -1,0 +1,38 @@
+.inline-keyword {
+  cursor: pointer;
+  border: 0;
+  border-bottom: 1px dotted var(--line-accent);
+  background: transparent;
+  padding: 0 0.1em;
+  color: var(--fg-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 0.15em;
+}
+
+.inline-keyword:focus-visible {
+  outline: 2px solid var(--line-accent);
+  outline-offset: 2px;
+}
+
+dialog.keyword-popup {
+  position: fixed;
+  inset: var(--popup-top) auto auto var(--popup-left);
+  margin: 0;
+  width: min(19rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  border: 1px solid var(--line-accent);
+  border-radius: .35rem;
+  background: var(--surface-elevated);
+  color: var(--fg-body);
+  padding: .75rem 2.25rem .75rem .85rem;
+  box-shadow: var(--elevation-3);
+  font: .9rem/1.45 var(--font-sans);
+}
+.keyword-popup::backdrop { background: transparent; }
+.keyword-popup strong { color: var(--fg); }
+.keyword-popup p { margin: .35rem 0; }
+.keyword-popup small { color: var(--fg-muted); }
+.keyword-close { position: absolute; inset: .25rem .25rem auto auto; width: 2rem; height: 2rem; }

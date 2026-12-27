@@ -1,0 +1,296 @@
+--- a/packages/web/src/routes/factions/[factionSlug]/detachment/[detachmentSlug]/index.tsx
++++ b/packages/web/src/routes/factions/[factionSlug]/detachment/[detachmentSlug]/index.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import { StratagemSection } from '@/stratagems/views';
+ import type { FC } from 'react';
+ import { useParams } from 'react-router-dom';
+@@ -135,9 +136,7 @@
+         {settings?.showFluff && detachment.legend ? (
+           <div
+             className="text-sm text-muted font-medium italic"
+-            data-testid="detachment-legend"
+-            dangerouslySetInnerHTML={{ __html: detachment.legend }}
+-          />
++            data-testid="detachment-legend"><InlineKeywordText html={detachment.legend} /></div>
+         ) : null}
+ 
+         {abilities.length > 0 ? (
+--- a/packages/web/src/routes/rosters/[rosterId]/units/[unitId]/edit/_components/enhancement-selection.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/units/[unitId]/edit/_components/enhancement-selection.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import React from 'react';
+ import { cx } from '@/utils/cx';
+ import type { depot } from '@depot/core';
+@@ -71,8 +72,8 @@
+         const selected = enhancement.id === selectedId;
+ 
+         return (
++          <div key={enhancement.id}>
+           <button
+-            key={enhancement.id}
+             type="button"
+             role="radio"
+             aria-checked={selected}
+@@ -100,12 +101,11 @@
+                 </span>
+               ) : null}
+ 
+-              <span
+-                className="text-[11.5px] leading-snug text-muted"
+-                dangerouslySetInnerHTML={{ __html: enhancement.description }}
+-              />
+-            </span>
++              </span>
+           </button>
++          <span
++                className="text-[11.5px] leading-snug text-muted"><InlineKeywordText html={enhancement.description} /></span>
++          </div>
+         );
+       })}
+     </div>
+--- a/packages/web/src/routes/rosters/_components/detachment-info-sheet.tsx
++++ b/packages/web/src/routes/rosters/_components/detachment-info-sheet.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import { StratagemSection } from '@/stratagems/views';
+ import type { FC, ReactNode } from 'react';
+ import { createPortal } from 'react-dom';
+@@ -60,9 +61,7 @@
+             <details className="rounded-sm border border-border-subtle p-3">
+               <summary className="cursor-pointer text-sm font-medium">Lore</summary>
+               <div
+-                className="mt-2 text-sm text-muted"
+-                dangerouslySetInnerHTML={{ __html: detachment.legend }}
+-              />
++                className="mt-2 text-sm text-muted"><InlineKeywordText html={detachment.legend} /></div>
+             </details>
+           ) : null}
+ 
+--- a/packages/web/src/stratagem-dedup/versions.tsx
++++ b/packages/web/src/stratagem-dedup/versions.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import type { depot } from '@depot/core';
+ import type { Entry } from './group';
+ 
+@@ -23,7 +24,7 @@
+             </p>
+             {other.legend && other.legend.toLowerCase() !== rule.legend?.toLowerCase() &&
+               <p className="ShowFluff italic">{other.legend}</p>}
+-            <div dangerouslySetInnerHTML={{ __html: extra || other.description }} />
++            <div><InlineKeywordText html={extra || other.description} /></div>
+             {!!other.units.length && <p>Available to: {other.units.join(', ')}</p>}
+           </details>
+         );
+--- a/packages/web/src/battle/unit-movement.tsx
++++ b/packages/web/src/battle/unit-movement.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import { useState } from 'react';
+ import type { depot } from '@depot/core';
+ import { formatAbilityName, normalizeSelectedWargearAbilities } from '@depot/core/utils/abilities';
+@@ -137,9 +138,7 @@
+             subtitle={selection.rule.context}
+           >
+             <div
+-              className="ability-rich-text text-sm leading-relaxed"
+-              dangerouslySetInnerHTML={{ __html: selection.rule.description }}
+-            />
++              className="ability-rich-text text-sm leading-relaxed"><InlineKeywordText html={selection.rule.description} /></div>
+           </Sheet>
+         </div>
+       )}
+--- a/packages/web/src/components/shared/stratagem-card.tsx
++++ b/packages/web/src/components/shared/stratagem-card.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import React from 'react';
+ import type { depot } from '@depot/core';
+ import { cx } from '@/utils/cx';
+@@ -65,9 +66,7 @@
+         </div>
+ 
+         <Card.Content
+-          className="flex-1"
+-          dangerouslySetInnerHTML={{ __html: stratagem.description ?? '' }}
+-        />
++          className="flex-1"><InlineKeywordText html={stratagem.description ?? ''} /></Card.Content>
+         <Versions rule={stratagem} />
+         {unitNames.length > 0 ? (
+           <Card.Footer className="flex-col items-start gap-1 text-xs text-subtle">
+--- a/packages/web/src/components/shared/enhancement-card.tsx
++++ b/packages/web/src/components/shared/enhancement-card.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import React from 'react';
+ import type { depot } from '@depot/core';
+ import Card from '@/components/ui/card';
+@@ -37,16 +38,12 @@
+       ) : null}
+ 
+       <div
+-        className="text-sm text-body leading-relaxed"
+-        dangerouslySetInnerHTML={{ __html: enhancement.description ?? '' }}
+-      />
++        className="text-sm text-body leading-relaxed"><InlineKeywordText html={enhancement.description ?? ''} /></div>
+ 
+       {enhancement.supportLeader ? (
+         <div
+           className="text-sm text-body leading-relaxed"
+-          data-testid="enhancement-support-leader"
+-          dangerouslySetInnerHTML={{ __html: enhancement.supportLeader }}
+-        />
++          data-testid="enhancement-support-leader"><InlineKeywordText html={enhancement.supportLeader} /></div>
+       ) : null}
+     </Card>
+   );
+--- a/packages/web/src/components/shared/ability-sheet.tsx
++++ b/packages/web/src/components/shared/ability-sheet.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import type { depot } from '@depot/core';
+ 
+ import { Sheet, Tag } from '@/components/ui';
+@@ -35,9 +36,7 @@
+           <div className="text-muted italic font-medium">{ability.legend}</div>
+         ) : null}
+         <div
+-          className="ability-rich-text"
+-          dangerouslySetInnerHTML={{ __html: ability.description ?? '' }}
+-        />
++          className="ability-rich-text"><InlineKeywordText html={ability.description ?? ''} /></div>
+       </div>
+     </Sheet>
+   );
+--- a/packages/web/src/components/shared/detachment-ability-card.tsx
++++ b/packages/web/src/components/shared/detachment-ability-card.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import React from 'react';
+ import type { depot } from '@depot/core';
+ import Card from '@/components/ui/card';
+@@ -25,9 +26,7 @@
+       )}
+ 
+       <div
+-        className="ability-rich-text"
+-        dangerouslySetInnerHTML={{ __html: ability.description ?? '' }}
+-      />
++        className="ability-rich-text"><InlineKeywordText html={ability.description ?? ''} /></div>
+     </Card>
+   );
+ };
+--- a/packages/web/src/components/shared/unit-edit/unit-edit-shell.tsx
++++ b/packages/web/src/components/shared/unit-edit/unit-edit-shell.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import React, { useState } from 'react';
+ import { useNavigate } from '@/lib/navigation';
+ import type { depot } from '@depot/core';
+@@ -186,9 +187,7 @@
+                     <li
+                       key={`${option.line}-${index}`}
+                       className="[&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mt-1"
+-                      dangerouslySetInnerHTML={{ __html: option.description }}
+-                      data-testid={`option-${option.line}`}
+-                    />
++                      data-testid={`option-${option.line}`}><InlineKeywordText html={option.description} /></li>
+                   ))}
+                 </ul>
+               </Alert>
+--- a/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
++++ b/packages/web/src/components/shared/roster/roster-unit-card-compact.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import type { FC, ReactNode, KeyboardEvent } from 'react';
+ import { Crown } from 'lucide-react';
+ import { cx } from '@/utils/cx';
+@@ -191,9 +192,7 @@
+                   .join(' · ')}
+                 details={
+                   <div
+-                    className="ability-rich-text"
+-                    dangerouslySetInnerHTML={{ __html: enhancement.description }}
+-                  />
++                    className="ability-rich-text"><InlineKeywordText html={enhancement.description} /></div>
+                 }
+                 variant="primary"
+                 size="sm"
+--- a/packages/web/src/components/shared/datasheet/datasheet-leader-rules.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-leader-rules.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import type { FC } from 'react';
+ import { useMemo } from 'react';
+ import { Link } from '@/lib/navigation';
+@@ -77,7 +78,7 @@
+       dataTestId="datasheet-leader-rules"
+     >
+       <div className="flex flex-col gap-2 text-sm text-body">
+-        <div className="[&_p]:m-0" dangerouslySetInnerHTML={{ __html: leaderHead }} />
++        <div className="[&_p]:m-0"><InlineKeywordText html={leaderHead} /></div>
+ 
+         <ul className="mt-1 list-disc pl-5">
+           {leaderTargets.map((target) => (
+@@ -94,7 +95,7 @@
+         </ul>
+ 
+         {leaderFooter?.trim() ? (
+-          <div className="[&_p]:m-0" dangerouslySetInnerHTML={{ __html: leaderFooter }} />
++          <div className="[&_p]:m-0"><InlineKeywordText html={leaderFooter} /></div>
+         ) : null}
+       </div>
+     </CollapsibleSection>
+--- a/packages/web/src/components/shared/datasheet/datasheet-wargear.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-wargear.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import React, { useMemo } from 'react';
+ import type { depot } from '@depot/core';
+ import { CollapsibleSection, Card } from '@/components/ui';
+@@ -37,9 +38,7 @@
+                 {options.map((option) => (
+                   <li
+                     key={`unit-option-${option.line}`}
+-                    className="text-sm text-body [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mt-1"
+-                    dangerouslySetInnerHTML={{ __html: option.description }}
+-                  />
++                    className="text-sm text-body [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mt-1"><InlineKeywordText html={option.description} /></li>
+                 ))}
+               </ul>
+             </Card>
+--- a/packages/web/src/components/shared/datasheet/datasheet-composition.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-composition.tsx
+@@ -1,3 +1,4 @@
++import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+ import type { FC } from 'react';
+ import type { depot } from '@depot/core';
+ 
+@@ -26,21 +27,17 @@
+           {composition.map((comp) => (
+             <li
+               key={`composition-${comp.line}`}
+-              className={textClass}
+-              dangerouslySetInnerHTML={{ __html: comp.description }}
+-            />
++              className={textClass}><InlineKeywordText html={comp.description} /></li>
+           ))}
+         </ul>
+       ) : null}
+       {loadout.trim() ? (
+-        <p className={textClass} dangerouslySetInnerHTML={{ __html: loadout }} />
++        <div className={textClass}><InlineKeywordText html={loadout} /></div>
+       ) : null}
+       {transport.trim() ? (
+-        <p
++        <div
+           className={textClass}
+-          dangerouslySetInnerHTML={{ __html: transport }}
+-          data-testid="transport-capacity"
+-        />
++          data-testid="transport-capacity"><InlineKeywordText html={transport} /></div>
+       ) : null}
+     </Card>
+   );

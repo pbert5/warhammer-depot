@@ -39,6 +39,8 @@ const fixedRules: Readonly<Record<string, string>> = {
   'TWIN-LINKED': 'You may re-roll the wound roll for each attack.'
 };
 
+export const weaponRuleNames = [...Object.keys(fixedRules), "BLAST", "CLEAVE", "MELTA", "RAPID FIRE", "SUSTAINED HITS"];
+
 const targetWord = "[A-Z](?:[A-Z0-9'’-]*[A-Z0-9])?";
 const targetName = `${targetWord}(?: ${targetWord})*`;
 const targetKeywords = `${targetName}(?:\\s*/\\s*${targetName})*`;
