@@ -24,13 +24,6 @@
   color-scheme: dark;
 }
 
-:root[data-depot-theme='slaanesh'] #app-content {
-  background:
-    radial-gradient(ellipse at 50% 0, #9e37665c, transparent 42rem),
-    repeating-linear-gradient(105deg, transparent 0 2.4rem, #c8798810 2.5rem 2.65rem, transparent 2.9rem),
-    linear-gradient(105deg, #35152e, #190e20 50%, #35152e);
-}
-
 :root[data-depot-theme='slaanesh'] :is(h1, h2, .type-section) {
   font-family: Cinzel, Georgia, serif;
   text-wrap: balance;
@@ -79,4 +72,18 @@
   background: radial-gradient(ellipse at 20% 0, #ac4d7b, #4f234c 65%, #27132c);
   border: 3px double #e8b77f;
   border-radius: 0.8rem 0.15rem;
+}
+
+:root[data-depot-theme='slaanesh'] #app-content {
+  background:
+    linear-gradient(180deg, #190e2060, #190e20c9 22rem, #190e20 36rem),
+    url('./slaanesh-masquerade.webp') center top / max(100%, 44rem) auto no-repeat,
+    #190e20;
+}
+
+:root[data-depot-theme='slaanesh'] aside:has(> nav[aria-label='Primary']) {
+  background:
+    linear-gradient(180deg, #35142bef, #25112ce8 42%, #26102161 74%, #200d22ec),
+    url('./slaanesh-masquerade.webp') 88% bottom / auto 77% no-repeat,
+    #28142e;
 }
