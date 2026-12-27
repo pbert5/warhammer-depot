@@ -67,10 +67,13 @@
 }
 
 .theme-sample[data-sample='matrix'] {
-  color: #5cff8a;
-  background: #020b05;
-  border: 1px solid #1f8f43;
-  box-shadow: inset 0 0 0 1px #06391a;
+  color: #a6ffb8;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, #5eff8c22 3px 4px),
+    linear-gradient(145deg, #0c5947, #020b05 62%, #4c1f5e);
+  border: 1px solid #78ffd2;
+  border-radius: 0 0.75rem 0 0;
+  box-shadow: inset 2px 0 #4afbec, inset -2px 0 #d190f2;
 }
 
 .theme-sample[data-sample='ork']::before {
