@@ -37,6 +37,7 @@ export function QuickGrid({ plan, groups, squads, open, pickerRef, tileProps, gr
     const count = total ? `${alive}/${total}` : '';
     const leader = groups.attached.get(id);
     const rides = groups.partial.filter((ride) => ride.passenger.id === id);
+    const props = tileProps?.(id);
     const capacity = entry.carrier
       ? transportCapacity(entry, plan.rides.filter(ride => ride.carrier.id === id))
       : undefined;
@@ -50,8 +51,8 @@ export function QuickGrid({ plan, groups, squads, open, pickerRef, tileProps, gr
           aria-label={count ? `${entry.label}, ${count} alive` : entry.label}
           onClick={() => open(unit.id)}
           data-capacity={capacity}
-          aria-describedby={capacity ? 'capacity-' + id : undefined}
-          {...tileProps?.(id)}
+          {...props}
+          aria-description={[capacity, props?.['aria-description']].filter(Boolean).join(' · ') || undefined}
         >
           {thumbnails && <UnitArt sheet={unit.datasheet} variant="cover" interactive={false} />}
           <span className="quick-strength">
@@ -74,7 +75,7 @@ export function QuickGrid({ plan, groups, squads, open, pickerRef, tileProps, gr
           {rides.map(({ carrier, selected }) => (
             <small key={carrier.id}>{selected.length}/{total} in {carrier.label}</small>
           ))}
-          {capacity && <small id={'capacity-' + id} className="quick-capacity">{capacity}</small>}
+          {capacity && <small className="quick-capacity">{capacity}</small>}
         </button>
         {groups.children(id).map((child) => (
           <div className="quick-child" key={child}>

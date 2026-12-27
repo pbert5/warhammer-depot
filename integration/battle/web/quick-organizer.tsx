@@ -241,11 +241,15 @@ export function Organizer({ plan, groups, squads, reorder, finish }: {
           'data-group': id,
           'data-carrier': plan.byId.get(id)?.carrier || undefined
         })}
-        tileProps={id => ({
-          ...source({ id }),
-          'data-nest': nest(id)?.label,
-          'data-over': target('unit-' + id)['data-over']
-        })}
+        tileProps={id => {
+          const hint = nest(id)?.label;
+          return {
+            ...source({ id }),
+            'data-nest': hint,
+            'aria-description': hint === 'Embark' ? 'Fits' : hint,
+            'data-over': target('unit-' + id)['data-over']
+          };
+        }}
       />
     </div>
   );

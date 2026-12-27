@@ -1,8 +1,9 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { depot } from '@depot/core';
 import StratagemCard from '@/components/shared/stratagem-card';
 import { Drawer } from '@/components/ui';
 import { ViewSwitch, type View } from '@/unit-art/unit-view';
+import { dynamicFill } from '@/unit-art/dynamic-fill';
 import { ColumnSettings } from '@/unit-art/grid-settings';
 import { getStratagemTurnStyle } from '@/utils/stratagem-styles';
 import { CardNavigation } from '@/components/shared/card-navigation';
@@ -12,9 +13,9 @@ const key = 'depot:stratagem-views';
 const defaults = {
   view: 'grid' as View,
   quick: false,
-  listDetails: { columns: 0, timing: true, type: true },
-  gridDetails: { columns: 0, timing: true, type: true },
-  quickDetails: { columns: 0, timing: true, type: false }
+  listDetails: { columns: 0, fill: true, timing: true, type: true },
+  gridDetails: { columns: 0, fill: true, timing: true, type: true },
+  quickDetails: { columns: 0, fill: true, timing: true, type: false }
 };
 
 function readPreferences() {
@@ -24,6 +25,7 @@ function readPreferences() {
       const value = saved?.[mode];
       return {
         columns: Number.isInteger(value?.columns) && value.columns > 0 && value.columns <= 24 ? value.columns : 0,
+        fill: value?.fill !== false,
         timing: value?.timing !== false,
         type: typeof value?.type === 'boolean' ? value.type : defaults[mode].type
       };
@@ -47,6 +49,10 @@ export function StratagemViews({ children, testId }: { children: ReactNode; test
   const { quick, view } = prefs;
   const mode = quick ? 'quickDetails' : view === 'list' ? 'listDetails' : 'gridDetails';
   const details = prefs[mode];
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (mode !== 'listDetails' && details.fill) return dynamicFill(root.current!, '.stratagem-grid');
+  }, [mode, details.fill]);
   function update(change: Partial<typeof defaults>) {
     const next = { ...prefs, ...change };
     setPrefs(next);
@@ -61,13 +67,17 @@ export function StratagemViews({ children, testId }: { children: ReactNode; test
   }
   return (
     <Preferences.Provider value={prefs}>
-      <div className="flex min-w-0 flex-col gap-3" data-testid={testId}>
+      <div ref={root} className="flex min-w-0 flex-col gap-3" data-testid={testId}>
         <ViewSwitch view={view} choose={view => update({ view, quick: false })}
           quickNav={{ active: quick, setActive: quick => update({ quick }) }}
           settings={(
             <ColumnSettings columns={details.columns} onChange={columns => customize({ columns })}
               selector=".stratagem-grid" description={quick ? 'Quick view settings' : undefined} hideColumns={!quick && view === 'list'}
               onReset={() => update({ [mode]: { ...defaults[mode] } })}>
+              {mode !== 'listDetails' && <label>
+                <input type="checkbox" checked={details.fill} onChange={e => customize({ fill: e.target.checked })} />
+                Dynamic fill
+              </label>}
               <label>
                 <input type="checkbox" checked={details.timing} onChange={e => customize({ timing: e.target.checked })} />
                 Show timing

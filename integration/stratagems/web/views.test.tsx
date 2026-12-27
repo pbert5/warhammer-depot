@@ -67,6 +67,7 @@ it('remembers independent grid and quick details without changing unit settings'
   click('Grid view');
   click('Grid settings');
   click('2 per row');
+  fireEvent.click(screen.getByLabelText('Dynamic fill'));
   fireEvent.click(screen.getByLabelText('Show timing'));
   click('Done');
   expect(screen.queryByText('Shooting phase')).toBeNull();
@@ -76,6 +77,7 @@ it('remembers independent grid and quick details without changing unit settings'
   click('Quick nav');
   click('Quick view settings');
   expect(screen.getByLabelText('Show timing')).toBeChecked();
+  expect(screen.getByLabelText('Dynamic fill')).toBeChecked();
   click('3 per row');
   fireEvent.click(screen.getByLabelText('Show stratagem type'));
   first.unmount();
@@ -89,5 +91,6 @@ it('remembers independent grid and quick details without changing unit settings'
   click('Grid settings');
   expect(screen.getByRole('button', { name: '2 per row', pressed: true })).toBeVisible();
   expect(screen.getByLabelText('Show timing')).not.toBeChecked();
+  expect(screen.getByLabelText('Dynamic fill')).not.toBeChecked();
   expect(localStorage.getItem('depot:unit-view')).toBe(unitView);
 });
