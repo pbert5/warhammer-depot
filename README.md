@@ -137,7 +137,9 @@ SHA-256 in `manifest.json`, validates the staged directory, and swaps it into
 place only after validation. A failed download therefore leaves the previous
 known-good snapshot untouched.
 
-### First deployment
+### Integrated development startup
+
+For the live sites on `/mypool`, use the [shared live commands](#shared-live-operation).
 
 Build from the `vendor/depot` commit recorded by the parent repository's
 gitlink; that gitlink is the authoritative deployment input. The historical
@@ -216,15 +218,16 @@ Check the live projects and apply a reviewed release from the shared checkout.
 # Deploy all Depot services from the current checkout.
 ./tools/live-depot.sh up -d --build --wait
 
-# Deploy Depot's web service for a web-only release.
-./tools/live-depot.sh up -d --build --no-deps --wait web
-
 # Deploy Munda and the launcher using their existing project and Supabase data.
 ./tools/live-munda.sh deploy
 
-curl -fsS -o /dev/null http://127.0.0.1:19096/
-curl -fsS -o /dev/null http://127.0.0.1:19097/
+curl -fsSL -o /dev/null http://127.0.0.1:19095/
+curl -fsSL -o /dev/null http://127.0.0.1:19096/
+curl -fsSL -o /dev/null http://127.0.0.1:19097/
 ```
+
+For a Depot web-only release, run
+`./tools/live-depot.sh up -d --build --no-deps --wait web`.
 
 Use `./tools/live-depot.sh up -d --no-build --wait` and
 `./tools/live-munda.sh start` to start the deployed images. Munda uses the existing
