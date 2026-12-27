@@ -14,6 +14,9 @@ vendor/depot/packages/web/dist
 vendor/depot/.pnpm-store
 data/lists
 vendor/depot/.env*
+vendor/mundamanager/.git
+vendor/mundamanager/.env*
+vendor/mundamanager/supabase/.temp
 integration/unit-art/model-sources
 runtime/model-photos
 data/rules-archive
