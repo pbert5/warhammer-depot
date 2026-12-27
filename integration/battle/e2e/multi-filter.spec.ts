@@ -23,3 +23,23 @@ test('combines battlefield roles and restores the filtered list after reload', a
   await page.getByTestId('datasheet-role-all').click();
   expect((await ids()).length).toBeGreaterThan(combined.length);
 });
+
+test('combines supplements, retaining shared core datasheets once', async ({ page }) => {
+  await page.goto('/faction/space-marines');
+  const options = page.getByTestId('supplement-tabs');
+  const chapters = options.locator('button').filter({ hasNotText: /^(All|None)/ });
+  const results = page.getByTestId('datasheet-results');
+  const ids = () => results.locator(':scope > [id]').evaluateAll(cards => cards.map(card => card.id));
+  await chapters.nth(0).click();
+  const first = await ids();
+  await chapters.nth(1).click();
+  const both = await ids();
+  await chapters.nth(0).click();
+  const second = await ids();
+  expect(first.length).toBeGreaterThan(0);
+  expect(second.length).toBeGreaterThan(0);
+  expect(both.length).toBeGreaterThan(Math.max(first.length, second.length));
+  expect(both.sort()).toEqual([...new Set([...first, ...second])].sort());
+  await page.getByTestId('supplement-tab-all').click();
+  await expect(page.getByTestId('supplement-summary')).toBeHidden();
+});
