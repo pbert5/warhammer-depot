@@ -2,7 +2,7 @@ import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import './puppy-companion.css';
 import { useBuddyMotion } from './puppy-behavior';
 import { BuddyEffects } from './BuddyEffects';
-import { PixelPet } from './PetSprites';
+import { PixelBuddy } from './PixelBuddy';
 export const petNames = {
   goblin: 'Trans goblin',
   pupgoblin: 'Puppygirl goblin',
@@ -27,7 +27,7 @@ const palettes: Record<CompanionPet, { body: string; shade: string; ear: string;
 /** A self-contained, crisp little goblin illustration used in the picker and companion. */
 export function PetArt({ pet, style }: ArtProps) {
   const colors = palettes[pet];
-  if (style === 'pixel') return <PixelPet pet={pet} />;
+  if (style === 'pixel') return <PixelBuddy pet={pet} />;
   const poly = style === 'poly';
   return (
     <svg

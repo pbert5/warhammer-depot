@@ -107,6 +107,10 @@ export function PuppyPanel({ close }: { close: () => void }) {
             Pat your buddy for a reply. Drag or use the arrow keys to move them. Tap a passing cat
             for zoomies!
           </p>
+          <p className="puppy-art-credit">
+            Nyan Cat art by Chris Torres ·{' '}
+            <a href="https://www.nyan.cat" target="_blank" rel="noreferrer">www.nyan.cat</a>
+          </p>
           <label className="puppy-cadence">
             Cat messages
             <select

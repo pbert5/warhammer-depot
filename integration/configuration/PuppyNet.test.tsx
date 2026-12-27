@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PuppyNet } from './PuppyNet';
+import { CatArt } from './PuppyParade';
 
 const personal = vi.hoisted(() => ({ values: {} as Record<string, string> }));
 vi.mock('./Provider', () => ({
@@ -68,20 +69,63 @@ it('counts every pat and gives only the chosen control its message', () => {
   expect(popup()).toBeNull();
 });
 
-it('counts a passing cat without opening a puppy message', () => {
+it('shows a still Nyan Cat in the effects picker', () => {
+  const { container } = render(<CatArt style="pixel" />);
+  expect(container.querySelector('img')).toHaveAttribute('src', expect.stringContaining('nyan-cat.png'));
+});
+
+it.each(['classic', 'pixel', 'poly'])('cycles %s cat speeds with a temporary reaction and no other messages', style => {
+  personal.values.puppyStyle = style;
   personal.values.puppyInterval = '15';
   const { container } = render(<PuppyNet />);
   const runner = container.querySelector('.puppy-runner')!;
-  Object.assign(runner, {
-    animate: () => ({ cancel: vi.fn(), updatePlaybackRate: vi.fn() })
-  });
+  const updatePlaybackRate = vi.fn();
+  const pause = vi.fn();
+  Object.assign(runner, { animate: () => ({ cancel: vi.fn(), updatePlaybackRate, pause }) });
   advance(1000);
+  expect(runner).toHaveAttribute('data-speed', '1');
+  const cat = style === 'pixel' ? 'Nyan Cat' : 'the trans cat';
+  const art = runner.querySelector('img');
+  if (style === 'pixel') {
+    expect(art).toHaveAttribute('src', expect.stringContaining('nyan-cat.gif'));
+  } else {
+    expect(art).toBeNull();
+  }
   fireEvent.click(counter());
   expect(popup()).toHaveTextContent(/\S/);
-  fireEvent.click(button(/^Pet the trans cat/));
-  expect(counter()).toHaveTextContent('0002');
-  expect(popup()).toBeNull();
+  for (const [rate, reaction] of [[1.85, 'surprise'], [0.55, 'love'], [1, 'wink']] as const) {
+    fireEvent.click(runner);
+    expect(runner).toHaveAttribute('data-reaction', reaction);
+    expect(runner).toHaveAccessibleName(`Pet ${cat}. Speed ${rate}×`);
+    expect(updatePlaybackRate).toHaveBeenLastCalledWith(rate);
+    expect(popup()).toBeNull();
+    expect(speech()).toBeFalsy();
+    advance(200);
+  }
+  expect(counter()).toHaveTextContent('0004');
+  advance(1000);
+  expect(runner).not.toHaveAttribute('data-reaction');
+  expect(runner.querySelector('.cat-reaction')).toBeNull();
+});
+
+it('interrupts travel for pixel reactions, then picks up the outing again', () => {
+  const { container } = render(<PuppyNet />);
+  const pet = container.querySelector<HTMLElement>('.puppy-companion')!;
+  advance(2400);
+  expect(pet.dataset.action).toBe('trot');
+  const start = pet.style.transform;
+  for (const pose of ['love', 'peek', 'wiggle', 'kiss']) {
+    fireEvent.click(buddy());
+    expect(pet.dataset.action).toBe(pose);
+    expect(speech()).toBeTruthy();
+    expect(popup()).toBeNull();
+    advance(800);
+    expect(pet.style.transform).toBe(start);
+  }
+  advance(3000);
   expect(speech()).toBeFalsy();
+  advance(900);
+  expect(pet.dataset.action).toBe('squint');
 });
 
 it('ignores the click after a drag but still accepts keyboard activation', () => {

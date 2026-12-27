@@ -123,6 +123,13 @@
   height: 48px;
   margin-bottom: 4px;
 }
+.puppy-styles .puppy-cat--pixel {
+  object-fit: scale-down;
+}
+.puppy-art-credit a {
+  color: inherit;
+  text-decoration: underline;
+}
 .puppy-styles svg * {
   animation: none;
 }

@@ -1,4 +1,6 @@
-import { FacetedCat, PixelPet } from './PetSprites';
+import { FacetedCat } from './PetSprites';
+import nyanCatFlight from './nyan-cat/nyan-cat.gif';
+import nyanCatPreview from './nyan-cat/nyan-cat.png';
 import { useEffect, useRef, useState } from 'react';
 import './puppy-parade.css';
 
@@ -99,10 +101,22 @@ const catCaptions = [
   'i brought u a tiny sword :3'
 ];
 const speeds = [1, 1.85, 0.55];
+const reactions = ['wink', 'surprise', 'love'] as const;
 type Art = 'classic' | 'pixel' | 'poly';
 
-export function CatArt({ style }: { style: Art }) {
-  if (style === 'pixel') return <PixelPet pet="cat" />;
+export function CatArt({ style, flying = false }: { style: Art; flying?: boolean }) {
+  if (style === 'pixel') {
+    return (
+      <img
+        className="puppy-cat puppy-cat--pixel"
+        src={flying ? nyanCatFlight : nyanCatPreview}
+        width={flying ? 52 : 51}
+        height={flying ? 21 : 20}
+        alt=""
+        draggable={false}
+      />
+    );
+  }
   if (style === 'poly') return <FacetedCat />;
   return <TransCat coat="#fff7ff" />;
 }
@@ -113,6 +127,12 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
   const [trip, setTrip] = useState(0);
   const [speed, setSpeed] = useState(0);
   const [visible, setVisible] = useState(false);
+  const [reaction, setReaction] = useState<(typeof reactions)[number]>();
+  useEffect(() => {
+    if (!reaction) return;
+    const timer = window.setTimeout(() => setReaction(undefined), 900);
+    return () => window.clearTimeout(timer);
+  }, [reaction]);
 
   useEffect(() => {
     const button = runner.current!;
@@ -138,6 +158,7 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
       setTrip((n) => n + 1);
       setVisible(true);
       setSpeed(0);
+      setReaction(undefined);
       const frames = [
         { transform: 'translateX(-105%)' },
         { transform: 'translateX(calc(100vw + 12px))' }
@@ -174,6 +195,7 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
   function pet() {
     const next = (speed + 1) % speeds.length;
     setSpeed(next);
+    setReaction(reactions[next]);
     animation.current?.updatePlaybackRate(speeds[next]);
     onPet();
   }
@@ -185,10 +207,31 @@ function Runner({ style, interval, onPet }: { style: Art; interval: number; onPe
       hidden={!visible}
       onClick={pet}
       className={'puppy-runner ' + (trip % 2 ? 'from-left' : 'return-trip')}
-      aria-label={'Pet the trans cat. Speed ' + speeds[speed] + '×'}
+      aria-label={`Pet ${style === 'pixel' ? 'Nyan Cat' : 'the trans cat'}. Speed ${speeds[speed]}×`}
       data-speed={speeds[speed]}
+      data-reaction={reaction}
+      onFocus={event => {
+        if (event.currentTarget.matches(':focus-visible')) animation.current?.pause();
+      }}
+      onBlur={() => {
+        if (animation.current?.playState === 'paused') animation.current.play();
+      }}
     >
-      <CatArt style={style} />
+      {visible && <CatArt style={style} flying />}
+      {reaction && (
+        <svg key={reaction} className="cat-reaction" viewBox="0 0 24 14" shapeRendering="crispEdges" aria-hidden="true">
+          <g stroke="#421c50" strokeWidth="1.4" paintOrder="stroke">
+            {reaction === 'love' ? (
+              <path fill="#ff5a9c" d="M8 3h3v1h2V3h3v1h1v3h-1v1h-1v1h-1v1h-1v1h-2v-1h-1V9H9V8H8V7H7V4h1Z" />
+            ) : reaction === 'surprise' ? (
+              <path fill="#ffdf59" d="M12 1h4l-4 5h4l-8 7 3-6H8Z" />
+            ) : (
+              <path fill="#8eeaff" d="M11 1h2v3h2v2h3v2h-3v2h-2v3h-2v-3H9V8H6V6h3V4h2Z" />
+            )}
+          </g>
+          <path fill="#fa79c4" d="M1 4h2v2H1ZM21 8h2v2h-2Z"/>
+        </svg>
+      )}
       <span>
         {speed === 1
           ? 'ZOOMIES! ×1.85'
