@@ -110,19 +110,21 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[], detachm
   );
   const lost = current.reduce((sum, squad) => sum + squad.dead.size, 0);
   const damaged = current.some((squad) => squad.history?.length || Object.keys(squad.wounds ?? {}).length > 0);
+  const resetLabel = <><RotateCcw size={16} aria-hidden /> Reset game</>;
   const controls = (
     <div className="flex flex-wrap items-center gap-2">
       {(lost > 0 || damaged) && (
-        <button
+        <Button
           type="button"
-          className="battle-reset focus-ring-primary"
+          variant="secondary"
+          className="battle-reset"
           onClick={() => {
             if (window.confirm('Restore all models and clear damage history for a new game?')) save({});
           }}
         >
-          <RotateCcw size={16} aria-hidden />
-          Reset game
-        </button>
+          {resetLabel}
+          <span className="battle-reset-cover" aria-hidden>{resetLabel}</span>
+        </Button>
       )}
       <WeaponKey squad={current[0]} />
       <UnitViewSwitch quickNav={quickNav} detachmentSummaryOption={detachmentSummaryOption} />

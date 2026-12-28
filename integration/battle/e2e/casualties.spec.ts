@@ -116,18 +116,28 @@ test.describe('Roster casualties and attack summary', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(heal).not.toHaveCSS('transition-property', /translate/);
     const reset = page.getByRole('button', { name: 'Reset game', exact: true });
+    const resetCover = reset.locator('.battle-reset-cover');
     for (const width of [1280, 390, 360]) {
       await page.setViewportSize({ width, height: 844 });
       if (width < 768) await expect(adjust).toBeHidden();
       await expect(heal).toBeVisible();
       await expect(reset).toBeVisible();
-      await expect(reset).toHaveCSS('min-height', '44px');
-      await expect(reset).toHaveCSS('box-shadow', 'none');
+      await expect(reset).toHaveCSS('height', '44px');
       const overflow = await card.evaluate(el => el.scrollWidth - el.clientWidth);
       expect(overflow).toBeLessThanOrEqual(1);
     }
     await heal.click();
     await expect(card).toContainText('3/12 HP');
+    await expect(reset).toHaveCSS('border-radius', '999px');
+    await expect(reset).toHaveCSS('background-color', 'rgb(25, 79, 147)');
+    await expect(resetCover).toHaveCSS('display', 'flex');
+    await expect(resetCover).toHaveCSS('transition-duration', '0s');
+    await expect(resetCover).toHaveCSS('--battle-reset-peel', '100%');
+    if (!isMobile) {
+      await reset.hover();
+      await expect(resetCover).toHaveCSS('--battle-reset-peel', '0%');
+      await page.mouse.move(0, 0);
+    }
     page.once('dialog', prompt => prompt.dismiss());
     await reset.press('Enter');
     await expect(card).toContainText('3/12 HP');

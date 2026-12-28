@@ -325,8 +325,7 @@
 .battle-actions .battle-trigger {
   margin: 0;
 }
-.battle-open,
-.battle-reset {
+.battle-open {
   min-height: 2.75rem;
   padding-inline: 0.5rem;
   font-size: 0.875rem;
@@ -335,14 +334,7 @@
   cursor: pointer;
   border-radius: 0.375rem;
 }
-.battle-reset {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  color: var(--fg);
-}
 .battle-open:hover,
-.battle-reset:hover,
 .weapon-key summary:hover {
   background: var(--surface-soft);
 }
@@ -719,4 +711,64 @@
 @container (max-width: 16rem) {
   .battle-overview-hp .battle-adjust { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .battle-overview-hp .battle-wound-stepper { grid-column: 1 / -1; }
+}
+
+.battle-reset-cover { display: none; }
+
+@property --battle-reset-peel {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 100%;
+}
+
+@media (forced-colors: none) {
+  :root[data-depot-theme='test'] button.battle-reset[data-depot-button='secondary']:enabled:not([aria-disabled='true']) {
+    --fold-slant: 16px;
+    --label-inset-start: 0.875rem;
+    --label-inset-end: 2.625rem;
+    position: relative;
+    padding-inline: var(--label-inset-start) var(--label-inset-end);
+    border: 1px solid color-mix(in srgb, var(--line-strong, var(--fg)) 55%, transparent);
+    border-radius: 999px;
+    background: #194f93;
+    color: white;
+    box-shadow: none;
+    font-size: 0.875rem;
+    font-weight: 600;
+
+    & .battle-reset-cover {
+      --peel-edge: calc(var(--battle-reset-peel) - 9px);
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: inherit;
+      padding-inline: var(--label-inset-start) var(--label-inset-end);
+      overflow: hidden;
+      border-radius: inherit;
+      background: linear-gradient(180deg, #faf9f7, #ece9e4);
+      color: #303641;
+      clip-path: polygon(0 0, max(0px, var(--peel-edge)) 0, max(0px, calc(var(--peel-edge) - var(--fold-slant))) 100%, 0 100%);
+      pointer-events: none;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        right: calc(100% - var(--peel-edge));
+        width: calc(var(--fold-slant) + 8px);
+        background: linear-gradient(111deg, #b6beca, #fdfdff 56%, #dce4f0);
+        clip-path: polygon(var(--fold-slant) 0, 100% 0, calc(100% - var(--fold-slant)) 100%, 0 100%);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: --battle-reset-peel 0.4s ease-in-out;
+      }
+    }
+
+    &:is(:hover, :focus-visible, :active) .battle-reset-cover {
+      --battle-reset-peel: 0%;
+    }
+  }
 }
