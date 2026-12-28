@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
+import { decoratePuppyText } from '@/configuration/puppy-text';
 import { createMockRosterUnit, mockDatasheet } from '@/test/mock-data';
 import { TestWrapper } from '@/test/test-utils';
 import { AttackSummary } from './attack-summary';
@@ -31,6 +32,19 @@ it('distinguishes restricted hits from unconditional hits and explains the print
   expect(popup).toHaveTextContent('neither MONSTER nor VEHICLE');
   fireEvent.keyDown(popup, { key: 'Escape' });
   expect(hits).toHaveFocus();
+});
+
+it('preserves the printed keyword and its target restriction in themed attack popups', async () => {
+  await renderAttack('LETHAL HITS: non-MONSTER/VEHICLE');
+  fireEvent.click(screen.getByText('LH*'));
+  const restore = decoratePuppyText(screen.getByTestId('attack-summary'));
+  try {
+    const popup = screen.getByRole('dialog');
+    expect(popup).toHaveTextContent('LETHAL HITS: non-MONSTER/VEHICLE');
+    expect(popup).toHaveTextContent('neither MONSTER nor VEHICLE');
+  } finally {
+    restore();
+  }
 });
 
 it('keeps numbered effects and avoids repeating rules already shown by the range arrow', async () => {

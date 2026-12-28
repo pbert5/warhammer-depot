@@ -633,3 +633,21 @@
   border-bottom: 0;
   border-radius: 0;
 }
+/* Make room for paired keywords without shrinking their tap targets. */
+@container (max-width: 19rem) {
+  .attack-profiles .attack-weapon {
+    padding-left: 1.25rem;
+    gap: 0.125rem;
+  }
+  .attack-profiles .attack-row::before,
+  .attack-profiles .attack-row:not(:last-child)::after {
+    left: 0.25rem;
+    width: 0.625rem;
+  }
+  .attack-profiles .weapon-profile-stats {
+    gap: 0.125rem;
+  }
+  .attack-profiles .weapon-stat {
+    padding-inline: 0.125rem;
+  }
+}

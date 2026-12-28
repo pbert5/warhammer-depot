@@ -106,13 +106,13 @@ export function WeaponKey({ squad }: { squad?: BattleUnit }) {
         <span>
           <b className="weapon-stat">D 2</b> Damage per attack
         </span>
-        <span>
+        <span data-puppy-original="" data-ork-original="">
           <b className="weapon-marker">LH*</b> Lethal Hits · * means a target restriction applies
         </span>
-        <span>
+        <span data-puppy-original="" data-ork-original="">
           <b className="weapon-marker">SH1</b> Sustained Hits 1 · tap a marker for its rule
         </span>
-        <span>
+        <span data-puppy-original="" data-ork-original="">
           <b className="weapon-marker">M/V4+</b> Anti-Monster/Vehicle 4+ · target and critical wound roll
         </span>
         <span>
@@ -180,7 +180,7 @@ function WeaponStats({
   // A range arrow already occupies two lines. Use its spare stat slot first.
   const pairWithStat = !melee && Boolean(ap) !== Boolean(damage) && markers.length === 1;
   return (
-    <span className="weapon-profile-stats">
+    <span className="weapon-profile-stats" data-puppy-original="" data-ork-original="">
       <ReferenceButton details={rangeReference} openReference={openReference}>
         {melee ? <ProfileMark kind="melee" /> : <RangeArrow {...row} />}
       </ReferenceButton>
