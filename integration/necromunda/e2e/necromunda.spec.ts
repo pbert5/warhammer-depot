@@ -293,7 +293,7 @@ test('uses spare collection models as editable recruitment suggestions', async (
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await page.goto('/necromunda/collection');
   await button('Add model').click();
-  await page.getByLabel('House or faction', { exact: true }).selectOption('House Orlock');
+  await page.getByRole('combobox', { name: 'House or faction', exact: true }).selectOption('House Orlock');
   await page.getByLabel('Model name').fill('Road Boss');
   await page.getByLabel('Quantity', { exact: true }).fill('2');
   await button('Add to collection').click();
@@ -322,7 +322,7 @@ test('manages Necromunda collection entries independently of gangs', async ({ pa
   await page.goto('/necromunda/collection');
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await button('Add model').click();
-  await page.getByLabel('House or faction', { exact: true }).selectOption('House Orlock');
+  await page.getByRole('combobox', { name: 'House or faction', exact: true }).selectOption('House Orlock');
   // Other recruitment tests can share this worker's collection.
   const model = 'Road Boss conversion';
   await page.getByLabel('Model name').fill(model);

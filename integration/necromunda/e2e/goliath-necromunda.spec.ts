@@ -30,7 +30,8 @@ test('recruits and persists a House Goliath N26 Forge Patcher', async ({ page })
   await expect(page.getByRole('spinbutton', { name: 'Armour save' })).toHaveValue('6');
   await expect(page.getByRole('button', { name: 'Remove Medicate' })).toBeVisible();
   await equipFromList(page, 'Chem slugger');
-  await expect(page.getByRole('button', { name: 'Enlarge photo for Chem slugger' })).toBeVisible();
+  await expect(page.getByTestId('equipment-card').filter({ has: page.getByLabel('Chem slugger cost') })
+    .getByRole('button', { name: 'Enlarge photo for Chem slugger' })).toBeVisible();
   await expect(page.getByLabel('Chem slugger cost')).toHaveValue('45');
   await page.getByRole('button', { name: 'Save fighter', exact: true }).click();
   await expect(page.getByText('Patch', { exact: true })).toBeVisible();

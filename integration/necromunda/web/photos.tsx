@@ -177,7 +177,7 @@ export function Picture({
           type="button"
           className={
             'focus-ring-primary absolute right-0 bottom-0 grid cursor-zoom-in place-items-center rounded-xs bg-black/75 text-white ' +
-            (size === 'item' ? 'size-6' : 'size-8')
+            (size === 'thumbnail' ? 'size-5' : size === 'item' ? 'size-6' : 'size-8')
           }
           aria-label={'Enlarge photo for ' + name}
           onClick={() => setOpen(true)}

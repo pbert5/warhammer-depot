@@ -252,6 +252,8 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
     panel?.title === 'Fighter details'
       ? gang?.fighters.find((fighter) => fighter.id === panel.fighterId)
       : undefined;
+  const edition = gang?.fighters[0]?.edition;
+  const notesEdition = gang?.fighters.every(f => f.edition === edition) ? edition : undefined;
   const fighterNavigationIds = gang?.fighters.map((fighter) => fighter.id) ?? [];
   const returnPanel: Panel | undefined =
     (panel?.title === 'Edit fighter' || panel?.title === 'Add XP') && panel.fromDetails
@@ -517,7 +519,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
                 <Store size={16} />
                 Trading Post
               </Button>
-              {gang.notes && <p className="whitespace-pre-wrap text-sm text-body"><RuleText text={gang.notes} edition={gang.fighters.every((f) => f.edition === '2026') && gang.fighters.length ? '2026' : '2023'} /></p>}
+              {gang.notes && <p className="whitespace-pre-wrap text-sm text-body">{notesEdition ? <RuleText text={gang.notes} edition={notesEdition} /> : gang.notes}</p>}
             </Card>
             {gang.house === 'House Goliath' && <GoliathLink />}
             {guideFor(gang.house) && <GuideLink guide={guideFor(gang.house)!} />}
