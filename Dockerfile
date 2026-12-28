@@ -168,6 +168,10 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/model-guide.patch
 COPY integration/battle/overview-hp.patch /tmp/overview-hp.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/overview-hp.patch
 
+COPY integration/navigation/src/ packages/web/src/
+COPY integration/navigation/routes.patch /tmp/navigation.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/navigation.patch
+
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/
@@ -206,6 +210,7 @@ COPY integration/necromunda/e2e/ packages/web/e2e/
 COPY integration/epic/e2e/ packages/web/e2e/
 COPY integration/aos/e2e/ packages/web/e2e/
 COPY integration/mobile-back/mobile-back.spec.ts packages/web/e2e/
+COPY integration/navigation/navigation.spec.ts packages/web/e2e/
 # Use the same optional art checkout as the web build without embedding photos in the test image.
 RUN --mount=type=bind,source=data/unit-art,target=/art \
     if [ -f /art/aos/catalogue.json ]; then ls -1 /art/aos/large > packages/web/e2e/aos-art-files.txt; fi

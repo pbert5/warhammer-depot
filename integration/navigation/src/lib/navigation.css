@@ -1,0 +1,137 @@
+/* Capture the scrollport, never the full length of a large catalogue. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-route-motion] {
+    --route-time: 310ms;
+    --route-ease: cubic-bezier(0.22, 0.76, 0.2, 1);
+    --route-travel: clamp(64px, 22vw, 210px);
+    --route-in: translateX(var(--route-travel));
+    --route-out: translateX(calc(var(--route-travel) * -0.55));
+  }
+  :root[data-route-motion] #app-content {
+    view-transition-name: depot-page;
+  }
+  :root[data-route-motion]::view-transition {
+    pointer-events: none;
+  }
+  :root[data-route-motion]::view-transition-group(root),
+  :root[data-route-motion]::view-transition-old(root),
+  :root[data-route-motion]::view-transition-new(root) {
+    animation-duration: 115ms;
+  }
+  :root[data-route-motion]::view-transition-group(depot-page) {
+    animation-duration: var(--route-time);
+    animation-timing-function: var(--route-ease);
+    overflow: clip;
+  }
+  :root[data-route-motion]::view-transition-old(depot-page),
+  :root[data-route-motion]::view-transition-new(depot-page) {
+    height: 100%;
+    object-fit: none;
+    object-position: center top;
+    mix-blend-mode: normal;
+    background-color: var(--surface-base);
+  }
+  :root[data-route-motion]::view-transition-old(depot-page) {
+    animation: depot-leave var(--route-time) var(--route-ease) both;
+  }
+  :root[data-route-motion]::view-transition-new(depot-page) {
+    animation: depot-arrive var(--route-time) var(--route-ease) both;
+  }
+  :root[data-route-motion='prev'],
+  :root[data-route-motion='tab-prev'] {
+    --route-in: translateX(calc(-1 * var(--route-travel)));
+    --route-out: translateX(calc(var(--route-travel) * 0.55));
+  }
+  :root[data-route-motion='open'] {
+    --route-in: translateY(min(12vh, 96px)) scale(0.975);
+    --route-out: translateY(-3%) scale(0.94);
+  }
+  :root[data-route-motion='close'] {
+    --route-in: translateY(-3%) scale(0.94);
+    --route-out: translateY(min(14vh, 110px)) scale(0.975);
+  }
+
+  /* Keep the faction section controls in place while their panels slide past. */
+  :root[data-route-motion^='tab-'] {
+    --route-travel: clamp(40px, 14vw, 120px);
+    --route-time: 235ms;
+  }
+  :root[data-route-motion^='tab-']
+    #app-content
+    [role='tablist']:has([data-testid='faction-tab-datasheets']) {
+    view-transition-name: depot-tabs;
+  }
+  :root::view-transition-group(depot-tabs) {
+    z-index: 1;
+    animation-duration: 150ms;
+  }
+
+  /* Open the catalogue from the selected tile, then fold it back into that tile. */
+  :root[data-route-motion='expand'],
+  :root[data-route-motion='collapse'] {
+    --route-time: 380ms;
+    --route-in: scale(0.945);
+    --route-out: scale(0.945);
+  }
+  :root[data-route-motion='expand']::view-transition-new(depot-page),
+  :root[data-route-motion='collapse']::view-transition-old(depot-page) {
+    z-index: 1;
+    transform-origin: var(--route-origin);
+    animation: depot-reveal var(--route-time) cubic-bezier(0.32, 0.06, 0.18, 1) both;
+  }
+  :root[data-route-motion='collapse']::view-transition-old(depot-page) {
+    animation-direction: reverse;
+    animation-timing-function: cubic-bezier(0.58, 0, 0.68, 0.94);
+  }
+
+  /* Keep theme controls and moving artwork above the page without fading them twice. */
+  :root[data-route-motion] :is(.puppynet, .ork-hud, .matrix-signal) {
+    view-transition-name: depot-effects;
+  }
+  :root::view-transition-group(depot-effects) {
+    z-index: 2;
+    pointer-events: none;
+    animation: none;
+  }
+  :root::view-transition-old(depot-effects) {
+    display: none;
+  }
+  :root::view-transition-new(depot-effects) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+}
+
+@keyframes depot-arrive {
+  from {
+    opacity: 0;
+    transform: var(--route-in);
+  }
+  65% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes depot-leave {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: var(--route-out);
+  }
+}
+@keyframes depot-reveal {
+  from {
+    clip-path: circle(3% at var(--route-origin));
+    transform: scale(0.88);
+  }
+  to {
+    clip-path: circle(145% at var(--route-origin));
+    transform: none;
+  }
+}

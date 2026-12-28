@@ -1,99 +1,65 @@
-html[data-ork-extreme='true'] .ork-transition {
-  position: fixed;
-  z-index: 60;
-  inset: var(--ork-bar, 0) 0 0;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  color: #e9ff39;
-  font:
-    900 0.78rem/1 'Ork Display',
-    Impact,
-    sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  animation: ork-transition-in 760ms cubic-bezier(0.15, 0.8, 0.25, 1) both;
+.ork-transition {
+  display: none;
 }
-html[data-ork-extreme='true'] .ork-transition::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(135deg, transparent 0 17px, #111c 18px 22px);
-  mix-blend-mode: multiply;
-  opacity: 0.5;
-  animation: ork-scrap-wipe 760ms ease both;
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-route-playing]:not([data-route-motion^='tab-'], [data-ork-paused]) .ork-transition {
+    display: block;
+    position: fixed;
+    z-index: 60;
+    inset: var(--ork-bar, 0) 0 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .ork-transition::before,
+  .ork-transition::after {
+    content: '';
+    position: absolute;
+    left: -12%;
+    top: 23%;
+    width: 124%;
+    height: clamp(24px, 4vw, 48px);
+    background: repeating-conic-gradient(#f1f22c 0 25%, #1d2617 0 50%) 0 / 24px 24px;
+    border-block: 4px solid #131914;
+    box-shadow:
+      0 3px 0 #e9f32a,
+      0 8px 10px #0006;
+    animation: ork-pass var(--route-time) cubic-bezier(0.46, 0, 0.37, 1) both;
+  }
+  .ork-transition::after {
+    top: calc(23% + clamp(34px, 5vw, 58px));
+    height: 6px;
+    background: #dd2d25;
+    border-width: 2px;
+    animation-timing-function: ease-in;
+  }
+  .ork-transition--rust::before {
+    background: url('./ork-iron/rusty_metal_03.webp') center/cover;
+    box-shadow:
+      inset 0 3px 0 #b57142,
+      0 7px 8px #0008;
+  }
+  .ork-transition--rust::after {
+    background: repeating-linear-gradient(120deg, #130f0d 0 8px, #ffab40 8px 16px);
+    box-shadow: 0 0 10px #ff9300;
+  }
+  :root:is([data-route-motion='prev'], [data-route-motion='close'], [data-route-motion='collapse'])
+    .ork-transition {
+    scale: -1 1;
+  }
+  :root:is([data-route-motion='expand'], [data-route-motion='collapse']) .ork-transition {
+    transform: rotate(180deg);
+  }
+  :root:is([data-route-motion='open'], [data-route-motion='close']) .ork-transition::before {
+    display: none;
+  }
 }
-.ork-transition__checker {
-  position: absolute;
-  inset: 36% -12vw;
-  height: 30%;
-  transform: rotate(-6deg) translateX(-110%);
-  background: repeating-conic-gradient(#f1f22c 0 25%, #1d2617 0 50%) 0 / 44px 44px;
-  border-block: 8px solid #131914;
-  box-shadow:
-    0 0 0 8px #c8d12a,
-    0 14px 35px #000b;
-  animation: ork-checker-sweep 690ms cubic-bezier(0.15, 0.85, 0.25, 1) 15ms both;
-}
-.ork-transition__streak {
-  position: absolute;
-  left: -15vw;
-  width: 130vw;
-  height: clamp(10px, 1.5vw, 22px);
-  transform: rotate(-7deg) translateX(-110%);
-  border-block: 2px solid #111;
-  background: #dd2d25;
-  box-shadow:
-    0 4px 0 #111,
-    0 0 22px #e5f020;
-  animation: ork-streak-sweep 650ms cubic-bezier(0.15, 0.85, 0.25, 1) 55ms both;
-}
-.ork-transition__streak--one {
-  top: 43%;
-}
-.ork-transition__streak--two {
-  top: 52%;
-  background: #e9f32a;
-  animation-delay: 95ms;
-}
-.ork-transition__scrap {
-  position: absolute;
-  inset: 0;
-}
-.ork-transition__scrap span {
-  position: absolute;
-  left: calc(6% + var(--i) * 13%);
-  top: calc(12% + var(--row) * 30%);
-  color: hsl(calc(64 + var(--i) * 5) 90% 60%);
-  font-size: clamp(1.4rem, 3vw, 2.8rem);
-  text-shadow:
-    3px 3px 0 #111,
-    0 0 12px #e4ed32;
-  transform: translateY(75vh) rotate(-240deg) scale(0.25);
-  animation: ork-scrap-pop 700ms cubic-bezier(0.15, 0.85, 0.2, 1) calc(85ms + var(--i) * 24ms) both;
-}
-.ork-transition__caption {
-  position: absolute;
-  left: 50%;
-  top: calc(50% - 1.7rem);
-  padding: 0.4rem 0.75rem;
-  border: 4px solid #101810;
-  background: #d73626;
-  color: #f3f32c;
-  box-shadow:
-    6px 6px 0 #101810,
-    0 0 0 5px #e8f42d;
-  transform: translate(-50%, 1rem) rotate(-3deg) scale(0.7);
-  animation: ork-label 760ms ease 80ms both;
-}
-.ork-transition__sub {
-  position: absolute;
-  left: 50%;
-  top: calc(50% + 2rem);
-  transform: translateX(-50%);
-  color: #eff331;
-  text-shadow: 2px 2px #111;
-  animation: ork-sub 760ms ease 130ms both;
+@keyframes ork-pass {
+  from {
+    transform: rotate(-6deg) translateX(-110%);
+  }
+  to {
+    transform: rotate(-6deg) translateX(110%);
+  }
 }
 .ork-burst {
   position: fixed;
@@ -146,131 +112,6 @@ html[data-ork-extreme='true'] .ork-transition::after {
   transform: rotate(38deg);
   transform-origin: bottom;
 }
-html[data-ork-extreme='true'] .ork-transition--rust {
-  color: #dfbd83;
-  background: #141210;
-}
-.ork-transition--rust::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(110deg, #211a15ee, #6e2f1bee 38%, #161310f5 70%),
-    url('./ork-iron/rust_coarse_01.webp') center/cover;
-  filter: saturate(0.8) contrast(1.25);
-  animation: ork-iron-ash 760ms ease both;
-}
-.ork-transition--rust::after {
-  background: repeating-linear-gradient(90deg, #130f0db0 0 2px, transparent 2px 11px);
-  mix-blend-mode: multiply;
-}
-.ork-transition--rust > :not(.ork-iron-shutter):not(.ork-iron-plate) {
-  display: none;
-}
-.ork-iron-shutter {
-  position: absolute;
-  z-index: 1;
-  inset: -8% -10%;
-  background: repeating-linear-gradient(0deg, #211d1a 0 10px, #624331 11px 15px, #171513 17px 26px);
-  border-block: 14px solid #0b0a09;
-  box-shadow: inset 0 0 30px #000;
-  transform: translateX(-105%);
-  animation: ork-iron-shutter 680ms cubic-bezier(0.18, 0.78, 0.18, 1) both;
-}
-.ork-iron-plate {
-  position: absolute;
-  z-index: 2;
-  width: min(52vw, 500px);
-  height: min(28vw, 230px);
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%) rotate(-3deg) scale(0.72);
-  background: url('./ork-iron/rusty_metal_03.webp') center/cover;
-  border: 7px solid #191613;
-  box-shadow:
-    10px 13px 0 #080706,
-    inset 0 0 22px #080706;
-  animation: ork-iron-plate 760ms ease both;
-}
-@keyframes ork-transition-in {
-  0% {
-    opacity: 0;
-  }
-  15%,
-  75% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes ork-checker-sweep {
-  0% {
-    transform: rotate(-6deg) translateX(-110%);
-  }
-  60%,
-  100% {
-    transform: rotate(-6deg) translateX(110%);
-  }
-}
-@keyframes ork-streak-sweep {
-  0% {
-    transform: rotate(-7deg) translateX(-110%);
-  }
-  55%,
-  100% {
-    transform: rotate(-7deg) translateX(110%);
-  }
-}
-@keyframes ork-scrap-pop {
-  0% {
-    opacity: 0;
-    transform: translateY(75vh) rotate(-240deg) scale(0.25);
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-20vh) rotate(190deg) scale(1);
-  }
-}
-@keyframes ork-label {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, 1rem) rotate(-3deg) scale(0.7);
-  }
-  24%,
-  72% {
-    opacity: 1;
-    transform: translate(-50%, 0) rotate(-3deg) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -0.4rem) rotate(-3deg) scale(0.95);
-  }
-}
-@keyframes ork-sub {
-  0%,
-  20% {
-    opacity: 0;
-  }
-  35%,
-  72% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes ork-scrap-wipe {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
 @keyframes ork-burst-pop {
   0% {
     opacity: 0;
@@ -298,46 +139,6 @@ html[data-ork-extreme='true'] .ork-transition--rust {
     transform: translate(-50%, -50%) rotate(var(--spark-angle)) translateY(70px) scale(0.15);
   }
 }
-@keyframes ork-iron-shutter {
-  0% {
-    transform: translateX(-105%);
-  }
-  72%,
-  100% {
-    transform: translateX(105%);
-  }
-}
-@keyframes ork-iron-plate {
-  0%,
-  12% {
-    opacity: 0;
-    transform: translate(-50%, -50%) rotate(-3deg) scale(0.72);
-  }
-  35%,
-  75% {
-    opacity: 1;
-    transform: translate(-50%, -50%) rotate(-3deg) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) rotate(-3deg) scale(1.04);
-  }
-}
-@keyframes ork-iron-ash {
-  0% {
-    opacity: 0;
-    filter: saturate(0.2) contrast(1.5) brightness(0.5);
-  }
-  20%,
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    filter: saturate(0.8) contrast(1.25);
-  }
-}
-html[data-ork-paused] .ork-transition,
 html[data-ork-paused] .ork-burst {
   display: none;
 }
@@ -345,7 +146,6 @@ html[data-ork-paused] .ork-iron-burst {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-ork-extreme='true'] .ork-transition,
   .ork-burst {
     display: none;
   }

@@ -1,5 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
 import './ork-effects.css';
 
 const warcry = ['WAAAGH!', 'KRUMP!', 'DAKKA!', 'GUBBINZ!', 'OI OI OI!', 'MOAR DAKKA!'];
@@ -15,19 +14,6 @@ export function OrkEffects({
   bursts: boolean;
   rust?: boolean;
 }) {
-  const { pathname } = useLocation();
-  const [show, setShow] = useState(transitions);
-
-  useEffect(() => {
-    if (!transitions) {
-      setShow(false);
-      return;
-    }
-    setShow(true);
-    const timer = window.setTimeout(() => setShow(false), 760);
-    return () => window.clearTimeout(timer);
-  }, [pathname, transitions, rust]);
-
   useEffect(() => {
     if (!bursts) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -68,37 +54,11 @@ export function OrkEffects({
     };
   }, [bursts, rust]);
 
-  if (!show) return null;
+  if (!transitions) return null;
   return (
     <div
       className={rust ? 'ork-transition ork-transition--rust' : 'ork-transition'}
       aria-hidden="true"
-    >
-      {rust && (
-        <>
-          <div className="ork-iron-shutter" />
-          <div className="ork-iron-plate">
-            <span>WAAAGH!</span>
-          </div>
-        </>
-      )}
-      <div className="ork-transition__checker" />
-      <div className="ork-transition__streak ork-transition__streak--one" />
-      <div className="ork-transition__streak ork-transition__streak--two" />
-      <div className="ork-transition__scrap">
-        {scrap.map((mark, index) => (
-          <span
-            key={`${pathname}-${index}`}
-            style={{ '--i': index, '--row': index % 3 } as CSSProperties}
-          >
-            {mark}
-          </span>
-        ))}
-      </div>
-      <strong className="ork-transition__caption">
-        {warcry[Math.floor(Math.random() * warcry.length)]}
-      </strong>
-      <span className="ork-transition__sub">THE NEXT PAGE IS GETTIN' KRUMPED</span>
-    </div>
+    />
   );
 }

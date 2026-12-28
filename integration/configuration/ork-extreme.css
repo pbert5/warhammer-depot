@@ -429,13 +429,6 @@
     Impact,
     sans-serif;
 }
-:root[data-ork-finish='comic'] .ork-transition__caption {
-  font-size: clamp(24px, 4vw, 50px);
-  white-space: nowrap;
-}
-:root[data-ork-finish='comic'] .ork-transition__sub {
-  top: calc(50% + 3.7rem);
-}
 :root[data-ork-finish='comic'] .ork-parade {
   z-index: 20;
 }
