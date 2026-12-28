@@ -11,8 +11,12 @@ export interface GuideContext {
   warning?: string;
   reference?: boolean;
   enhancement?: depot.Enhancement;
+  detachments?: depot.Detachment[];
+  withProfile?: (name: string) => GuideContext;
+  unassigned?: string[];
   rows: AttackRow[];
   abilities: depot.Ability[];
+  leaderAbilities?: depot.Ability[];
   passengers: string[];
   transport?: string;
   alive: number;
@@ -28,6 +32,8 @@ export interface GuideContext {
 export type Move = 'stationary' | 'normal' | 'advance' | 'fall-back' | 'arrival' | 'embarked' | 'destroyed' | 'absent';
 
 export interface Turn {
+  fired?: boolean;
+  opponent?: boolean;
   noShoot?: boolean;
   movementDamage?: number;
   wounds?: number;
@@ -44,6 +50,7 @@ export interface Step {
   phase: string;
   title: string;
   body?: RuleContent;
+  details?: { label: string; text: string }[];
   checks?: RuleContent[];
   options?: string[];
   number?: { min: number; max: number };
