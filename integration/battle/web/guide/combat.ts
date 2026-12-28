@@ -129,7 +129,7 @@ function* pileIn(turn: Turn, overrun = false): Flow {
   turn.engaged = true;
 }
 
-function* consolidate(turn: Turn, opponent: boolean): Flow {
+export function* consolidate(turn: Turn, opponent: boolean): Flow {
   if (!(yield* ask('Fight', 'Consolidate?',
     prose`Wait until the Fight step ends. ${opponent ? 'Your opponent consolidates first.' : 'Your army consolidates first.'} Each eligible unit can ${term('consolidate', 'consolidate')} once, up to 3″.`))) return;
   turn.engaged = yield* ask('Fight', 'Is your unit engaged after the fights?',

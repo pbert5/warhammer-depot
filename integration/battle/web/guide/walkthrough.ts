@@ -1,6 +1,6 @@
 import { prose, term } from '../roster-rules-text';
 import { ask, check, choose, number, validAnswer, type GuideContext, type Flow, type Step, type Turn } from './steps';
-import { charge, fight, heroicIntervention } from './combat';
+import { charge, consolidate, fight, heroicIntervention } from './combat';
 import { defend, destroyed } from './defense';
 import { movement } from './movement';
 import { shooting } from './weapons';
@@ -43,31 +43,17 @@ function* command(ctx: GuideContext, turn: Turn, opponent: boolean): Flow {
   yield* check('Command', 'Gain Command Points',
     prose`Both players gain 1 ${term('command-points', 'CP')}. Do this once for the whole phase, even if you use another model’s guide.`,
     'Both players have updated their totals.');
-  turn.shocked = yield* ask('Command', 'Already Battle-shocked?', 'Check the unit’s current status marker.');
-  if (!opponent) {
-    const w = Number(ctx.model?.w);
-    const single = ctx.starting === 1 && !ctx.attached && w && ctx.wounds !== undefined;
-    const half = turn.shocked || (single ? ctx.wounds! * 2 <= w :
-      ctx.attached || !ctx.starting || ctx.starting === 1 || ctx.reference
-        ? yield* ask('Command', 'At or below half strength?', 'Count all models in the attached unit. For a single-model unit compare remaining wounds to starting wounds.')
-        : ctx.alive * 2 <= ctx.starting);
-    if (half) {
-      const bravery = !turn.shocked && (yield* ask('Command', 'Use Insane Bravery?',
-        `${single ? `${ctx.wounds}/${w} wounds. ` : ''}Spend 1 CP immediately before testing to pass automatically. Once per battle, if eligible.`));
-      turn.shocked = !bravery && !(yield* ask('Command', 'Did the Battle-shock roll pass?',
-        prose`Roll ${term('dice', '2D6')} once for the unit. Meet or beat a Leadership value in it.${ctx.model?.ld ? ` This model has Ld ${ctx.model.ld}.` : ''}`));
-      yield* check('Command', turn.shocked ? 'Mark Battle-shock' : 'Clear Battle-shock',
-        turn.shocked ? 'No objective control, actions or friendly Stratagems targeting this unit. Stop any action in progress.'
-          : 'Remove the marker. Resolve any effects triggered by the result.');
-    }
-  }
+  yield* battleShock(ctx, turn);
   yield* check('Command', 'Finish the Command phase', 'Wait until all required tests are complete.',
     'Resolve other Command abilities, then end-of-phase effects.', 'Check objective control and any mission scoring due now.');
 }
 
-function* action(ctx: GuideContext, turn: Turn): Flow {
+function* action(ctx: GuideContext, turn: Turn, standalone = false): Flow {
   if (turn.shocked || ['advance', 'fall-back'].includes(turn.move) || ctx.has('Aircraft') || ctx.has('Fortification')
-    || ['0', '-'].includes(ctx.model?.oc ?? '') || turn.engaged && !ctx.has('Titanic') && !ctx.ability('Never Too Busy to Fight')) return;
+    || ['0', '-'].includes(ctx.model?.oc ?? '') || turn.engaged && !ctx.has('Titanic') && !ctx.ability('Never Too Busy to Fight')) {
+    if (standalone) yield* check('Shooting', 'Skip the action', turn.shocked ? 'Battle-shock prevents actions.' : 'Check eligibility. This model’s status or movement prevents a normal mission action.');
+    return;
+  }
   turn.action = yield* ask('Shooting', 'Performing a mission action?',
     prose`Check your ${term('mission-action', 'action')} before shooting. You can only start one this turn.${ctx.has('Titanic') ? ' Titanic can still shoot, even after starting an action.' : ' Starting an action normally prevents shooting.'}`);
   if (turn.action) {
@@ -102,7 +88,35 @@ function updateWounds(ctx: GuideContext, turn: Turn) {
   ctx.damaged = threshold > 0 && turn.wounds !== undefined && turn.wounds <= threshold;
 }
 
-function* play(input: GuideContext): Flow {
+export const phases = ['Command', 'Movement', 'Shooting', 'Charge', 'Fight', 'End of turn'] as const;
+export type Phase = typeof phases[number];
+export type Entry = 'setup' | 'turn' | 'opponent' | 'defense' | 'destroyed' | 'battle-shock' | 'action' |
+  'consolidate' | 'enemy-consolidate' | `own-${Phase}` | `enemy-${Phase}` | `weapon-${string}`;
+
+function* battleShock(ctx: GuideContext, turn: Turn, standalone = false): Flow {
+  turn.shocked = yield* ask('Command', 'Already Battle-shocked?', 'Check the unit’s current status marker.');
+  if (!turn.opponent) {
+    const w = Number(ctx.model?.w);
+    const single = ctx.starting === 1 && !ctx.attached && w && ctx.wounds !== undefined;
+    const half = turn.shocked || (single ? ctx.wounds! * 2 <= w :
+      ctx.attached || !ctx.starting || ctx.starting === 1 || ctx.reference
+        ? yield* ask('Command', 'At or below half strength?', 'Count all models in the attached unit. For a single-model unit compare remaining wounds to starting wounds.')
+        : ctx.alive * 2 <= ctx.starting);
+    if (half) {
+      const bravery = !turn.shocked && (yield* ask('Command', 'Use Insane Bravery?',
+        `${single ? `${ctx.wounds}/${w} wounds. ` : ''}Spend 1 CP immediately before testing to pass automatically. Once per battle, if eligible.`));
+      turn.shocked = !bravery && !(yield* ask('Command', 'Did the Battle-shock roll pass?',
+        prose`Roll ${term('dice', '2D6')} once for the unit. Meet or beat a Leadership value in it.${ctx.model?.ld ? ` This model has Ld ${ctx.model.ld}.` : ''}`));
+      yield* check('Command', turn.shocked ? 'Mark Battle-shock' : 'Clear Battle-shock',
+        turn.shocked ? 'No objective control, actions or friendly Stratagems targeting this unit. Stop any action in progress.'
+          : 'Remove the marker. Resolve any effects triggered by the result.');
+    } else if (standalone) {
+      yield* check('Command', 'No Battle-shock test', 'This unit is above half strength and is not already Battle-shocked. Check any other rule that requires a test.');
+    }
+  }
+}
+
+export function* play(input: GuideContext, entry?: Entry): Flow {
   let ctx = { ...input };
   if (ctx.withProfile) {
     const choice = yield* choose('Start', 'Which profile is this miniature?',
@@ -110,21 +124,35 @@ function* play(input: GuideContext): Flow {
       'Match this model to its datasheet so the guide uses the right stats and keywords.');
     ctx = ctx.withProfile(choice);
   }
-  if (ctx.destroyed) return yield* destroyed(ctx);
-  const start = yield* choose('Start', 'What are you doing?', [
-    'Play my turn', 'Play the opponent’s turn', 'Jump to a phase', 'Take damage', 'Set up the battle'
-  ], `${ctx.reference ? 'Using starting equipment. ' : ''}${ctx.wounds ? `${ctx.wounds} wounds remaining. ` : ''}Your answers stay in this tab. The guide leaves your roster unchanged.`);
+  if (ctx.destroyed || entry === 'destroyed') return yield* destroyed(ctx);
+  if (!entry) {
+    const selected = yield* choose('Start', 'What are you doing?', [
+      'Play my turn', 'Play the opponent’s turn', 'Jump to a phase', 'Take damage', 'Set up the battle'
+    ], 'Choose a turn, phase or activity.');
+    entry = selected === 'Set up the battle' ? 'setup' : selected === 'Play my turn' ? 'turn' :
+      selected === 'Play the opponent’s turn' ? 'opponent' : selected === 'Take damage' ? 'defense' : undefined;
+  }
   if (ctx.warning) yield* check('Start', 'Check the model', ctx.warning);
-  if (start === 'Set up the battle') return yield* setup(ctx);
-  const opponent = start === 'Play the opponent’s turn';
-  const shortcut = start === 'Jump to a phase';
-  const phase = shortcut ? yield* choose('Start', 'Which phase?', ['Command', 'Movement', 'Shooting', 'Charge', 'Fight', 'End of turn']) : '';
+  if (entry === 'setup') return yield* setup(ctx);
+  entry ??= `own-${yield* choose('Start', 'Which phase?', phases)}`;
+  const opponent = entry === 'opponent' || entry.startsWith('enemy-');
   const turn: Turn = { move: 'normal', shocked: false, engaged: false, riled: ctx.stompa, action: false, noCharge: false, wounds: ctx.wounds, opponent };
-  if (ctx.reference && ctx.wounds && ctx.wounds > 1) {
+  if (entry === 'consolidate' || entry === 'enemy-consolidate') {
+    yield* check('Fight', 'Check eligibility to consolidate', 'Wait until your side’s consolidation moves. Keep the unit on the battlefield.',
+      'This unit was eligible to fight this phase and has not consolidated yet.');
+    return yield* consolidate(turn, opponent);
+  }
+  const phase = phases.find(name => entry === `own-${name}` || entry === `enemy-${name}`)
+    ?? (entry === 'action' || entry.startsWith('weapon-') ? 'Shooting' : '');
+  const shortcut = !!phase;
+  const needsWounds = entry !== 'action' && phase !== 'End of turn' &&
+    !(opponent && (phase === 'Movement' || phase === 'Charge'));
+  if (needsWounds && ctx.reference && ctx.wounds && ctx.wounds > 1) {
     turn.wounds = yield* number('Start', 'How many wounds remain?', 1, ctx.wounds, 'Use the model’s current total on the table.');
     updateWounds(ctx, turn);
   }
-  if (start === 'Take damage') {
+  if (entry === 'battle-shock') return yield* battleShock(ctx, turn, true);
+  if (entry === 'defense') {
     if (ctx.waaagh && !ctx.stompa) turn.riled = yield* ask('Defense', 'Is this unit riled up?', 'While riled up, this model has a 5+ invulnerable save.');
     return yield* defend(ctx, turn);
   }
@@ -132,24 +160,46 @@ function* play(input: GuideContext): Flow {
     yield* command(ctx, turn, opponent);
     if (shortcut) return;
   } else {
-    if (ctx.waaagh && !ctx.stompa) turn.riled = yield* ask(phase, 'Is this unit riled up?');
-    if (phase !== 'Shooting') turn.shocked = yield* ask(phase, 'Is this unit Battle-shocked?');
+    if (ctx.waaagh && !ctx.stompa && phase !== 'End of turn' && entry !== 'action' &&
+        (!opponent || phase === 'Shooting' || phase === 'Fight')) {
+      turn.riled = yield* ask(phase, 'Is this unit riled up?');
+    }
+    if (phase !== 'Shooting' && !(opponent && phase === 'Movement' && ctx.has('Titanic')) || entry === 'action') {
+      turn.shocked = yield* ask(phase, 'Is this unit Battle-shocked?');
+    }
   }
   if (opponent) {
-    yield* reminders(ctx, 'Movement', true);
-    if (ctx.has('Titanic')) yield* check('Enemy Movement', 'Watch for enemy moves', 'Titanic units cannot use Fire Overwatch. Check the opponent’s final positions and objective control.');
-    else if (!turn.shocked && ctx.rows.some(row => row.type === 'Ranged')) yield* check('Enemy Movement', 'Check Fire Overwatch',
-      'At the end of their Movement phase an eligible unengaged unit may spend 1 CP. Pick one visible legal target within 24″. Snap shots only hit on natural 6s, with no critical hits or re-rolls.');
-    yield* reminders(ctx, 'Shooting', true);
-    if (yield* ask('Enemy Shooting', 'Did the enemy wound this unit?', `Your model has T${ctx.model?.t ?? '—'}. Stop before saving throws.`)) {
-      yield* defend(ctx, turn);
-      if (turn.move === 'destroyed') return;
-      updateWounds(ctx, turn);
+    let enemyCharged = false;
+    if (!shortcut || phase === 'Movement') {
+      yield* reminders(ctx, 'Movement', true);
+      if (ctx.has('Titanic')) yield* check('Enemy Movement', 'Watch for enemy moves', 'Titanic units cannot use Fire Overwatch. Check the opponent’s final positions and objective control.');
+      else if (!turn.shocked && ctx.rows.some(row => row.type === 'Ranged')) yield* check('Enemy Movement', 'Check Fire Overwatch',
+        'At the end of their Movement phase an eligible unengaged unit may spend 1 CP. Pick one visible legal target within 24″. Snap shots only hit on natural 6s, with no critical hits or re-rolls.');
+      if (shortcut) return;
     }
-    yield* reminders(ctx, 'Charge', true);
-    turn.engaged = yield* ask('Enemy Charge', 'Engaged after their charges?', 'Check 2″ horizontally and 5″ vertically.');
-    const charged = yield* heroicIntervention(ctx, turn);
-    yield* fight(ctx, turn, charged, true);
+    if (!shortcut || phase === 'Shooting') {
+      yield* reminders(ctx, 'Shooting', true);
+      if (yield* ask('Enemy Shooting', 'Did the enemy wound this unit?', `Your model has T${ctx.model?.t ?? '—'}. Stop before saving throws.`)) {
+        yield* defend(ctx, turn);
+        if (turn.move === 'destroyed') return;
+        updateWounds(ctx, turn);
+      }
+      if (shortcut) return;
+    }
+    if (!shortcut || phase === 'Charge') {
+      yield* reminders(ctx, 'Charge', true);
+      turn.engaged = yield* ask('Enemy Charge', 'Engaged after their charges?', 'Check 2″ horizontally and 5″ vertically.');
+      enemyCharged = yield* heroicIntervention(ctx, turn);
+      if (shortcut) return;
+    }
+    if (!shortcut || phase === 'Fight') {
+      if (shortcut) {
+        turn.engaged = yield* ask('Enemy Fight', 'Engaged after their charges?', 'Check 2″ horizontally and 5″ vertically.');
+        enemyCharged = yield* ask('Enemy Fight', 'Did this unit make a charge move this turn?', 'A charge move makes it eligible to fight even if no enemy remains engaged.');
+      }
+      yield* fight(ctx, turn, enemyCharged, true);
+      if (shortcut) return;
+    }
   } else {
     if (!shortcut || phase === 'Movement') {
       yield* reminders(ctx, 'Movement');
@@ -176,11 +226,17 @@ function* play(input: GuideContext): Flow {
     }
     if (!shortcut || phase === 'Shooting') {
       if (!shortcut) yield* action(ctx, turn);
-      else if (!ctx.has('Titanic') && !turn.noShoot && !['advance', 'fall-back'].includes(turn.move) &&
+      else if (entry !== 'action' && !ctx.has('Titanic') && !turn.noShoot && !['advance', 'fall-back'].includes(turn.move) &&
         (!turn.engaged || ctx.ability('Never Too Busy to Fight')) && !ctx.has('Aircraft')) {
         turn.action = yield* ask(phase, 'Did this unit start an action this turn?', 'Starting a mission action normally prevents shooting.');
       }
-      yield* shooting(ctx, turn);
+      if (entry === 'action') return yield* action(ctx, turn, true);
+      if (shortcut && (!ctx.rows.some(row => row.type === 'Ranged') || turn.noShoot || turn.action)) {
+        yield* check('Shooting', 'Skip shooting', turn.noShoot ? 'The oversized ingress restricts shooting this turn.' :
+          turn.action ? 'The mission action prevents shooting.' : 'This model has no recorded ranged weapons. Check its equipment.');
+        return;
+      }
+      yield* shooting(ctx, turn, entry.startsWith('weapon-') ? entry.slice(7) : undefined);
       if (turn.move === 'destroyed') return yield* destroyed(ctx);
       if (shortcut) return;
       yield* check('Shooting', 'Finish the Shooting phase', 'Complete any other units’ fire and check control before charging.');
@@ -205,12 +261,12 @@ function* play(input: GuideContext): Flow {
 
 // Replay from immutable roster data so Back, changed choices and resume all
 // follow exactly the same branches as a fresh run.
-export function currentStep(ctx: GuideContext, answers: string[]): Step {
-  const flow = play(ctx);
+export function currentStep(ctx: GuideContext, answers: string[], entry?: Entry): Step {
+  const flow = play(ctx, entry);
   let next = flow.next();
   for (const value of answers) {
     if (next.done || !validAnswer(next.value, value)) throw new Error('Walkthrough answers no longer match this model');
     next = flow.next(value);
   }
-  return next.done ? { phase: ctx.name, title: 'All steps complete', body: 'Finish to clear this walkthrough, or go back to review a step.', done: true } : next.value;
+  return next.done ? { phase: ctx.name, title: 'All steps complete', done: true } : next.value;
 }

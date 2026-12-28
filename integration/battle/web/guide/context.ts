@@ -105,5 +105,5 @@ export function guideStorageKey(scope: string, unitId: string, key: string, cont
   ]);
   let hash = 0;
   for (let i = 0; i < signature.length; i++) hash = Math.imul(31, hash) + signature.charCodeAt(i) | 0;
-  return ['guide-v1', scope, unitId, key, hash].join(':');
+  return ['guide-v2', scope, unitId, key, hash].join(':');
 }

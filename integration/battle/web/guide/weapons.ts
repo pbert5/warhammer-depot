@@ -26,7 +26,7 @@ function label(row: AttackRow) {
   return `${row.name} · ${row.type === 'Ranged' ? `↑ ${row.range}″` : 'Melee'} · ${row.baseAttacks} attacks${row.torrent ? ' · Torrent' : ''}`;
 }
 
-function* fire(ctx: GuideContext, turn: Turn, targets: Volley[], indirect: boolean): Flow {
+function* fire(ctx: GuideContext, turn: Turn, targets: Volley[], indirect: boolean, singleWeapon = false): Flow {
   const phase = targets[0]?.weapons[0]?.type === 'Melee' ? 'Fight' : 'Shooting';
   if (!targets.length) return;
   yield* check(phase, 'Lock in the targets',
@@ -45,6 +45,11 @@ function* fire(ctx: GuideContext, turn: Turn, targets: Volley[], indirect: boole
       }
       yield* resolve(ctx, turn, row, target, indirect && row.keywords.some(k => /indirect fire/i.test(k)));
     }
+  }
+  if (hazards && singleWeapon) {
+    yield* check(phase, 'Keep the Hazardous dice aside',
+      `Add ${hazards}D6 to the unit’s pool. Resolve Hazardous once after all weapons in the unit have finished attacking.`);
+    return;
   }
   if (hazards) {
     yield* check(phase, `Hazardous · ${hazards}D6`,
@@ -99,12 +104,15 @@ function* declareGun(ctx: GuideContext, turn: Turn, profiles: AttackRow[], targe
   }
 }
 
-export function* shooting(ctx: GuideContext, turn: Turn): Flow {
-  let rows = ctx.rows.filter(row => row.type === 'Ranged');
+export function* shooting(ctx: GuideContext, turn: Turn, weaponId?: string): Flow {
+  let rows = ctx.rows.filter(row => row.type === 'Ranged' && (!weaponId || row.weaponId === weaponId));
   if (!rows.length || turn.noShoot || (turn.action && !ctx.has('Titanic'))) return;
   const exception = (turn.move === 'fall-back' || turn.move === 'advance' && !turn.riled) &&
     (yield* permits(ctx, turn, 'shoot'));
-  if (turn.move === 'fall-back' && !exception) return;
+  if (turn.move === 'fall-back' && !exception) {
+    yield* check('Shooting', 'Skip shooting', 'Falling Back prevents shooting without a rule allowing it.');
+    return;
+  }
   const large = ctx.has('Vehicle') || ctx.has('Monster');
   if (turn.engaged && !large) rows = rows.filter(row => row.closeQuarters && !row.blast);
   if (turn.move === 'advance' && !turn.riled && !exception) rows = rows.filter(row => row.keywords.some(k => /assault/i.test(k)));
@@ -113,6 +121,11 @@ export function* shooting(ctx: GuideContext, turn: Turn): Flow {
       ? 'Close-quarters Shooting requires a legal weapon and no Advance.'
       : 'Only Assault weapons can fire after an Advance.');
     return;
+  }
+  if (weaponId) {
+    yield* check('Shooting', `Resolve ${rows[0].weaponName}`,
+      'Use the targets already declared for this weapon. Resolve other weapons separately and roll Hazardous once for the whole unit.',
+      'I declared all targets before rolling and checked which weapons can fire together.');
   }
   if (!(yield* ask('Shooting', `Will ${ctx.name} fire?`, turn.engaged
     ? prose`Use ${term('close-quarters-shooting', 'Close-quarters Shooting')}.${large ? ' You can also target enemies outside this combat.' : ''}`
@@ -133,7 +146,7 @@ export function* shooting(ctx: GuideContext, turn: Turn): Flow {
     yield* declareGun(ctx, turn, rows.filter(row => row.weaponId === id), targets, indirect);
   }
   turn.fired = targets.length > 0;
-  yield* fire(ctx, turn, targets, indirect);
+  yield* fire(ctx, turn, targets, indirect, !!weaponId);
 }
 
 export function* melee(ctx: GuideContext, turn: Turn): Flow {
