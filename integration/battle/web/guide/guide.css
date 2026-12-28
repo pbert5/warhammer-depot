@@ -109,20 +109,14 @@
   .guide-footer .guide-reset svg { display: none; }
 }
 
-.guide-step-bar, .guide-contents-link, .guide-contents h3, .guide-repeat,
+.guide-contents-link, .guide-contents h3, .guide-repeat,
 .guide-legend, .guide-legend > span, .guide-resume, .guide-outline-footer > div {
   display: flex;
   align-items: center;
   gap: .45rem;
 }
-.guide-step-bar, .guide-resume, .guide-outline-footer > div { justify-content: space-between; }
-.guide-step-bar {
-  position: sticky;
-  top: calc(-1 * var(--guide-pad));
-  z-index: 2;
-  background: var(--surface-card);
-  margin-top: -.4rem;
-}
+.guide-resume, .guide-outline-footer > div { justify-content: space-between; }
+.guide-header > div { min-width: 0; }
 .guide-contents-link, .guide-repeat, .guide-resume {
   min-height: 2.75rem;
   border-radius: .6rem;
@@ -168,11 +162,12 @@
   color: var(--fg-accent);
 }
 .guide-explain { flex: 0 0 2.75rem; justify-content: center; color: var(--fg-muted); }
-.guide-expand, .guide-branch { flex: 0 0 2.75rem; justify-content: center; color: var(--fg-accent); }
-.guide-branch::before { content: ""; display: block; width: .5rem; height: 1px; background: var(--line-strong); margin: auto; }
-.guide-chapter:has(.guide-explain) .guide-jump { padding-right: 0; }
-.guide-jump { min-width: 0; flex: 1; padding: .4rem .7rem .4rem 0; justify-content: space-between; font-weight: 700; }
-.guide-tree ol .guide-jump { font-size: .95rem; font-weight: 550; }
+.guide-expand, .guide-jump { width: 100%; min-width: 0; padding: .4rem .85rem; font-weight: 700; }
+.guide-chapter:has(.guide-explain) :is(.guide-jump, .guide-expand) { padding-right: 0; }
+.guide-tree :is(.guide-jump, .guide-expand) > svg { width: 1.1rem; color: var(--fg-accent); }
+.guide-tree :is(.guide-jump, .guide-expand) .guide-marker { margin-left: auto; }
+.guide-tree ol .guide-jump { font-size: .925rem; font-weight: 550; }
+.guide-bookmarks summary { cursor: pointer; margin-left: 2.45rem; padding: .75rem 0; color: var(--fg-muted); font-size: .85rem; }
 .guide-marker { position: relative; color: var(--fg-muted); flex: none; }
 .guide-marker[data-status="In progress"] { color: var(--fg-accent); }
 .guide-marker[data-status="Done"] { color: var(--fg-success, var(--fg-accent)); }
@@ -186,5 +181,4 @@
 @media (max-height: 520px) {
   .guide-header, .guide-footer { padding-block: .25rem; }
   .guide-header p, .guide-outline-footer .guide-legend { display: none; }
-  .guide-step-bar { position: static; }
 }

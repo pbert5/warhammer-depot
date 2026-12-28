@@ -16,7 +16,9 @@ function Content({ value }: { value: RuleContent }) {
   return <RuleText content={value} />;
 }
 
-interface PlayProps {
+type GuideView = Entry | 'confirm-loss';
+
+interface ActiveModel {
   context: GuideContext;
   storageKey: string;
   changeModel?: () => void;
@@ -24,10 +26,15 @@ interface PlayProps {
   finish: () => void;
 }
 
-function Play({ context, storageKey, changeModel, finish }: PlayProps) {
+interface PlayProps extends ActiveModel {
+  view?: GuideView;
+  navigate: (view?: GuideView) => void;
+}
+
+function Play({ context, storageKey, changeModel, finish, view, navigate }: PlayProps) {
   const [progress, setProgress] = useState(() => readProgress(context, storageKey));
-  const [entry, setEntry] = useState<Entry>();
-  const [confirmLoss, setConfirmLoss] = useState(false);
+  const [expanded, setExpanded] = useState<Set<Entry>>();
+  const entry = view === 'confirm-loss' ? undefined : view;
   const heading = useRef<HTMLHeadingElement>(null);
   const run = entry ? progress.runs[entry] ?? emptyRun : emptyRun;
   const { index, history } = run;
@@ -35,7 +42,7 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
 
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true });
-  }, [entry, index, confirmLoss]);
+  }, [view, index]);
 
   function save(next: Progress) {
     setProgress(next);
@@ -44,35 +51,36 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
 
   function jump(id: Entry, position?: number) {
     const previous = progress.runs[id] ?? emptyRun;
-    setEntry(id);
+    navigate(id);
     save({ last: id, runs: { ...progress.runs, [id]: { ...previous, index: position ?? previous.index } } });
   }
 
   function reset() {
     save({ runs: {} });
-    setEntry(undefined);
+    setExpanded(undefined);
+    navigate();
   }
 
-  if (confirmLoss) return <div className="guide-body">
+  if (view === 'confirm-loss') return <div className="guide-body">
     <h3 ref={heading} tabIndex={-1}>Was this model destroyed?</h3>
     <p className="guide-prompt">
       <Content value={context.reference ? 'Confirm the model was destroyed on the table before resolving its effects.' :
         'The tracker still shows this model in play. Continue only if it was destroyed on the table.'} />
     </p>
     <div className="guide-list">
-      <button type="button" className="focus-ring-primary" onClick={() => {
-        setConfirmLoss(false);
-        jump('destroyed');
-      }}>Yes, resolve destruction <ChevronRight size={17} aria-hidden /></button>
-      <button type="button" className="focus-ring-primary" onClick={() => setConfirmLoss(false)}>
+      <button type="button" className="focus-ring-primary" onClick={() => jump('destroyed')}>
+        Yes, resolve destruction <ChevronRight size={17} aria-hidden />
+      </button>
+      <button type="button" className="focus-ring-primary" onClick={() => navigate()}>
         <ChevronLeft size={17} aria-hidden /> Back to contents
       </button>
     </div>
   </div>;
 
   if (!entry) return <Outline context={context} progress={progress} reset={reset} changeModel={changeModel}
+    expanded={expanded} setExpanded={setExpanded}
     jump={(id, position) => {
-      if (id === 'destroyed' && !context.destroyed && !progress.runs.destroyed) setConfirmLoss(true);
+      if (id === 'destroyed' && !context.destroyed && !progress.runs.destroyed) navigate('confirm-loss');
       else jump(id, position);
     }} />;
 
@@ -88,15 +96,9 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
 
   return <>
     <div key={index} className="guide-body" data-testid="walkthrough-step">
-      <div className="guide-step-bar">
-        <p className="guide-phase" data-testid="walkthrough-progress">
-          {step.phase} · {step.done ? 'Complete' : `Step ${index + 1}`}
-        </p>
-        <button type="button" className="guide-contents-link focus-ring-primary" aria-label="Walkthrough contents"
-          title="Walkthrough contents" onClick={() => setEntry(undefined)}>
-          <ListTree size={19} aria-hidden /> Contents
-        </button>
-      </div>
+      <p className="guide-phase" data-testid="walkthrough-progress">
+        {step.phase} · {step.done ? 'Complete' : `Step ${index + 1}`}
+      </p>
       <h3 ref={heading} id={titleId} tabIndex={-1} data-testid="walkthrough-step-title"><Content value={step.title} /></h3>
       {step.done ? <div className="guide-prompt">
         Open Contents to review your checks or choose another section.
@@ -159,7 +161,7 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
         <RotateCcw size={15} aria-hidden /> Start over
       </button>
       <button type="button" className="guide-secondary focus-ring-primary"
-        onClick={() => index ? update({ ...run, index: index - 1 }) : setEntry(undefined)}>
+        onClick={() => index ? update({ ...run, index: index - 1 }) : navigate()}>
         <ChevronLeft size={17} aria-hidden /> Back
       </button>
       <button type="button" className="guide-primary focus-ring-primary"
@@ -181,7 +183,8 @@ export function GuideButton({ squad, roster, scope, modelKey }: GuideProps) {
   const sheet = squad.unit.datasheet;
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const [active, setActive] = useState<PlayProps>();
+  const [active, setActive] = useState<ActiveModel>();
+  const [view, navigate] = useState<GuideView>();
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const pickModel = !modelKey && squad.models.length > 1;
@@ -222,6 +225,7 @@ export function GuideButton({ squad, roster, scope, modelKey }: GuideProps) {
       onClose={event => {
         if (event.target !== event.currentTarget) return;
         setOpen(false);
+        navigate(undefined);
         setActive(undefined);
         trigger.current?.focus({ preventScroll: true });
       }}>
@@ -232,8 +236,13 @@ export function GuideButton({ squad, roster, scope, modelKey }: GuideProps) {
               active?.context.wounds !== undefined && ` · ${active.context.wounds} ${active.context.wounds === 1 ? 'wound' : 'wounds'} remaining`}</p>
             <h2 id={titleId}>Walkthrough for {active?.context.name ?? name}</h2>
           </div>
-          <button type="button" className="guide-close focus-ring-primary" aria-label="Close walkthrough"
-            onClick={() => dialog.current?.close()}><X size={20} aria-hidden /></button>
+          {view ? (
+            <button type="button" className="guide-contents-link focus-ring-primary" aria-label="Walkthrough contents"
+              onClick={() => navigate(undefined)}><ListTree size={19} aria-hidden /> Contents</button>
+          ) : (
+            <button type="button" className="guide-close focus-ring-primary" aria-label="Close walkthrough"
+              onClick={() => dialog.current?.close()}><X size={20} aria-hidden /></button>
+          )}
         </header>
         {active?.chooseProfile ?
           <div className="guide-body">
@@ -246,7 +255,7 @@ export function GuideButton({ squad, roster, scope, modelKey }: GuideProps) {
               ))}
               {active.changeModel && <button type="button" className="focus-ring-primary" onClick={active.changeModel}>Change model</button>}
             </div>
-          </div> : active ? <RuleDefinitions><Play key={active.storageKey} {...active} /></RuleDefinitions> :
+          </div> : active ? <RuleDefinitions><Play key={active.storageKey} {...active} view={view} navigate={navigate} /></RuleDefinitions> :
           <div className="guide-body">
             <h3 tabIndex={-1} ref={node => { node?.focus({ preventScroll: true }); }}>Which model is acting?</h3>
             <div className="guide-list">

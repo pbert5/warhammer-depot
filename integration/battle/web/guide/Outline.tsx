@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronRight, Circle, CircleDot, ListTree, RotateCcw } from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
+import { CheckCircle2, ChevronDown, ChevronRight, Circle, CircleDot, ListTree, Play, RotateCcw } from 'lucide-react';
 import type { RuleTermId } from '../roster-rules-text';
 import { RuleHelp, RuleText } from '../roster-rule-definitions';
 import { timingChecks } from './abilities';
@@ -20,6 +20,8 @@ const help: Partial<Record<Entry, RuleTermId>> = {
 interface Props {
   context: GuideContext;
   progress: Progress;
+  expanded?: Set<Entry>;
+  setExpanded: (chapters: Set<Entry>) => void;
   jump: (entry: Entry, index?: number) => void;
   reset: () => void;
   changeModel?: () => void;
@@ -32,7 +34,18 @@ function Marker({ status }: { status: Status }) {
   return <span className="guide-marker" data-status={status}><Icon size={16} aria-hidden /><span className="sr-only">{status}</span></span>;
 }
 
-export function Outline({ context, progress, jump, reset, changeModel }: Props) {
+function initialHeadings(groups: Chapter[], active?: Entry) {
+  const initial = new Set<Entry>();
+  function reveal({ id, children }: Chapter): boolean {
+    if (id !== active && !children?.some(reveal)) return false;
+    initial.add(id);
+    return true;
+  }
+  if (!groups.some(reveal) || !initial.has('opponent')) initial.add('turn');
+  return initial;
+}
+
+export function Outline({ context, progress, jump, reset, changeModel, expanded: chosen, setExpanded }: Props) {
   const { runs, last } = progress;
   const groups = chapters(context);
   const manual = timingChecks(context);
@@ -51,17 +64,7 @@ export function Outline({ context, progress, jump, reset, changeModel }: Props) 
     }
   }
 
-  const active = current?.section ?? last;
-  const [expanded, setExpanded] = useState(() => {
-    const initial = new Set<Entry>();
-    function reveal({ id, children }: Chapter): boolean {
-      if (id !== active && !children?.some(reveal)) return false;
-      initial.add(id);
-      return true;
-    }
-    if (!groups.some(reveal) || !initial.has('opponent')) initial.add('turn');
-    return initial;
-  });
+  const expanded = chosen ?? initialHeadings(groups, current?.section ?? last);
   const heading = useRef<HTMLHeadingElement>(null);
   const resume = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -75,47 +78,63 @@ export function Outline({ context, progress, jump, reset, changeModel }: Props) 
     setExpanded(next);
   }
 
+  function hasProgress(chapter: Chapter): boolean {
+    return !!runs[chapter.id] || steps.has(chapter.id) || !!chapter.children?.some(hasProgress);
+  }
+
   function renderChapter({ id, label, children }: Chapter) {
     const explanation = help[id];
     const visits = steps.get(id) ?? [];
-    const nested = !!(visits.length || children?.length);
     const open = expanded.has(id);
     const handled = visits.length > 0 && visits.every(v => v.done);
-    const hasProgress = (chapter: Chapter): boolean =>
-      !!runs[chapter.id] || steps.has(chapter.id) || !!chapter.children?.some(hasProgress);
     const status: Status = handled && (!runs[id] || finished.has(id)) ? 'Done'
       : visits.length || runs[id] || children?.some(hasProgress) ? 'In progress' : 'Open';
     const mixed = visits.some(v => v.entry !== id) && visits.some(v => v.entry === id);
+    // A turn or phase stays a heading even when it has no extra shortcuts.
+    // A standalone entry keeps its direct action after the first visit.
+    const action = !children ? label : id === 'turn' || id === 'opponent' ? 'Full turn'
+      : `All ${label.toLowerCase()} steps`;
+    const entry = (
+      <button type="button" className="guide-jump focus-ring-primary" data-entry={id}
+        onClick={() => jump(id, finished.has(id) ? 0 : undefined)}>
+        <Play size={14} aria-hidden />
+        <span>{action}</span>
+        <Marker status={finished.has(id) ? 'Done' : runs[id] ? 'In progress' : 'Open'} />
+      </button>
+    );
+    const bookmarks = visits.map(item => <li key={item.entry + ':' + item.index}>
+      <button type="button" className="guide-bookmark focus-ring-primary"
+        aria-current={item === current ? 'step' : undefined} onClick={() => jump(item.entry, item.index)}>
+        <Marker status={item.done ? 'Done' : 'In progress'} />
+        <span>{mixed && (item.entry === id ? 'Phase · ' : 'Turn · ')}{item.index + 1}. {item.step.title}</span>
+      </button>
+    </li>);
     return <li key={id} data-section={id}>
       <div className="guide-chapter">
-        {nested ? <button type="button" className="guide-expand focus-ring-primary" aria-expanded={open}
-          aria-label={`${open ? 'Hide' : 'Show'} ${label} steps`} onClick={() => toggle(id)}>
+        {children ? <button type="button" className="guide-expand focus-ring-primary" aria-expanded={open}
+          data-heading={id} onClick={() => toggle(id)}>
           {open ? <ChevronDown size={18} aria-hidden /> : <ChevronRight size={18} aria-hidden />}
-        </button> : <span className="guide-branch" aria-hidden />}
-        <button type="button" className="guide-jump focus-ring-primary" data-entry={id}
-          onClick={() => jump(id, finished.has(id) ? 0 : undefined)}>
           <span>{label}</span>
           <Marker status={status} />
-        </button>
+        </button> : entry}
         {explanation && <RuleHelp id={explanation} />}
       </div>
-      {nested && open && <ol>
-        {visits.map(item => <li key={item.entry + ':' + item.index}>
-          <button type="button" className="guide-bookmark focus-ring-primary"
-            aria-current={item === current ? 'step' : undefined} onClick={() => jump(item.entry, item.index)}>
-            <Marker status={item.done ? 'Done' : 'In progress'} />
-            <span>{mixed && (item.entry === id ? 'Phase · ' : 'Turn · ')}{item.index + 1}. {item.step.title}</span>
-          </button>
-        </li>)}
-        {children?.map(renderChapter)}
+      {children && open && <ol>
+        <li>{entry}</li>
+        {children.map(renderChapter)}
+        {bookmarks}
       </ol>}
+      {!children && visits.length > 1 && <details className="guide-bookmarks">
+        <summary>Saved steps · {visits.length}</summary>
+        <ol>{bookmarks}</ol>
+      </details>}
     </li>;
   }
 
   return <>
     <div className="guide-body guide-contents">
       <h3 tabIndex={-1} ref={heading}><ListTree size={21} aria-hidden /> Walkthrough contents</h3>
-      <p className="guide-intro">Choose a turn or jump to a section. Expand a heading to see shortcuts and your steps.</p>
+      <p className="guide-intro">Tap a heading to see its options. Choose a play icon to start or resume.</p>
       {last && <button type="button" className="guide-resume focus-ring-primary" ref={resume}
         data-testid="walkthrough-resume" onClick={() => jump(last)}>
         <span><small>{current ? 'Resume' : 'Review'}</small>{current?.step.title ?? 'Completed section'}</span>
