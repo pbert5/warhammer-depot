@@ -1,13 +1,22 @@
-import { clamp, type FlightPath, type Point } from './flight-motion';
+import { clamp, type FlightPath, type Point, type Stage } from './flight-motion';
 
 export type Body = {
   path: FlightPath;
+  stage: Stage;
   radius: number;
   offsetX: number;
   arm: Point;
   held: boolean;
   rate: number;
 };
+
+// A sliver of trail can show before the actual sprite enters. Don't knock a
+// new arrival straight back off the edge before the user has a chance to see it.
+function inPlay({ path, stage, offsetX, held }: Body) {
+  const x = path.x + offsetX;
+  const y = path.y + path.scroll;
+  return held || (path.entered && x >= 0 && x <= stage.width && y >= 0 && y <= stage.height);
+}
 
 function rebound(path: FlightPath, vx: number, vy: number, impact: number) {
   const scale = Math.min(1, 1800 / Math.max(1, Math.hypot(vx, vy)));
@@ -24,7 +33,7 @@ function rebound(path: FlightPath, vx: number, vy: number, impact: number) {
 export function collide(a: Body, b: Body, paddleX = 0, paddleY = 0) {
   const p = a.path;
   const q = b.path;
-  if (!p.entered || !q.entered || (a.held && b.held)) return;
+  if ((a.held && b.held) || !inPlay(a) || !inPlay(b)) return;
   const dx = q.x + b.offsetX - p.x - a.offsetX;
   const dy = q.y + q.scroll - p.y - p.scroll;
   const ax = a.held ? paddleX : p.vx * a.rate;

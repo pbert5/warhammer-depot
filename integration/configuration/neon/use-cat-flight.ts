@@ -328,6 +328,7 @@ export function useCatFlight(options: FlightOptions) {
       loop = joinFlights(button.closest('.puppynet') ?? scene, {
         arm,
         get path() { return path; },
+        get stage() { return stage; },
         get radius() { return radius; },
         get offsetX() { return offsetX; },
         get held() { return Boolean(drag || keyboard); },

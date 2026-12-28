@@ -6,7 +6,7 @@ const stage = { width: 1500, height: 850, halfWidth: 60, halfHeight: 25 };
 
 function cat(x: number, vx: number, radius = 25): Body {
   const path = flightPath(stage, 'roamer', { x, y: 300 });
-  return { path: { ...path, vx, vy: 0 }, radius, held: false, rate: 1, offsetX: 0, arm: { x: 0, y: 0 } };
+  return { stage, path: { ...path, vx, vy: 0 }, radius, held: false, rate: 1, offsetX: 0, arm: { x: 0, y: 0 } };
 }
 
 it('exchanges momentum on a direct hit and keeps tangential motion', () => {
@@ -112,6 +112,16 @@ it('separates coincident centers, recovers steering and eventually leaves', () =
     expect(Math.abs(path.vx)).toBeGreaterThan(25);
     expect(Array.from({ length: 1500 }).some(() => stepFlight(path, stage, 1 / 60))).toBe(true);
   }
+});
+
+it('lets a new arrival reach the screen before another cat can knock it back out', () => {
+  const arrival = cat(-15, 150);
+  const blocker = cat(25, -150);
+  collide(arrival, blocker);
+  expect(arrival.path.vx).toBe(150);
+  arrival.path.x = 2;
+  collide(arrival, blocker);
+  expect(arrival.path.vx).toBeLessThan(0);
 });
 
 it('leaves two simultaneous grabs and arrivals outside the stage alone', () => {
