@@ -142,7 +142,7 @@
     & .battle-adjust {
       position: absolute;
       inset-inline: 0;
-      z-index: 5;
+      z-index: 11; /* Clear the unit photo zoom button at z-10. */
       padding: .625rem;
       background: var(--surface-elevated);
       border: 1px solid var(--line-subtle);
