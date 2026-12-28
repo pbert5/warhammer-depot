@@ -20,7 +20,7 @@
    const canEdit = !sharing || sharing.access !== 'view';
    const { showToast } = useToast();
    const navigate = useNavigate();
-+  const { search, hash, state } = useLocation();
++  const { pathname, search, hash, state } = useLocation();
    const { settings } = useSettingsContext();
    const {
      dataVersion: catalogueDataVersion,
@@ -50,27 +50,36 @@
        label: 'Stratagems',
        panel: (
          <StratagemsTab
-@@ -216,6 +222,19 @@
+@@ -216,10 +222,27 @@
      }
    ];
 
 +  const tabParam = new URLSearchParams(search).get('tab');
 +  const activeTab = Math.max(0, tabs.findIndex(({ id }) => id === tabParam));
-+  const selectTab = (index: number) => {
-+    if (index === activeTab) return;
++  const tabHref = (index: number) => {
 +    const params = new URLSearchParams(search);
 +    if (index === 0) params.delete('tab');
 +    else params.set('tab', tabs[index].id);
-+    navigate(
-+      { search: params.toString(), hash: hash.startsWith('#rules-') ? '' : hash },
-+      { replace: true, state }
-+    );
++    const query = params.toString();
++    const anchor = hash.startsWith('#rules-') ? '' : hash;
++    return `${pathname}${query ? `?${query}` : ''}${anchor}`;
++  };
++  const selectTab = (index: number) => {
++    if (index === activeTab) return;
++    navigate(tabHref(index), { replace: true, state });
 +  };
 +
    return (
      <AppLayout
        title={pageTitle}
-@@ -292,8 +311,12 @@
+-      back={{ to: '/rosters', label: 'Rosters' }}
++      back={activeTab === 0
++        ? { to: '/rosters', label: 'Rosters' }
++        : { to: tabHref(0), label: 'Units' }}
+       crumbs={[
+         { label: 'Armies', to: '/armies' },
+         { label: 'Rosters', to: '/rosters' },
+@@ -292,8 +315,12 @@
          )}
          <RosterIssues roster={roster} />
 

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { createRoster, resetClientState } from './utils';
 
 const touchSwipe = async (page: Page, from: [number, number], to: [number, number]) => {
   const client = await page.context().newCDPSession(page);
@@ -39,4 +40,35 @@ test('a left swipe follows the mobile Back link, including its list anchor', asy
 
   await touchSwipe(page, [310, 240], [70, 240]);
   await expect(page).toHaveURL(destination!);
+});
+
+test('roster Back returns to Units before leaving the roster', async ({ page, isMobile }) => {
+  await resetClientState(page);
+  const { rosterBaseUrl } = await createRoster(page, { factionLabel: 'Orks' });
+  const quickUrl = `${rosterBaseUrl}?view=quick`;
+  const tabs = page.getByTestId('roster-tabs');
+  const tab = (name: string) => tabs.getByRole('button', { name, exact: true });
+  const back = page.getByTestId('mobile-back-button');
+
+  await page.goto(`${quickUrl}&tab=rules#rules-movement`);
+  await expect(page.locator('#rules-movement')).toBeInViewport();
+  if (!isMobile) {
+    await expect(back).toHaveCount(0);
+    const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' });
+    await expect(crumbs.getByRole('link', { name: 'Rosters' })).toHaveAttribute('href', '/rosters');
+    return;
+  }
+
+  for (const name of ['Rules', 'Detachment', 'Stratagems']) {
+    if (name !== 'Rules') await tab(name).click();
+    await expect(tab(name)).toHaveAttribute('aria-current', 'page');
+    await expect(back).toHaveAccessibleName('Back to Units');
+    await back.tap();
+    await expect(page).toHaveURL(quickUrl);
+    await expect(tab('Units')).toHaveAttribute('aria-current', 'page');
+    await expect(back).toHaveAccessibleName('Back to Rosters');
+  }
+
+  await back.tap();
+  await expect(page).toHaveURL('/rosters');
 });
