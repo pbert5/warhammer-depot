@@ -88,6 +88,16 @@
   :root[data-route-motion] :is(.puppynet, .ork-hud, .matrix-signal) {
     view-transition-name: depot-effects;
   }
+  /* Both wrappers normally have zero height because all their children are fixed. */
+  :root[data-route-motion] :is(.puppynet, .ork-hud) {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+  }
+  :root[data-route-motion] :is(.puppynet-bar, .ork-bar) {
+    pointer-events: auto;
+  }
   :root::view-transition-group(depot-effects) {
     z-index: 2;
     pointer-events: none;
