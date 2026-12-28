@@ -40,6 +40,24 @@ function readLosses(storageKey: string): Losses {
   }
 }
 
+function applyLosses(squad: ReturnType<typeof battleLoadout>, losses: Losses): BattleUnit {
+  const { unit, models } = squad;
+  const saved = Object.hasOwn(losses, unit.id) ? losses[unit.id] : { dead: [], wounds: {} };
+  const wounds: Record<string, number> = {};
+  for (const m of models) {
+    const maximum = modelWounds(unit.datasheet.models ?? [], modelRole(m.key)) ?? 1;
+    const value = saved.wounds[m.key];
+    if (Number.isFinite(value) && value >= 0 && value < maximum) wounds[m.key] = Math.floor(value);
+  }
+  const dead = new Set(models.map((m) => m.key).filter((key) => saved.dead.includes(key) || wounds[key] === 0));
+  return { ...squad, dead, wounds, history: saved.history };
+}
+
+/** Read the battle tab's local damage tracker for a guide opened elsewhere. */
+export function savedBattleUnit(storageKey: string, unit: depot.RosterUnit): BattleUnit {
+  return applyLosses(battleLoadout(unit), readLosses(storageKey));
+}
+
 // Keep play state out of roster saves, exports, and the loadout editor.
 export function useBattle(storageKey: string, units: depot.RosterUnit[], detachmentSummaryOption = false) {
   const quickNav = useQuickNav();
@@ -48,19 +66,7 @@ export function useBattle(storageKey: string, units: depot.RosterUnit[], detachm
   const [editing, setEditing] = useState<string>();
   const squads = useMemo(() => units.map(battleLoadout), [units]);
   const current = useMemo(
-    () =>
-      squads.map((squad) => {
-        const { unit, models } = squad;
-        const saved = Object.hasOwn(losses, unit.id) ? losses[unit.id] : { dead: [], wounds: {} };
-        const wounds: Record<string, number> = {};
-        for (const m of models) {
-          const maximum = modelWounds(unit.datasheet.models ?? [], modelRole(m.key)) ?? 1;
-          const value = saved.wounds[m.key];
-          if (Number.isFinite(value) && value >= 0 && value < maximum) wounds[m.key] = Math.floor(value);
-        }
-        const dead = new Set(models.map((m) => m.key).filter((key) => saved.dead.includes(key) || wounds[key] === 0));
-        return { ...squad, dead, wounds, history: saved.history };
-      }),
+    () => squads.map((squad) => applyLosses(squad, losses)),
     [squads, losses]
   );
 

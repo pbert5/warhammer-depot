@@ -87,6 +87,9 @@
 .guide-list input { flex: none; width: 1.125rem; height: 1.125rem; accent-color: var(--fg-accent); }
 .guide-input input { min-width: 0; width: 100%; color: var(--fg); font-size: 1.125rem; cursor: text; }
 .guide-sources { margin-top: 1rem; }
+.guide-rule { margin-top: .6rem; font-size: .95rem; line-height: 1.5; }
+.guide-rule summary { cursor: pointer; padding: .65rem; color: var(--fg-accent); background: var(--surface-accent); border-radius: .5rem; font-weight: 650; }
+.guide-rule p { margin-top: .6rem; }
 .guide-sources summary { cursor: pointer; padding-block: .35rem; }
 .guide-sources a { display: block; padding-block: .35rem; text-decoration: underline; color: var(--fg-accent); }
 .guide-footer { border-top: 1px solid var(--line-subtle); border-bottom: 0; }

@@ -17,6 +17,10 @@ import {
   type RuleChoice
 } from './roster-rules-data';
 import { prose, ruleContentLabel, term } from './roster-rules-text';
+import { useProfileContext } from '@/contexts/profile/context';
+import { rosterUnitLabel } from '@depot/core/utils/roster';
+import { GuideButton } from './guide/GuideButton';
+import { savedBattleUnit } from './battle';
 
 const card = '@container min-w-0 [overflow-wrap:anywhere] space-y-3 rounded-lg border border-border-subtle bg-surface-card p-3 sm:p-4';
 const sectionTitle = 'scroll-mt-20 text-lg font-semibold';
@@ -89,6 +93,10 @@ function RulesGuide({ roster }: { roster: depot.Roster }) {
   const { hash } = useLocation();
   const [topic, setTopic] = useState(hash.replace(/^#rules-/, ''));
   const isOrks = roster.factionId === 'ORK';
+  const { profileId } = useProfileContext();
+  const [walkthroughUnit, setWalkthroughUnit] = useState(roster.units[0]?.id ?? '');
+  const battleStorageKey = `depot:battle:${profileId}:${roster.id}`;
+  const selectedUnit = roster.units.find(unit => unit.id === walkthroughUnit) ?? roster.units[0];
   const sections = [
     ...(isOrks ? [{ id: 'waaagh', title: 'Waaagh!' }] : []),
     { id: 'setup', title: 'Setup' },
@@ -106,6 +114,25 @@ function RulesGuide({ roster }: { roster: depot.Roster }) {
           {isOrks ? 'Playing Orks' : 'Turn walkthrough'}
         </h2>
         <p className="mt-1 text-sm text-muted">Select any underlined term to see its rule.</p>
+        {selectedUnit && (
+          <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="rules-walkthrough-entry">
+            {roster.units.length > 1 && (
+              <label className="text-sm text-muted">
+                Unit
+                <select className="ml-2 max-w-[min(70vw,22rem)] min-h-11 rounded-md border border-border-subtle bg-surface-card px-2 text-sm text-foreground focus-ring-primary"
+                  aria-label="Unit walkthrough" value={selectedUnit.id} onChange={event => setWalkthroughUnit(event.target.value)}>
+                  {roster.units.map(unit => <option key={unit.id} value={unit.id}>{rosterUnitLabel(roster.units, unit.id)}</option>)}
+                </select>
+              </label>
+            )}
+            <GuideButton
+              squad={savedBattleUnit(battleStorageKey, selectedUnit)}
+              roster={roster}
+              key={selectedUnit.id} scope={battleStorageKey}
+            />
+            <span className="text-sm font-medium">Walk through this unit</span>
+          </div>
+        )}
       </header>
       <UnitViewSwitch selector={quick ? '.rules-topics' : '#rules-phase-grid'} features={['details']} />
       {quick ? (

@@ -83,6 +83,12 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
       </p>
       <h3 ref={heading} id={titleId} tabIndex={-1} data-testid="walkthrough-step-title">{step.title}</h3>
       {step.body && <div className="guide-prompt"><Content value={step.body} /></div>}
+      {step.details?.map(({ label, text }, i) => (
+        <details className="guide-rule" key={i}>
+          <summary>{label}</summary>
+          <p><Content value={text} /></p>
+        </details>
+      ))}
       {step.options && (
         <fieldset className="guide-list" aria-labelledby={titleId}>
           {step.options.map(option => (
@@ -117,6 +123,7 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
       )}
       <details className="guide-sources">
         <summary>Rules and sources</summary>
+        <p>Check the mission, active effects and exceptions on the table. Apply those changes to the suggested rolls.</p>
         <a href="https://wahapedia.ru/wh40k11ed/the-rules/core-rules/" target="_blank" rel="noreferrer">11th edition Core Rules</a>
         {context.sheet.link?.startsWith('https://wahapedia.ru/wh40k11ed/') &&
           <a href={context.sheet.link} target="_blank" rel="noreferrer">{context.sheet.name} datasheet</a>}
@@ -174,7 +181,6 @@ export function GuideButton({ squad, roster, scope, modelKey }: GuideProps) {
     return () => { document.body.style.overflow = previous; };
   }, [open]);
 
-  if (!available(sheet)) return null;
   return <>
     <button type="button" ref={trigger} aria-label={`Walkthrough for ${name}`} title={`Walkthrough for ${name}`}
       aria-haspopup="dialog" className="guide-trigger focus-ring-primary" onClick={event => {
@@ -206,7 +212,7 @@ export function GuideButton({ squad, roster, scope, modelKey }: GuideProps) {
         </header>
         {active ? <RuleDefinitions><Play {...active} /></RuleDefinitions> :
           <div className="guide-body">
-            <h3 tabIndex={-1}>Which model is acting?</h3>
+            <h3 tabIndex={-1} ref={node => { node?.focus({ preventScroll: true }); }}>Which model is acting?</h3>
             <div className="guide-list">
               {squad.models.map(({ key }) => (
                 <button key={key} type="button" onClick={() => select(key)} className="focus-ring-primary">
@@ -220,12 +226,7 @@ export function GuideButton({ squad, roster, scope, modelKey }: GuideProps) {
   </>;
 }
 
-function available(sheet: depot.Datasheet) {
-  return sheet.factionId === 'ORK' && sheet.slug === 'stompa';
-}
-
 export function DatasheetGuide({ sheet }: { sheet: depot.Datasheet }) {
-  if (!available(sheet)) return null;
   return <div className="flex items-center gap-2 text-sm font-semibold">
     <GuideButton squad={referenceSquad(sheet)} scope="datasheet" /> Play this model
   </div>;

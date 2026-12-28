@@ -111,3 +111,56 @@ test('inside the unit sheet, fire just the Point Blank profile without hit rolls
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole('meter')).toHaveAttribute('aria-valuenow', '30');
 });
+
+test('Boyz keep independent decisions when switching models and resuming from Rules', async ({ page }) => {
+  const card = await openRoster(page, 'boyz');
+  await page.setViewportSize({ width: 360, height: 844 });
+  const trigger = card.getByRole('button', { name: 'Walkthrough for Boyz' });
+  const guide = page.getByRole('dialog', { name: /^Walkthrough for / });
+  const step = guide.getByTestId('walkthrough-step');
+  const title = step.getByTestId('walkthrough-step-title');
+  const next = guide.getByRole('button', { name: 'Next', exact: true });
+  const back = guide.getByRole('button', { name: 'Back', exact: true });
+  const first = guide.getByRole('button', { name: /^Boy 1\b/ });
+
+  await trigger.tap();
+  await expect(guide.getByRole('heading', { name: 'Which model is acting?' })).toBeVisible();
+  await expect(step).toHaveCount(0);
+  await first.tap();
+  await expect(guide).toHaveAccessibleName('Walkthrough for Boy 1');
+  await expect(step).toHaveCount(1);
+  await expect(next).toBeInViewport();
+  await guide.getByRole('radio', { name: 'Jump to a phase' }).check();
+  await next.tap();
+  await expect(title).toHaveText('Which phase?');
+  await guide.getByRole('radio', { name: 'Movement' }).check();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+
+  await page.getByTestId('roster-tabs').getByRole('button', { name: 'Rules', exact: true }).tap();
+  const rulesTrigger = page.getByTestId('roster-rules-tab').getByRole('button', { name: 'Walkthrough for Boyz' });
+  await expect(guide).toHaveCount(0);
+  await rulesTrigger.press('Enter');
+  await guide.getByRole('button', { name: /^Boy 2\b/ }).tap();
+  await expect(title).toHaveText('What are you doing?');
+  await expect(next).toBeDisabled();
+  await back.tap();
+  await first.tap();
+  await expect(title).toHaveText('Which phase?');
+  await expect(guide.getByRole('radio', { name: 'Movement' })).toBeChecked();
+
+  await back.tap();
+  await guide.getByRole('radio', { name: 'Set up the battle' }).check();
+  await next.tap();
+  await expect(title).toHaveText('Prepare the battlefield');
+  await expect(step).toHaveCount(1);
+  await expect(guide.getByRole('radio')).toHaveCount(0);
+  await expect(next).toBeDisabled();
+  await back.tap();
+  await guide.getByRole('radio', { name: 'Jump to a phase' }).check();
+  await next.tap();
+  await expect(guide.getByRole('radio', { name: 'Movement' })).not.toBeChecked();
+  await expect(next).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(rulesTrigger).toBeFocused();
+});
