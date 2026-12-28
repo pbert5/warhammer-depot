@@ -39,6 +39,7 @@
   padding: 0;
   pointer-events: auto;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
   user-select: none;
   cursor: grab;
   filter: drop-shadow(0 3px 2px #35163b55);
@@ -56,8 +57,7 @@
 .puppy-runner > * {
   pointer-events: none;
 }
-.puppy-runner[data-facing='left'] .puppy-cat,
-.puppy-runner.return-trip .puppy-cat {
+.puppy-runner[data-facing='left'] .puppy-cat {
   scale: -1 1;
 }
 .puppy-parade .puppy-cat {

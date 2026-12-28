@@ -922,7 +922,7 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
     );
   })).toBe(true);
   await page.mouse.up();
-  expect(await drift()).toBeLessThan(-18);
+  expect(await drift()).toBeLessThan(-80);
   await expect(counter).toHaveText('0000');
   await grab();
   await page.mouse.move(500, 350);
@@ -931,6 +931,9 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   const released = (await cat.boundingBox())!;
   await page.mouse.up();
   await expect.poll(async () => (await cat.boundingBox())!.x).toBeGreaterThan(released.x + 12);
+  await expect(cat).toHaveAttribute('data-facing', 'right');
+  await expect(cat.locator('img')).toHaveCSS('scale', 'none');
+  await expect(cat).not.toBeFocused();
   await expect(counter).toHaveText('0000');
 
   await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();
@@ -948,9 +951,15 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   await page.mouse.move(caption.x + caption.width / 2, caption.y + caption.height / 2);
   await page.mouse.down();
   await expect(banner).toHaveAttribute('data-dragging', 'true');
-  await page.mouse.move(600, 200);
+  await page.mouse.move(760, 200);
+  await page.waitForTimeout(130);
+  await page.mouse.move(600, 200, { steps: 4 });
   await page.mouse.up();
   await expect(banner).toHaveAttribute('data-dragging', 'false');
+  await expect(banner).toHaveAttribute('data-facing', 'left');
+  await expect(banner.locator('img')).toHaveCSS('scale', '-1 1');
+  await expect(banner.locator('span')).toHaveCSS('scale', 'none');
+  await expect(banner).not.toBeFocused();
   await expect(counter).toHaveText('0000');
 });
 
@@ -984,6 +993,8 @@ test.describe('Nyan touch targets', () => {
     await page.mouse.move(x, y, { steps: 4 });
     await page.mouse.up();
     await page.touchscreen.tap(x, y);
+    await expect(cat).toHaveCSS('outline-style', 'none');
+    await expect(cat).not.toBeFocused();
     await expect(page.locator('.puppynet-counter')).toHaveText('0001');
     await expect(option).not.toBeChecked();
     await expect(page.locator('html')).toHaveAttribute('data-depot-theme', 'neon');
@@ -1024,10 +1035,14 @@ test('Nyan props can be dragged, nudged, and reset', async ({ page, request, e2e
   expect(reloaded.y).toBeCloseTo(moved.y, 0);
   await winky.focus();
   await page.keyboard.press('ArrowLeft');
+  await expect(winky).toHaveCSS('outline-style', 'solid');
   expect((await winky.boundingBox())!.x).toBeLessThan(reloaded.x - 15);
   await page.keyboard.press('Home');
   await expect(winky).toHaveAttribute('data-placed', 'false');
   expect((await winky.boundingBox())!.x).toBeCloseTo(original.x, 0);
+  await winky.click();
+  await expect(winky).not.toBeFocused();
+  await expect(winky).toHaveCSS('outline-style', 'none');
 });
 
 test('Extreme WAAAGH layers stay profile-scoped, loud, responsive, and reversible', async ({

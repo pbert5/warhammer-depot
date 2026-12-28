@@ -6,6 +6,7 @@
   cursor: grab;
   pointer-events: auto;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 .neon-scene .neon-scene__actor[data-dragging='true'] {

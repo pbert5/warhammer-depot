@@ -78,7 +78,8 @@
   object-fit: contain;
   pointer-events: none;
 }
-.neon-scene__wanderer[data-facing='left'] > img {
+.neon-scene__wanderer[data-facing='left'] > img,
+.neon-scene__actor[data-facing='left']:not(.neon-scene__misc) .neon-scene__actor-visual > :is(img, model-viewer) {
   scale: -1 1;
 }
 .neon-scene__balloon {

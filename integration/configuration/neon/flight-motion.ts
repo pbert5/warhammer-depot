@@ -64,7 +64,7 @@ export function stepFlight(
   path: FlightPath, stage: Stage, seconds: number, cursor?: Point, control?: Point
 ) {
   const { width, height, halfWidth, halfHeight } = stage;
-  path.scroll *= Math.exp(-seconds * 3.2);
+  path.scroll *= Math.exp(-seconds * 2.2);
   if (path.airborne > 0) {
     path.airborne = Math.max(0, path.airborne - seconds);
     path.vy += 1100 * seconds;

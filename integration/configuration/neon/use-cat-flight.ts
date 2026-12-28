@@ -85,7 +85,8 @@ export function useCatFlight(options: FlightOptions) {
       const x = path.x - origin.x;
       const y = path.y + path.scroll - origin.y;
       button.style.translate = `${x}px ${y}px`;
-      if (kind === 'roamer' && Math.abs(path.vx) > 22 && !drag) {
+      // Keep the last facing through near-vertical turns and while held.
+      if (moving && !drag && Math.abs(path.vx) > 4) {
         const facing = path.vx < 0 ? 'left' : 'right';
         if (button.dataset.facing !== facing) button.dataset.facing = facing;
       }
@@ -165,7 +166,8 @@ export function useCatFlight(options: FlightOptions) {
       const x = bounds.left + path.x;
       const y = bounds.top + path.y + path.scroll;
       if (x >= panel.left && x <= panel.right && y >= panel.top && y <= panel.bottom) {
-        path.scroll = clamp(path.scroll + delta * 0.24, -75, 75);
+        const limit = Math.min(320, stage.height * 0.45);
+        path.scroll = clamp(path.scroll + delta * 0.7, -limit, limit);
       }
     }
 
@@ -185,7 +187,8 @@ export function useCatFlight(options: FlightOptions) {
       keyboard = false;
       suppressClick.current = false;
       button.setPointerCapture(event.pointerId);
-      button.focus({ preventScroll: true });
+      // Pointer capture handles the drag. Release any earlier keyboard focus.
+      button.blur();
       button.dataset.dragging = 'true';
     }
 
