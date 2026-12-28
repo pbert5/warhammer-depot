@@ -29,12 +29,14 @@ test('Test theme separates sheets from definitions and preserves datasheet state
   await expect(root).toHaveAttribute('data-test-tint', 'violet');
   await settings.getByRole('slider').press('End');
   await expect(root).toHaveAttribute('data-test-depth', '5');
-  await settings.getByText('Controls and loading').click();
-  await settings.getByLabel('Switches').selectOption('sky');
+  await expect(settings.locator('.test-control-choice')).toHaveCount(18);
+  await expect(settings.locator('.test-loader')).toHaveCount(10);
+  await settings.locator('label:has([name=testSwitch][value=sky])').click();
   await expect(root).toHaveAttribute('data-test-switch', 'sky');
-  await settings.getByLabel('Primary buttons').selectOption('aurora');
+  await settings.locator('label:has([name=testButton][value=aurora])').click();
   await expect(root).toHaveAttribute('data-test-button', 'aurora');
-  await settings.getByLabel('Loading indicator').selectOption('kiwi');
+  await settings.locator('label:has([name=testLoader][value=kiwi])').click();
+  await expect(settings.locator('[name=testLoader][value=kiwi]')).toBeChecked();
   await expect(settings.locator('.test-loader--kiwi')).toBeVisible();
   await expect(settings.locator('.test-loader__kiwi-feet').first()).toHaveCSS(
     'animation-name',

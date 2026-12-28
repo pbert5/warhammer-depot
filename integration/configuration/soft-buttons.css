@@ -1,0 +1,100 @@
+/* Keep inline rules, weapon rows and thumbnail overlays in the reading flow.
+   Only controls with their own hit area get a raised face. */
+:root[data-depot-theme='test'][data-test-finish='soft'] {
+  & .battle-overview-hp {
+    background: var(--surface-card);
+    box-shadow: var(--test-inset);
+    gap: .55rem;
+    padding: .625rem;
+    border-radius: 1rem;
+  }
+  & :is(.battle-actions, .battle-adjust, .battle-wound-stepper, .transport-badges) {
+    gap: .5rem;
+  }
+  & .battle-wound-stepper label {
+    background: var(--surface-muted);
+    border-color: transparent;
+    border-radius: .8rem;
+    box-shadow: var(--test-inset);
+  }
+  & .battle-wound-stepper label:focus-within {
+    outline: 2px solid var(--fg-accent);
+  }
+  & .battle-adjust > [data-depot-button='error'] {
+    --face: color-mix(in srgb, currentColor 12%, var(--surface-card));
+  }
+  & .battle-adjust > [data-depot-button='secondary']:enabled {
+    color: var(--fg-accent);
+    --face: color-mix(in srgb, currentColor 10%, var(--surface-card));
+  }
+  & [data-testid='unit-move'] button { padding: .3rem .5rem; }
+  & :is([data-depot-button], .guide-trigger, .battle-trigger, .battle-open,
+        .battle-history-trigger, .battle-history-close, .battle-wound-stepper button,
+        .transport-tag, .transport-destination, [data-testid='unit-move'] button,
+        .test-rail button, .test-reset, .test-finishes label, .theme-options label,
+        .test-control-choice) {
+    --edge: color-mix(in srgb, var(--line-subtle) 55%, transparent);
+    --press-distance: min(4px, var(--lift));
+    --up: var(--press-distance);
+    --outer-light: var(--test-light);
+    --outer-dark: var(--test-shade);
+    --down: 0px;
+    --groove: transparent;
+    --rim: transparent;
+    border-radius: .85rem;
+    border-color: var(--edge);
+    /* Match outer and inset layers throughout the transition so the shadows
+       crossfade continuously even on a quick tap. */
+    box-shadow:
+      calc(-1 * var(--up)) calc(-1 * var(--up)) var(--blur) var(--outer-light),
+      var(--up) var(--up) var(--blur) var(--outer-dark),
+      inset 0 1px 0 var(--test-light),
+      inset var(--down) var(--down) 7px var(--groove),
+      inset calc(-1 * var(--down)) calc(-1 * var(--down)) 7px var(--rim);
+    &:not([data-depot-button='default'], [data-depot-button='accent'], label, .test-control-choice) {
+      background: linear-gradient(150deg, color-mix(in srgb, var(--test-light) 22%, transparent), transparent 64%),
+        var(--face, var(--surface-card));
+    }
+    &:is(:disabled, [aria-disabled='true']) {
+      box-shadow: none;
+      color: var(--fg-muted);
+      background: var(--surface-muted);
+      border-color: transparent;
+      cursor: default;
+    }
+    &:not(:disabled, [aria-disabled='true']) {
+      cursor: pointer;
+      @media (prefers-reduced-motion: reduce) { transition: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        transition: box-shadow .22s ease-out, translate .32s cubic-bezier(.2,1.75,.4,1),
+          scale .3s cubic-bezier(.2,1.6,.4,1), border-color .18s, background-position .6s;
+      }
+      @media (hover: hover) {
+        &:hover {
+          --up: calc(var(--press-distance) + 2px);
+          border-color: var(--line-accent);
+          @media (prefers-reduced-motion: no-preference) { translate: 0 -2px; }
+        }
+      }
+      &:is(:active, [aria-pressed='true'], [aria-expanded='true'], :has(input:checked)) {
+        --up: 0px;
+        --outer-light: transparent;
+        --outer-dark: transparent;
+        --down: var(--press-distance);
+        --groove: var(--test-shade);
+        --test-light-pressed: transparent;
+        --rim: color-mix(in srgb, var(--test-light) 60%, transparent);
+        border-color: var(--line-accent);
+        translate: none;
+      }
+      &:active {
+        transition-duration: 0s;
+        scale: 1;
+        @media (prefers-reduced-motion: no-preference) {
+          translate: 0 2px;
+          scale: .965;
+        }
+      }
+    }
+  }
+}

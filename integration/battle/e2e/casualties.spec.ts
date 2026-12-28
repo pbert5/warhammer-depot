@@ -56,6 +56,48 @@ test.describe('Roster casualties and attack summary', () => {
   test.beforeEach(async ({ page }) => {
     await resetClientState(page);
   });
+  test('Soft controls press and release on a live Boyz card', async ({ page }) => {
+    await page.goto('/settings');
+    await page.getByRole('radio', { name: 'Test', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-test-finish', 'soft');
+    await page.getByTestId('theme-dark').click();
+    await addBoyz(page, true);
+    const card = page.getByTestId('roster-unit-card-boyz');
+    const plus = card.getByRole('button', { name: 'Increase amount' });
+    const heal = card.getByRole('button', { name: 'Heal', exact: true });
+    const damage = card.getByRole('button', { name: 'Apply damage' });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(heal).toBeDisabled();
+    await expect(heal).toHaveCSS('box-shadow', 'none');
+    for (const control of [plus, damage, card.getByTestId('casualties'), card.locator('.battle-open'),
+      card.locator('.battle-history-trigger'), card.locator('.guide-trigger')]) {
+      await expect(control).not.toHaveCSS('box-shadow', 'none');
+    }
+    await plus.focus();
+    await page.keyboard.down('Space');
+    await expect(plus).toHaveCSS('scale', '0.965');
+    await page.keyboard.up('Space');
+    await expect(plus).toHaveCSS('scale', 'none');
+    await expect(card.getByLabel('Damage or healing amount')).toHaveValue('2');
+    await card.getByLabel('Damage or healing amount').fill('10');
+    await damage.click();
+    await expect(card).toContainText('2/12 HP');
+    await expect(heal).toBeEnabled();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(heal).not.toHaveCSS('transition-property', /translate/);
+    for (const width of [1280, 390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(heal).toBeVisible();
+      const overflow = await card.evaluate(el => el.scrollWidth - el.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+    }
+    await heal.click();
+    await expect(card).toContainText('3/12 HP');
+    await page.goto('/settings');
+    await page.getByRole('radio', { name: 'Machine God', exact: true }).click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-test-finish');
+  });
+
 
   test('edits from the preview without opening the sheet and returns to that card', async ({ page }) => {
     const { rosterBaseUrl } = await addBoyz(page, true);

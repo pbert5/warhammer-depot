@@ -68,6 +68,8 @@ const switchLabels = {
 };
 const buttonLabels = { default: 'Standard', aurora: 'Aurora', leaf: 'Sprouting leaves' };
 const keywords = ['Lethal Hits', 'Sustained Hits 1'];
+const controlSwitches = Object.entries(switchLabels) as [keyof typeof switchLabels, string][];
+const controlButtons = Object.entries(buttonLabels) as [keyof typeof buttonLabels, string][];
 
 function RulePreview() {
   const [anchor, setAnchor] = useState<PopupAnchor>();
@@ -214,37 +216,50 @@ export function TestSettings({ values, save }: Props) {
         <summary>Cards and pop-ups</summary>
         <div className="test-effects">{effects.slice(0, 5).map(renderSwitch)}</div>
       </details>
-      <details className="test-group">
+      <details className="test-group" open>
         <summary>Controls and loading</summary>
-        <div className="test-selects">
-          {(['testSwitch', 'testButton', 'testLoader'] as const).map((key) => {
-            const { label, labels } = {
-              testSwitch: { label: 'Switches', labels: switchLabels },
-              testButton: { label: 'Primary buttons', labels: buttonLabels },
-              testLoader: { label: 'Loading indicator', labels: loaderLabels }
-            }[key];
-            return (
-              <label key={key}>
-                <span className="test-caption">
-                  {label}
-                  {key === 'testLoader' && (
-                    <TestLoader variant={options.testLoader} className="h-8 w-12 text-accent" />
-                  )}
-                </span>
-                <select
-                  className="input-base"
-                  value={options[key]}
-                  onChange={(event) => change(key, event.target.value)}
-                >
-                  {Object.entries(labels).map(([value, text]) => (
-                    <option key={value} value={value}>
-                      {text}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            );
-          })}
+        <div className="test-control-groups">
+          <fieldset className="test-control-group">
+            <legend className="test-caption">Switches</legend>
+            <div className="test-control-choices">
+              {controlSwitches.map(([value, label]) => (
+                <label key={value} className="test-control-choice">
+                  <input aria-label={`${label} switch`} type="radio" name="testSwitch" value={value} checked={options.testSwitch === value} onChange={() => change('testSwitch', value)} />
+                  <span className="test-control-name">{label}</span>
+                  <span data-test-preview-switch={value} className="test-control-preview">
+                    <span className="depot-switch-track relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent" aria-hidden="true">
+                      <span className="pointer-events-none inline-block h-5 w-5 rounded-full" />
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="test-control-group">
+            <legend className="test-caption">Primary buttons</legend>
+            <div className="test-control-choices">
+              {controlButtons.map(([value, label]) => (
+                <label key={value} className="test-control-choice">
+                  <input aria-label={`${label} button`} type="radio" name="testButton" value={value} checked={options.testButton === value} onChange={() => change('testButton', value)} />
+                  <span data-test-preview-button={value} className="test-control-preview">
+                    <span data-depot-button="default" className="inline-flex min-h-11 items-center justify-center rounded-sm border px-3.5 text-[13px] font-bold" aria-hidden="true">{label}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="test-control-group">
+            <legend className="test-caption">Loading indicators</legend>
+            <div className="test-control-choices test-loader-choices">
+              {Object.entries(loaderLabels).map(([value, label]) => (
+                <label key={value} className="test-control-choice">
+                  <input aria-label={`${label} loader`} type="radio" name="testLoader" value={value} checked={options.testLoader === value} onChange={() => change('testLoader', value)} />
+                  <span className="test-control-name">{label}</span>
+                  <TestLoader variant={value as keyof typeof loaderLabels} className="h-8 w-12 text-accent" />
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
         <div className="test-effects">{effects.slice(5).map(renderSwitch)}</div>
       </details>
