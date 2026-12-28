@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, type MouseEvent } from 'react';
-import { clamp, flightPath, release, stepFlight, type FlightKind, type Point } from './flight-motion';
+import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { clamp, flightPath, release, stepFlight, trailAngle, type FlightKind, type Point } from './flight-motion';
 
 type FlightOptions = {
   kind: FlightKind;
   moving: boolean;
   repeat?: boolean;
+  trail?: 'horizontal' | 'vertical';
   reverse?: boolean;
   lane?: number;
   speed?: number;
@@ -48,17 +49,32 @@ export function useCatFlight(options: FlightOptions) {
   const actor = useRef<HTMLButtonElement>(null);
   const latest = useRef(options);
   const suppressClick = useRef(false);
-  const { kind, moving, repeat, reverse, lane, storageKey } = options;
+  const { kind, moving, repeat, reverse, lane, storageKey, trail } = options;
+  const [arrival, setArrival] = useState<'initial' | 'waiting' | 'edge'>('initial');
   const pathRef = useRef<ReturnType<typeof flightPath> | null>(null);
   useLayoutEffect(() => { latest.current = options; });
 
   useLayoutEffect(() => {
+    if (arrival === 'waiting') {
+      if (!moving) {
+        setArrival('initial');
+        return;
+      }
+      const timer = window.setTimeout(() => setArrival('edge'), 1200 + Math.random() * 1600);
+      return () => clearTimeout(timer);
+    }
+
     const button = actor.current!;
+    // Rotate the live hit target with the sprite. A banner has a separate, upright caption.
+    const sprite = kind === 'banner' ? button.querySelector('img') : button;
     const scene = button.parentElement!;
     let content = document.getElementById('app-content');
     let bounds = scene.getBoundingClientRect();
     let origin = { x: 0, y: 0 };
     let stage = { width: 0, height: 0, halfWidth: 0, halfHeight: 0 };
+    let halfWidth = 0;
+    let halfHeight = 0;
+    let exited = false;
     let frame = 0;
     let previous = performance.now();
     let drag: Grab | undefined;
@@ -72,6 +88,9 @@ export function useCatFlight(options: FlightOptions) {
     function measure() {
       bounds = scene.getBoundingClientRect();
       const rect = button.getBoundingClientRect();
+      const scale = Number.parseFloat(getComputedStyle(button).scale) || 1;
+      halfWidth = (button.offsetWidth || rect.width) * scale / 2;
+      halfHeight = (button.offsetHeight || rect.height) * scale / 2;
       origin = { x: button.offsetLeft + button.offsetWidth / 2, y: button.offsetTop + button.offsetHeight / 2 };
       stage = {
         width: bounds.width, height: bounds.height,
@@ -79,7 +98,8 @@ export function useCatFlight(options: FlightOptions) {
       };
     }
     measure();
-    let path = pathRef.current ?? flightPath(stage, kind, repeat ? origin : undefined, reverse, lane);
+    const launch = () => flightPath(stage, kind, repeat && arrival === 'initial' ? origin : undefined, reverse, lane);
+    let path = pathRef.current ?? launch();
 
     function paint() {
       const x = path.x - origin.x;
@@ -89,6 +109,17 @@ export function useCatFlight(options: FlightOptions) {
       if (moving && !drag && Math.abs(path.vx) > 4) {
         const facing = path.vx < 0 ? 'left' : 'right';
         if (button.dataset.facing !== facing) button.dataset.facing = facing;
+      }
+      if (trail && sprite && moving && !drag && Math.hypot(path.vx, path.vy) > 4) {
+        const radians = trailAngle(path.vx, path.vy, button.dataset.facing === 'left', trail === 'vertical');
+        sprite.style.rotate = `${radians}rad`;
+        if (sprite === button) {
+          // Project the rotated rectangle without forcing a layout read every frame.
+          const c = Math.abs(Math.cos(radians));
+          const s = Math.abs(Math.sin(radians));
+          stage.halfWidth = halfWidth * c + halfHeight * s;
+          stage.halfHeight = halfHeight * c + halfWidth * s;
+        }
       }
     }
 
@@ -108,7 +139,7 @@ export function useCatFlight(options: FlightOptions) {
       if (placed) {
         position({ x: placed.x * stage.width, y: placed.y * stage.height });
       } else if (!old.width || !old.height) {
-        path = flightPath(stage, kind, repeat ? origin : undefined, reverse, lane);
+        path = launch();
       } else if (!drag) {
         path.x *= stage.width / old.width;
         path.y *= stage.height / old.height;
@@ -143,9 +174,10 @@ export function useCatFlight(options: FlightOptions) {
         }
         const elapsed = path.escaping ? dt : dt * (latest.current.speed ?? 1);
         if (stepFlight(path, stage, elapsed, cursor, control)) {
+          exited = true;
+          if (repeat) setArrival('waiting');
           latest.current.onExit?.();
-          if (!repeat) return;
-          path = flightPath(stage, kind);
+          return;
         }
         paint();
       }
@@ -275,7 +307,7 @@ export function useCatFlight(options: FlightOptions) {
       }
     }
     return () => {
-      pathRef.current = path;
+      pathRef.current = exited ? null : path;
       cancelAnimationFrame(frame);
       observer.disconnect();
       document.removeEventListener('scroll', scroll, true);
@@ -290,8 +322,9 @@ export function useCatFlight(options: FlightOptions) {
       button.removeEventListener('blur', blur);
       button.removeEventListener('keydown', keyDown);
     };
-  }, [kind, moving, repeat, reverse, lane, storageKey]);
+  }, [kind, moving, repeat, reverse, lane, storageKey, trail, arrival]);
 
+  if (arrival === 'waiting') return null;
   return {
     ref: actor,
     onClick(event: MouseEvent) {

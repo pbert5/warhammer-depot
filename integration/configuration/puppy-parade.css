@@ -57,6 +57,10 @@
 .puppy-runner > * {
   pointer-events: none;
 }
+/* A pitched sprite can extend outside the upright banner. */
+.puppy-runner[data-flight='banner'] > .puppy-cat--pixel {
+  pointer-events: auto;
+}
 .puppy-runner[data-facing='left'] .puppy-cat {
   scale: -1 1;
 }

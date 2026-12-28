@@ -178,6 +178,7 @@ function Runner({ style, flight, onPet, onFlightEnd }: {
   const controls = useCatFlight({
     kind: flight.banner ? 'banner' : 'roamer',
     moving: true, reverse, lane, speed: speeds[speed],
+    trail: style === 'pixel' ? 'horizontal' : undefined,
     onExit: () => onFlightEnd(flight.id),
     onPet: () => {
       const next = (speed + 1) % speeds.length;

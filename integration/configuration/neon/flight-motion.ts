@@ -30,11 +30,17 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     phase: Math.random() * Math.PI * 2, frequency: 0.8 + Math.random() * 1.65,
     sway: banner ? 12 : 35 + Math.random() * 85,
     target: banner ? lane : 0.12 + Math.random() * 0.76,
-    scroll: 0, airborne: 0, escaping: false
+    scroll: 0, airborne: 0, escaping: false, entered: Boolean(start)
   };
 }
 
 export type FlightPath = ReturnType<typeof flightPath>;
+
+// The art faces right before mirroring. Balloon trails are drawn pointing down.
+export function trailAngle(vx: number, vy: number, left: boolean, upright: boolean) {
+  if (upright) return Math.atan2(vx, -vy);
+  return left ? Math.atan2(-vy, -vx) : Math.atan2(vy, vx);
+}
 
 export function release(path: FlightPath, velocity: Point) {
   const speed = Math.hypot(velocity.x, velocity.y);
@@ -84,8 +90,10 @@ export function stepFlight(
   }
   path.x += path.vx * seconds;
   path.y += path.vy * seconds;
-  // Only an outward crossing counts. New arrivals start outside the overlay.
-  return (path.vx < 0 && path.x < -halfWidth) || (path.vx > 0 && path.x > width + halfWidth)
-    || (path.vy < 0 && path.y + path.scroll < -halfHeight)
-    || (path.vy > 0 && path.y + path.scroll > height + halfHeight);
+  // New arrivals start just beyond an edge. Once visible, leaving by any
+  // edge ends the flight, even when a scroll pushes against its velocity.
+  const outside = path.x < -halfWidth || path.x > width + halfWidth
+    || path.y + path.scroll < -halfHeight || path.y + path.scroll > height + halfHeight;
+  if (!outside) path.entered = true;
+  return outside && path.entered;
 }

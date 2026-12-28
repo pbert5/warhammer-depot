@@ -9,17 +9,19 @@ type ActorProps = {
   className: string;
   children: ReactNode;
   moving?: boolean;
+  trail?: 'vertical';
   onPet?: () => void;
 };
 
 export function DraggableNeonActor({
-  profileId, assetId, label, className, children, moving = false, onPet
+  profileId, assetId, label, className, children, moving = false, trail, onPet
 }: ActorProps) {
   const flight = useCatFlight({
-    kind: 'prop', moving, repeat: true, onPet,
+    kind: 'prop', moving, repeat: true, trail, onPet,
     storageKey: `depot:nyan-actor:${profileId}:${className}:${assetId}`
   });
 
+  if (!flight) return null;
   return (
     <button
       {...flight}

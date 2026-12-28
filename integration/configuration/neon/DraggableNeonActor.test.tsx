@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { DraggableNeonActor } from './DraggableNeonActor';
 
@@ -92,4 +92,19 @@ it('resumes after a drag or a lost capture without petting or storing the drop',
   expect(actor).toHaveAttribute('data-dragging', 'false');
   fireEvent.click(actor, { detail: 1 });
   expect(pet).toHaveBeenCalledOnce();
+});
+
+it('removes a departed prop and waits before a fresh instance enters', () => {
+  vi.useFakeTimers();
+  vi.spyOn(Math, 'random').mockReturnValue(0.75);
+  const { actor, unmount } = renderWinky('returning', true);
+  for (let frame = 0; actor.isConnected && frame < 100; frame++) {
+    act(() => vi.advanceTimersByTime(100));
+  }
+  expect(actor).not.toBeInTheDocument();
+  act(() => vi.advanceTimersByTime(1000));
+  expect(screen.queryByRole('button', { name: 'Move Winky' })).toBeNull();
+  act(() => vi.advanceTimersByTime(1500));
+  expect(screen.getByRole('button', { name: 'Move Winky' })).not.toBe(actor);
+  unmount();
 });

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
-import { findNeonArt, findNeonModel, neonFonts, neonPool, stillNeonArt, type NeonArt, type NeonValues } from './neon-catalogue';
+import { findNeonArt, findNeonModel, hasBackdrop, neonFonts, neonPool, stillNeonArt, type NeonArt, type NeonValues } from './neon-catalogue';
 import { DraggableNeonActor } from './DraggableNeonActor';
 import { catWidth } from './flight-motion';
 import { useCatFlight } from './use-cat-flight';
@@ -59,9 +59,11 @@ function Roamer({ slot, pool, moving, mean, sd, onPet }: {
   const art = moving ? cat : stillNeonArt(cat);
   const flight = useCatFlight({
     kind: 'roamer', moving, repeat: true, onPet,
+    trail: hasBackdrop(cat) || cat.name.includes('No Trail') ? undefined : 'horizontal',
     onExit: () => setTrip({ index: trip.index + 1, width: catWidth(mean, sd) })
   });
 
+  if (!flight) return null;
   return (
     <button
       {...flight}
@@ -176,6 +178,7 @@ export function NeonScene({ profileId, values, paused, onPet }: {
             moving={moving}
             onPet={onPet}
             label={selected.name}
+            trail={id === 'super-nyan-balloon--gif' || id === 'super-nyan-balloon--still' ? 'vertical' : undefined}
             className={`neon-scene__${role}`}
           >
             <img src={art.path} width={art.width} height={art.height} alt="" draggable={false} />
