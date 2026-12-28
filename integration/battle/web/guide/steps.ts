@@ -28,6 +28,10 @@ export interface GuideContext {
 export type Move = 'stationary' | 'normal' | 'advance' | 'fall-back' | 'arrival' | 'embarked' | 'destroyed' | 'absent';
 
 export interface Turn {
+  noShoot?: boolean;
+  movementDamage?: number;
+  wounds?: number;
+  charged?: boolean;
   move: Move;
   engaged: boolean;
   shocked: boolean;
