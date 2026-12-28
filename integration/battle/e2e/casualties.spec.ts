@@ -266,17 +266,18 @@ test.describe('Roster casualties and attack summary', () => {
     await page.goto(roster.rosterBaseUrl);
     await casualtyButton(page).click();
     const track = page.getByRole('meter', { name: /Stompa.*wounds remaining/ });
-    const count = page.getByLabel('Damage or healing amount');
-    const minus = page.getByRole('button', { name: 'Decrease amount' });
-    const plus = page.getByRole('button', { name: 'Increase amount' });
-    const apply = page.getByRole('button', { name: 'Apply damage' });
-    const heal = page.getByRole('button', { name: 'Heal', exact: true });
-    const clock = page.getByRole('button', { name: 'Damage history', exact: true });
+    const panel = page.locator('.battle-dialog[open], .unit-sheet[open]');
+    const count = panel.getByLabel('Damage or healing amount');
+    const minus = panel.getByRole('button', { name: 'Decrease amount' });
+    const plus = panel.getByRole('button', { name: 'Increase amount' });
+    const apply = panel.getByRole('button', { name: 'Apply damage' });
+    const heal = panel.getByRole('button', { name: 'Heal', exact: true });
+    const clock = panel.getByRole('button', { name: 'Damage history', exact: true });
     const history = page.getByRole('dialog', { name: 'Damage history' });
     async function checkLayout() {
       await expect(clock).toBeVisible();
       await expect(history).toBeHidden();
-      const layout = await page.locator('.battle-adjust').evaluate((element) => {
+      const layout = await panel.locator('.battle-adjust').evaluate((element) => {
         const stepper = element.querySelector('.battle-wound-stepper')!.getBoundingClientRect();
         const input = element.querySelector('input')!;
         const [damage, healing] = Array.from(element.querySelectorAll(':scope > button'),
@@ -342,8 +343,9 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(bars).not.toBeChecked();
     try {
       await page.goto(roster.rosterBaseUrl);
+      await expect(page.locator('.battle-hp-hearts > span')).toHaveCount(maximum);
       await casualtyButton(page).click();
-      const hearts = page.locator('.battle-heart');
+      const hearts = panel.locator('.battle-heart');
       await expect(hearts).toHaveCount(maximum);
       await expect(track).toHaveCount(0);
       const positions = await hearts.evaluateAll((nodes) => nodes.map(h => h.getBoundingClientRect().top));
@@ -356,6 +358,40 @@ test.describe('Roster casualties and attack summary', () => {
       await bars.click();
       await expect(bars).toBeChecked();
     }
+  });
+
+  test('edits HP on the roster overview without opening a sheet', async ({ page }) => {
+    await addBoyz(page, true);
+    const card = page.getByTestId('roster-unit-card-boyz');
+    const hp = card.getByRole('group', { name: 'Boyz HP' });
+    const amount = hp.getByLabel('Damage or healing amount');
+    const apply = hp.getByRole('button', { name: 'Apply damage' });
+    const heal = hp.getByRole('button', { name: 'Heal', exact: true });
+    await expect(hp).toContainText('12/12 HP');
+    await expect(heal).toBeDisabled();
+    await amount.fill('9');
+    await hp.getByRole('button', { name: 'Increase amount' }).click();
+    await expect(amount).toHaveValue('10');
+    await apply.click();
+    await expect(hp).toContainText('2/12 HP');
+    await expect(hp.getByRole('meter')).toHaveAttribute('aria-valuenow', '2');
+    await expect(card.getByTestId('casualties')).toHaveText('1/10 alive');
+    await expect(page.getByTestId('unit-sheet')).toHaveCount(0);
+    await page.reload();
+    await expect(hp).toContainText('2/12 HP');
+    await heal.click();
+    await expect(hp).toContainText('3/12 HP');
+    await expect(page.getByTestId('unit-sheet')).toHaveCount(0);
+    await hp.getByRole('button', { name: 'Damage history' }).click();
+    await expect(page.getByRole('dialog', { name: 'Damage history' }).locator('li strong'))
+      .toHaveText(['+1 W', '−10 W · 9 killed']);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('unit-sheet')).toHaveCount(0);
+    await card.getByTestId('casualties').click();
+    await page.getByRole('dialog', { name: 'Boyz' }).getByRole('button', { name: 'All alive' }).click();
+    await page.keyboard.press('Escape');
+    await expect(hp).toContainText('12/12 HP');
+    expect(await hp.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 
   test('tracks individual wounds for a multi-wound model and restores them after reload', async ({ page }) => {

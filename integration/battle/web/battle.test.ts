@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createMockDatasheet, createMockRosterUnit } from '@/test/mock-data';
 import { battleLoadout } from './attacks';
-import { allocateWounds, setModelWounds, toggleModelCasualty } from './battle';
+import { allocateWounds, setModelWounds, toggleModelCasualty, unitHealth } from './battle';
 
 const squad = {
   ...battleLoadout(createMockRosterUnit({ datasheet: createMockDatasheet() })),
@@ -34,7 +34,9 @@ it('finishes the wounded model first, then carries damage across living models',
     models: ['Captain 1', 'Captain 2', 'Captain 3', 'Captain 4'].map(key => ({ key, equipment: [] })),
     dead: new Set(['Captain 3'])
   };
+  expect(unitHealth(unit)).toEqual({ remaining: 10, maximum: 16 });
   const hit = allocateWounds(unit, 7)!;
+  expect(unitHealth({ ...unit, ...hit })).toEqual({ remaining: 3, maximum: 16 });
   expect(hit.changed).toEqual(['Captain 2', 'Captain 1', 'Captain 4']);
   expect(hit.dead).toEqual(new Set(['Captain 1', 'Captain 2', 'Captain 3']));
   expect(hit.wounds['Captain 4']).toBe(3);
@@ -44,4 +46,10 @@ it('finishes the wounded model first, then carries damage across living models',
   expect(healed.wounds['Captain 4']).toBeUndefined();
   expect(allocateWounds(unit, 100)?.applied).toBe(10);
   expect(unit.dead.size).toBe(1);
+});
+
+it('does not invent HP for missing profiles or empty model lists', () => {
+  expect(unitHealth({ ...squad, models: [] })).toBeNull();
+  const unit = createMockRosterUnit({ datasheet: createMockDatasheet({ models: [] }) });
+  expect(unitHealth({ ...squad, unit, models: [{ key: 'Unknown 1', equipment: [] }] })).toBeNull();
 });
