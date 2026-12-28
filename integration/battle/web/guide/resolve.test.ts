@@ -72,3 +72,47 @@ describe('11th edition Stompa', () => {
     expect(currentStep({ ...ctx, destroyed: true }, []).title).toBe('Are any units embarked?');
   });
 });
+
+describe('whole turn continuity', () => {
+  function play(choices: string[]) {
+    const answers: string[] = [];
+    const screens: Step[] = [];
+    for (let i = 0; i < 100; i++) {
+      const step = currentStep(ctx, answers);
+      screens.push(step);
+      if (step.done) {
+        expect(choices).toEqual([]);
+        return screens;
+      }
+      const answer = step.options || step.number ? choices.shift() : '';
+      if (answer === undefined || !validAnswer(step, answer)) throw new Error(step.title);
+      answers.push(answer);
+    }
+    throw new Error('The guide did not finish');
+  }
+
+  it('completes a quiet turn with no attacks, passengers or redundant dice', () => {
+    const screens = play(['Play my turn', 'No', 'Unengaged', 'No passengers', 'Remain Stationary',
+      'No', 'No', 'No', 'No', 'No']);
+    expect([...new Set(screens.map(step => step.phase))]).toEqual([
+      'Start', 'Command', 'Movement', 'Shooting', 'Charge', 'Fight', 'End of turn', 'Stompa'
+    ]);
+    expect(screens.some(step => step.number)).toBe(false);
+    expect(screens.some(step => /fire|charge/i.test(step.title))).toBe(true);
+    expect(screens.some(step => /declare a target|roll to hit|disembark/i.test(step.title))).toBe(false);
+  });
+
+  it('lets Titanic shoot on an action, blocks charging and remembers completion', () => {
+    const screens = play(['Play my turn', 'No', 'Unengaged', 'No passengers', 'Remain Stationary',
+      'Yes', 'No', 'No', 'Yes']);
+    expect(screens.map(step => step.title)).toEqual(expect.arrayContaining([
+      'Mark the action', 'Will Stompa fire?', 'Skip the charge', 'Compare control', 'Check the action'
+    ]));
+  });
+
+  it('checks destruction before attempting to fight on the opponent’s turn', () => {
+    const screens = play(['Play the opponent’s turn', 'No', 'Yes', 'Mortal wound(s)', '30', 'No', '6']);
+    expect(screens.map(step => step.title)).toContain('Resolve the explosion');
+    expect(screens.some(step => /charge|fight/i.test(step.phase))).toBe(false);
+  });
+});
