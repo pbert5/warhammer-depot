@@ -63,3 +63,28 @@ test('reduced motion skips page effects and leaves in-place search responsive', 
   await expect(page.getByTestId('faction-search')).toHaveValue('orks');
   await expect(page.locator('html')).not.toHaveAttribute('data-observed');
 });
+
+test('section navigation reverses with the tab order and a detail page opens separately', async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/factions');
+  await expect(page.getByTestId('faction-search')).toBeVisible();
+  await observeMotion(page);
+  const html = page.locator('html');
+  const nav = page.getByRole('navigation', { name: 'Primary' });
+  await nav.locator('a[href="/armies"]').click();
+  await expect(page).toHaveURL('/armies');
+  await expect(html).toHaveAttribute('data-observed', /next:depot-arrive/);
+  await nav.locator('a[href="/factions"]').click();
+  await expect(page).toHaveURL('/factions');
+  await expect(html).toHaveAttribute('data-observed', /prev:depot-arrive/);
+  await page.locator('a[href="/faction/orks"]').click();
+  await expect(page).toHaveURL('/faction/orks');
+  await page.locator('a[href="/faction/orks/datasheet/boyz"]').click();
+  await expect(page).toHaveURL('/faction/orks/datasheet/boyz');
+  await expect(html).toHaveAttribute('data-observed', /open:depot-arrive/);
+  await page.goBack();
+  await expect(page).toHaveURL('/faction/orks');
+  await expect(html).toHaveAttribute('data-observed', /close:depot-arrive/);
+});
