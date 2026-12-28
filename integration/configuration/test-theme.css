@@ -71,6 +71,8 @@
   --blur: calc(var(--lift) * 2.2);
   --lit: calc(-1 * var(--lift)) calc(-1 * var(--lift)) var(--blur) var(--test-light);
   --shaded: var(--lift) var(--lift) var(--blur) var(--test-shade);
+  --test-recess: inset 0 1px 2px color-mix(in srgb, var(--test-shade) 36%, transparent),
+    inset 0 -1px color-mix(in srgb, var(--test-light) 55%, transparent);
   --test-raised: var(--lit), var(--shaded);
   --test-inset: inset var(--lit), inset var(--shaded);
 }
@@ -91,11 +93,15 @@
 }
 
 :root[data-depot-theme='test'][data-test-finish='soft'] {
-  & :is(.surface-card, .unit-sheet-section, .unit-compact, .theme-options label, .test-finishes label, .test-rail button[aria-pressed='true'], [data-depot-button='secondary']) {
+  & :is(.surface-card, .unit-sheet-section, .unit-compact, .stat-cell, .test-preview) {
+    box-shadow: var(--test-recess);
+    border-color: var(--line-subtle);
+  }
+  & :is(.theme-options label, .test-finishes label, .test-rail button[aria-pressed='true'], [data-depot-button='secondary']) {
     box-shadow: var(--test-raised);
     border-color: color-mix(in srgb, var(--line-subtle) 42%, transparent);
   }
-  & :is(.test-rail, .stat-cell, .input-base, .test-preview, .theme-options label:has(:checked), .test-finishes label:has(:checked), [data-depot-button]:active) {
+  & :is(.test-rail, .input-base, .theme-options label:has(:checked), .test-finishes label:has(:checked), [data-depot-button]:active) {
     box-shadow: var(--test-inset);
   }
   & .stat-cell { border-top-color: var(--line-accent); }
@@ -114,7 +120,7 @@
 }
 
 :root[data-depot-theme='test'][data-test-effects~='portraits'] :is(.model-portrait-trigger, .catalogue-photo .unit-photo-frame) {
-  box-shadow: var(--test-raised);
+  box-shadow: 0 1px 3px var(--test-shade);
   border-radius: .85rem;
   transition: transform .2s ease-out;
 }

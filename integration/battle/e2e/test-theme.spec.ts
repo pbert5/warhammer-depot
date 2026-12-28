@@ -48,10 +48,29 @@ test('Test theme separates sheets from definitions and preserves datasheet state
   await expect(root).toHaveAttribute('data-test-switch', 'sky');
   const rocker = page.getByTestId('lan-access-toggle');
   await expect(rocker.locator('..')).toHaveCSS('height', '76px');
+  const card = page.getByTestId('lan-access-section').locator('.surface-card');
+  await expect(card).toHaveCSS('box-shadow', /inset/);
+  const checkHinge = async () => {
+    const offset = await rocker.evaluate(input => {
+      const housing = input.parentElement!.getBoundingClientRect();
+      const face = input.nextElementSibling!.getBoundingClientRect();
+      return Math.abs(face.left + face.width / 2 - housing.left - housing.width / 2);
+    });
+    expect(offset).toBeLessThan(1);
+  };
+  await checkHinge();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(sky).toHaveCSS('transition-property', /--test-night/);
+  expect(await sky.evaluate(el => parseFloat(getComputedStyle(el, '::after').transitionDuration)))
+    .toBeGreaterThanOrEqual(1);
   await rocker.click();
   await expect(rocker).toBeChecked();
+  await expect(rocker.locator('+ span')).toHaveCSS('translate', 'none');
+  await checkHinge();
   await rocker.press('Space');
   await expect(rocker).not.toBeChecked();
+  await checkHinge();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await settings.locator('label:has([name=testButton][value=aurora])').click();
   await expect(root).toHaveAttribute('data-test-button', 'aurora');
   await settings.locator('label:has([name=testLoader][value=kiwi])').click();

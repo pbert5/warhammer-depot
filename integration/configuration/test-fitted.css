@@ -1,11 +1,19 @@
+@property --test-night {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+
 /* The three existing radios are the hit targets across a single moving sky. */
 :root[data-depot-theme='test'] [data-testid='theme'] {
   --orbit: 16.667%;
-  --sky: #459bd9;
-  --horizon: #ace1ff;
-  --orb: #ffdc4c;
-  --cloud: white;
-  --stars: transparent;
+  --test-night: 0%;
+  --sky: color-mix(in srgb, #111731 var(--test-night), #459bd9);
+  --horizon: color-mix(in srgb, #40507e var(--test-night), #ace1ff);
+  --orb: color-mix(in srgb, #e4e3d7 var(--test-night), #ffdc4c);
+  --crater: color-mix(in srgb, #a9adb4 var(--test-night), transparent);
+  --cloud: color-mix(in srgb, transparent var(--test-night), white);
+  --stars: color-mix(in srgb, #fffdef var(--test-night), transparent);
   position: relative;
   isolation: isolate;
   padding: 0;
@@ -36,7 +44,9 @@
     width: 2.6rem;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: var(--orb);
+    background: radial-gradient(circle at 32% 55%, var(--crater) 14%, transparent 16%),
+      radial-gradient(circle at 68% 26%, var(--crater) 9%, transparent 11%),
+      radial-gradient(circle at 65% 74%, var(--crater) 8%, transparent 10%), var(--orb);
     box-shadow: inset 2px 2px 2px #fff9, inset -3px -4px 3px #75421240, 0 2px 4px #142a5577,
       0 0 0 6px #ffffff30, 0 0 0 14px #ffffff1f;
   }
@@ -52,13 +62,7 @@
   }
 }
 :root.dark[data-depot-theme='test'] [data-testid='theme'] {
-  --sky: #111731;
-  --horizon: #40507e;
-  --cloud: transparent;
-  --stars: #fffdef;
-  --orb: radial-gradient(circle at 32% 55%, #a4a5aa 14%, transparent 16%),
-    radial-gradient(circle at 68% 26%, #b1b4b9 9%, transparent 11%),
-    radial-gradient(circle at 65% 74%, #b1b4b9 8%, transparent 10%), #e4e3d7;
+  --test-night: 100%;
 }
 :root[data-depot-theme='test'] .test-tints {
   perspective: 700px;
@@ -72,7 +76,10 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-depot-theme='test'] [data-testid='theme']::after { transition: left .45s cubic-bezier(.2,1.25,.45,1); }
+  :root[data-depot-theme='test'] [data-testid='theme'] {
+    transition: --test-night 1.05s ease-in-out, background-color .65s ease-in-out;
+    &::after { transition: left 1.05s ease-in-out; }
+  }
   :root[data-depot-theme='test'] .test-tints label {
     transition: transform .24s ease;
     &:has(+ label:is(:hover,:focus-within)) { transform: rotateY(-16deg) translateY(-3px); }
@@ -94,7 +101,9 @@
   & > span {
     width: 100%;
     height: 100%;
-    translate: none;
+    /* Cancel the shared switch's checked slide. Only the hinge moves. */
+    translate: none !important;
+    transition-property: transform, box-shadow;
     border-radius: .35rem;
     transform: rotateX(16deg);
     background: radial-gradient(#ffffff30 .8px,transparent 1px) 0 0 / 4px 4px,

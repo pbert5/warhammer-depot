@@ -3,7 +3,7 @@
 :root[data-depot-theme='test'][data-test-finish='soft'] {
   & .battle-overview-hp {
     background: var(--surface-card);
-    box-shadow: var(--test-inset);
+    box-shadow: var(--test-recess);
     gap: .55rem;
     padding: .625rem;
     border-radius: 1rem;
@@ -36,6 +36,10 @@
     --edge: color-mix(in srgb, var(--line-subtle) 55%, transparent);
     --press-distance: min(4px, var(--lift));
     --up: var(--press-distance);
+    &:is(.theme-options label, .test-control-choice) {
+      --press-distance: 1px;
+      --blur: 3px;
+    }
     --outer-light: var(--test-light);
     --outer-dark: var(--test-shade);
     --down: 0px;
