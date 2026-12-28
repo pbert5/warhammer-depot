@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { TestWrapper } from '@/test/test-utils';
 import { savedBattleUnit, unitHealth } from './battle';
@@ -27,11 +27,13 @@ it('shows the Damaged penalty at 10 wounds and clears it when the Stompa heals',
   expect(popup).toHaveTextContent('8 wounds');
   expect(popup).toHaveTextContent(/subtract 1 from .*hit rolls/i);
   expect(popup).toHaveTextContent(/5\+.*6\+/);
-  fireEvent.keyDown(popup, { key: 'Escape' });
+  expect(within(popup).getByRole('button', { name: 'Damaged' })).toHaveAttribute('data-rule-term', 'damaged');
+  fireEvent.click(within(popup).getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: /Ballistic Skill.*Damaged/i })).toBeNull());
   rerender(summary(11));
   expect(gun).toHaveTextContent(/^5\+$/);
   expect(melee).toHaveTextContent(/^3\+$/);
-  expect(screen.queryByRole('button', { name: /Damaged/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /(?:Ballistic|Weapon) Skill.*Damaged/i })).toBeNull();
 });
 
 it('applies a printed wound range only when its rule penalizes hit rolls, keeping the guide’s base skill', async () => {
