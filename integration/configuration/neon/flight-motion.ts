@@ -30,7 +30,7 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     phase: Math.random() * Math.PI * 2, frequency: 0.8 + Math.random() * 1.65,
     sway: banner ? 12 : 35 + Math.random() * 85,
     target: banner ? lane : 0.12 + Math.random() * 0.76,
-    scroll: 0, airborne: 0, escaping: false, entered: Boolean(start)
+    scroll: 0, airborne: 0, dizzy: 0, escaping: false, entered: Boolean(start)
   };
 }
 
@@ -47,6 +47,7 @@ export function release(path: FlightPath, velocity: Point) {
   const scale = Math.min(1, 1500 / Math.max(1, speed));
   path.vx = velocity.x * scale;
   path.vy = velocity.y * scale;
+  path.dizzy = 0;
   path.airborne = speed > 100 ? 0.58 : 0.2;
   path.escaping = true;
   path.vertical = speed > 100 ? Math.abs(path.vy) > Math.abs(path.vx) : Math.random() < 0.5;
@@ -71,7 +72,17 @@ export function stepFlight(
 ) {
   const { width, height, halfWidth, halfHeight } = stage;
   path.scroll *= Math.exp(-seconds * 2.2);
-  if (path.airborne > 0) {
+  if (path.dizzy > 0) {
+    // Coast on the impulse before steering again. Keep a little of a throw's arc.
+    path.dizzy = Math.max(0, path.dizzy - seconds);
+    const drag = Math.exp(-2.6 * seconds);
+    path.vx *= drag;
+    path.vy *= drag;
+    if (path.airborne > 0) {
+      path.airborne = Math.max(0, path.airborne - seconds);
+      path.vy += 1100 * seconds;
+    }
+  } else if (path.airborne > 0) {
     path.airborne = Math.max(0, path.airborne - seconds);
     path.vy += 1100 * seconds;
     path.vx *= Math.exp(-0.75 * seconds);

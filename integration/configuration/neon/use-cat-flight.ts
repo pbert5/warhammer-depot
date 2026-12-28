@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { joinFlights } from './flight-loop';
 import { clamp, flightPath, release, stepFlight, trailAngle, type FlightKind, type Point } from './flight-motion';
 
 type FlightOptions = {
@@ -75,8 +76,11 @@ export function useCatFlight(options: FlightOptions) {
     let halfWidth = 0;
     let halfHeight = 0;
     let exited = false;
-    let frame = 0;
-    let previous = performance.now();
+    let loop: ReturnType<typeof joinFlights> | undefined;
+    let radius = 0;
+    let offsetX = 0;
+    const arm = { x: 0, y: 0 };
+    let extension = 0;
     let drag: Grab | undefined;
     let keyboard = false;
     let cursor: Point | undefined;
@@ -85,12 +89,26 @@ export function useCatFlight(options: FlightOptions) {
     let lastScroll = content?.scrollTop ?? 0;
     let placed = !moving && storageKey ? readPlacement(storageKey) : undefined;
 
+    function alignBody(angle: number) {
+      const axis = extension < 0 ? angle + Math.PI / 2 : angle;
+      arm.x = Math.abs(extension) * Math.cos(axis);
+      arm.y = Math.abs(extension) * Math.sin(axis);
+    }
+
     function measure() {
       bounds = scene.getBoundingClientRect();
       const rect = button.getBoundingClientRect();
       const scale = Number.parseFloat(getComputedStyle(button).scale) || 1;
       halfWidth = (button.offsetWidth || rect.width) * scale / 2;
       halfHeight = (button.offsetHeight || rect.height) * scale / 2;
+      // The caption is draggable but only the art makes physical contact.
+      const banner = sprite && sprite !== button ? sprite : null;
+      offsetX = banner ? (banner.offsetLeft + (banner.offsetWidth - button.offsetWidth) / 2) * scale : 0;
+      const width = banner?.offsetWidth ? banner.offsetWidth * scale : halfWidth * 2;
+      const height = banner?.offsetHeight ? banner.offsetHeight * scale : halfHeight * 2;
+      radius = Math.max(12, Math.min(width, height) * 0.48);
+      extension = (width - height) * 0.37;
+      alignBody(Number.parseFloat(sprite?.style.rotate ?? '') || 0);
       origin = { x: button.offsetLeft + button.offsetWidth / 2, y: button.offsetTop + button.offsetHeight / 2 };
       stage = {
         width: bounds.width, height: bounds.height,
@@ -105,6 +123,11 @@ export function useCatFlight(options: FlightOptions) {
       const x = path.x - origin.x;
       const y = path.y + path.scroll - origin.y;
       button.style.translate = `${x}px ${y}px`;
+      const dizzy = moving && !drag && !keyboard && path.dizzy > 0;
+      if (dizzy !== (button.dataset.dizzy === 'true')) {
+        if (dizzy) button.dataset.dizzy = 'true';
+        else delete button.dataset.dizzy;
+      }
       // Keep the last facing through near-vertical turns and while held.
       if (moving && !drag && Math.abs(path.vx) > 4) {
         const facing = path.vx < 0 ? 'left' : 'right';
@@ -113,6 +136,7 @@ export function useCatFlight(options: FlightOptions) {
       if (trail && sprite && moving && !drag && Math.hypot(path.vx, path.vy) > 4) {
         const radians = trailAngle(path.vx, path.vy, button.dataset.facing === 'left', trail === 'vertical');
         sprite.style.rotate = `${radians}rad`;
+        alignBody(radians);
         if (sprite === button) {
           // Project the rotated rectangle without forcing a layout read every frame.
           const c = Math.abs(Math.cos(radians));
@@ -123,12 +147,17 @@ export function useCatFlight(options: FlightOptions) {
       }
     }
 
-    function position(center: Point) {
+    function position(center: Point, seconds?: number) {
       const mx = Math.min(stage.halfWidth, stage.width / 2);
       const my = Math.min(stage.halfHeight, stage.height / 2);
-      path.x = clamp(center.x, mx, stage.width - mx);
-      path.y = clamp(center.y, my, stage.height - my);
-      path.scroll = 0;
+      const to = { x: clamp(center.x, mx, stage.width - mx), y: clamp(center.y, my, stage.height - my) };
+      if (loop && seconds !== undefined) {
+        loop.move(to, seconds);
+      } else {
+        path.x = to.x;
+        path.y = to.y;
+        path.scroll = 0;
+      }
       paint();
     }
 
@@ -164,24 +193,19 @@ export function useCatFlight(options: FlightOptions) {
       return { x: rect.left + rect.width / 2 - bounds.left, y: rect.top + rect.height / 2 - bounds.top };
     }
 
-    function tick(now: number) {
-      const dt = clamp((now - previous) / 1000, 0, 0.05);
-      previous = now;
-      if (!drag && !keyboard && stage.width && stage.height) {
-        if (kind === 'roamer' && now > nextCheck) {
-          control = lookAhead();
-          nextCheck = now + 200;
-        }
-        const elapsed = path.escaping ? dt : dt * (latest.current.speed ?? 1);
-        if (stepFlight(path, stage, elapsed, cursor, control)) {
-          exited = true;
-          if (repeat) setArrival('waiting');
-          latest.current.onExit?.();
-          return;
-        }
-        paint();
+    const rate = () => path.escaping || path.dizzy > 0 ? 1 : latest.current.speed ?? 1;
+
+    function advance(now: number, dt: number) {
+      if (!stage.width || !stage.height) return false;
+      if (kind === 'roamer' && now > nextCheck) {
+        control = lookAhead();
+        nextCheck = now + 200;
       }
-      frame = requestAnimationFrame(tick);
+      if (!stepFlight(path, stage, dt * rate(), cursor, control)) return false;
+      exited = true;
+      if (repeat) setArrival('waiting');
+      latest.current.onExit?.();
+      return true;
     }
 
     // The router can replace the main scroller while the overlay stays mounted.
@@ -222,6 +246,7 @@ export function useCatFlight(options: FlightOptions) {
       // Pointer capture handles the drag. Release any earlier keyboard focus.
       button.blur();
       button.dataset.dragging = 'true';
+      delete button.dataset.dizzy;
     }
 
     function move(event: PointerEvent) {
@@ -231,9 +256,10 @@ export function useCatFlight(options: FlightOptions) {
       if (!drag.moved && Math.hypot(dx, dy) < 4) return;
       drag.moved = true;
       const samples = drag.samples;
+      const seconds = (event.timeStamp - samples[samples.length - 1].time) / 1000;
       samples.push(sample(event));
       while (samples.length > 2 && samples[0].time < event.timeStamp - 90) samples.shift();
-      position({ x: drag.start.x + dx, y: drag.start.y + dy });
+      position({ x: drag.start.x + dx, y: drag.start.y + dy }, seconds);
     }
 
     function end(event: PointerEvent) {
@@ -299,7 +325,15 @@ export function useCatFlight(options: FlightOptions) {
     button.addEventListener('blur', blur);
     button.addEventListener('keydown', keyDown);
     if (moving) {
-      frame = requestAnimationFrame(tick);
+      loop = joinFlights(button.closest('.puppynet') ?? scene, {
+        arm,
+        get path() { return path; },
+        get radius() { return radius; },
+        get offsetX() { return offsetX; },
+        get held() { return Boolean(drag || keyboard); },
+        get rate() { return rate(); },
+        advance, paint
+      });
       document.addEventListener('scroll', scroll, true);
       if (kind === 'roamer') {
         document.addEventListener('pointermove', track);
@@ -308,7 +342,7 @@ export function useCatFlight(options: FlightOptions) {
     }
     return () => {
       pathRef.current = exited ? null : path;
-      cancelAnimationFrame(frame);
+      loop?.leave();
       observer.disconnect();
       document.removeEventListener('scroll', scroll, true);
       document.removeEventListener('pointermove', track);

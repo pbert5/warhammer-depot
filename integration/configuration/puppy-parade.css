@@ -98,6 +98,41 @@
 .puppy-runner .puppy-cat { flex: none; }
 .puppy-runner .cat-reaction { left: calc(0.75 * var(--cat-width) - 24px); }
 .puppy-runner.return-trip .cat-reaction { left: auto;right: calc(0.75 * var(--cat-width) - 24px); }
+/* Keep impact feedback on the art, outside pointer handling and banner text. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.puppy-runner, .neon-scene__actor)[data-dizzy] > :is(.puppy-cat, img, .neon-scene__actor-visual) {
+    animation: cat-wobble 320ms ease-in-out infinite alternate;
+  }
+  :is(.puppy-runner, .neon-scene__actor)[data-dizzy]::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    top: -15px;
+    left: calc(50% - 7px);
+    width: 14px;
+    height: 14px;
+    background: linear-gradient(#ffed76 0 0) center / 100% 4px no-repeat,
+      linear-gradient(#ffed76 0 0) center / 4px 100% no-repeat,
+      linear-gradient(#fff6b9 0 0) center / 8px 8px no-repeat;
+    filter: drop-shadow(-19px 6px #ff9adc) drop-shadow(19px 5px #89fff0) drop-shadow(0 2px #442147);
+    animation: cat-stars 440ms steps(8) infinite alternate;
+  }
+  .puppy-runner[data-flight='banner'][data-dizzy]::after {
+    left: calc(var(--cat-width) / 2 - 7px);
+  }
+  .puppy-runner.return-trip[data-dizzy]::after {
+    left: auto;
+    right: calc(var(--cat-width) / 2 - 7px);
+  }
+}
+@keyframes cat-wobble {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(14deg); }
+}
+@keyframes cat-stars {
+  from { transform: translate(-8px, 3px) rotate(-18deg); }
+  to { transform: translate(8px, -4px) rotate(18deg); }
+}
 .puppy-runner:focus-visible .puppy-cat { animation-play-state: paused; }
 @keyframes cat-emote {
   0% { transform:translateY(0) scale(.5); opacity:0;}

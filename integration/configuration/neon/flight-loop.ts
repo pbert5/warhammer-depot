@@ -1,0 +1,64 @@
+import { collide, sweepGrab, type Body } from './flight-collisions';
+import { clamp, type Point } from './flight-motion';
+
+type Flight = Body & {
+  advance: (now: number, seconds: number) => boolean;
+  paint: () => void;
+};
+
+// Scheduled flights and the persistent scene are siblings in the same overlay.
+// Advance both before solving each pair once, then paint only the final positions.
+function createLoop() {
+  const flights = new Set<Flight>();
+  let previous = 0;
+  let frame = 0;
+
+  function tick(now: number) {
+    const elapsed = clamp((now - previous) / 1000, 0, 0.05);
+    previous = now;
+    // Limit relative travel even for two small cats thrown at each other.
+    const steps = flights.size > 1 ? Math.max(1, Math.ceil(elapsed * 180)) : 1;
+    const active = Array.from(flights);
+    for (let step = 0; step < steps; step++) {
+      for (const flight of active) {
+        if (flights.has(flight) && !flight.held && flight.advance(now, elapsed / steps)) {
+          flights.delete(flight);
+        }
+      }
+      for (let i = 0; i < active.length; i++) {
+        if (!flights.has(active[i])) continue;
+        for (let j = i + 1; j < active.length; j++) {
+          if (flights.has(active[j])) collide(active[i], active[j]);
+        }
+      }
+    }
+    for (const flight of flights) flight.paint();
+    if (flights.size) frame = requestAnimationFrame(tick);
+  }
+
+  return (flight: Flight) => {
+    if (!flights.size) {
+      previous = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+    flights.add(flight);
+    return {
+      move: (to: Point, seconds: number) => sweepGrab(flight, flights, to, seconds),
+      leave() {
+        flights.delete(flight);
+        if (!flights.size) cancelAnimationFrame(frame);
+      }
+    };
+  };
+}
+
+const loops = new WeakMap<Element, ReturnType<typeof createLoop>>();
+
+export function joinFlights(overlay: Element, flight: Flight) {
+  let join = loops.get(overlay);
+  if (!join) {
+    join = createLoop();
+    loops.set(overlay, join);
+  }
+  return join(flight);
+}
