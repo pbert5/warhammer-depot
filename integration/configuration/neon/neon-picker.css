@@ -6,99 +6,146 @@
   min-width: 0;
 }
 
-.neon-picker__layers {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.neon-picker__layer {
-  display: grid;
-  align-self: start;
-  gap: 4px;
-  min-width: 0;
-}
-
-.neon-picker__opener {
+.neon-picker > section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  justify-items: start;
-  align-content: center;
-  gap: 3px;
-  min-height: 44px;
-  padding-inline: 9px;
-  text-align: start;
+  gap: 10px;
+  padding-block: 6px 12px;
+  border-bottom: 1px solid var(--line-strong);
 }
-
-.neon-picker__opener small {
-  overflow-wrap: anywhere;
-}
-
-.neon-picker__chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
+.puppy-panel .neon-picker h3 {
   margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.82em;
+  font-size: 1.05rem;
+  color: var(--fg-accent);
 }
-
-.neon-picker__chips li {
-  max-width: 100%;
+.puppy-panel .neon-picker section > p,
+.neon-picker section > small {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: .82rem;
+  line-height: 1.4;
 }
-
-.neon-picker__chips button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  max-width: 100%;
-  text-align: start;
-}
-
-.neon-picker__chips button span {
-  overflow-wrap: anywhere;
-}
-
-.neon-picker__chips svg {
-  flex: none;
-}
-
+.neon-picker__layers,
 .neon-picker__launch {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 9px;
+  gap: 10px 14px;
 }
-
+.neon-picker__layer {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-elevated);
+}
+.neon-picker__layer:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.neon-picker__layer:focus-within,
+.neon-picker__layer:hover {
+  border-color: var(--fg-accent);
+}
+.puppy-panel button.neon-picker__opener {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: start;
+  gap: 8px;
+  padding: 8px;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+.neon-picker__preview {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 6px;
+  background: #211b40;
+  color: #b1fff1;
+  font-size: 1.1rem;
+}
+.neon-picker__preview img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  border-radius: inherit;
+}
+.neon-picker__label {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.neon-picker__label small {
+  color: var(--fg-muted);
+  line-height: 1.35;
+}
+.neon-picker__chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0 6px 0 0;
+  margin: 0;
+  font-size: .8rem;
+  gap: 4px;
+}
+.neon-picker__chips:has(li:nth-child(2)) {
+  flex-basis: 100%;
+  padding: 0 8px 8px;
+}
+.neon-picker__chips li {
+  max-width: 100%;
+}
+.puppy-panel .neon-picker__chips button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  gap: 4px;
+  max-width: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+  background: var(--surface-card);
+  box-shadow: none;
+  border-color: var(--line-subtle);
+}
+.neon-picker__chips svg {
+  flex: none;
+}
 .neon-picker__slider {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: minmax(2.4em, auto) auto;
-  align-items: start;
-  gap: 2px 4px;
+  grid-template-rows: 1fr auto;
+  gap: 0 5px;
+  align-items: center;
   min-width: 0;
 }
-
 .neon-picker__slider output {
   color: var(--fg-accent);
   font-variant-numeric: tabular-nums;
 }
-
 .neon-picker__slider input {
   grid-column: 1 / -1;
   width: 100%;
-  min-height: 24px;
+  min-height: 30px;
   margin: 0;
   accent-color: var(--fg-accent);
 }
-
-.neon-picker__launch-help {
-  grid-column: 1 / -1;
-  color: var(--fg-muted);
+@media (max-width: 520px) {
+  .neon-picker__layers,
+  .neon-picker__launch {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
+  }
 }
-
 .neon-picker__shuffles {
   display: grid;
   gap: 3px;

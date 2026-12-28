@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Music2, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Music2, X } from 'lucide-react';
 import { neonLaunchRanges } from '../schema';
 import {
   neonArt,
@@ -266,14 +266,21 @@ const playbackChoices = [
 const intensityChoices = [
   ['light', 'Light'], ['vivid', 'Vivid'], ['max', 'Maximum']
 ] as const;
+const flightControls = [
+  { key: 'neonRoamerCount', label: 'Roamers on screen', unit: '' },
+  { key: 'neonBannerChance', label: 'Banner chance', unit: '%' },
+  { key: 'neonCatSize', label: 'Average cat size', unit: ' px' },
+  { key: 'neonCatSizeSD', label: 'Size standard deviation (SD)', unit: ' px' }
+] as const;
 const launchControls = [
   { key: 'neonLaunchInterval', label: 'Cat launch interval', unit: 's' },
   { key: 'neonLaunchChance', label: 'Cat launch chance', unit: '%' },
   { key: 'neonLaunchJitter', label: 'Cat launch jitter', unit: '%' },
   { key: 'neonLaunchBatch', label: 'Cats per launch', unit: '' },
-  { key: 'neonLaunchLimit', label: 'Maximum cats on screen', unit: '' },
-  { key: 'neonPropLimit', label: 'Maximum props per layer', unit: '' }
+  { key: 'neonLaunchLimit', label: 'Max scheduled cats', unit: '' }
 ] as const;
+const propLimit = { key: 'neonPropLimit', label: 'Maximum props per layer', unit: '' } as const;
+type Slider = (typeof flightControls)[number] | (typeof launchControls)[number] | typeof propLimit;
 const shuffleControls = [
   ['neonBackgroundShuffle', 'Shuffle backgrounds on reload'],
   ['neonSkyShuffle', 'Shuffle skies on reload'],
@@ -322,10 +329,36 @@ export function NeonPicker({
   const launchHelpId = `${pickerId}-launch-help`;
   const [active, setActive] = useState<{ layer: Layer; opener: HTMLButtonElement }>();
 
-  return (
-    <section className="neon-picker" aria-label="Nyan scene">
-      <div className="neon-picker__layers" role="group" aria-label="Scene layers and soundtrack">
-        {layers.map((layer) => {
+  function renderSlider({ key, label, unit }: Slider) {
+    const value = values[key];
+    const inputId = `${pickerId}-${key}`;
+    const [min, max] = neonLaunchRanges[key];
+    const off = key === 'neonLaunchInterval' && value === '0';
+    const valueText = off ? 'Off' : unit === 's' ? `${value} seconds`
+      : unit === '%' ? `${value} percent` : unit === ' px' ? `${value} pixels` : value;
+    return (
+      <div className="neon-picker__slider" key={key}>
+        <label htmlFor={inputId}>{label}</label>
+        <output htmlFor={inputId} aria-hidden="true">{off ? 'Off' : value + unit}</output>
+        <input
+          id={inputId}
+          type="range"
+          min={min}
+          max={max}
+          step={1}
+          value={value}
+          aria-valuetext={valueText}
+          aria-describedby={key === 'neonLaunchInterval' || key === 'neonLaunchChance' ? launchHelpId : undefined}
+          onChange={(event) => onChange(key, event.target.value)}
+        />
+      </div>
+    );
+  }
+
+  function renderLayers(...groups: Layer['group'][]) {
+    return (
+      <div className="neon-picker__layers">
+        {layers.filter((layer) => groups.includes(layer.group)).map((layer) => {
           const ids = layerIds(values, layer);
           const groupAssets = library.get(layer.key) ?? [];
           const chips = ids.slice(0, 3).flatMap((id) => {
@@ -335,6 +368,7 @@ export function NeonPicker({
           const empty = layer.group === 'track' ? 'Use uploaded recording'
             : layer.group === 'font' ? 'Default font' : 'None';
           const summary = ids.length > 1 ? `${ids.length} enabled` : chips[0]?.name ?? empty;
+          const src = chips.length ? thumbnail(chips[0]) : undefined;
           const summaryId = `${pickerId}-${layer.key}`;
           const openerId = `${summaryId}-open`;
           return (
@@ -348,8 +382,15 @@ export function NeonPicker({
                 aria-describedby={summaryId}
                 onClick={(event) => setActive({ layer, opener: event.currentTarget })}
               >
-                <span>{layer.label}</span>
-                <small id={summaryId}>{summary}</small>
+                <span className="neon-picker__preview" aria-hidden="true">
+                  {src ? <img src={src} alt="" /> : layer.group === 'track' ? <Music2 size={18} />
+                    : layer.group === 'font' ? 'Aa' : '+'}
+                </span>
+                <span className="neon-picker__label">
+                  <strong>{layer.label}</strong>
+                  <small id={summaryId}>{summary}</small>
+                </span>
+                <ChevronRight size={17} aria-hidden="true" />
               </button>
               {layer.group !== 'track' && chips.length > 0 && (
                 <ul className="neon-picker__chips" aria-label={`${layer.label} enabled`}>
@@ -364,8 +405,8 @@ export function NeonPicker({
                           onChange(layer.key, JSON.stringify(ids.filter((id) => id !== asset.id)));
                         }}
                       >
-                        <span>{asset.name}</span>
-                        <X size={14} aria-hidden="true" />
+                        {ids.length > 1 && <span>{asset.name}</span>}
+                        <X size={15} aria-hidden="true" />
                       </button>
                     </li>
                   ))}
@@ -376,6 +417,11 @@ export function NeonPicker({
           );
         })}
       </div>
+    );
+  }
+
+  return (
+    <section className="neon-picker" aria-label="Nyan scene">
       {active && (
         <Gallery
           layer={active.layer}
@@ -388,58 +434,56 @@ export function NeonPicker({
           }}
         />
       )}
-      <div className="neon-picker__launch" role="group" aria-label="Launch settings">
-        {launchControls.map(({ key, label, unit }) => {
-          const value = values[key];
-          const inputId = `${pickerId}-${key}`;
-          const [min, max] = neonLaunchRanges[key];
-          const off = key === 'neonLaunchInterval' && value === '0';
-          const text = off ? 'Off' : `${value}${unit}`;
-          const valueText = off ? 'Off' : unit === 's' ? `${value} seconds`
-            : unit === '%' ? `${value} percent` : value;
-          return (
-            <div className="neon-picker__slider" key={key}>
-              <label htmlFor={inputId}>{label}</label>
-              <output htmlFor={inputId} aria-hidden="true">{text}</output>
+      <section aria-label="Flying cats">
+        <h3>Flying cats</h3>
+        {renderLayers('cat')}
+        <p>Roamers fly freely. Banners carry messages. Drag any cat and flick to throw it.</p>
+        <div className="neon-picker__launch">
+          {flightControls.map(renderSlider)}
+        </div>
+        <small>Size is measured across the artwork. Set SD to 0 for uniform widths.</small>
+      </section>
+      <section aria-label="Scheduled launches">
+        <h3>Scheduled launches</h3>
+        <p id={launchHelpId}>
+          Each selected cat rolls its own chance to launch. Up to two can carry banners at once.
+          Set the interval to 0 to keep only the regular Roamers.
+        </p>
+        <div className="neon-picker__launch">
+          {launchControls.map(renderSlider)}
+        </div>
+      </section>
+      <section aria-label="Floating props">
+        <h3>Floating props</h3>
+        {renderLayers('balloon', 'winky', 'misc', 'model')}
+        {renderSlider(propLimit)}
+      </section>
+      <section aria-label="Backdrop and fonts">
+        <h3>Backdrop &amp; fonts</h3>
+        {renderLayers('sky', 'background', 'font')}
+        <div className="neon-picker__shuffles" role="group" aria-label="Randomize on reload">
+          {shuffleControls.map(([key, label]) => (
+            <label key={key}>
               <input
-                id={inputId}
-                type="range"
-                min={min}
-                max={max}
-                step={1}
-                value={value}
-                aria-valuetext={valueText}
-                aria-describedby={
-                  key === 'neonLaunchInterval' || key === 'neonLaunchChance' ? launchHelpId : undefined
-                }
-                onChange={(event) => onChange(key, event.target.value)}
+                type="checkbox"
+                checked={values[key] === 'true'}
+                onChange={(event) => onChange(key, String(event.target.checked))}
               />
-            </div>
-          );
-        })}
-        <small className="neon-picker__launch-help" id={launchHelpId}>
-          Each enabled cat rolls its own chance at every launch. An interval of zero turns
-          launches off.
-        </small>
-      </div>
-      <div className="neon-picker__shuffles" role="group" aria-label="Randomize on reload">
-        {shuffleControls.map(([key, label]) => (
-          <label key={key}>
-            <input
-              type="checkbox"
-              checked={values[key] === 'true'}
-              onChange={(event) => onChange(key, String(event.target.checked))}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-      <ButtonChoices
-        label="Music playback"
-        choices={playbackChoices}
-        current={values.neonMusic}
-        choose={(value) => onChange('neonMusic', value)}
-      />
+              {label}
+            </label>
+          ))}
+        </div>
+      </section>
+      <section aria-label="Sound">
+        <h3>Sound</h3>
+        {renderLayers('track')}
+        <ButtonChoices
+          label="Music playback"
+          choices={playbackChoices}
+          current={values.neonMusic}
+          choose={(value) => onChange('neonMusic', value)}
+        />
+      </section>
       <ButtonChoices
         label="Effect intensity"
         choices={intensityChoices}

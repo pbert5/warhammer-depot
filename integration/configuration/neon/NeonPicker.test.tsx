@@ -83,6 +83,10 @@ function SceneDraft() {
     neonModelPool: '[]',
     neonFontPool: '[]',
     neonLaunchInterval: '8',
+    neonRoamerCount: '3',
+    neonBannerChance: '20',
+    neonCatSize: '120',
+    neonCatSizeSD: '28',
     neonLaunchChance: '100',
     neonLaunchJitter: '0',
     neonLaunchBatch: '2',
@@ -217,4 +221,22 @@ it('previews fonts and exposes exact launch values and reload options', () => {
   const shuffle = screen.getByRole('checkbox', { name: 'Shuffle backgrounds on reload' });
   fireEvent.click(shuffle);
   expect(shuffle).toBeChecked();
+});
+
+it('exposes banner chance and roamer size controls with accessible values', () => {
+  render(<SceneDraft />);
+  for (const title of ['Flying cats', 'Scheduled launches', 'Floating props', 'Backdrop & fonts', 'Sound']) {
+    expect(screen.getByRole('heading', { name: title })).toBeVisible();
+  }
+  const bannerChance = screen.getByRole('slider', { name: 'Banner chance' });
+  expect(bannerChance).toHaveAttribute('aria-valuetext', '20 percent');
+  fireEvent.change(bannerChance, { target: { value: '45' } });
+  expect(bannerChance).toHaveValue('45');
+
+  const count = screen.getByRole('slider', { name: 'Roamers on screen' });
+  const size = screen.getByRole('slider', { name: 'Average cat size' });
+  const deviation = screen.getByRole('slider', { name: 'Size standard deviation (SD)' });
+  expect(count).toHaveValue('3');
+  expect(size).toHaveValue('120');
+  expect(deviation).toHaveValue('28');
 });
