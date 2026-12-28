@@ -742,49 +742,38 @@ test('Nyan artwork travels through the scene and honors motion controls', async 
   const scene = page.locator('.neon-scene');
   const wanderers = scene.locator('.neon-scene__wanderer');
   await expect(scene).toHaveAttribute('data-moving', 'true');
-  await expect(wanderers).toHaveCount(2);
-  await expect(wanderers.first()).toHaveAttribute('aria-hidden', 'true');
-  await expect(scene.locator('.neon-scene__wanderer[src*="/angel/"]')).toHaveCount(1);
+  await expect(wanderers).toHaveCount(3);
+  await expect(wanderers.first()).toHaveAccessibleName(/Roamer 1/);
   await expect(page.locator('#app-content')).toHaveCSS('animation-play-state', 'running');
-  await expect(page.locator('.puppy-runner .puppy-cat')).toHaveCSS('animation-name', 'neon-passing-glide');
-  const risingCat = scene.locator('.neon-scene__wanderer--rise');
-  await risingCat.dispatchEvent('animationiteration');
-  await expect(risingCat).toHaveAttribute('src', /\/magical\//);
+  await expect(page.locator('.puppy-runner')).toHaveCSS('pointer-events', 'auto');
 
-  const actors = ['wanderer--rise', 'wanderer--drift', 'balloon', 'winky', 'misc', 'model'];
-  for (const width of [1280, 360]) {
+  const actors = scene.locator('.neon-scene__actor');
+  const positions = () => actors.evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).style.translate));
+  for (const width of [1280, 390, 360]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const name of actors) {
-      const actor = scene.locator(`.neon-scene__${name}`);
-      await expect(actor).toHaveCSS('pointer-events', name.startsWith('wanderer') ? 'none' : 'auto');
-      await expect.poll(() => actor.evaluate((node) =>
-        node.getAnimations().some(({ effect, playState }) => {
-          if (!(effect instanceof KeyframeEffect) || playState !== 'running') return false;
-          const poses = effect.getKeyframes().map(({ transform, translate, rotate, scale }) =>
-            [transform, translate, rotate, scale].join('|')
-          );
-          return new Set(poses).size > 1;
-        })
-      )).toBe(true);
-    }
+    await expect(actors).toHaveCount(7);
+    expect(await actors.evaluateAll((nodes) => nodes.every((actor) =>
+      actor.tagName === 'BUTTON' && getComputedStyle(actor).pointerEvents === 'auto'
+        && getComputedStyle(actor).touchAction === 'none' && actor.getBoundingClientRect().width > 0
+        && actor.getBoundingClientRect().height > 0
+    ))).toBe(true);
+    const initial = await positions();
+    await expect.poll(async () => (await positions()).every((point, i) => point !== initial[i])).toBe(true);
   }
 
-  const animatedActors = () => scene.evaluate((node) =>
-    Array.from(node.children).some((actor) =>
-      actor.getAnimations().some((animation) => animation.playState === 'running')
-    )
-  );
   await page.getByRole('button', { name: 'Pause puppy animations', exact: true }).click();
   await expect(scene).toHaveAttribute('data-moving', 'false');
-  await expect.poll(animatedActors).toBe(false);
   await expect(page.locator('#app-content')).toHaveCSS('animation-play-state', 'paused');
+  const paused = await positions();
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await positions()).toEqual(paused);
   await page.getByRole('button', { name: 'Resume puppy animations', exact: true }).click();
-  await expect.poll(animatedActors).toBe(true);
+  await expect.poll(positions).not.toEqual(paused);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(scene).toHaveAttribute('data-moving', 'false');
-  await expect.poll(animatedActors).toBe(false);
   await expect(page.locator('.puppy-runner')).toBeHidden();
+  await expect(wanderers.first().locator('img')).not.toHaveAttribute('src', /\.gif$/);
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(scene).toHaveAttribute('data-moving', 'true');
@@ -867,7 +856,138 @@ test('Nyan launches a pool of cats and shuffles backgrounds and fonts on reload'
   await effects.getByRole('button', { name: 'Save effects', exact: true }).click();
   await expect(effects).toBeHidden();
   await expect(flyers).toHaveCount(0);
-  await expect(page.locator('.neon-scene__wanderer')).toHaveCount(2);
+  await expect(page.locator('.neon-scene__wanderer')).toHaveCount(3);
+});
+
+test('Nyan catches the whole sprite, follows the content scroll only and flies after release', async ({
+  page, request, e2eProfileId
+}) => {
+  const current = await readPersonal(request, e2eProfileId);
+  const saved = await request.put('/api/profile-configuration', {
+    headers: profileHeaders(e2eProfileId, { 'if-match': current.etag }),
+    data: { ...current.value, values: {
+      ...current.value.values, visualTheme: 'Nyan', neonRoamerCount: '1',
+      neonCatSize: '128', neonCatSizeSD: '0', neonLaunchInterval: '0',
+      neonWinkyPool: '[]', neonBalloonPool: '[]', puppyCompanion: 'none'
+    } }
+  });
+  expect(saved.ok()).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto('/settings');
+  const cat = page.locator('.neon-scene__wanderer');
+  await expect(cat).toHaveCSS('width', '128px');
+  const counter = page.locator('.puppynet-counter');
+  const grab = async () => {
+    await expect(cat).toBeInViewport({ ratio: 0.9 });
+    const rect = (await cat.boundingBox())!;
+    const x = Math.round(rect.x + rect.width / 2);
+    const y = Math.round(rect.y + rect.height / 2);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await expect(cat).toHaveAttribute('data-dragging', 'true');
+    // The sprite can travel between reading its box and pressing the button.
+    // A grab preserves the actual contact point, including off-center grabs.
+    const caught = (await cat.boundingBox())!;
+    return { x: caught.x + caught.width / 2 - x, y: caught.y + caught.height / 2 - y };
+  };
+  await grab();
+  await page.mouse.move(100, 300);
+  // Wait past the flick sampling window to exercise a gentle drop.
+  await page.waitForTimeout(130);
+  await page.mouse.up();
+  await expect(cat).toHaveAttribute('data-dragging', 'false');
+  const drift = () => page.evaluate(async () => {
+    const main = document.querySelector('#app-content')!;
+    const sprite = document.querySelector('.neon-scene__wanderer')!;
+    const y = sprite.getBoundingClientRect().y;
+    main.scrollTop += 180;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return sprite.getBoundingClientRect().y - y;
+  });
+  const navDrift = await drift();
+  expect(Math.abs(navDrift)).toBeLessThan(18);
+  const contact = await grab();
+  await page.mouse.move(660 - contact.x, 280 - contact.y);
+  await page.evaluate(() => { document.querySelector('#app-content')!.scrollTop = 0; });
+  await page.waitForTimeout(130);
+  const held = (await cat.boundingBox())!;
+  expect(held.x + held.width / 2).toBeCloseTo(660, -1);
+  expect(held.y + held.height / 2).toBeCloseTo(280, -1);
+  expect(await cat.evaluate((button) => {
+    const image = button.querySelector('img')!.getBoundingClientRect();
+    const target = button.getBoundingClientRect();
+    if (target.left > image.left || target.top > image.top || target.right < image.right || target.bottom < image.bottom) return false;
+    return [0.05, 0.5, 0.95].every((fraction) =>
+      document.elementFromPoint(image.x + image.width * fraction, image.y + image.height / 2) === button
+    );
+  })).toBe(true);
+  await page.mouse.up();
+  expect(await drift()).toBeLessThan(-18);
+  await expect(counter).toHaveText('0000');
+  await grab();
+  await page.mouse.move(500, 350);
+  await page.waitForTimeout(130);
+  await page.mouse.move(605, 305, { steps: 4 });
+  const released = (await cat.boundingBox())!;
+  await page.mouse.up();
+  await expect.poll(async () => (await cat.boundingBox())!.x).toBeGreaterThan(released.x + 12);
+  await expect(counter).toHaveText('0000');
+
+  await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nyan effects' });
+  await dialog.getByRole('slider', { name: 'Roamers on screen' }).press('Home');
+  await dialog.getByRole('slider', { name: 'Banner chance' }).press('End');
+  await dialog.getByRole('slider', { name: 'Cat launch interval' }).press('End');
+  await dialog.getByRole('button', { name: 'Save effects' }).click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  const banner = page.locator('.puppy-runner[data-flight="banner"]');
+  await expect(banner).toBeInViewport({ ratio: 0.95 });
+  await expect(cat).toHaveCount(0);
+  const caption = (await banner.locator('span').boundingBox())!;
+  await page.mouse.move(caption.x + caption.width / 2, caption.y + caption.height / 2);
+  await page.mouse.down();
+  await expect(banner).toHaveAttribute('data-dragging', 'true');
+  await page.mouse.move(600, 200);
+  await page.mouse.up();
+  await expect(banner).toHaveAttribute('data-dragging', 'false');
+  await expect(counter).toHaveText('0000');
+});
+
+test.describe('Nyan touch targets', () => {
+  test.use({ hasTouch: true });
+
+  test('a tap on a cat over a theme button pets only the cat', async ({ page, request, e2eProfileId }) => {
+    const current = await readPersonal(request, e2eProfileId);
+    const saved = await request.put('/api/profile-configuration', {
+      headers: profileHeaders(e2eProfileId, { 'if-match': current.etag }),
+      data: { ...current.value, values: {
+        ...current.value.values, visualTheme: 'Nyan', neonRoamerCount: '1',
+        neonCatSize: '132', neonCatSizeSD: '0', neonBalloonPool: '[]', neonWinkyPool: '[]',
+        puppyCompanion: 'none'
+      } }
+    });
+    expect(saved.ok()).toBe(true);
+    await page.setViewportSize({ width: 360, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/settings');
+    const cat = page.locator('.neon-scene__wanderer');
+    await expect(cat).toBeVisible();
+    const option = page.getByRole('radio', { name: 'Classic Depot', exact: true });
+    await option.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const target = (await option.boundingBox())!;
+    const x = target.x + target.width / 2;
+    const y = target.y + target.height / 2;
+    const start = (await cat.boundingBox())!;
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 4 });
+    await page.mouse.up();
+    await page.touchscreen.tap(x, y);
+    await expect(page.locator('.puppynet-counter')).toHaveText('0001');
+    await expect(option).not.toBeChecked();
+    await expect(page.locator('html')).toHaveAttribute('data-depot-theme', 'neon');
+  });
 });
 
 test('Nyan props can be dragged, nudged, and reset', async ({ page, request, e2eProfileId }) => {
