@@ -97,11 +97,11 @@
     box-shadow: var(--test-recess);
     border-color: var(--line-subtle);
   }
-  & :is(.theme-options label, .test-finishes label, .test-rail button[aria-pressed='true'], [data-depot-button='secondary']) {
+  & :is(.theme-options label, .test-finishes label, .test-rail button[aria-pressed='true'], [data-depot-button='secondary']:where(:not(.battle-adjust > button))) {
     box-shadow: var(--test-raised);
     border-color: color-mix(in srgb, var(--line-subtle) 42%, transparent);
   }
-  & :is(.test-rail, .input-base, .theme-options label:has(:checked), .test-finishes label:has(:checked), [data-depot-button]:active) {
+  & :is(.test-rail, .input-base, .theme-options label:has(:checked), .test-finishes label:has(:checked), [data-depot-button]:active:where(:not(.battle-adjust > button))) {
     box-shadow: var(--test-inset);
   }
   & .stat-cell { border-top-color: var(--line-accent); }
