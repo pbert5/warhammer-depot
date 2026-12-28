@@ -20,19 +20,12 @@
   & .battle-wound-stepper label:focus-within {
     outline: 2px solid var(--fg-accent);
   }
-  & .battle-adjust > [data-depot-button='error'] {
-    --face: color-mix(in srgb, currentColor 12%, var(--surface-card));
-  }
-  & .battle-adjust > [data-depot-button='secondary']:enabled {
-    color: var(--fg-accent);
-    --face: color-mix(in srgb, currentColor 10%, var(--surface-card));
-  }
   & [data-testid='unit-move'] button { padding: .3rem .5rem; }
   & :is([data-depot-button], .guide-trigger, .battle-trigger, .battle-open,
-        .battle-history-trigger, .battle-history-close, .battle-wound-stepper button,
+        .battle-history-trigger, .battle-history-close,
         .transport-tag, .transport-destination, [data-testid='unit-move'] button,
         .test-rail button, .test-reset, .test-finishes label, .theme-options label,
-        .test-control-choice) {
+        .test-control-choice):not(:where(.battle-adjust > button)) {
     --edge: color-mix(in srgb, var(--line-subtle) 55%, transparent);
     --press-distance: min(4px, var(--lift));
     --up: var(--press-distance);

@@ -63,6 +63,7 @@ test.describe('Roster casualties and attack summary', () => {
     await page.getByTestId('theme-dark').click();
     await addBoyz(page, true);
     const card = page.getByTestId('roster-unit-card-boyz');
+    const minus = card.getByRole('button', { name: 'Decrease amount' });
     const plus = card.getByRole('button', { name: 'Increase amount' });
     const heal = card.getByRole('button', { name: 'Heal', exact: true });
     const damage = card.getByRole('button', { name: 'Apply damage' });
@@ -99,20 +100,27 @@ test.describe('Roster casualties and attack summary', () => {
     }
     await expect(heal).toBeDisabled();
     await expect(heal).toHaveCSS('box-shadow', 'none');
+    await expect(minus).toBeDisabled();
+    await expect(plus).toHaveCSS('border-radius', '50%');
+    await expect(plus).toHaveCSS('background-image', /^radial-gradient/);
+    await expect(damage).toHaveCSS('background-image', /^radial-gradient/);
     for (const control of [plus, damage, card.getByTestId('casualties'), card.locator('.battle-open'),
       card.locator('.battle-history-trigger'), card.locator('.guide-trigger')]) {
       await expect(control).not.toHaveCSS('box-shadow', 'none');
     }
     await plus.focus();
+    const raisedShadow = await plus.evaluate(button => getComputedStyle(button).boxShadow);
     await page.keyboard.down('Space');
-    await expect(plus).toHaveCSS('scale', '0.965');
+    await expect(plus).not.toHaveCSS('box-shadow', raisedShadow);
     await page.keyboard.up('Space');
-    await expect(plus).toHaveCSS('scale', 'none');
+    await expect(plus).toHaveCSS('box-shadow', raisedShadow);
     await expect(card.getByLabel('Damage or healing amount')).toHaveValue('2');
+    await expect(minus).toBeEnabled();
     await card.getByLabel('Damage or healing amount').fill('10');
     await damage.click();
     await expect(card).toContainText('2/12 HP');
     await expect(heal).toBeEnabled();
+    await expect(heal).toHaveCSS('background-image', /^radial-gradient/);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(heal).not.toHaveCSS('transition-property', /translate/);
     const reset = page.getByRole('button', { name: 'Reset game', exact: true });
