@@ -23,10 +23,14 @@ test('faction navigation reveals the selected card, switches tabs and returns to
   const main = page.locator('#app-content');
   const scroll = await main.evaluate((element) => element.scrollTop);
   const html = page.locator('html');
+  const urls: string[] = [];
+  page.on('framenavigated', (frame) => urls.push(frame.url()));
   await card.press('Enter');
   await expect(page).toHaveURL('/faction/orks');
   await expect(page.getByTestId('datasheet-search')).toBeVisible();
   await expect(html).toHaveAttribute('data-observed', /expand:depot-reveal:::view-transition-new/);
+  await expect(html).not.toHaveAttribute('data-route-motion');
+  expect(urls.some((url) => url.includes('filter=codex'))).toBe(false);
   await page.getByTestId('faction-tab-detachments').click();
   await expect(page).toHaveURL('/faction/orks/detachments');
   await expect(html).toHaveAttribute('data-observed', /tab-next:depot-arrive/);

@@ -91,6 +91,18 @@ describe('MotionRoutes', () => {
     expect(document.documentElement.dataset.routeMotion).toBe('collapse');
   });
 
+  it('keeps the current animation playing when the new page updates its search parameters', async () => {
+    const { capture, renderFrame, skipTransition } = mockCapture();
+    setup();
+    fireEvent.click(screen.getByText('Orks'));
+    await waitFor(() => expect(capture).toHaveBeenCalledOnce());
+    await act(renderFrame);
+    fireEvent.click(screen.getByText('Filter'));
+    await screen.findByText('/faction/orks?view=grid#results');
+    expect(capture).toHaveBeenCalledOnce();
+    expect(skipTransition).not.toHaveBeenCalled();
+  });
+
   it('ignores a stale capture callback after a second navigation', async () => {
     const { capture, renderFrame, skipTransition } = mockCapture();
     setup();

@@ -55,11 +55,17 @@ function waitForContent(signal: AbortSignal) {
 export function MotionRoutes({ children }: { children: ReactNode }) {
   const next = useLocation();
   const [displayed, setDisplayed] = useState(next);
-  const previous = useRef(next);
+  const destination = useRef(next);
   const catalogue = useRef({ query: '', scroll: 0, origin: '50% 50%', slug: '' });
 
+  // Filters and hash links update the current screen without cancelling an in-flight reveal.
   useLayoutEffect(() => {
-    const from = previous.current;
+    destination.current = next;
+    if (displayed.pathname === next.pathname) setDisplayed(next);
+  }, [next]);
+
+  useLayoutEffect(() => {
+    const from = displayed;
     const motion = routeMotion(from.pathname, next.pathname);
     const main = document.getElementById('app-content');
     const root = document.documentElement;
@@ -84,10 +90,7 @@ export function MotionRoutes({ children }: { children: ReactNode }) {
       };
     }
 
-    const commit = () => {
-      previous.current = next;
-      setDisplayed(next);
-    };
+    const commit = () => setDisplayed(destination.current);
     if (
       !motion ||
       !document.startViewTransition ||
@@ -127,7 +130,7 @@ export function MotionRoutes({ children }: { children: ReactNode }) {
       transition.skipTransition();
       clear();
     };
-  }, [next]);
+  }, [next.pathname]);
 
   useLayoutEffect(() => {
     if (displayed.pathname === '/factions' && !displayed.hash) {
@@ -142,7 +145,7 @@ export function MotionRoutes({ children }: { children: ReactNode }) {
 
   return (
     <Catalogue.Provider value={catalogue.current}>
-      <Routes location={displayed}>{children}</Routes>
+      <Routes location={next.pathname === displayed.pathname ? next : displayed}>{children}</Routes>
     </Catalogue.Provider>
   );
 }

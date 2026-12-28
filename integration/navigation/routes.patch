@@ -53,3 +53,8 @@
 @@ -71,1 +71,1 @@
 -        <div className="flex flex-col gap-4" data-testid="detachment-loader">
 +        <div data-route-loading className="flex flex-col gap-4" data-testid="detachment-loader">
+--- a/packages/web/src/components/shared/datasheet/datasheet-browser.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-browser.tsx
+@@ -169,1 +169,1 @@
+-    .map((value) => normalizeSupplementValue(value))
++    .map((value) => value.trim() && normalizeSupplementValue(value))
