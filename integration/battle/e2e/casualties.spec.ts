@@ -115,19 +115,19 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(heal).toBeEnabled();
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(heal).not.toHaveCSS('transition-property', /translate/);
+    const reset = page.getByRole('button', { name: 'Reset game', exact: true });
     for (const width of [1280, 390, 360]) {
       await page.setViewportSize({ width, height: 844 });
       if (width < 768) await expect(adjust).toBeHidden();
       await expect(heal).toBeVisible();
+      await expect(reset).toBeVisible();
+      await expect(reset).toHaveCSS('min-height', '44px');
+      await expect(reset).toHaveCSS('box-shadow', 'none');
       const overflow = await card.evaluate(el => el.scrollWidth - el.clientWidth);
       expect(overflow).toBeLessThanOrEqual(1);
     }
     await heal.click();
     await expect(card).toContainText('3/12 HP');
-    const reset = page.getByRole('button', { name: 'Reset game', exact: true });
-    await expect(reset).toHaveCSS('border-radius', '999px');
-    await expect(reset.locator('.battle-reset-cover')).toHaveCSS('display', 'flex');
-    await expect(reset.locator('.battle-reset-cover')).toHaveCSS('transition-duration', '0s');
     page.once('dialog', prompt => prompt.dismiss());
     await reset.press('Enter');
     await expect(card).toContainText('3/12 HP');
