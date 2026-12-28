@@ -34,6 +34,18 @@ const addBoyz = async (page: Page, regular = false) => {
   return roster;
 };
 
+const addStompa = async (page: Page) => {
+  const roster = await createRoster(page, { factionLabel: 'Orks' });
+  await page.getByTestId('add-units-button').click();
+  await page.getByTestId('datasheet-search').fill('Stompa');
+  await page.getByTestId('add-datasheet-stompa').click();
+  await page.getByRole('button', { name: /Review Selection/i }).click();
+  await page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Confirm' }).click();
+  await expect(page).toHaveURL(roster.rosterEditUrl);
+  await page.goto(roster.rosterBaseUrl);
+  return roster;
+};
+
 const casualtyButton = (page: Page) =>
   page
     .getByTestId('casualties')
@@ -256,14 +268,7 @@ test.describe('Roster casualties and attack summary', () => {
   });
 
   test('adjusts Stompa wounds with a life bar or ten hearts per row', async ({ page }) => {
-    const roster = await createRoster(page, { factionLabel: 'Orks' });
-    await page.getByTestId('add-units-button').click();
-    await page.getByTestId('datasheet-search').fill('Stompa');
-    await page.getByTestId('add-datasheet-stompa').click();
-    await page.getByRole('button', { name: /Review Selection/i }).click();
-    await page.getByTestId('unit-selection-summary').getByRole('button', { name: 'Confirm' }).click();
-    await expect(page).toHaveURL(roster.rosterEditUrl);
-    await page.goto(roster.rosterBaseUrl);
+    const roster = await addStompa(page);
     await casualtyButton(page).click();
     const track = page.getByRole('meter', { name: /Stompa.*wounds remaining/ });
     const panel = page.locator('.battle-dialog[open], .unit-sheet[open]');
@@ -358,6 +363,41 @@ test.describe('Roster casualties and attack summary', () => {
       await bars.click();
       await expect(bars).toBeChecked();
     }
+  });
+
+  test('marks every Stompa hit roll while Damaged and clears it after healing', async ({ page }) => {
+    await addStompa(page);
+
+    const card = page.getByTestId('roster-unit-card-stompa');
+    const hp = card.getByRole('group', { name: 'Stompa HP' });
+    const summary = card.getByTestId('attack-summary');
+    const sheet = page.getByTestId('unit-sheet');
+    const sheetSummary = sheet.getByTestId('attack-summary');
+    const checkHits = async (view: typeof summary, ranged: string, melee: string) => {
+      await expect(view.getByRole('button', { name: /Ballistic Skill/i })).toHaveText([ranged, ranged, ranged]);
+      await expect(view.getByRole('button', { name: /Weapon Skill/i })).toHaveText(melee);
+      await expect(view.getByRole('button', { name: /Automatic hits/i })).toHaveText(['Auto', 'Auto']);
+    };
+
+    await checkHits(summary, '5+', '3+');
+    await hp.getByLabel('Damage or healing amount').fill('20');
+    await hp.getByRole('button', { name: 'Apply damage' }).click();
+    await expect(hp).toContainText('10/30 HP');
+    await checkHits(summary, '6+*', '4+*');
+    const hit = summary.getByRole('button', { name: /Ballistic Skill.*Big Shoota/i });
+    await hit.click();
+    await expect(page.getByRole('dialog', { name: /Ballistic Skill.*Damaged 10/i })).toContainText(/subtract 1 from .*hit rolls/i);
+    await page.keyboard.press('Escape');
+    await expect(hit).toBeFocused();
+
+    await card.getByRole('button', { name: /Unit sheet for Stompa/ }).click();
+    await checkHits(sheetSummary, '6+*', '4+*');
+    await sheet.getByRole('button', { name: 'Heal', exact: true }).click();
+    await checkHits(sheetSummary, '5+', '3+');
+    await sheet.getByRole('button', { name: 'Close unit sheet' }).click();
+    await expect(hp).toContainText('11/30 HP');
+    await page.reload();
+    await checkHits(summary, '5+', '3+');
   });
 
   test('edits HP on the roster overview without opening a sheet', async ({ page }) => {

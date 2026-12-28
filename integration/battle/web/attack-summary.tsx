@@ -20,6 +20,7 @@ import { ARMOUR_SAVE, INVULNERABLE_SAVE } from '@/components/shared/wargear-tabl
 import { attackRows, modelArmourSave, modelInvulnerableSave, modelRole, modelWounds, type AttackRow, type BattleUnit } from './attacks';
 import { RangeArrow, rapidFireBranches } from './range-arrow';
 import { weaponMarkers } from './weapon-markers';
+import { damageForBearer, damagedHitRule } from './damaged';
 
 export function WeaponRangePicker() {
   const { settings, updateSettings } = useSettingsContext();
@@ -105,6 +106,9 @@ export function WeaponKey({ squad }: { squad?: BattleUnit }) {
         </span>
         <span>
           <b className="weapon-stat">D 2</b> Damage per attack
+        </span>
+        <span>
+          <b className="font-mono text-accent">6+*</b> Hit · * includes the Damaged penalty. Tap the roll for details.
         </span>
         <span data-puppy-original="" data-ork-original="">
           <b className="weapon-marker">LH*</b> Lethal Hits · * means a target restriction applies
@@ -237,6 +241,44 @@ function AttackColumns({
   );
 }
 
+function HitRoll({ row, squad, openReference }: { row: AttackRow; squad: BattleUnit; openReference: OpenReference }) {
+  const base = weaponStatReference('skill', row.skill, row);
+  const rule = squad.wounds && /^[2-6]\+$/.test(row.skill) ? damagedHitRule(squad.unit.datasheet) : undefined;
+  const bearers = row.sources.flatMap(source => source.modelKeys);
+  const damage = rule && damageForBearer(squad, bearers[0], rule);
+  if (!damage || (!damage.trigger && !bearers.slice(1).every(key => damageForBearer(squad, key, rule)))) {
+    return (
+      <ReferenceButton details={base} openReference={openReference} className="justify-self-end font-mono">
+        {row.skill}
+      </ReferenceButton>
+    );
+  }
+
+  const target = `${Math.min(6, Number(row.skill[0]) + 1)}+`;
+  const name = damage.trigger ?? (squad.models.length === 1 ? squad.unit.datasheet.name : damage.modelKey);
+  const { wounds, threshold } = damage;
+  return (
+    <ReferenceButton
+      className="justify-self-end whitespace-nowrap font-mono font-bold text-accent"
+      openReference={openReference}
+      details={{
+        ...base,
+        title: `${base.title} · Damaged ${threshold}`,
+        value: `${target} to hit`,
+        paragraphs: [
+          `${name} has ${wounds} ${wounds === 1 ? 'wound' : 'wounds'} left. At ${threshold} or fewer, subtract 1 from ${damage.trigger ? 'this unit’s' : 'this model’s'} hit rolls.`,
+          `Printed ${base.title} ${row.skill}. With Damaged alone, roll ${target} to hit. An unmodified 6 always scores a critical hit.`,
+          `Healing above ${threshold} wounds removes this penalty.`,
+          damage.source,
+          ...(damage.trigger ? [squad.unit.datasheet.damagedDescription] : [])
+        ]
+      }}
+    >
+      {target}*
+    </ReferenceButton>
+  );
+}
+
 function WeaponRows({
   profiles,
   squad,
@@ -352,13 +394,7 @@ function WeaponRows({
         >
           {profile.attacks}
         </ReferenceButton>
-        <ReferenceButton
-          details={weaponStatReference('skill', profile.skill, profile)}
-          openReference={openReference}
-          className="justify-self-end font-mono"
-        >
-          {profile.skill}
-        </ReferenceButton>
+        <HitRoll row={profile} squad={squad} openReference={openReference} />
         <ReferenceButton
           details={weaponStatReference('strength', profile.strength, profile)}
           openReference={openReference}

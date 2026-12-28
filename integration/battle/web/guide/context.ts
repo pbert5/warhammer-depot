@@ -1,3 +1,4 @@
+import { damageForBearer, damagedHitRule } from '../damaged';
 import type { depot } from '@depot/core';
 import { getDefaultWargearSelection } from '@depot/core/utils/wargear';
 import { getRosterDetachments } from '@depot/core/utils/roster';
@@ -40,7 +41,7 @@ export function guideContext(squad: BattleUnit, key: string, roster?: depot.Rost
   const has = (name: string) => sheet.keywords.some(entry =>
     entry.keyword.toLowerCase() === name.toLowerCase() && appliesTo(entry.model, model?.name.trim().toLowerCase() ?? role)
   );
-  const threshold = Number(abilities.find(entry => entry.name === 'Damaged')?.parameter || sheet.damagedW);
+  const rule = damagedHitRule(sheet, abilities);
   const rides = roster?.transports ?? [];
   const nameOf = (id?: string) => roster?.units.find(other => other.id === id)?.datasheet.name;
   const carrier = rides.find(ride => ride.unitId === unit.id && (!ride.models || ride.models.includes(key)));
@@ -84,7 +85,7 @@ export function guideContext(squad: BattleUnit, key: string, roster?: depot.Rost
     sheet, model, name: profile ? `${key} · ${profile}` : models.length > 1 ? key : sheet.name, reference: !roster, destroyed,
     withProfile: !model && sheet.models.length > 1 ? name => guideContext(squad, key, roster, name) : undefined,
     alive: models.length - dead.size, starting: models.length, wounds,
-    damaged: !destroyed && threshold > 0 && wounds !== undefined && wounds <= threshold,
+    damaged: !destroyed && Boolean(damageForBearer(squad, key, rule)),
     stompa: sheet.factionId === 'ORK' && sheet.slug === 'stompa',
     waaagh: ability('Waaagh!'), has, ability, rows, abilities, attached, unassigned, leaderAbilities,
     detachments: roster ? getRosterDetachments(roster) : [],

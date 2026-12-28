@@ -44,12 +44,13 @@ function applyLosses(squad: ReturnType<typeof battleLoadout>, losses: Losses): B
   const { unit, models } = squad;
   const saved = Object.hasOwn(losses, unit.id) ? losses[unit.id] : { dead: [], wounds: {} };
   const wounds: Record<string, number> = {};
+  const dead = new Set<string>();
   for (const m of models) {
     const maximum = modelWounds(unit.datasheet.models ?? [], modelRole(m.key)) ?? 1;
-    const value = saved.wounds[m.key];
-    if (Number.isFinite(value) && value >= 0 && value < maximum) wounds[m.key] = Math.floor(value);
+    const value = saved.wounds[m.key] ?? (m.legacyKey ? saved.wounds[m.legacyKey] : undefined);
+    if (value !== undefined && Number.isFinite(value) && value >= 0 && value < maximum) wounds[m.key] = Math.floor(value);
+    if (saved.dead.includes(m.key) || (m.legacyKey && saved.dead.includes(m.legacyKey)) || wounds[m.key] === 0) dead.add(m.key);
   }
-  const dead = new Set(models.map((m) => m.key).filter((key) => saved.dead.includes(key) || wounds[key] === 0));
   return { ...squad, dead, wounds, history: saved.history };
 }
 

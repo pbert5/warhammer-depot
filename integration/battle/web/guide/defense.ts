@@ -1,3 +1,4 @@
+import { guideDamageThreshold } from '../damaged';
 import { prose, term, type RuleContent } from '../roster-rules-text';
 import { ask, check, choose, number, type Flow, type GuideContext, type Turn } from './steps';
 import { reminders } from './abilities';
@@ -120,9 +121,9 @@ export function* defend(ctx: GuideContext, turn: Turn): Flow {
     yield* destroyed(ctx, turn.opponent);
     return;
   }
-  const damagedAt = Number(ability(ctx, 'Damaged')?.parameter || ctx.sheet.damagedW);
+  const damagedAt = guideDamageThreshold(ctx);
   const checks: RuleContent[] = [`Mark ${before} − ${damage} = ${remaining} wounds on your tracker.`];
-  if (damagedAt > 0 && remaining <= damagedAt) {
+  if (damagedAt && remaining <= damagedAt) {
     checks.push(prose`Damaged ${String(damagedAt)} now applies. Subtract 1 from this model’s ${term('hit-roll', 'hit rolls')} while at or below this threshold.`);
   }
   if (ctx.starting === 1 && !ctx.attached && remaining * 2 <= Number(ctx.model?.w)) {

@@ -1,3 +1,4 @@
+import { guideDamaged } from '../damaged';
 import { prose, term } from '../roster-rules-text';
 import { ask, check, choose, number, type Flow, type GuideContext, type Turn } from './steps';
 import { melee } from './weapons';
@@ -214,9 +215,8 @@ export function* fight(ctx: GuideContext, turn: Turn, charged: boolean, opponent
     yield* check('Fight', 'Resolve this unit’s attacks',
       'Every eligible unit must fight once. Choose all melee profiles and targets before rolling any attacks.',
       'This unit is selected and has not fought yet.');
-    const threshold = Number(ctx.abilities.find(entry => entry.name === 'Damaged')?.parameter || ctx.sheet.damagedW);
     const model = turn.wounds !== undefined ? {
-      ...ctx, wounds: turn.wounds, damaged: threshold > 0 && turn.wounds <= threshold
+      ...ctx, wounds: turn.wounds, damaged: guideDamaged(ctx, turn.wounds)
     } : ctx;
     yield* melee(model, turn);
   }

@@ -1,3 +1,4 @@
+import { guideDamaged } from '../damaged';
 import { prose, term } from '../roster-rules-text';
 import { ask, check, choose, number, validAnswer, type GuideContext, type Flow, type Step, type Turn } from './steps';
 import { charge, consolidate, fight, heroicIntervention } from './combat';
@@ -84,8 +85,7 @@ function* score(ctx: GuideContext, turn: Turn, opponent: boolean): Flow {
 
 function updateWounds(ctx: GuideContext, turn: Turn) {
   ctx.wounds = turn.wounds;
-  const threshold = Number(ctx.abilities.find(entry => entry.name === 'Damaged')?.parameter || ctx.sheet.damagedW);
-  ctx.damaged = threshold > 0 && turn.wounds !== undefined && turn.wounds <= threshold;
+  ctx.damaged = guideDamaged(ctx, turn.wounds);
 }
 
 export const phases = ['Command', 'Movement', 'Shooting', 'Charge', 'Fight', 'End of turn'] as const;

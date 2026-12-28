@@ -1,4 +1,5 @@
 import type { DamageEntry } from './damage-history';
+import { namedDamageModels } from './damaged';
 import type { depot } from '@depot/core';
 import {
   equippedWeapons,
@@ -90,9 +91,10 @@ export function battleLoadout(unit: depot.RosterUnit) {
   const { datasheet, modelCost, selectedWargearAbilities = [] } = unit;
   const size = bracketSize(modelCost.description ?? '');
   const plan = loadoutPlan(datasheet, { ...modelCost, description: size + ' models' });
+  const named = !plan.models.length ? namedDamageModels(datasheet, size) : undefined;
   const keys = plan.models.length
     ? plan.models.map((m) => m.key)
-    : Array.from({ length: size }, (_, i) => 'Model ' + (i + 1));
+    : named ?? Array.from({ length: size }, (_, i) => 'Model ' + (i + 1));
   let weapons = unit.selectedWargear ?? [];
   const defaults = equippedWeapons(datasheet.wargear, plan, []);
   let restoredStartingWargear = false;
@@ -131,8 +133,9 @@ export function battleLoadout(unit: depot.RosterUnit) {
     ...weapons,
     ...selectedWargearAbilities.map((a) => ({ name: formatAbilityName(a), bearers: a.bearers }))
   ];
-  const models = keys.map((key) => ({
+  const models = keys.map((key, i) => ({
     key,
+    ...(named && { legacyKey: 'Model ' + (i + 1) }),
     equipment: gear.flatMap((item) => {
       const copies = item.bearers?.filter((b) => b === key).length ?? 0;
       if (!copies && keys.length !== 1) return [];
