@@ -1,10 +1,9 @@
 import { ChevronRight } from 'lucide-react';
 import { ContextButton, StatCell } from './context';
 import { Glyph } from './glyph';
-import { muscle } from './goliath-rules';
 import { statLabels, type Fighter } from './model';
-import { modernSkillNotes, legacySkillNotes } from './skill-notes';
-import { skillSets, skillUrl } from './skills-2026';
+import { skillReference } from './skill-reference';
+import { RuleText } from './rule-text';
 import { equipmentRules } from './weapon-context';
 
 const characteristics: Record<string, [string, string]> = {
@@ -117,19 +116,21 @@ export function Profile({
 export function SkillButton({
   name,
   edition,
-  compact
+  compact,
+  setName
 }: {
   name: string;
   edition?: Fighter['edition'];
   compact?: boolean;
+  setName?: string;
 }) {
-  const modern = edition === '2026';
-  const rule = modern ? muscle.find((skill) => skill.name === name) : undefined;
-  const notes = modern ? modernSkillNotes : legacySkillNotes;
-  const set = modern && Object.hasOwn(skillSets, name) ? Object.keys(skillSets[name]) : undefined;
-  const subject = [modern ? 'N26' : '2023', set ? 'Skill set' : 'Skill', rule?.timing]
-    .filter(Boolean)
-    .join(' · ');
+  const rule = skillReference(name, edition, setName);
+  const subject = [
+    edition === '2026' ? 'N26' : '2023',
+    rule?.choices ? 'Skill set' : 'Skill',
+    rule?.family,
+    rule?.timing
+  ].filter(Boolean).join(' · ');
   return (
     <ContextButton
       className={
@@ -143,24 +144,31 @@ export function SkillButton({
         subject,
         details: rule ? (
           <>
-            {rule.profile && <p className="font-bold">{rule.profile}</p>}
-            <p>{rule.text}</p>
+            {rule.profile && (
+              <p className="font-bold">
+                <RuleText text={rule.profile} edition={edition} exclude={rule.name} />
+              </p>
+            )}
+            {rule.text && (
+              <p>
+                <RuleText text={rule.text} edition={edition} exclude={rule.name} />
+              </p>
+            )}
+            {rule.choices && (
+              <div className="flex flex-wrap gap-1.5">
+                {rule.choices.map((skill) => (
+                  <SkillButton key={skill} name={skill} edition={edition} setName={rule.name} />
+                ))}
+              </div>
+            )}
           </>
-        ) : set ? (
-          <div className="flex flex-wrap gap-1.5">
-            {set.map((skill) => (
-              <SkillButton key={skill} name={skill} edition={edition} />
-            ))}
-          </div>
-        ) : Object.hasOwn(notes, name) ? (
-          notes[name]
         ) : (
           'This skill has no entry in the selected edition. Check the fighter’s notes or your campaign rules.'
         ),
-        source: modern ? skillUrl(name) : undefined
+        source: rule?.source
       }}
     >
-      <Glyph kind="skill" name={name} className="size-3" />
+      <Glyph kind="skill" name={rule?.name ?? name} className="size-3" />
       {name}
       {!compact && <ChevronRight size={13} aria-hidden="true" className="shrink-0" />}
     </ContextButton>

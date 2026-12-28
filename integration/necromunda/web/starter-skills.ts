@@ -10,6 +10,7 @@ export const primarySkills = {
   Brawn: ['Bull Charge', 'Bulging Biceps', 'Crushing Blow', 'Headbutt', 'Hurl', 'Iron Jaw'],
   Combat: ['Combat Master', 'Counter-attack', 'Disarm', 'Parry', 'Rain of Blows', 'Step Aside'],
   Cunning: ['Backstab', 'Escape Artist', 'Evade', 'Infiltrate', 'Lie Low', 'Overwatch'],
+  Driving: ['Jink', 'Expert Driver', 'Heavy Foot', 'Slalom', 'T-bone', 'Running Repairs'],
   Ferocity: ['Berserker', 'Fearsome', 'Impetuous', 'Nerves of Steel', 'True Grit', 'Unstoppable'],
   Leadership: [
     'Commanding Presence',

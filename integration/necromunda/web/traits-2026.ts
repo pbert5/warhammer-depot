@@ -10,6 +10,12 @@ export const modernTraits: Record<string, string> = {
   'additional attacks':
     'Make {value} extra close-combat attacks during this model’s activation. This only applies when the weapon is neither Primary nor Secondary.',
   ammo: 'After firing, roll a D6, even for a single shot. On {value} the weapon stays loaded. A failure gives one Out of Ammo result. If a Firepower die also shows an ammo symbol, the profile jams for the rest of the battle.',
+  arc: 'Only target models in the specified field of fire for this weapon, here {value}.',
+  independent: 'Fires alongside the bearer’s ranged attack and may choose a different target. Use BS 4+ without bonuses from the bearer or Aimed Shot.',
+  'lance-bomb': 'Resolve the first successful hit each battle with the Primed profile. Use Spent for every later hit.',
+  ram: 'Use only during an activation in which the bearer has charged.',
+  reckless: 'In melee, distribute attacks randomly among all engaged models, including friends. When shooting, randomise the target among visible models in range within 6″ of the intended target, including friends.',
+  'twin-linked': 'You may re-roll the Firepower dice for this ranged attack. Re-roll all of them together.',
   assault: 'After the bearer performs Dash, they may Shoot with this weapon as a Free action.',
   auxiliary:
     'This weapon must be attached to another weapon. It cannot be bought alone and does not use one of the three weapon slots.',

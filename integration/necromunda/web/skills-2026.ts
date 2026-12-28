@@ -76,19 +76,57 @@ export const skillSets: Record<string, Record<string, string>> = {
     'Shotgun Savant': '4-shotgun-savant-fighter-only',
     'Strong Arm': '5-strong-arm-fighter-only',
     'Sucker Punch': '6-sucker-punch-fighter-only'
+  },
+  'Chaos Helot Wyrd Powers': {
+    Scouring: '1-scouring-free-continuous-effect',
+    Levitation: '2-levitation-free-continuous-effect',
+    'Warp Strength': '3-warp-strength-free-continuous-effect',
+    'Warp Shield': '4-warp-shield-single',
+    'Maddening Visions': '5-maddening-visions-single',
+    Assail: '6-assail-single'
+  },
+  'Genestealer Cult Wyrd Powers': {
+    Hypnosis: '1-hypnosis-single',
+    'Unbreakable Will': '2-unbreakable-will-free-continuous-effect',
+    Zealot: '3-zealot-single-continuous-effect',
+    'Mind Control': '4-mind-control-single',
+    Assail: '5-assail-single',
+    'Force Wave': '6-force-wave-single'
+  },
+  'Malstrain Wyrd Powers': {
+    Catalyst: '1-catalyst-free-continuous-effect',
+    'Hypnotic Gaze': '2-hypnotic-gaze-double',
+    'The Horror': '3-the-horror-single',
+    'Leech Essence': '4-leech-essence-single',
+    Paroxysm: '5-paroxysm-single-continuous-effect',
+    'Aura of Despair': '6-aura-of-despair-free-continuous-effect'
   }
 };
-export function skillUrl(name: string) {
+
+const wyrdLists: Record<string, string> = {
+  'Chaos Helot Wyrd Powers': 'chaos-helot/chaos-helot-wyrd-powers',
+  'Genestealer Cult Wyrd Powers': 'genestealer-cults/genestealer-cult-wyrd-powers',
+  'Malstrain Wyrd Powers': 'the-malstrain/malstrain-wyrd-powers'
+};
+
+export function skillUrl(name: string, setName?: string) {
   const category = Object.keys(skillSets).find(
-    (set) => set === name || Object.hasOwn(skillSets[set], name)
+    (set) => (!setName || set === setName) && (set === name || Object.hasOwn(skillSets[set], name))
   );
   if (!category) return;
+  const anchor = skillSets[category][name];
+  if (wyrdLists[category])
+    return (
+      'https://www.necroraw.com.ru/docs/n26/gangs/gang-lists/' +
+      wyrdLists[category] +
+      (anchor ? '#' + anchor : '')
+    );
   const special = ['Bravado', 'Finesse', 'Muscle'].includes(category);
   const slug = category.toLowerCase() + (special ? '-skills' : '');
   return (
     'https://www.necroraw.com.ru/docs/n26/skills/' +
     (special ? 'gang-specific-skills' : '') +
     '#' +
-    (skillSets[category][name] ?? slug)
+    (anchor ?? slug)
   );
 }

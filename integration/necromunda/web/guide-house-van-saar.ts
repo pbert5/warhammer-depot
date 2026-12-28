@@ -91,7 +91,7 @@ export default {
       rules: ['Loner'],
       freeSkill: true,
       guidance:
-        'The Archeotek is a Loner Champion with a better armour save and close-combat access than an Augmek, at the cost of Initiative and Attacks. Its Loner rule can prevent group activations, so plan its position and actions independently. Choose one Primary skill on recruitment.',
+        'The Archeotek is a Loner Champion with a better armour save and close-combat access than an Augmek, at the cost of Initiative and Attacks. Only use its Leadership for Bottle checks when every friendly model on the battlefield is a Beast or a Loner. Choose one Primary skill on recruitment.',
       url: 'https://www.necroraw.com.ru/docs/n26/gangs/gang-lists/house-van-saar/#van-saar-archeotek-champion-loner'
     },
     {
