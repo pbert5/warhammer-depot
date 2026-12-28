@@ -369,6 +369,22 @@ test.describe('Roster casualties and attack summary', () => {
     const heal = hp.getByRole('button', { name: 'Heal', exact: true });
     await expect(hp).toContainText('12/12 HP');
     await expect(heal).toBeDisabled();
+    const layout = await hp.evaluate(el => {
+      const input = el.querySelector('input')!;
+      const [damage, healing] = Array.from(el.querySelectorAll('.battle-adjust > button'),
+        button => button.getBoundingClientRect());
+      return {
+        height: el.getBoundingClientRect().height,
+        font: parseFloat(getComputedStyle(input).fontSize),
+        aligned: damage.top === healing.top && Math.abs(damage.width - healing.width) < 1 &&
+          Math.abs(input.getBoundingClientRect().top - damage.top) <= 3,
+        target: damage.height
+      };
+    });
+    expect(layout.height).toBeLessThanOrEqual(104);
+    expect(layout.font).toBeGreaterThanOrEqual(20);
+    expect(layout.target).toBeGreaterThanOrEqual(44);
+    expect(layout.aligned).toBe(true);
     await amount.fill('9');
     await hp.getByRole('button', { name: 'Increase amount' }).click();
     await expect(amount).toHaveValue('10');
