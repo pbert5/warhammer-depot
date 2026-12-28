@@ -119,13 +119,19 @@
   background-repeat: no-repeat;
 }
 
-:root[data-depot-theme='test'][data-test-effects~='portraits'] :is(.model-portrait-trigger, .catalogue-photo .unit-photo-frame) {
-  box-shadow: 0 1px 3px var(--test-shade);
-  border-radius: .85rem;
-  transition: transform .2s ease-out;
-}
-:root[data-depot-theme='test'][data-test-effects~='portraits'] :is(.model-portrait-trigger:is(:hover,:focus-visible), .unit-catalogue-card:is(:hover,:focus-within) .catalogue-photo .unit-photo-frame) {
-  transform: translateY(-2px) rotate(-1deg);
+:root[data-depot-theme='test'][data-test-effects~='portraits'] {
+  & :is(.model-portrait-trigger, .unit-thumbnail .unit-photo-frame) {
+    box-shadow: 0 1px 3px var(--test-shade);
+    border-radius: .85rem;
+    transition: transform .2s ease-out;
+  }
+  & .model-portrait-trigger:is(:hover, :focus-visible),
+  & .unit-thumbnail:is(:hover, :focus-within) .unit-photo-frame,
+  & .unit-catalogue-card:is(:hover, :focus-within) .catalogue-photo .unit-photo-frame,
+  & :is(a, button):is(:hover, :focus-visible) > .unit-thumbnail .unit-photo-frame,
+  & [data-library-grid] .surface-card:is(:hover, :focus-within) > .unit-thumbnail .unit-photo-frame {
+    transform: translateY(-2px) rotate(-1deg);
+  }
 }
 
 :root[data-depot-theme='test'][data-test-effects~='panels'] {

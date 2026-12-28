@@ -1,5 +1,50 @@
 import { expect, test } from './fixtures';
 
+test('Lifted miniatures follows hover and keyboard focus on faction covers', async ({
+  page, request, baseURL
+}) => {
+  const profile = await request.post('/api/profiles', {
+    data: { displayName: 'E2E lifted miniatures', kind: 'e2e' }
+  });
+  await expect(profile).toBeOK();
+  const { id } = await profile.json();
+  await page.context().setExtraHTTPHeaders({ 'x-depot-profile-id': id });
+  await page.context().addCookies([{ name: 'depot_profile_id', value: id, url: baseURL! }]);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Test', exact: true }).click();
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-test-effects', /portraits/);
+
+  await page.goto('/factions');
+  const faction = page.locator('.faction-tiles a[href="/faction/orks"]');
+  const photo = faction.locator('.unit-thumbnail .unit-photo-frame');
+  await expect(photo).toBeVisible();
+  await expect(photo).toHaveCSS('transform', 'none');
+  await faction.getByRole('heading', { name: 'Orks' }).hover();
+  await expect(photo).toHaveCSS('transform', /^matrix\(/);
+  await page.mouse.move(0, 0);
+  await expect(photo).toHaveCSS('transform', 'none');
+
+  await page.getByRole('button', { name: 'Grid view' }).click();
+  for (const width of [1280, 390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.keyboard.press('Tab');
+    await faction.focus();
+    await expect(photo).toHaveCSS('transform', /^matrix\(/);
+    await expect(photo).toHaveCSS('transition-duration', '0s');
+  }
+  await faction.press('Enter');
+  await expect(page).toHaveURL(/\/faction\/orks$/);
+
+  await page.goto('/settings');
+  await page.getByRole('switch', { name: 'Lifted miniatures' }).click();
+  await expect(root).not.toHaveAttribute('data-test-effects', /portraits/);
+  await page.goto('/factions');
+  await faction.getByRole('heading', { name: 'Orks' }).hover();
+  await expect(photo).toHaveCSS('transform', 'none');
+});
+
 test('Test theme separates sheets from definitions and preserves datasheet state', async ({
   page,
   request,
