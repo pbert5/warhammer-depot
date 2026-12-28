@@ -32,9 +32,11 @@ it('keeps the category and exposes the complete rule and eligible units from Qui
   expect(screen.queryByText(/fallback/i)).toBeNull();
   expect(screen.getByRole('button', { name: /counter attack/i })).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: /1 CP.*rapid fire.*shooting phase/i }));
-  const preview = within(await screen.findByRole('dialog', { name: 'Rapid Fire' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Rapid Fire' });
+  const preview = within(dialog);
   expect(preview.getByText('Test squad')).toBeVisible();
-  expect(preview.getByText('Test stratagem description')).toBeVisible();
+  expect(dialog).toHaveTextContent('Test stratagem description');
+  expect(preview.getByRole('button', { name: 'stratagem' })).toBeVisible();
   click('Back to stratagems');
   click('Grid view');
   expect(screen.getByRole('tab', { name: /Core/, selected: true })).toBeVisible();
