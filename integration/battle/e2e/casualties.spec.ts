@@ -75,11 +75,7 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(tray).toBeVisible();
     await plus.hover();
     await expect(plus).toBeVisible();
-    await expect(card.locator('.battle-wound-stepper')).toHaveCSS('column-gap', '0px');
-    for (const button of [plus, damage, heal]) {
-      await expect(button).toHaveCSS('background-image', 'none');
-      await expect(button).toHaveCSS('box-shadow', 'none');
-    }
+    await expect(damage).toHaveCSS('border-radius', /[0-9]{3,}px/);
     await page.mouse.move(0, 0);
     await expect(tray).toBeHidden();
     await adjust.press('Enter');
@@ -90,15 +86,15 @@ test.describe('Roster casualties and attack summary', () => {
     await adjust.press('Space');
     await expect(heal).toBeDisabled();
     await expect(heal).toHaveCSS('box-shadow', 'none');
-    for (const control of [card.getByTestId('casualties'), card.locator('.battle-open'),
+    for (const control of [plus, damage, card.getByTestId('casualties'), card.locator('.battle-open'),
       card.locator('.battle-history-trigger'), card.locator('.guide-trigger')]) {
       await expect(control).not.toHaveCSS('box-shadow', 'none');
     }
     await plus.focus();
     await page.keyboard.down('Space');
-    await expect(plus).toHaveCSS('box-shadow', /inset/);
+    await expect(plus).toHaveCSS('scale', '0.965');
     await page.keyboard.up('Space');
-    await expect(plus).toHaveCSS('box-shadow', 'none');
+    await expect(plus).toHaveCSS('scale', 'none');
     await expect(card.getByLabel('Damage or healing amount')).toHaveValue('2');
     await card.getByLabel('Damage or healing amount').fill('10');
     await damage.click();

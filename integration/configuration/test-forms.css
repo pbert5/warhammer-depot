@@ -121,7 +121,7 @@
   &:disabled { box-shadow: none; opacity: .55; }
 }
 
-:root[data-depot-theme='test'][data-test-finish='soft'] .quantity-stepper > button:is(:enabled,:disabled) {
+:root[data-depot-theme='test'][data-test-finish='soft'] :is(.battle-wound-stepper, .quantity-stepper) > button:is(:enabled,:disabled) {
   border-radius: 50%;
   border: 2px solid var(--surface-muted);
   color: var(--fg);
