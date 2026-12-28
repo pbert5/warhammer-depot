@@ -163,7 +163,7 @@
 }
 
 /* Two rounded layers give the cap a dark seat and a lit upper lip. */
-:root[data-depot-theme='test'] .battle-adjust button:is([data-depot-button], .battle-wound-stepper button):is(:enabled,:disabled) {
+:root[data-depot-theme='test'] .battle-adjust > button[data-depot-button]:is(:enabled,:disabled) {
   --cap: var(--surface-card);
   border-radius: 100rem;
   border: 2px solid #141b25;

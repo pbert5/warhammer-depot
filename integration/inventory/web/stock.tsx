@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { depot } from '@depot/core';
 import { groupBy } from '@depot/core/utils/common';
 import {
@@ -109,6 +109,7 @@ export function ModelForm({
     setCustom('');
   };
   const [details, setDetails] = useState(source?.details ?? '');
+  const quantityId = useId();
   const [quantity, setQuantity] = useState(String(source?.quantity ?? 1));
   const [state, setState] = useState<State>(
     source?.state ?? getCollectionUnitState(initialState ?? 'built')
@@ -205,22 +206,31 @@ export function ModelForm({
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Quantity
-            <input
-              className="input-base"
-              data-testid="inventory-quantity"
-              type="number"
-              inputMode="numeric"
-              min="1"
-              max={source?.quantity}
-              step="1"
-              required
-              value={quantity}
-              onFocus={(e) => e.target.select()}
-              onChange={(e) => setQuantity(e.target.value)}
-            />
-          </label>
+          <div className="flex min-w-0 flex-col gap-1 text-sm font-medium">
+            <label htmlFor={quantityId}>Quantity</label>
+            <div className="model-quantity quantity-stepper">
+              <button type="button" className="hidden" aria-label="Decrease model count"
+                disabled={!Number.isSafeInteger(n) || n <= 1}
+                onClick={() => setQuantity(String(n - 1))}>−</button>
+              <input
+                id={quantityId}
+                className="input-base"
+                data-testid="inventory-quantity"
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max={source?.quantity}
+                step="1"
+                required
+                value={quantity}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setQuantity(e.target.value)}
+              />
+              <button type="button" className="hidden" aria-label="Increase model count"
+                disabled={!Number.isSafeInteger(n) || n >= (source?.quantity ?? Number.MAX_SAFE_INTEGER)}
+                onClick={() => setQuantity(String(Math.max(1, n + 1)))}>+</button>
+            </div>
+          </div>
           {!removing && (
             <SelectField
               label="Build state"
@@ -240,8 +250,8 @@ export function ModelForm({
           </p>
         ) : (
           <>
-            <label className="flex flex-col gap-1 text-sm font-medium">
-              Model details (optional)
+            <label className="model-detail-field flex flex-col gap-1 text-sm font-medium">
+              <span>Model details (optional)</span>
               <input className="input-base" value={details} maxLength={180}
                 placeholder="Grot backpack, bayonet, red base…"
                 onChange={(e) => setDetails(e.target.value)} />
@@ -317,7 +327,7 @@ export function ModelForm({
               {choice === 'custom' && !needsOrigin && (
                 <div className="space-y-3 rounded-md border border-border-subtle p-3">
                   <label className="block text-sm">
-                    Custom loadout
+                    <span className="custom-loadout-caption">Custom loadout</span>
                     <input
                       className="input-base mt-1"
                       placeholder="Name or description"

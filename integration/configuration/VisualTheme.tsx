@@ -14,6 +14,7 @@ import './slaanesh-court.css';
 import './theme-picker.css';
 import './soft-buttons.css';
 import './test-fitted.css';
+import './test-forms.css';
 
 const icons = {
   'machine-god': Cog,

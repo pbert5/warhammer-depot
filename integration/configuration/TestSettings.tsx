@@ -28,7 +28,7 @@ const effects = [
   ],
   ['testFacets', 'Faceted cards', 'Add a dotted, two-tone corner to catalogue cards.'],
   ['testPortraits', 'Lifted miniatures', 'Raise photos on hover or keyboard focus.'],
-  ['testLabels', 'Floating labels', 'Keep the search label visible while typing.'],
+  ['testLabels', 'Floating labels', 'Float search and model details labels while typing.'],
   ['testGlass', 'Glass selectors', 'Highlight the selected visual theme.'],
   ['testPills', 'Colour filters', 'Mark active library filters with colour and a tick.'],
   ['testChecks', 'Glowing checkboxes', 'Light up checked items in filters and forms.']
@@ -62,11 +62,13 @@ export function TestStyle({ values }: { values: Values }) {
 const switchLabels = {
   default: 'Standard',
   soft: 'Soft',
+  pearl: 'Pearl',
+  grip: 'Dimpled',
   rocker: 'Power rocker',
   signal: 'Signal',
   sky: 'Day and night'
 };
-const buttonLabels = { default: 'Standard', aurora: 'Aurora', leaf: 'Sprouting leaves' };
+const buttonLabels = { default: 'Standard', pill: 'Soft pill', aurora: 'Aurora', leaf: 'Sprouting leaves' };
 const keywords = ['Lethal Hits', 'Sustained Hits 1'];
 const controlSwitches = Object.entries(switchLabels) as [keyof typeof switchLabels, string][];
 const controlButtons = Object.entries(buttonLabels) as [keyof typeof buttonLabels, string][];

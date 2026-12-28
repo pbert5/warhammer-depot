@@ -1,0 +1,161 @@
+/* The real label doubles as the empty prompt. Retain the example on focus. */
+:root[data-depot-theme='test'][data-test-effects~='labels'] .model-detail-field {
+  position: relative;
+  & > span {
+    position: absolute;
+    pointer-events: none;
+    inset-inline: .8rem;
+    top: .8rem;
+    line-height: 1.25rem;
+    color: var(--fg-muted);
+  }
+  & input { height: 2.9rem; padding-inline: .8rem; }
+  & input:not(:focus)::placeholder { color: transparent; }
+  &:is(:focus-within, :has(input:not(:placeholder-shown))) {
+    & > span {
+      top: -.55rem;
+      inset-inline-end: auto;
+      background: var(--surface-card);
+      color: var(--fg-accent);
+      border-radius: .4rem;
+      padding-inline: .35rem;
+      font-size: .74rem;
+      font-weight: bold;
+    }
+    & input { padding-top: .4rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & > span { transition: top .18s, font-size .18s; }
+  }
+}
+
+:root[data-depot-theme='test'][data-test-finish='soft'] {
+  & .custom-loadout-caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  & :is(input,textarea).input-base:is(:required,[aria-label]):not([type='search']) {
+    border: 2px solid var(--surface-card);
+    background-color: var(--surface-muted);
+    border-radius: .9rem;
+    min-height: 2.75rem;
+    box-shadow: var(--test-inset), 0 1px 0 var(--test-light), 0 -1px 0 var(--test-shade);
+    &:required:invalid { border-inline-start: 4px solid var(--fg-accent); }
+    &:user-invalid { border-color: var(--color-danger-fg, #cf5262); }
+    &:focus-visible { outline: 2px solid var(--fg-accent); outline-offset: 2px; }
+    &::placeholder { color: var(--fg-muted); }
+  }
+  & :is([data-testid='inventory-editor'], .test-control-choice, .theme-options) input[type='radio'] {
+    appearance: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 50%;
+    background: var(--surface-muted);
+    border: 1px solid var(--line-strong);
+    box-shadow: var(--test-inset);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    &::before {
+      content: '';
+      width: .62rem;
+      height: .62rem;
+      border-radius: 50%;
+      background: var(--fg-accent);
+      box-shadow: inset 0 1px 2px #fff6, 0 1px 2px var(--test-shade);
+      scale: 0;
+      @media (prefers-reduced-motion: no-preference) { transition: scale .22s cubic-bezier(.3,1.6,.5,1); }
+    }
+    &:checked { border-color: var(--fg-accent); }
+    &:checked::before { scale: 1; }
+    @media (forced-colors: active) {
+      appearance: auto;
+      &::before { content: none; }
+    }
+  }
+}
+
+/* Share the finish between the swatch and its live control. LAN has its own rocker. */
+:is(:root[data-test-switch='pearl'] .depot-switch-track:has(input:not([data-testid=lan-access-toggle])),
+    [data-test-preview-switch='pearl'] .depot-switch-track) {
+  background: var(--surface-muted);
+  border-color: var(--surface-card);
+  box-shadow: var(--test-inset), 0 1px 1px var(--test-light);
+  & > span {
+    background: radial-gradient(circle at 32% 24%, #fff 0%, #e5ecf1 32%, #96aabd 88%);
+    box-shadow: 1px 2px 4px #09172c66;
+  }
+  &:has(:checked), .test-control-choice:has(:checked) & {
+    background: var(--test-accent);
+  }
+}
+:is(:root[data-test-switch='grip'] .depot-switch-track:has(input:not([data-testid=lan-access-toggle])),
+    [data-test-preview-switch='grip'] .depot-switch-track) {
+  border-radius: .4rem;
+  background: linear-gradient(#253041, #52647a);
+  box-shadow: 0 0 0 2px var(--line-strong), inset 0 2px 3px #0006;
+  & > span {
+    border-radius: .28rem;
+    background: radial-gradient(circle, #475363 1.1px, transparent 1.3px) center / 5px 5px,
+      linear-gradient(#f8fcff, #a1b4c6);
+    box-shadow: inset 0 1px 1px #fff, 0 2px 3px #0007;
+  }
+  &:has(:checked), .test-control-choice:has(:checked) & {
+    background: var(--test-accent);
+  }
+}
+
+/* A raised cap inside a darker seat. The button keeps its original hit area. */
+:is(:root[data-test-button='pill'] button, [data-test-preview-button='pill'] span)[data-depot-button='default']:is(:enabled, :disabled, span) {
+  border: 2px solid #162335;
+  border-radius: 100rem;
+  color: var(--color-accent-ink);
+  background: linear-gradient(165deg, #ffffff30, transparent 54%, #0002), var(--test-accent);
+  box-shadow: inset 0 2px 1px #ffffff80, inset 0 -3px 3px #0002, 0 3px #101a2b, 0 5px 9px #101a2b42;
+  &:active, .test-control-choice:active & {
+    box-shadow: inset 0 3px 6px #0005, inset 0 -1px #fff4, 0 1px #101a2b;
+  }
+  &:disabled { box-shadow: none; opacity: .55; }
+}
+
+:root[data-depot-theme='test'][data-test-finish='soft'] :is(.battle-wound-stepper, .quantity-stepper) > button:is(:enabled,:disabled) {
+  border-radius: 50%;
+  border: 2px solid var(--surface-muted);
+  color: var(--fg);
+  background: linear-gradient(145deg, var(--surface-elevated), var(--surface-soft));
+  box-shadow: inset 1px 2px 2px var(--test-light), inset -1px -2px 2px var(--test-shade),
+    0 2px 0 var(--line-strong), 0 4px 6px var(--test-shade);
+  font-weight: bold;
+  & svg { stroke-width: 2.8; }
+  &:enabled:hover { color: var(--fg-accent); border-color: var(--line-accent); }
+  &:enabled:active { box-shadow: var(--test-inset); }
+  &:disabled { background: var(--surface-muted); box-shadow: none; color: var(--fg-muted); }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: box-shadow .18s, translate .22s cubic-bezier(.3,1.7,.4,1), scale .2s;
+    &:enabled:active { translate: 0 2px; scale: .965; transition-duration: 0s; }
+  }
+  @media (prefers-reduced-motion: reduce) { transition: none; translate: none; scale: none; }
+}
+
+@container (min-width: 38rem) {
+  .test-settings .test-control-choices:has([name='testSwitch'],[name='testButton']) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+:root[data-depot-theme='test'][data-test-finish='soft'] [data-testid='inventory-editor'] {
+  & select.input-base { min-height: 2.75rem; }
+  & .model-quantity {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 2.75rem minmax(0,1fr) 2.75rem;
+    gap: .25rem;
+    & button { display: grid; place-items: center; height: 2.75rem; font-size: 1.25rem; cursor: pointer; }
+    & button:disabled { cursor: default; opacity: .6; }
+    & input { appearance: textfield; min-width: 0; text-align: center; padding-inline: .125rem; }
+    & input::-webkit-inner-spin-button, & input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+  }
+}

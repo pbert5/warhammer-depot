@@ -9,7 +9,7 @@ export const testDefaults: TestOptions = {
   testDepth: '3',
   testTint: 'teal',
   testSwitch: 'soft',
-  testButton: 'default',
+  testButton: 'pill',
   testLoader: 'chase',
   testFacets: 'true',
   testExpand: 'true',

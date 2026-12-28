@@ -115,7 +115,8 @@
 +++ b/packages/web/src/components/ui/quantity-stepper/index.tsx
 @@ -37,6 +37,7 @@
    return (
-     <div className="inline-flex items-center gap-1">
+-    <div className="inline-flex items-center gap-1">
++    <div className="quantity-stepper inline-flex items-center gap-1">
        <IconButton
 +        type="button"
          size={size}

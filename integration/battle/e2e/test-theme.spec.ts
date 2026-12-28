@@ -42,7 +42,7 @@ test('Test theme separates sheets from definitions and preserves datasheet state
   await expect(root).toHaveAttribute('data-test-tint', 'violet');
   await settings.getByRole('slider').press('End');
   await expect(root).toHaveAttribute('data-test-depth', '5');
-  await expect(settings.locator('.test-control-choice')).toHaveCount(18);
+  await expect(settings.locator('.test-control-choice')).toHaveCount(21);
   await expect(settings.locator('.test-loader')).toHaveCount(10);
   await settings.locator('label:has([name=testSwitch][value=sky])').click();
   await expect(root).toHaveAttribute('data-test-switch', 'sky');
@@ -125,4 +125,83 @@ test('Test theme separates sheets from definitions and preserves datasheet state
   await settings.getByRole('button', { name: 'Reset effects' }).click();
   await expect(root).toHaveAttribute('data-test-finish', 'soft');
   await expect(root).toHaveAttribute('data-test-tint', 'teal');
+});
+
+test('Soft form controls keep compact labels readable when adding and editing models', async ({
+  page, request, baseURL
+}) => {
+  const response = await request.post('/api/profiles', {
+    data: { displayName: 'E2E compact forms', kind: 'e2e' }
+  });
+  await expect(response).toBeOK();
+  const { id } = await response.json();
+  await page.context().setExtraHTTPHeaders({ 'x-depot-profile-id': id });
+  await page.context().addCookies([{ name: 'depot_profile_id', value: id, url: baseURL! }]);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/settings');
+  const root = page.locator('html');
+  const radio = (name: string) => page.getByRole('radio', { name, exact: true });
+  await radio('Test').click();
+  await expect(root).toHaveAttribute('data-test-button', 'pill');
+  await radio('Pearl switch').click();
+  await expect(root).toHaveAttribute('data-test-switch', 'pearl');
+  await radio('Dimpled switch').click();
+  await expect(root).toHaveAttribute('data-test-switch', 'grip');
+  await radio('Standard button').click();
+  await expect(root).toHaveAttribute('data-test-button', 'default');
+  await radio('Soft pill button').click();
+  await expect(root).toHaveAttribute('data-test-button', 'pill');
+  await page.getByTestId('theme-dark').click();
+  await page.goto('/collections');
+  await expect(root).toHaveAttribute('data-test-switch', 'grip');
+  await expect(root).toHaveAttribute('data-test-button', 'pill');
+  await page.getByTestId('create-collection-button').click();
+  await page.getByLabel('Name', { exact: true }).fill('Soft inventory');
+  await page.getByLabel('Faction').selectOption('necrons');
+  await page.getByTestId('create-collection-submit').click();
+  await page.getByTestId('add-collection-units-button').click();
+  await page.getByTestId('datasheet-search').fill('Necron Warriors');
+  await page.getByTestId('add-datasheet-necron-warriors').click();
+  const editor = page.getByTestId('inventory-editor');
+  const decrease = editor.getByRole('button', { name: 'Decrease model count' });
+  await expect(decrease).toBeDisabled();
+  await editor.getByRole('button', { name: 'Increase model count' }).click();
+  await expect(editor.getByLabel('Quantity')).toHaveValue('2');
+  await decrease.click();
+  await expect(editor.getByLabel('Quantity')).toHaveValue('1');
+  const field = editor.getByLabel('Model details (optional)');
+  const label = editor.locator('.model-detail-field > span');
+  const top = () => label.evaluate(el => el.getBoundingClientRect().top -
+    el.parentElement!.getBoundingClientRect().top);
+  await expect(field).toBeVisible();
+  expect(await top()).toBeGreaterThan(0);
+  await expect(field).not.toHaveAttribute('required');
+  await field.focus();
+  expect(await top()).toBeLessThan(0);
+  await field.fill('Blue backpack');
+  await field.blur();
+  expect(await top()).toBeLessThan(0);
+  const custom = radio('Custom loadout');
+  await custom.check();
+  await expect(custom).toHaveCSS('appearance', 'none');
+  const name = editor.getByRole('textbox', { name: 'Custom loadout', exact: true });
+  await expect(name).toHaveAttribute('required');
+  await expect(editor.getByTestId('inventory-save')).toBeDisabled();
+  await name.fill('Converted weapons');
+  const stepper = editor.locator('.quantity-stepper:not(.model-quantity)').first();
+  await expect(stepper.locator('button').last()).toHaveCSS('border-radius', '50%');
+  for (const width of [1280, 390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await editor.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await editor.getByTestId('inventory-save').click();
+  const stock = page.getByTestId('collection-inventory');
+  await expect(stock).toContainText('Blue backpack');
+  await stock.getByRole('button', { name: 'Sort models' }).click();
+  await expect(field).toHaveValue('Blue backpack');
+  await expect(editor.getByRole('button', { name: 'Increase model count' })).toBeDisabled();
+  expect(await top()).toBeLessThan(0);
+  await field.clear();
+  await field.blur();
+  expect(await top()).toBeGreaterThan(0);
 });
