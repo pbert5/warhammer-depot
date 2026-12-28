@@ -29,6 +29,13 @@ test('uses the same summaries in the roster workflow and rules reference', async
 
   const rosterSummaries = page.getByTestId('roster-detachment-summaries');
   await expect(rosterSummaries.getByTestId('detachment-summary')).toHaveText(texts);
+  const disclosure = rosterSummaries.locator('summary');
+  const firstSummary = rosterSummaries.getByTestId('detachment-summary').first();
+  await expect(disclosure).toBeVisible();
+  await expect(firstSummary).toBeHidden();
+  await disclosure.focus();
+  await page.keyboard.press('Enter');
+  await expect(firstSummary).toBeVisible();
   await expect(page.getByTestId('empty-roster-state')).toBeVisible();
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 844 });
@@ -36,6 +43,9 @@ test('uses the same summaries in the roster workflow and rules reference', async
       region.scrollWidth <= region.clientWidth + 1
     ))).toBe(true);
   }
+
+  await disclosure.click();
+  await expect(firstSummary).toBeHidden();
 
   const settings = page.getByRole('dialog', { name: 'List settings' });
   const toggle = settings.getByRole('checkbox', { name: 'Show detachment summaries' });

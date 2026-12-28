@@ -20,13 +20,15 @@ export function RosterDetachmentSummaries({ detachments, factionSlug }: {
   if (!showDetachmentSummaries || detachments.length === 0) return null;
 
   return (
-    <section
-      aria-label="Detachment summaries"
-      className="surface-card flex min-w-0 flex-col gap-3 p-3"
+    <details
+      className="surface-card min-w-0"
       data-testid="roster-detachment-summaries"
     >
+      <summary className="focus-ring-primary min-h-11 cursor-pointer rounded-sm px-3 py-3 text-sm font-semibold text-foreground">
+        Detachment summaries
+      </summary>
       {detachments.map((detachment) => (
-        <div key={detachment.id || detachment.slug} className="flex min-w-0 flex-col gap-1">
+        <div key={detachment.id || detachment.slug} className="flex min-w-0 flex-col gap-1 px-3 pb-3">
           <h2 className="break-words text-sm font-semibold text-foreground">
             {factionSlug ? (
               <Link
@@ -43,6 +45,6 @@ export function RosterDetachmentSummaries({ detachments, factionSlug }: {
           <DetachmentSummary detachment={detachment} />
         </div>
       ))}
-    </section>
+    </details>
   );
 }
