@@ -127,11 +127,9 @@
 }
 
 .wound-trigger { display: none; }
-/* Keep the amount inline for touch and narrow screens. The overlay shares
-   an edge with the meter so moving onto it never crosses a hover gap. */
+/* Desktop disclosure stays inside the HP group. Touch keeps the controls visible. */
 @media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
   :root[data-depot-theme='test'] .battle-overview-hp[data-tray] {
-    position: relative;
     grid-template-columns: minmax(0,1fr);
     & .battle-hp-summary { grid-template-columns: auto minmax(0,1fr) auto auto; }
     & .wound-trigger {
@@ -149,26 +147,12 @@
       &[aria-expanded='true'] { box-shadow: var(--test-inset); }
     }
     & .battle-adjust {
-      position: absolute;
-      inset-inline: 0;
-      z-index: 11; /* Clear the unit photo zoom button at z-10. */
-      padding: .625rem;
-      background: var(--surface-elevated);
-      border: 1px solid var(--line-subtle);
-      border-radius: 1.15rem;
-      box-shadow: var(--elevation-3);
-      @media (prefers-reduced-motion: no-preference) {
-        animation: wound-rise .22s cubic-bezier(.2,1.35,.42,1);
-      }
+      background: transparent;
+      border-top: 1px solid var(--line-subtle);
+      padding-block: .625rem .25rem;
     }
     &[data-tray='closed'] .battle-adjust { display: none; }
-    &[data-tray='above'] .battle-adjust { bottom: calc(100% - 2px); }
-    &[data-tray='below'] .battle-adjust { top: calc(100% - 2px); }
   }
-}
-@keyframes wound-rise {
-  from { opacity: .2; box-shadow: 0 1px 2px #0002; }
-  to { opacity: 1; box-shadow: var(--elevation-3); }
 }
 
 /* Two rounded layers give the cap a dark seat and a lit upper lip. */
