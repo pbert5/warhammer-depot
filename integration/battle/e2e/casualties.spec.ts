@@ -910,7 +910,8 @@ test.describe('Roster casualties and attack summary', () => {
           const actions = [...el.querySelectorAll('.battle-actions button')];
           return (
             (!photo || photo.width < box.width / 2) &&
-            actions.length === 2 &&
+            actions.length === 3 &&
+            actions.some((button) => button.getAttribute('aria-label')?.startsWith('Walkthrough for ')) &&
             actions.every((button) => {
               const bounds = button.getBoundingClientRect();
               return bounds.left >= box.left && bounds.right <= box.right;
