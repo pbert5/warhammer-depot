@@ -67,6 +67,23 @@ test.describe('Roster casualties and attack summary', () => {
     const heal = card.getByRole('button', { name: 'Heal', exact: true });
     const damage = card.getByRole('button', { name: 'Apply damage' });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const tray = card.locator('.battle-adjust');
+    const adjust = card.getByRole('button', { name: 'Adjust wounds' });
+    await page.mouse.move(0, 0);
+    await expect(tray).toBeHidden();
+    await card.getByRole('meter').hover();
+    await expect(tray).toBeVisible();
+    await plus.hover();
+    await expect(plus).toBeVisible();
+    await expect(damage).toHaveCSS('border-radius', /[0-9]{3,}px/);
+    await page.mouse.move(0, 0);
+    await expect(tray).toBeHidden();
+    await adjust.press('Enter');
+    await expect(tray).toBeVisible();
+    await plus.press('Escape');
+    await expect(tray).toBeHidden();
+    await expect(adjust).toBeFocused();
+    await adjust.press('Space');
     await expect(heal).toBeDisabled();
     await expect(heal).toHaveCSS('box-shadow', 'none');
     for (const control of [plus, damage, card.getByTestId('casualties'), card.locator('.battle-open'),
@@ -87,6 +104,7 @@ test.describe('Roster casualties and attack summary', () => {
     await expect(heal).not.toHaveCSS('transition-property', /translate/);
     for (const width of [1280, 390, 360]) {
       await page.setViewportSize({ width, height: 844 });
+      if (width < 768) await expect(adjust).toBeHidden();
       await expect(heal).toBeVisible();
       const overflow = await card.evaluate(el => el.scrollWidth - el.clientWidth);
       expect(overflow).toBeLessThanOrEqual(1);

@@ -13,6 +13,7 @@ import './slaanesh.css';
 import './slaanesh-court.css';
 import './theme-picker.css';
 import './soft-buttons.css';
+import './test-fitted.css';
 
 const icons = {
   'machine-god': Cog,

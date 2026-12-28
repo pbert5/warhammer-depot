@@ -22,9 +22,22 @@ test('Test theme separates sheets from definitions and preserves datasheet state
       .evaluate((node) => node.scrollWidth - node.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
   };
+  let lan = false;
+  await page.route('**/api/depot-lan-access', async route => {
+    if (route.request().method() === 'PUT') lan = route.request().postDataJSON().enabled;
+    await route.fulfill({ json: { enabled: lan } });
+  });
   await page.goto('/settings');
   await radio('Test').click();
   await expect(root).toHaveAttribute('data-test-finish', 'soft');
+  const sky = page.getByTestId('theme');
+  const positions = new Set<string>();
+  for (const mode of ['light', 'system', 'dark']) {
+    await page.getByTestId('theme-' + mode).click();
+    await expect(page.getByTestId('theme-' + mode)).toHaveAttribute('aria-checked', 'true');
+    positions.add(await sky.evaluate(el => getComputedStyle(el, '::after').left));
+  }
+  expect(positions.size).toBe(3);
   await radio('violet').click();
   await expect(root).toHaveAttribute('data-test-tint', 'violet');
   await settings.getByRole('slider').press('End');
@@ -33,6 +46,12 @@ test('Test theme separates sheets from definitions and preserves datasheet state
   await expect(settings.locator('.test-loader')).toHaveCount(10);
   await settings.locator('label:has([name=testSwitch][value=sky])').click();
   await expect(root).toHaveAttribute('data-test-switch', 'sky');
+  const rocker = page.getByTestId('lan-access-toggle');
+  await expect(rocker.locator('..')).toHaveCSS('height', '76px');
+  await rocker.click();
+  await expect(rocker).toBeChecked();
+  await rocker.press('Space');
+  await expect(rocker).not.toBeChecked();
   await settings.locator('label:has([name=testButton][value=aurora])').click();
   await expect(root).toHaveAttribute('data-test-button', 'aurora');
   await settings.locator('label:has([name=testLoader][value=kiwi])').click();

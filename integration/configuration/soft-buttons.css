@@ -82,7 +82,6 @@
         --outer-dark: transparent;
         --down: var(--press-distance);
         --groove: var(--test-shade);
-        --test-light-pressed: transparent;
         --rim: color-mix(in srgb, var(--test-light) 60%, transparent);
         border-color: var(--line-accent);
         translate: none;

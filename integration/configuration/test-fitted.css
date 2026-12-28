@@ -1,0 +1,181 @@
+/* The three existing radios are the hit targets across a single moving sky. */
+:root[data-depot-theme='test'] [data-testid='theme'] {
+  --orbit: 16.667%;
+  --sky: #459bd9;
+  --horizon: #ace1ff;
+  --orb: #ffdc4c;
+  --cloud: white;
+  --stars: transparent;
+  position: relative;
+  isolation: isolate;
+  padding: 0;
+  gap: 0;
+  border-radius: 1.4rem;
+  border: 2px solid var(--line-strong);
+  background: var(--surface-card);
+  box-shadow: var(--test-raised);
+  &:has([data-testid='theme-system'][aria-checked='true']) { --orbit: 50%; }
+  &:has([data-testid='theme-dark'][aria-checked='true']) { --orbit: 83.333%; }
+  &::before, &::after { content: ''; position: absolute; pointer-events: none; z-index: -1; }
+  &::before {
+    inset: 0 0 auto;
+    height: 3.4rem;
+    border-radius: 1.25rem 1.25rem .55rem .55rem;
+    background:
+      radial-gradient(circle at 24% 24%, var(--stars) 1px, transparent 2px) 0 0 / 71px 37px,
+      radial-gradient(circle at 62% 55%, var(--stars) 1.4px, transparent 2px) 0 0 / 105px 48px,
+      radial-gradient(circle at 27% 110%, var(--cloud) 18px, transparent 19px) 0 0 / 68px 100%,
+      radial-gradient(circle at 65% 115%, var(--cloud) 24px, transparent 25px) 0 0 / 68px 100%,
+      linear-gradient(var(--sky), var(--horizon));
+    box-shadow: inset 0 3px 7px #0b254967;
+  }
+  &::after {
+    top: .38rem;
+    left: var(--orbit);
+    translate: -50% 0;
+    width: 2.6rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--orb);
+    box-shadow: inset 2px 2px 2px #fff9, inset -3px -4px 3px #75421240, 0 2px 4px #142a5577,
+      0 0 0 6px #ffffff30, 0 0 0 14px #ffffff1f;
+  }
+  & [role='radio'] {
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    border: 0;
+    padding: 3.65rem .25rem .45rem;
+    font-size: .9rem;
+    cursor: pointer;
+    &[aria-checked='true'] { color: var(--fg-accent); text-decoration: underline 2px; text-underline-offset: 3px; }
+  }
+}
+:root.dark[data-depot-theme='test'] [data-testid='theme'] {
+  --sky: #111731;
+  --horizon: #40507e;
+  --cloud: transparent;
+  --stars: #fffdef;
+  --orb: radial-gradient(circle at 32% 55%, #a4a5aa 14%, transparent 16%),
+    radial-gradient(circle at 68% 26%, #b1b4b9 9%, transparent 11%),
+    radial-gradient(circle at 65% 74%, #b1b4b9 8%, transparent 10%), #e4e3d7;
+}
+:root[data-depot-theme='test'] .test-tints {
+  perspective: 700px;
+  padding-block: .9rem .3rem;
+  gap: .3rem;
+  & label {
+    border-radius: .45rem;
+    min-height: 3.15rem;
+    box-shadow: inset 0 2px 1px #ffffff50, inset 0 -5px 3px #0002, 0 4px 6px #0002;
+    &:has(:checked) { outline: 2px solid var(--fg); outline-offset: 2px; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-depot-theme='test'] [data-testid='theme']::after { transition: left .45s cubic-bezier(.2,1.25,.45,1); }
+  :root[data-depot-theme='test'] .test-tints label {
+    transition: transform .24s ease;
+    &:has(+ label:is(:hover,:focus-within)) { transform: rotateY(-16deg) translateY(-3px); }
+    &:is(:hover,:focus-within) + label { transform: rotateY(16deg) translateY(-3px); }
+    &:is(:hover,:focus-within) { transform: translate3d(0,-7px,38px); z-index: 1; }
+  }
+}
+
+/* LAN has a dedicated latching rocker. The native switch still owns all actions. */
+:root[data-depot-theme='test'] [data-testid='lan-access-section'] .depot-switch-track {
+  width: 3.75rem;
+  height: 4.75rem;
+  border-radius: .7rem;
+  border: 5px solid #14161a;
+  background: #08090b;
+  box-shadow: 0 1px 1px #fff7, 0 -1px 1px #0008, var(--test-raised);
+  perspective: 9rem;
+  & > input { z-index: 2; }
+  & > span {
+    width: 100%;
+    height: 100%;
+    translate: none;
+    border-radius: .35rem;
+    transform: rotateX(16deg);
+    background: radial-gradient(#ffffff30 .8px,transparent 1px) 0 0 / 4px 4px,
+      linear-gradient(#a53838,#792128 48%,#a22b2f);
+    box-shadow: inset 0 2px 1px #ffffff70, inset 0 -2px 2px #0005, 0 -5px #40191b;
+    &::before, &::after {
+      position: absolute;
+      left: 50%;
+      translate: -50% 0;
+      content: '';
+    }
+    &::before { width: 3px; height: .8rem; top: .6rem; background: #fff; }
+    &::after { width: .8rem; height: .8rem; bottom: .6rem; border: 2px solid white; border-radius: 50%; }
+  }
+  &:has(:checked) > span {
+    transform: rotateX(-16deg);
+    background: radial-gradient(#fff3 .8px,transparent 1px) 0 0 / 4px 4px,
+      linear-gradient(#ffb46a,#fd472a 42%,#bb2925);
+    box-shadow: inset 0 2px 2px #fff7, 0 5px #611c1f, 0 0 14px #ff583aaa;
+  }
+}
+
+.wound-trigger { display: none; }
+/* Keep the amount inline for touch and narrow screens. The overlay shares
+   an edge with the meter so moving onto it never crosses a hover gap. */
+@media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
+  :root[data-depot-theme='test'] .battle-overview-hp[data-tray] {
+    position: relative;
+    grid-template-columns: minmax(0,1fr);
+    & .battle-hp-summary { grid-template-columns: auto minmax(0,1fr) auto auto; }
+    & .wound-trigger {
+      display: grid;
+      place-items: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 50%;
+      background: var(--surface-card);
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: var(--fg-accent);
+      box-shadow: var(--test-raised);
+      cursor: pointer;
+      &[aria-expanded='true'] { box-shadow: var(--test-inset); }
+    }
+    & .battle-adjust {
+      position: absolute;
+      inset-inline: 0;
+      z-index: 5;
+      padding: .625rem;
+      background: var(--surface-elevated);
+      border: 1px solid var(--line-subtle);
+      border-radius: 1.15rem;
+      box-shadow: var(--elevation-3);
+      @media (prefers-reduced-motion: no-preference) {
+        animation: wound-rise .22s cubic-bezier(.2,1.35,.42,1);
+      }
+    }
+    &[data-tray='closed'] .battle-adjust { display: none; }
+    &[data-tray='above'] .battle-adjust { bottom: calc(100% - 2px); }
+    &[data-tray='below'] .battle-adjust { top: calc(100% - 2px); }
+  }
+}
+@keyframes wound-rise {
+  from { opacity: .2; box-shadow: 0 1px 2px #0002; }
+  to { opacity: 1; box-shadow: var(--elevation-3); }
+}
+
+/* Two rounded layers give the cap a dark seat and a lit upper lip. */
+:root[data-depot-theme='test'] .battle-adjust button:is([data-depot-button], .battle-wound-stepper button):is(:enabled,:disabled) {
+  --cap: var(--surface-card);
+  border-radius: 100rem;
+  border: 2px solid #141b25;
+  background: linear-gradient(165deg, #ffffff29, transparent 52%, #0001), var(--cap);
+  box-shadow: inset 0 2px 1px #fff6, inset 0 -3px 2px #0002, 0 3px #141b25, 0 5px 7px #0003;
+  &[data-depot-button='error'] { --cap: color-mix(in srgb, currentColor 13%, var(--surface-card)); }
+  &[data-depot-button='secondary']:enabled { color: var(--fg-accent); --cap: var(--surface-accent); }
+  &:enabled:active {
+    box-shadow: inset 0 3px 5px #0005, inset 0 -1px #fff4, 0 1px #141b25;
+  }
+  &:disabled { box-shadow: none; border-color: var(--line-subtle); background: var(--surface-muted); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-depot-theme='test'] [data-testid='lan-access-section'] .depot-switch-track > span { transition: none; }
+}

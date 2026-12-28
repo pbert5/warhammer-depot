@@ -29,7 +29,7 @@ const effects = [
   ['testFacets', 'Faceted cards', 'Add a dotted, two-tone corner to catalogue cards.'],
   ['testPortraits', 'Lifted miniatures', 'Raise photos on hover or keyboard focus.'],
   ['testLabels', 'Floating labels', 'Keep the search label visible while typing.'],
-  ['testGlass', 'Glass selectors', 'Highlight the selected theme and display mode.'],
+  ['testGlass', 'Glass selectors', 'Highlight the selected visual theme.'],
   ['testPills', 'Colour filters', 'Mark active library filters with colour and a tick.'],
   ['testChecks', 'Glowing checkboxes', 'Light up checked items in filters and forms.']
 ] as const;

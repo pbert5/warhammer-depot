@@ -8,6 +8,8 @@ Choose a style in **Settings → Visual theme**. Depot saves it to the current p
 
 **Test** opens with the **Soft** finish. Adjust the shadow depth and accent, or choose **Flat** for plain surfaces. Tap a weapon ability in the preview for a quick definition. **Compare rules** opens a larger sheet where you can inspect both abilities. Escape closes one layer at a time.
 
+In Test, the Appearance sky follows Light, System or Dark. Hover over or focus a colour swatch to lift it, then select it to save. The LAN switch uses a separate power rocker. On desktop, hover over a unit’s HP or activate **±** to adjust wounds. Press Escape to close the controls. Touch and narrow screens keep them visible.
+
 Under **Cards and pop-ups**, switch the sheet and keyword treatments on or off independently. On 40K datasheets with equipment, **All**, **Wargear** and **Unit rules** keep the profile visible while you narrow the details. In **Controls and loading**, compare all the previews side by side and choose a switch, primary button and loading indicator or change filters and search labels. **Reset effects** restores Test defaults and preserves other profile settings.
 
 **WAAAGH!** starts in its regular Ork style. Switch on **Extreme WAAAGH!** for Radio WAAAGH!, Orky menus and rule text, racing buggies and a draggable sidekick. Tap a buggy to change gears, tap the skull to collect teef, or use the wrench at the top right to open **WAAAGH! effects**. Choose Comic, 8-bit or Low poly art, change the buggy interval and switch individual effects off. Ork units, models and weapons keep their catalogue names in both finishes. Select **Original wording** to read the source rules. **Save effects** keeps your choices with your profile independently of PuppyNet.

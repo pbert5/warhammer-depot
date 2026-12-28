@@ -214,12 +214,43 @@ export function unitHealth(squad: BattleUnit) {
 
 export function OverviewHealth({ squad, update }: DamageProps) {
   const { values } = useConfiguration();
+  const [tray, setTray] = useState<'above' | 'below' | null>(null);
+  const adjust = useRef<HTMLButtonElement>(null);
+  const hideTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(hideTimer.current), []);
   const health = unitHealth(squad);
   if (!health) return null;
   const { maximum, remaining } = health;
   const label = `${squad.unit.datasheet.name} HP`;
+  const canAdjust = values.visualTheme === 'Test' && remaining > 0;
+  function reveal() {
+    window.clearTimeout(hideTimer.current);
+    const button = adjust.current;
+    if (!button?.offsetWidth) return;
+    const top = button.closest('#app-content')?.getBoundingClientRect().top ?? 0;
+    setTray(button.getBoundingClientRect().top - top > 145 ? 'above' : 'below');
+  }
   return (
     <div className="battle-overview-hp" role="group" aria-label={label}
+      data-tray={canAdjust ? tray ?? 'closed' : undefined}
+      onPointerEnter={canAdjust ? reveal : undefined}
+      onPointerLeave={event => {
+        if (!tray) return;
+        const group = event.currentTarget;
+        hideTimer.current = window.setTimeout(() => {
+          if (!group.matches(':hover') && !group.querySelector(':focus-visible')) setTray(null);
+        }, 140);
+      }}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget) && !event.currentTarget.matches(':hover')) setTray(null);
+      }}
+      onKeyDown={event => {
+        if (tray && event.key === 'Escape' && !(event.target as Element).closest('dialog.battle-history')) {
+          event.stopPropagation();
+          adjust.current?.focus();
+          setTray(null);
+        }
+      }}
       onClick={(event) => event.stopPropagation()}>
       <div className="battle-hp-summary">
         <strong aria-live="polite">{remaining}/{maximum} HP</strong>
@@ -232,6 +263,13 @@ export function OverviewHealth({ squad, update }: DamageProps) {
           <span className="battle-hp-hearts" aria-hidden="true">
             {Array.from({ length: maximum }, (_, i) => <span key={i}>{i < remaining ? '♥' : '♡'}</span>)}
           </span>
+        )}
+        {canAdjust && (
+          <button type="button" ref={adjust} className="wound-trigger" aria-label="Adjust wounds"
+            aria-expanded={!!tray} onClick={() => {
+              reveal();
+              adjust.current?.focus();
+            }}>±</button>
         )}
         <DamageHistory history={squad.history} />
       </div>

@@ -1,5 +1,7 @@
 const testReferences = [
   ['Faceted cards', 'Smit-Prajapati/dull-dolphin-40'],
+  ['Wound controls', 'hoshikawamaki/pretty-panther-5'],
+  ['Damage and healing buttons', 'FColombati/spotty-snake-82'],
   ['Power rocker', 'Nawsome/empty-snail-69'],
   ['Seven-square chase', 'ZacharyCrespin/grumpy-stingray-26'],
   ['Walking kiwi', 'AatreyuShau/lazy-quail-10'],
