@@ -1,0 +1,300 @@
+import { useLayoutEffect, useRef, type MouseEvent } from 'react';
+import { clamp, flightPath, release, stepFlight, type FlightKind, type Point } from './flight-motion';
+
+type FlightOptions = {
+  kind: FlightKind;
+  moving: boolean;
+  repeat?: boolean;
+  reverse?: boolean;
+  lane?: number;
+  speed?: number;
+  storageKey?: string;
+  onExit?: () => void;
+  onPet?: () => void;
+};
+
+const nudges: Record<string, Point> = {
+  ArrowLeft: { x: -24, y: 0 }, ArrowRight: { x: 24, y: 0 },
+  ArrowUp: { x: 0, y: -24 }, ArrowDown: { x: 0, y: 24 }
+};
+
+function readPlacement(key: string): Point | undefined {
+  try {
+    const point = JSON.parse(localStorage.getItem(key) ?? 'null');
+    if (Number.isFinite(point?.x) && Number.isFinite(point?.y)
+      && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1) return point;
+  } catch {
+    // Local storage may be unavailable.
+  }
+}
+
+function remember(key: string, point?: Point) {
+  try {
+    if (point) localStorage.setItem(key, JSON.stringify(point));
+    else localStorage.removeItem(key);
+  } catch {
+    // Keep this visit's placement in memory.
+  }
+}
+
+type Sample = Point & { time: number };
+type Grab = { id: number; origin: Point; start: Point; samples: Sample[]; moved: boolean };
+
+function sample(event: PointerEvent): Sample {
+  return { x: event.clientX, y: event.clientY, time: event.timeStamp };
+}
+
+export function useCatFlight(options: FlightOptions) {
+  const actor = useRef<HTMLButtonElement>(null);
+  const latest = useRef(options);
+  const suppressClick = useRef(false);
+  const { kind, moving, repeat, reverse, lane, storageKey } = options;
+  const pathRef = useRef<ReturnType<typeof flightPath> | null>(null);
+  useLayoutEffect(() => { latest.current = options; });
+
+  useLayoutEffect(() => {
+    const button = actor.current!;
+    const scene = button.parentElement!;
+    let content = document.getElementById('app-content');
+    let bounds = scene.getBoundingClientRect();
+    let origin = { x: 0, y: 0 };
+    let stage = { width: 0, height: 0, halfWidth: 0, halfHeight: 0 };
+    let frame = 0;
+    let previous = performance.now();
+    let drag: Grab | undefined;
+    let keyboard = false;
+    let cursor: Point | undefined;
+    let control: Point | undefined;
+    let nextCheck = 0;
+    let lastScroll = content?.scrollTop ?? 0;
+    let placed = !moving && storageKey ? readPlacement(storageKey) : undefined;
+
+    function measure() {
+      bounds = scene.getBoundingClientRect();
+      const rect = button.getBoundingClientRect();
+      origin = { x: button.offsetLeft + button.offsetWidth / 2, y: button.offsetTop + button.offsetHeight / 2 };
+      stage = {
+        width: bounds.width, height: bounds.height,
+        halfWidth: rect.width / 2, halfHeight: rect.height / 2
+      };
+    }
+    measure();
+    let path = pathRef.current ?? flightPath(stage, kind, repeat ? origin : undefined, reverse, lane);
+
+    function paint() {
+      const x = path.x - origin.x;
+      const y = path.y + path.scroll - origin.y;
+      button.style.translate = `${x}px ${y}px`;
+      if (kind === 'roamer' && Math.abs(path.vx) > 22 && !drag) {
+        const facing = path.vx < 0 ? 'left' : 'right';
+        if (button.dataset.facing !== facing) button.dataset.facing = facing;
+      }
+    }
+
+    function position(center: Point) {
+      const mx = Math.min(stage.halfWidth, stage.width / 2);
+      const my = Math.min(stage.halfHeight, stage.height / 2);
+      path.x = clamp(center.x, mx, stage.width - mx);
+      path.y = clamp(center.y, my, stage.height - my);
+      path.scroll = 0;
+      paint();
+    }
+
+    function resize() {
+      const old = stage;
+      measure();
+      if (!stage.width || !stage.height) return;
+      if (placed) {
+        position({ x: placed.x * stage.width, y: placed.y * stage.height });
+      } else if (!old.width || !old.height) {
+        path = flightPath(stage, kind, repeat ? origin : undefined, reverse, lane);
+      } else if (!drag) {
+        path.x *= stage.width / old.width;
+        path.y *= stage.height / old.height;
+      }
+      paint();
+    }
+
+    function save() {
+      if (moving || !stage.width || !stage.height) return;
+      placed = { x: path.x / stage.width, y: path.y / stage.height };
+      button.dataset.placed = 'true';
+      if (storageKey) remember(storageKey, placed);
+    }
+
+    // Probe just ahead occasionally instead of measuring every control on every frame.
+    function lookAhead() {
+      const x = bounds.left + path.x + path.vx * 0.6;
+      const y = bounds.top + path.y + path.scroll + path.vy * 0.6;
+      const hit = document.elementFromPoint?.(x, y)?.closest('button, a, input, select, textarea, [role=button]');
+      if (!hit || hit.closest('.puppynet')) return;
+      const rect = hit.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2 - bounds.left, y: rect.top + rect.height / 2 - bounds.top };
+    }
+
+    function tick(now: number) {
+      const dt = clamp((now - previous) / 1000, 0, 0.05);
+      previous = now;
+      if (!drag && !keyboard && stage.width && stage.height) {
+        if (kind === 'roamer' && now > nextCheck) {
+          control = lookAhead();
+          nextCheck = now + 200;
+        }
+        const elapsed = path.escaping ? dt : dt * (latest.current.speed ?? 1);
+        if (stepFlight(path, stage, elapsed, cursor, control)) {
+          latest.current.onExit?.();
+          if (!repeat) return;
+          path = flightPath(stage, kind);
+        }
+        paint();
+      }
+      frame = requestAnimationFrame(tick);
+    }
+
+    // The router can replace the main scroller while the overlay stays mounted.
+    function scroll(event: Event) {
+      if (!(event.target instanceof HTMLElement) || event.target.id !== 'app-content') return;
+      if (event.target !== content) {
+        content = event.target;
+        lastScroll = 0;
+      }
+      const delta = lastScroll - content.scrollTop;
+      lastScroll = content.scrollTop;
+      if (drag || keyboard) return;
+      const panel = content.getBoundingClientRect();
+      const x = bounds.left + path.x;
+      const y = bounds.top + path.y + path.scroll;
+      if (x >= panel.left && x <= panel.right && y >= panel.top && y <= panel.bottom) {
+        path.scroll = clamp(path.scroll + delta * 0.24, -75, 75);
+      }
+    }
+
+    function track(event: PointerEvent) {
+      cursor = event.pointerType === 'mouse' && !event.buttons
+        ? { x: event.clientX - bounds.left, y: event.clientY - bounds.top } : undefined;
+    }
+    function leave() { cursor = undefined; }
+
+    function down(event: PointerEvent) {
+      if (drag || event.button !== 0) return;
+      event.preventDefault();
+      measure();
+      const rect = button.getBoundingClientRect();
+      const start = { x: rect.left + rect.width / 2 - bounds.left, y: rect.top + rect.height / 2 - bounds.top };
+      drag = { id: event.pointerId, origin: sample(event), start, samples: [sample(event)], moved: false };
+      keyboard = false;
+      suppressClick.current = false;
+      button.setPointerCapture(event.pointerId);
+      button.focus({ preventScroll: true });
+      button.dataset.dragging = 'true';
+    }
+
+    function move(event: PointerEvent) {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.origin.x;
+      const dy = event.clientY - drag.origin.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+      drag.moved = true;
+      const samples = drag.samples;
+      samples.push(sample(event));
+      while (samples.length > 2 && samples[0].time < event.timeStamp - 90) samples.shift();
+      position({ x: drag.start.x + dx, y: drag.start.y + dy });
+    }
+
+    function end(event: PointerEvent) {
+      if (!drag || event.pointerId !== drag.id) return;
+      const { moved, samples } = drag;
+      drag = undefined;
+      button.dataset.dragging = 'false';
+      suppressClick.current = moved;
+      if (!moved) return;
+      if (!moving) return save();
+      const first = samples[0];
+      const last = samples[samples.length - 1];
+      const fresh = event.type === 'pointerup' && event.timeStamp - last.time < 90;
+      const dt = Math.max(16, event.timeStamp - first.time) / 1000;
+      release(path, fresh
+        ? { x: (last.x - first.x) / dt, y: (last.y - first.y) / dt }
+        : { x: 0, y: 0 });
+    }
+
+    function focus() {
+      if (!drag && button.matches(':focus-visible')) {
+        keyboard = true;
+        position({ x: path.x, y: path.y + path.scroll });
+      }
+    }
+    function blur() { keyboard = false; }
+    function keyDown(event: KeyboardEvent) {
+      if (drag) return;
+      if (event.key === 'Home') {
+        event.preventDefault();
+        if (storageKey) remember(storageKey);
+        placed = undefined;
+        button.dataset.placed = 'false';
+        path = flightPath(stage, kind, repeat ? origin : undefined, reverse, lane);
+        keyboard = false;
+        paint();
+        return;
+      }
+      const direction = nudges[event.key];
+      if (!direction) return;
+      event.preventDefault();
+      const rect = button.getBoundingClientRect();
+      keyboard = true;
+      position({
+        x: rect.left + rect.width / 2 - bounds.left + direction.x,
+        y: rect.top + rect.height / 2 - bounds.top + direction.y
+      });
+      save();
+    }
+
+    button.dataset.placed = String(Boolean(placed));
+    button.dataset.dragging = 'false';
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(scene);
+    observer.observe(button);
+    button.addEventListener('pointerdown', down);
+    button.addEventListener('pointermove', move);
+    button.addEventListener('pointerup', end);
+    button.addEventListener('pointercancel', end);
+    button.addEventListener('lostpointercapture', end);
+    button.addEventListener('focus', focus);
+    button.addEventListener('blur', blur);
+    button.addEventListener('keydown', keyDown);
+    if (moving) {
+      frame = requestAnimationFrame(tick);
+      document.addEventListener('scroll', scroll, true);
+      if (kind === 'roamer') {
+        document.addEventListener('pointermove', track);
+        document.addEventListener('pointerleave', leave);
+      }
+    }
+    return () => {
+      pathRef.current = path;
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      document.removeEventListener('scroll', scroll, true);
+      document.removeEventListener('pointermove', track);
+      document.removeEventListener('pointerleave', leave);
+      button.removeEventListener('pointerdown', down);
+      button.removeEventListener('pointermove', move);
+      button.removeEventListener('pointerup', end);
+      button.removeEventListener('pointercancel', end);
+      button.removeEventListener('lostpointercapture', end);
+      button.removeEventListener('focus', focus);
+      button.removeEventListener('blur', blur);
+      button.removeEventListener('keydown', keyDown);
+    };
+  }, [kind, moving, repeat, reverse, lane, storageKey]);
+
+  return {
+    ref: actor,
+    onClick(event: MouseEvent) {
+      event.stopPropagation();
+      if (event.detail && suppressClick.current) return;
+      options.onPet?.();
+    }
+  };
+}

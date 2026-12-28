@@ -268,7 +268,6 @@ const intensityChoices = [
 ] as const;
 const flightControls = [
   { key: 'neonRoamerCount', label: 'Roamers on screen', unit: '' },
-  { key: 'neonBannerChance', label: 'Banner chance', unit: '%' },
   { key: 'neonCatSize', label: 'Average cat size', unit: ' px' },
   { key: 'neonCatSizeSD', label: 'Size standard deviation (SD)', unit: ' px' }
 ] as const;
@@ -277,7 +276,8 @@ const launchControls = [
   { key: 'neonLaunchChance', label: 'Cat launch chance', unit: '%' },
   { key: 'neonLaunchJitter', label: 'Cat launch jitter', unit: '%' },
   { key: 'neonLaunchBatch', label: 'Cats per launch', unit: '' },
-  { key: 'neonLaunchLimit', label: 'Max scheduled cats', unit: '' }
+  { key: 'neonLaunchLimit', label: 'Max scheduled cats', unit: '' },
+  { key: 'neonBannerChance', label: 'Banner chance', unit: '%' }
 ] as const;
 const propLimit = { key: 'neonPropLimit', label: 'Maximum props per layer', unit: '' } as const;
 type Slider = (typeof flightControls)[number] | (typeof launchControls)[number] | typeof propLimit;
@@ -446,8 +446,8 @@ export function NeonPicker({
       <section aria-label="Scheduled launches">
         <h3>Scheduled launches</h3>
         <p id={launchHelpId}>
-          Each selected cat rolls its own chance to launch. Up to two can carry banners at once.
-          Set the interval to 0 to keep only the regular Roamers.
+          Each selected cat gets a chance to join the Roamers. Banner chance gives it a message,
+          with up to two banners at once. Set the interval to 0 to stop extra launches.
         </p>
         <div className="neon-picker__launch">
           {launchControls.map(renderSlider)}

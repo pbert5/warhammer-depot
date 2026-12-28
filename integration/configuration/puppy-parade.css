@@ -2,7 +2,7 @@
   position: fixed;
   z-index: 20;
   inset: var(--puppy-bar) 0 0;
-  overflow: hidden;
+  overflow: clip;
   pointer-events: none;
   font:
     900 12px/1.15 'Trebuchet MS',
@@ -27,40 +27,36 @@
   transform: rotate(-3deg);
 }
 .puppy-runner {
-  --cat-width:clamp(86px, 9vw, 138px);
+  min-height: 44px;
   position: absolute;
   display: flex;
   align-items: center;
-  top: 13%;
+  top: 0;
   left: 0;
   width: max-content;
   border: 0;
   background: none;
   padding: 0;
-  pointer-events: none;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
   filter: drop-shadow(0 3px 2px #35163b55);
 }
-.puppy-runner[hidden] {
-  display: none;
+.puppy-runner[data-dragging='true'] {
+  z-index: 1;
+  cursor: grabbing;
 }
 .puppy-runner:focus-visible {
   outline: 3px solid #ff54b4;
 }
 .puppy-runner.return-trip {
-  top: 71%;
   flex-direction: row-reverse;
 }
-.puppy-runner--pool.from-left {
-  transform: translateX(-105%);
+.puppy-runner > * {
+  pointer-events: none;
 }
-.puppy-runner--pool.return-trip {
-  transform: translateX(calc(100vw + 12px));
-}
-.puppy-runner .puppy-cat {
-  pointer-events: auto;
-  cursor: pointer;
-  touch-action: manipulation;
-}
+.puppy-runner[data-facing='left'] .puppy-cat,
 .puppy-runner.return-trip .puppy-cat {
   scale: -1 1;
 }
@@ -73,16 +69,12 @@
 }
 .puppy-parade .puppy-cat--pixel {
   height: auto;
+  max-height: 45dvh;
+  object-fit: contain;
   animation: none;
 }
 [data-puppy-parade-style='pixel'] .puppy-runner {
-  --cat-width: var(--nyan-width-narrow);
   filter: drop-shadow(0 2px #41154444);
-}
-@media (min-width: 840px) {
-  [data-puppy-parade-style='pixel'] .puppy-runner {
-    --cat-width: var(--nyan-width-wide);
-  }
 }
 [data-puppy-parade-style='pixel'] .puppy-runner span {
   border: 2px solid #45204c;

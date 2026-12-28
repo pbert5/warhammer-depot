@@ -4,19 +4,28 @@ import { DraggableNeonActor } from './DraggableNeonActor';
 
 beforeEach(() => {
   localStorage.clear();
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return this.tagName === 'BUTTON' ? new DOMRect(40, 40, 40, 40) : new DOMRect(0, 40, 400, 300);
+  });
   vi.stubGlobal('ResizeObserver', class {
     observe() {}
     disconnect() {}
   });
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
-function renderWinky(profileId: string) {
+function renderWinky(profileId: string, moving = false, onPet = vi.fn()) {
   const result = render(
     <div>
       <DraggableNeonActor
         profileId={profileId}
+        moving={moving}
+        onPet={onPet}
         assetId="winky--x2"
         label="Winky"
         className="neon-scene__winky"
@@ -26,8 +35,6 @@ function renderWinky(profileId: string) {
     </div>
   );
   const actor = screen.getByRole('button', { name: 'Move Winky' });
-  actor.getBoundingClientRect = () => new DOMRect(40, 40, 40, 40);
-  actor.parentElement!.getBoundingClientRect = () => new DOMRect(0, 40, 400, 300);
   return { ...result, actor };
 }
 
@@ -49,15 +56,40 @@ it('captures the pointer and keeps a dropped actor in bounds for its profile', (
 
   const restored = renderWinky('first').actor;
   expect(restored).toHaveAttribute('data-placed', 'true');
-  expect(restored.style.getPropertyValue('--neon-point-x')).toBe('100%');
-  expect(restored.style.getPropertyValue('--neon-point-y')).toBe('0%');
+  expect(restored.style.translate).toBe('380px 20px');
 });
 
 it('nudges by keyboard and returns to the authored route on Home', () => {
   const { actor } = renderWinky('keyboard');
   fireEvent.keyDown(actor, { key: 'ArrowRight' });
   expect(actor).toHaveAttribute('data-placed', 'true');
-  expect(actor.style.getPropertyValue('--neon-point-x')).toBe('21%');
+  expect(actor.style.translate).toBe('84px 20px');
   fireEvent.keyDown(actor, { key: 'Home' });
-  expect(actor).toHaveAttribute('data-anchored', 'false');
+  expect(actor).toHaveAttribute('data-placed', 'false');
+});
+
+it('resumes after a drag or a lost capture without petting or storing the drop', () => {
+  vi.useFakeTimers();
+  const pet = vi.fn();
+  const { actor } = renderWinky('moving', true, pet);
+  Object.assign(actor, { setPointerCapture: vi.fn() });
+  const pointer = { pointerId: 4, button: 0, clientX: 60, clientY: 60 };
+  fireEvent.pointerDown(actor, pointer);
+  fireEvent.pointerMove(actor, { ...pointer, clientX: 150, clientY: 140 });
+  const held = actor.style.translate;
+  vi.advanceTimersByTime(300);
+  expect(actor.style.translate).toBe(held);
+  fireEvent.pointerUp(actor, pointer);
+  fireEvent.click(actor, { detail: 1 });
+  expect(pet).not.toHaveBeenCalled();
+  expect(actor).toHaveAttribute('data-placed', 'false');
+  expect(localStorage.length).toBe(0);
+  vi.advanceTimersByTime(160);
+  expect(actor.style.translate).not.toBe(held);
+
+  fireEvent.pointerDown(actor, pointer);
+  fireEvent.lostPointerCapture(actor, pointer);
+  expect(actor).toHaveAttribute('data-dragging', 'false');
+  fireEvent.click(actor, { detail: 1 });
+  expect(pet).toHaveBeenCalledOnce();
 });

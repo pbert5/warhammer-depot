@@ -108,8 +108,8 @@ export function PuppyPanel({
             <X size={19} />
           </button>
         </header>
-        <fieldset disabled={busy || trackBusy}>
-          <legend className={neon ? 'sr-only' : undefined}>{neon ? 'Nyan scene and PuppyNet effects' : 'Pet graphics'}</legend>
+        <fieldset disabled={busy || trackBusy} aria-label={neon ? 'Nyan scene and PuppyNet effects' : undefined}>
+          {!neon && <legend>Pet graphics</legend>}
           {scene && (
             <>
               <Suspense fallback={<p role="status">Loading Nyan assets…</p>}>

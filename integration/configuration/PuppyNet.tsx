@@ -97,7 +97,10 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
       chance: Number(scene.neonLaunchChance),
       jitter: Number(scene.neonLaunchJitter),
       batch: Number(scene.neonLaunchBatch),
-      limit: Number(scene.neonLaunchLimit)
+      limit: Number(scene.neonLaunchLimit),
+      bannerChance: Number(scene.neonBannerChance),
+      mean: Number(scene.neonCatSize),
+      sd: Number(scene.neonCatSizeSD)
     };
   }, [catalogue, scene]);
   const [level, setLevel] = useState(() => puppyLevel(profileId));
@@ -152,6 +155,10 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
   const pat = (source: 'heart' | 'buddy' | null) => {
     setPets((count) => count + 1);
     setNotice(source);
+  };
+  const petCat = () => {
+    puppySound('cat', level);
+    pat(null);
   };
   return (
     <div data-puppy-original="" className="puppynet">
@@ -218,7 +225,7 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
         </button>
       </div>
       {panel && <PuppyPanel close={() => setPanel(false)} music={music} initialScene={scene} />}
-      {scene && <Suspense fallback={null}><NeonScene profileId={profileId} values={scene} paused={paused} /></Suspense>}
+      {scene && <Suspense fallback={null}><NeonScene profileId={profileId} values={scene} paused={paused} onPet={petCat} /></Suspense>}
       {notice === 'heart' && (
         <div key={pets} className="puppynet-pet" role="status">
           {
@@ -239,10 +246,7 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
         paused={paused}
         puppies={options.puppyCorners === 'true'}
         onNyanCrossing={setNyanCrossing}
-        onPet={() => {
-          puppySound('cat', level);
-          pat(null);
-        }}
+        onPet={petCat}
       />
       {options.puppyCompanion !== 'none' && (
         <PuppyCompanion

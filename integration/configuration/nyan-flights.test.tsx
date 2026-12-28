@@ -3,38 +3,29 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { findNyanVariant, PuppyParade, type NyanFlightPlan } from './PuppyParade';
 
-type Transit = {
-  onfinish: (() => void) | null;
-  cancel: ReturnType<typeof vi.fn>;
-  updatePlaybackRate: ReturnType<typeof vi.fn>;
-};
-
 const plan: NyanFlightPlan = {
   variants: ['nyan-cat', 'lime', 'moon'].map(findNyanVariant),
   every: 1,
   chance: 100,
   jitter: 0,
   batch: 2,
-  limit: 3
+  limit: 3,
+  bannerChance: 100,
+  mean: 118,
+  sd: 0
 };
 
-let transits: Transit[];
 let motion: EventTarget & { matches: boolean };
-const animateProperty = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate');
 
 beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(Math, 'random').mockReturnValue(0.75);
-  transits = [];
+
   motion = Object.assign(new EventTarget(), { matches: false });
   vi.stubGlobal('matchMedia', () => motion);
-  Object.defineProperty(HTMLElement.prototype, 'animate', {
-    configurable: true,
-    value: () => {
-      const transit = { onfinish: null, cancel: vi.fn(), updatePlaybackRate: vi.fn() };
-      transits.push(transit);
-      return transit;
-    }
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains('puppy-parade') ? new DOMRect(0, 42, 1000, 760) : new DOMRect(0, 42, 118, 54);
   });
 });
 
@@ -42,8 +33,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  if (animateProperty) Object.defineProperty(HTMLElement.prototype, 'animate', animateProperty);
-  else Reflect.deleteProperty(HTMLElement.prototype, 'animate');
 });
 
 function advance(ms: number) {
@@ -71,7 +60,7 @@ function parade(flightPlan: NyanFlightPlan = plan, onNyanCrossing = vi.fn(), onP
 it('assigns distinct lanes, caps concurrent flights, and reports one aggregate crossing', () => {
   const crossing = vi.fn();
   const pet = vi.fn();
-  render(parade(plan, crossing, pet));
+  const { rerender } = render(parade(plan, crossing, pet));
   advance(449);
   expect(cats()).toHaveLength(0);
   advance(1);
@@ -79,7 +68,7 @@ it('assigns distinct lanes, caps concurrent flights, and reports one aggregate c
   expect(new Set(cats().map((cat) => cat.getAttribute('data-nyan-variant'))).size).toBe(2);
   advance(1000);
   expect(cats()).toHaveLength(3);
-  expect(new Set(cats().map((cat) => cat.style.top)).size).toBe(3);
+  expect(new Set(cats().map((cat) => cat.dataset.lane)).size).toBe(3);
   advance(1000);
   expect(cats()).toHaveLength(3);
   expect(crossing.mock.calls).toEqual([[true]]);
@@ -88,11 +77,14 @@ it('assigns distinct lanes, caps concurrent flights, and reports one aggregate c
   expect(pet).toHaveBeenCalledOnce();
   expect(cats()[0]).toHaveAttribute('data-speed', '1.85');
   expect(cats()[1]).toHaveAttribute('data-speed', '1');
-  const playingTransits = transits.filter(({ onfinish }) => onfinish);
-  act(() => playingTransits[0].onfinish?.());
-  expect(cats()).toHaveLength(2);
+  expect(cats().map((cat) => cat.dataset.flight)).toEqual(['banner', 'banner', 'roamer']);
+  expect(cats()[2].querySelector('span')).toBeNull();
+  expect(cats()[2].style.getPropertyValue('--cat-width')).toContain('118px');
+  const first = cats()[0];
+  advance(3200);
+  expect(first).not.toBeInTheDocument();
   expect(crossing.mock.calls).toEqual([[true]]);
-  act(() => playingTransits.slice(1).forEach(({ onfinish }) => onfinish?.()));
+  rerender(parade({ ...plan, every: 0 }, crossing, pet));
   expect(cats()).toHaveLength(0);
   expect(crossing.mock.calls).toEqual([[true], [false]]);
 });
@@ -105,13 +97,12 @@ it('rolls probability and shifts the interval by the configured jitter', () => {
   rerender(parade({ ...plan, chance: 100, jitter: 50, batch: 1 }));
   advance(450);
   expect(cats()).toHaveLength(1);
-  const firstLane = cats()[0].style.top;
-  act(() => transits.find(({ onfinish }) => onfinish)?.onfinish?.());
+  const firstLane = cats()[0].dataset.lane;
   advance(1249);
-  expect(cats()).toHaveLength(0);
-  advance(1);
   expect(cats()).toHaveLength(1);
-  expect(cats()[0].style.top).not.toBe(firstLane);
+  advance(1);
+  expect(cats()).toHaveLength(2);
+  expect(cats()[1].dataset.lane).not.toBe(firstLane);
 });
 
 it('blocks flights under a modal or reduced motion and stops crossing when disabled', () => {

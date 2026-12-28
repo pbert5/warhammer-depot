@@ -15,6 +15,7 @@ vi.mock('./puppy-sound', () => ({
 
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   personal.values = {
     puppyCompanion: 'pupgoblin',
     puppyInterval: '0',
@@ -80,9 +81,8 @@ it('flies the selected Nyan Cat variant', () => {
   personal.values.puppyNyanVariant = 'lime';
   personal.values.puppyInterval = '15';
   const { container } = render(<PuppyNet />);
-  const runner = container.querySelector('.puppy-runner')!;
-  Object.assign(runner, { animate: () => ({ cancel: vi.fn() }) });
   advance(1000);
+  const runner = container.querySelector('.puppy-runner')!;
   expect(runner).toHaveAccessibleName('Pet Neon Cat. Speed 1×');
   expect(runner.querySelector('img')).toHaveAttribute('src', expect.stringContaining('lime.gif'));
 });
@@ -91,11 +91,8 @@ it.each(['classic', 'pixel', 'poly'])('cycles %s cat speeds with a temporary rea
   personal.values.puppyStyle = style;
   personal.values.puppyInterval = '15';
   const { container } = render(<PuppyNet />);
-  const runner = container.querySelector('.puppy-runner')!;
-  const updatePlaybackRate = vi.fn();
-  const pause = vi.fn();
-  Object.assign(runner, { animate: () => ({ cancel: vi.fn(), updatePlaybackRate, pause }) });
   advance(1000);
+  const runner = container.querySelector('.puppy-runner')!;
   expect(runner).toHaveAttribute('data-speed', '1');
   const cat = style === 'pixel' ? 'Nyan Cat' : 'the trans cat';
   const art = runner.querySelector('img');
@@ -110,7 +107,7 @@ it.each(['classic', 'pixel', 'poly'])('cycles %s cat speeds with a temporary rea
     fireEvent.click(runner);
     expect(runner).toHaveAttribute('data-reaction', reaction);
     expect(runner).toHaveAccessibleName(`Pet ${cat}. Speed ${rate}×`);
-    expect(updatePlaybackRate).toHaveBeenLastCalledWith(rate);
+    expect(runner).toHaveAttribute('data-speed', String(rate));
     expect(popup()).toBeNull();
     expect(speech()).toBeFalsy();
     advance(200);

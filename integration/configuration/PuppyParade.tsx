@@ -1,6 +1,8 @@
 import { FacetedCat } from './PetSprites';
 import { nyanVariants, type NyanVariant } from './nyan-cat/variants';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { catWidth } from './neon/flight-motion';
+import { useCatFlight } from './neon/use-cat-flight';
 import './puppy-parade.css';
 
 const captions = [
@@ -112,6 +114,9 @@ export type NyanFlightPlan = {
   jitter: number;
   batch: number;
   limit: number;
+  bannerChance: number;
+  mean: number;
+  sd: number;
 };
 
 type Flight = {
@@ -119,6 +124,8 @@ type Flight = {
   variant: NyanVariant;
   lane: number;
   lanes: number;
+  banner: boolean;
+  width: number;
 };
 
 export function findNyanVariant(id?: string): NyanVariant {
@@ -151,41 +158,14 @@ export function CatArt({
   return <TransCat coat="#fff7ff" />;
 }
 
-function animateCrossing(button: HTMLButtonElement, style: Art, reverse: boolean) {
-  const frames = [
-    { transform: 'translateX(-105%)' },
-    { transform: 'translateX(calc(100vw + 12px))' }
-  ];
-  if (reverse) frames.reverse();
-  return button.animate(frames, {
-    duration: 6800,
-    fill: 'both',
-    easing: style === 'pixel' ? 'steps(136)' : 'linear'
-  });
-}
-
-function Runner({
-  style,
-  nyan,
-  interval,
-  onPet,
-  onNyanCrossing,
-  flight,
-  onFlightEnd
-}: {
+function Runner({ style, flight, onPet, onFlightEnd }: {
   style: Art;
-  nyan: NyanVariant;
-  interval: number;
+  flight: Flight;
   onPet: () => void;
-  onNyanCrossing?: (crossing: boolean) => void;
-  flight?: Flight;
-  onFlightEnd?: (id: number) => void;
+  onFlightEnd: (id: number) => void;
 }) {
-  const runner = useRef<HTMLButtonElement>(null);
-  const animation = useRef<Animation | null>(null);
-  const [trip, setTrip] = useState(0);
+  const nyan = flight.variant;
   const [speed, setSpeed] = useState(0);
-  const [visible, setVisible] = useState(false);
   const [reaction, setReaction] = useState<(typeof reactions)[number]>();
   useEffect(() => {
     if (!reaction) return;
@@ -193,114 +173,34 @@ function Runner({
     return () => window.clearTimeout(timer);
   }, [reaction]);
 
-  useEffect(() => {
-    const button = runner.current!;
-    if (flight) {
-      const transit = animateCrossing(button, style, flight.id % 2 === 1);
-      animation.current = transit;
-      transit.onfinish = () => onFlightEnd?.(flight.id);
-      return () => {
-        transit.onfinish = null;
-        transit.cancel();
-        animation.current = null;
-      };
+  const reverse = flight.id % 2 === 1;
+  const lane = flight.lanes > 1 ? 0.12 + 0.72 * flight.lane / (flight.lanes - 1) : reverse ? 0.74 : 0.16;
+  const controls = useCatFlight({
+    kind: flight.banner ? 'banner' : 'roamer',
+    moving: true, reverse, lane, speed: speeds[speed],
+    onExit: () => onFlightEnd(flight.id),
+    onPet: () => {
+      const next = (speed + 1) % speeds.length;
+      setSpeed(next);
+      setReaction(reactions[next]);
+      onPet();
     }
-
-    const reduce = matchMedia(motionQuery);
-    let timeout: number;
-    function reset() {
-      clearTimeout(timeout);
-      animation.current?.cancel();
-      animation.current = null;
-      setVisible(false);
-      onNyanCrossing?.(false);
-      setTrip(0);
-      reverse = false;
-      if (reduce.matches || document.hidden) return;
-      timeout = window.setTimeout(cross, firstCrossingDelay);
-    }
-    let reverse = false;
-    function cross() {
-      if (document.querySelector('dialog[open],[aria-modal="true"]')) {
-        timeout = window.setTimeout(cross, 700);
-        return;
-      }
-      const started = performance.now();
-      setTrip((n) => n + 1);
-      setVisible(true);
-      if (style === 'pixel') onNyanCrossing?.(true);
-      setSpeed(0);
-      setReaction(undefined);
-      const transit = animateCrossing(button, style, reverse);
-      reverse = !reverse;
-      animation.current = transit;
-      transit.onfinish = () => {
-        animation.current = null;
-        transit.cancel();
-        setVisible(false);
-        onNyanCrossing?.(false);
-        timeout = window.setTimeout(
-          cross,
-          Math.max(750, interval * 1000 - (performance.now() - started))
-        );
-      };
-    }
-    reset();
-    reduce.addEventListener('change', reset);
-    document.addEventListener('visibilitychange', reset);
-    return () => {
-      clearTimeout(timeout);
-      animation.current?.cancel();
-      onNyanCrossing?.(false);
-      reduce.removeEventListener('change', reset);
-      document.removeEventListener('visibilitychange', reset);
-    };
-  }, [flight, interval, onFlightEnd, onNyanCrossing, style]);
-
-  function pet() {
-    const next = (speed + 1) % speeds.length;
-    setSpeed(next);
-    setReaction(reactions[next]);
-    animation.current?.updatePlaybackRate(speeds[next]);
-    onPet();
-  }
-
-  const spriteWidth = (limit: number) => {
-    const width = nyan.flight.width;
-    const preferred = Math.min(limit, Math.max(1, Math.floor(limit / width)) * width) + 'px';
-    if (!flight || flight.lanes <= 3) return preferred;
-    const laneWidth = (64 * width) / (nyan.flight.height * (flight.lanes - 1));
-    return `min(${preferred}, max(40px, ${laneWidth}dvh))`;
-  };
-  const caption = flight ? flight.id : trip - 1;
-  const fromLeft = flight ? flight.id % 2 === 0 : trip % 2 === 1;
-  const runnerStyle = style === 'pixel' ? {
-    '--nyan-width-narrow': spriteWidth(156),
-    '--nyan-width-wide': spriteWidth(208)
-  } as CSSProperties : undefined;
-  const top = flight && flight.lanes > 1
-    ? `${10 + 72 * flight.lane / (flight.lanes - 1)}%`
-    : undefined;
+  });
   return (
     <button
+      {...controls}
       type="button"
-      ref={runner}
-      hidden={!visible && !flight}
-      onClick={pet}
-      className={'puppy-runner ' + (fromLeft ? 'from-left' : 'return-trip') + (flight ? ' puppy-runner--pool' : '')}
+      className={`puppy-runner ${reverse && flight.banner ? 'return-trip' : 'from-left'}`}
       aria-label={`Pet ${style === 'pixel' ? nyan.name : 'the trans cat'}. Speed ${speeds[speed]}×`}
-      style={top ? { ...runnerStyle, top } : runnerStyle}
-      data-nyan-variant={flight?.variant.id}
+      aria-description="Drag to move, flick to throw, or use the arrow keys."
+      style={{ '--cat-width': `min(${flight.width}px, 70vw)` } as CSSProperties}
+      data-nyan-variant={nyan.id}
+      data-flight={flight.banner ? 'banner' : 'roamer'}
+      data-lane={flight.lane}
       data-speed={speeds[speed]}
       data-reaction={reaction}
-      onFocus={event => {
-        if (event.currentTarget.matches(':focus-visible')) animation.current?.pause();
-      }}
-      onBlur={() => {
-        if (animation.current?.playState === 'paused') animation.current.play();
-      }}
     >
-      {(visible || flight) && <CatArt style={style} nyan={nyan} flying />}
+      <CatArt style={style} nyan={nyan} flying />
       {reaction && (
         <svg key={reaction} className="cat-reaction" viewBox="0 0 24 14" shapeRendering="crispEdges" aria-hidden="true">
           <g stroke="#421c50" strokeWidth="1.4" paintOrder="stroke">
@@ -315,13 +215,12 @@ function Runner({
           <path fill="#fa79c4" d="M1 4h2v2H1ZM21 8h2v2h-2Z"/>
         </svg>
       )}
-      <span>
-        {speed === 1
-          ? 'ZOOMIES! ×1.85'
-          : speed === 2
-            ? 'eepy mode ×0.55'
-            : catCaptions[caption % catCaptions.length]}
-      </span>
+      {flight.banner && (
+        <span>
+          {speed === 1 ? 'ZOOMIES! ×1.85' : speed === 2 ? 'eepy mode ×0.55'
+            : catCaptions[flight.id % catCaptions.length]}
+        </span>
+      )}
     </button>
   );
 }
@@ -337,7 +236,8 @@ function selectVariants(variants: readonly NyanVariant[], chance: number, maximu
   return offered.slice(0, count);
 }
 
-function NyanFlights({ plan, onPet, onNyanCrossing }: {
+function NyanFlights({ plan, style, onPet, onNyanCrossing }: {
+  style: Art;
   plan: NyanFlightPlan;
   onPet: () => void;
   onNyanCrossing?: (crossing: boolean) => void;
@@ -346,7 +246,7 @@ function NyanFlights({ plan, onPet, onNyanCrossing }: {
   const nextFlight = useRef(0);
   const variants = useRef(plan.variants);
   const variantIds = plan.variants.map(({ id }) => id).join(',');
-  const { every, chance, jitter, batch, limit } = plan;
+  const { every, chance, jitter, batch, limit, bannerChance, mean, sd } = plan;
   const crossing = flights.length > 0;
 
   useLayoutEffect(() => {
@@ -374,7 +274,8 @@ function NyanFlights({ plan, onPet, onNyanCrossing }: {
       }
 
       const starters = selectVariants(variants.current, chance, batch).map((variant) => ({
-        id: nextFlight.current++, variant
+        id: nextFlight.current++, variant,
+        banner: Math.random() * 100 < bannerChance, width: catWidth(mean, sd)
       }));
       if (starters.length) {
         const startLane = starters[0].id % limit;
@@ -386,9 +287,12 @@ function NyanFlights({ plan, onPet, onNyanCrossing }: {
         setFlights((current) => {
           const filled = new Set(current.map((flight) => flight.lane));
           const free = laneOrder.filter((lane) => !filled.has(lane));
-          return [...current, ...starters.slice(0, free.length).map((flight, index) => ({
-            ...flight, lane: free[index], lanes: limit
-          }))];
+          let banners = current.filter((flight) => flight.banner).length;
+          return [...current, ...starters.slice(0, free.length).map((flight, index) => {
+            const banner = flight.banner && banners < 2;
+            if (banner) banners++;
+            return { ...flight, banner, lane: free[index], lanes: limit };
+          })];
         });
       }
       const drift = (Math.random() * 2 - 1) * jitter / 100;
@@ -411,15 +315,13 @@ function NyanFlights({ plan, onPet, onNyanCrossing }: {
       motion.removeEventListener('change', reset);
       document.removeEventListener('visibilitychange', reset);
     };
-  }, [batch, chance, every, jitter, limit, variantIds]);
+  }, [batch, chance, every, jitter, limit, variantIds, bannerChance, mean, sd]);
 
   return flights.map((flight) => (
     <Runner
       key={flight.id}
       flight={flight}
-      style="pixel"
-      nyan={flight.variant}
-      interval={0}
+      style={style}
       onPet={onPet}
       onFlightEnd={endFlight}
     />
@@ -448,11 +350,17 @@ export function PuppyParade({
   const [pup, setPup] = useState(surprise);
   return (
     <div className="puppy-parade" data-puppy-parade-style={style}>
-      {!paused && (flightPlan
-        ? <NyanFlights plan={flightPlan} onPet={onPet} onNyanCrossing={onNyanCrossing} />
-        : interval > 0 && (
-          <Runner style={style} nyan={nyan} interval={interval} onPet={onPet} onNyanCrossing={onNyanCrossing} />
-        ))}
+      {!paused && (flightPlan || interval > 0) && (
+        <NyanFlights
+          style={style}
+          plan={flightPlan ?? {
+            variants: [nyan], every: interval, chance: 100, jitter: 0, batch: 1, limit: 1,
+            bannerChance: 100, mean: style === 'pixel' ? 156 : 110, sd: 0
+          }}
+          onPet={onPet}
+          onNyanCrossing={style === 'pixel' ? onNyanCrossing : undefined}
+        />
+      )}
       {puppies && (
         <div
           aria-hidden="true"

@@ -1,14 +1,15 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { findNeonArt, findNeonModel, neonFonts, neonPool, stillNeonArt, type NeonArt, type NeonValues } from './neon-catalogue';
 import { DraggableNeonActor } from './DraggableNeonActor';
+import { catWidth } from './flight-motion';
+import { useCatFlight } from './use-cat-flight';
 import './neon-scene.css';
 
 const NeonModel = lazy(() => import('./NeonModel').then((module) => ({ default: module.NeonModel })));
 const motionQuery = '(prefers-reduced-motion: reduce)';
-const wanderingCats = {
-  rise: ['angel--gif', 'magical--gif', 'moon--gif'],
-  drift: ['aqua--gif', 'shiny-nyan-cat--gif', 'pastel--gif']
-} as const;
+const companions = [
+  'angel--gif', 'aqua--gif', 'magical--gif', 'shiny-nyan-cat--gif', 'moon--gif', 'pastel--gif'
+];
 
 // These rolls stay stable while preferences or animation controls update.
 const sceneRolls = {
@@ -45,39 +46,45 @@ function chooseVisibleProps(pool: readonly string[], limit: number, roll: number
   return Array.from({ length: limit }, (_, offset) => pool[(start + offset) % pool.length]);
 }
 
-function WanderingCat({ route, selected, moving }: {
-  route: keyof typeof wanderingCats;
-  selected: ReadonlySet<string>;
+function Roamer({ slot, pool, moving, mean, sd, onPet }: {
+  slot: number;
+  pool: NeonArt[];
   moving: boolean;
+  mean: number;
+  sd: number;
+  onPet?: () => void;
 }) {
-  const [trip, setTrip] = useState(0);
-  const available = wanderingCats[route]
-    .map((id) => findNeonArt(id, 'cat'))
-    .filter((item): item is NeonArt => !!item);
-  const distinct = available.filter((item) => !selected.has(item.character));
-  const pool = distinct.length ? distinct : available;
-  if (!pool.length) return null;
-  const cat = pool[trip % pool.length];
+  const [trip, setTrip] = useState(() => ({ index: slot, width: catWidth(mean, sd) }));
+  const cat = pool[trip.index % pool.length];
   const art = moving ? cat : stillNeonArt(cat);
-  if (!art) return null;
+  const flight = useCatFlight({
+    kind: 'roamer', moving, repeat: true, onPet,
+    onExit: () => setTrip({ index: trip.index + 1, width: catWidth(mean, sd) })
+  });
 
   return (
-    <img
-      className={`neon-scene__wanderer neon-scene__wanderer--${route}`}
-      src={art.path}
-      alt=""
-      aria-hidden="true"
-      onAnimationIteration={() => {
-        if (moving) setTrip((current) => (current + 1) % pool.length);
+    <button
+      {...flight}
+      type="button"
+      className="neon-scene__actor neon-scene__wanderer"
+      aria-label={`Pet ${cat.character} · Roamer ${slot + 1}`}
+      aria-description="Drag to move, flick to throw, or use the arrow keys. Press Home to reset."
+      style={{
+        width: `min(${trip.width}px, 70vw)`,
+        left: `${10 + (slot * 37) % 62}%`,
+        top: `${16 + (slot * 29) % 64}%`
       }}
-    />
+    >
+      <img width={art.width} height={art.height} src={art.path} alt="" draggable={false} />
+    </button>
   );
 }
 
-export function NeonScene({ profileId, values, paused }: {
+export function NeonScene({ profileId, values, paused, onPet }: {
   profileId: string;
   values: NeonValues;
   paused: boolean;
+  onPet?: () => void;
 }) {
   const [allowMotion, setAllowMotion] = useState(() => !document.hidden && !matchMedia(motionQuery).matches);
   useEffect(() => {
@@ -93,10 +100,11 @@ export function NeonScene({ profileId, values, paused }: {
   }, []);
   const moving = !paused && allowMotion;
   const visibleArt = (item?: NeonArt) => item && !moving ? stillNeonArt(item) : item;
-  const selectedCats = new Set(neonPool(values, 'neonCatPool').flatMap((id) => {
-    const item = findNeonArt(id, 'cat');
-    return item ? [item.character] : [];
-  }));
+  const selected = neonPool(values, 'neonCatPool');
+  // Keep the original rotating companions for a single selection. A custom
+  // multi-cat pool supplies the full cast for both Roamers and launches.
+  const cast = selected.length === 1 ? [...new Set([...selected, ...companions])] : selected;
+  const cats = cast.map((id) => findNeonArt(id, 'cat')).filter((item): item is NeonArt => !!item);
   const backgroundId = chooseSceneLayer(profileId, 'background', neonPool(values, 'neonBackgroundPool'), values.neonBackgroundShuffle);
   const skyId = chooseSceneLayer(profileId, 'sky', neonPool(values, 'neonSkyPool'), values.neonSkyShuffle);
   const fontId = chooseSceneLayer(profileId, 'font', neonPool(values, 'neonFontPool'), values.neonFontShuffle);
@@ -146,12 +154,17 @@ export function NeonScene({ profileId, values, paused }: {
 
   return (
     <div className="neon-scene" data-moving={moving}>
-      {selectedCats.size > 0 && (
-        <>
-          <WanderingCat route="rise" selected={selectedCats} moving={moving} />
-          <WanderingCat route="drift" selected={selectedCats} moving={moving} />
-        </>
-      )}
+      {cats.length > 0 && Array.from({ length: Number(values.neonRoamerCount) }, (_, slot) => (
+        <Roamer
+          key={`${profileId}:${slot}:${values.neonCatSize}:${values.neonCatSizeSD}`}
+          slot={slot}
+          pool={cats}
+          moving={moving}
+          mean={Number(values.neonCatSize)}
+          sd={Number(values.neonCatSizeSD)}
+          onPet={onPet}
+        />
+      ))}
       {propLayers.map(([role, poolKey]) => chooseVisibleProps(neonPool(values, poolKey), propLimit, sceneRolls[role]).map((id) => {
         const selected = findNeonArt(id, role);
         const art = visibleArt(selected);
@@ -160,10 +173,12 @@ export function NeonScene({ profileId, values, paused }: {
             key={`${role}:${id}`}
             profileId={profileId}
             assetId={id}
+            moving={moving}
+            onPet={onPet}
             label={selected.name}
             className={`neon-scene__${role}`}
           >
-            <img src={art.path} alt="" draggable={false} />
+            <img src={art.path} width={art.width} height={art.height} alt="" draggable={false} />
           </DraggableNeonActor>
         );
       }))}
@@ -174,6 +189,8 @@ export function NeonScene({ profileId, values, paused }: {
             key={`model:${id}`}
             profileId={profileId}
             assetId={id}
+            moving={moving}
+            onPet={onPet}
             label={model.name}
             className="neon-scene__model"
           >

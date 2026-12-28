@@ -1,7 +1,7 @@
 .neon-scene .neon-scene__actor {
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 0;
   background: transparent;
   cursor: grab;
   pointer-events: auto;
@@ -9,19 +9,8 @@
   user-select: none;
 }
 .neon-scene .neon-scene__actor[data-dragging='true'] {
-  animation-play-state: paused;
+  z-index: 1;
   cursor: grabbing;
-}
-.neon-scene .neon-scene__actor[data-anchored='true'] {
-  --actor-edge-x: min(var(--neon-edge-x, 0px), 50%);
-  --actor-edge-y: min(var(--neon-edge-y, 0px), 50%);
-
-  top: clamp(var(--actor-edge-y), var(--neon-point-y), calc(100% - var(--actor-edge-y)));
-  right: auto;
-  bottom: auto;
-  left: clamp(var(--actor-edge-x), var(--neon-point-x), calc(100% - var(--actor-edge-x)));
-  translate: -50% -50%;
-  animation: none;
 }
 .neon-scene .neon-scene__actor:focus-visible {
   outline: 2px solid var(--fg-accent);
@@ -40,14 +29,9 @@
   object-fit: contain;
   image-rendering: pixelated;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .neon-scene[data-moving='true']
-    .neon-scene__actor[data-placed='true'][data-dragging='false']:not(:focus-visible)
-    .neon-scene__actor-visual {
-    animation: neon-placed-idle 3.5s ease-in-out infinite alternate;
-  }
+.neon-scene__actor:active {
+  filter: drop-shadow(0 0 9px var(--fg-accent));
 }
-@keyframes neon-placed-idle {
-  from { transform: translateY(1px) rotate(-2deg); }
-  to { transform: translateY(-5px) rotate(2deg); }
+body:has(dialog[open], [aria-modal='true']) .neon-scene {
+  visibility: hidden;
 }

@@ -20,6 +20,10 @@ PuppyNet starts in **8-bit** unless you already saved another style. The pixel b
 
 The sound slider remembers this profile on this browser. Zero is silent. At 10 nearly every click makes a sound. **Pause** stops the animation, and system reduced motion is respected. The heart counts pats for this visit.
 
+In **Nyan effects**, **Roamers** fly freely and **Banners** carry messages. Drag a cat or its message, then release gently or flick it to throw. Cats drift with the scrolling content and fly independently over the fixed sidebar. Use the arrow keys to nudge a focused cat and Home to reset it. With motion paused or reduced, dropped props stay where you put them.
+
+**Flying cats** sets the regular Roamer count, average artwork width in pixels and size standard deviation (SD). Set SD to zero for a uniform width. A single cat selection brings along rotating companions. Select several cats to limit the cast to those choices. **Scheduled launches** adds occasional flights. Banner chance determines which of those flights carry messages, with at most two banners at once. Set the launch interval to zero to keep just the regular Roamers. Clear **Flying cat** to stop both types.
+
 Transfem Puppygirl and Nyan share names such as **Girl Boss**, **Breakup Boys** and **Emperor's Good Girls**. Nyan and Extreme Puppygirl also use puppy talk in menus and rule text. Search with the catalogue names, such as `Bigboss` or `Breaka Boyz`. Select **Original wording** in the effects panel and save to show catalogue names and source rules with the theme. Mark content that must keep its exact wording with `data-puppy-original`.
 
 Machine God is the built-in default. Classic Depot matches the previous off setting. To bring over a browser preference, open **Review previous browser settings**, select **Visual theme** and choose **Copy selected**. To follow your pack again, reset **Visual theme** under **Configuration → Appearance** and save.
