@@ -238,8 +238,13 @@ test('opens skill and chassis context in Reference', async ({ page }) => {
   await page.goto('/necromunda/reference');
   const context = page.getByTestId('necromunda-context');
   await page.getByRole('button', { name: 'Skills', exact: true }).click();
-  await page.getByRole('button', { name: 'Nerves of Steel', exact: true }).click();
-  await expect(context).toContainText('Cool check');
+  const steel = page.getByRole('button', { name: 'Nerves of Steel', exact: true });
+  await expect(steel).toHaveCount(2);
+  await steel.first().click();
+  await expect(context).toContainText('Suppressed');
+  await page.keyboard.press('Escape');
+  await steel.last().click();
+  await expect(context).toContainText('Pinned');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Vehicles', exact: true }).click();
   await page

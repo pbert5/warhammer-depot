@@ -1,3 +1,6 @@
+import { ContextButton } from './context';
+import { EquipmentCard } from './equipment-card';
+import { traitInfo, weaponStats } from './weapon-context';
 import { GuideSwitcher } from './guide-picker';
 import { useLayoutEffect, useRef } from 'react';
 import { RelatedProfiles } from './profile-links';
@@ -19,6 +22,8 @@ import {
 } from './gang-guide-data';
 import { guideGear, guideWeapons, listStock } from './guide-armoury';
 import { Picture, pictureSeries } from './photos';
+import { FighterRule } from './fighter-rule';
+import { RuleText } from './rule-text';
 
 const link = 'focus-ring-primary font-semibold text-accent underline underline-offset-4';
 const label = 'text-[11px] font-bold uppercase tracking-wider text-accent';
@@ -122,13 +127,22 @@ function FighterCard({
           ))}
         </div>
       )}
-      <p>{f.guidance}</p>
+      <p><RuleText text={f.guidance} edition="2026" /></p>
       <div>
-        <strong>Included kit</strong> · {f.equipment.join(' · ') || 'None listed'}
+        <strong>Included kit</strong> · {f.equipment.length ? f.equipment.map((name) => (
+          <ContextButton key={name} className={link + ' mr-2 min-h-8 text-left'}
+            info={{ title: name, subject: 'N26 · ' + f.name + ' · Included kit', source: f.url,
+              details: <EquipmentCard item={{ name, cost: 0 }} edition="2026" house={guide.house} showCost={false} /> }}>{name}</ContextButton>
+        )) : 'None listed'}
       </div>
       {f.rules.length > 0 && (
         <p>
-          <strong>Rules</strong> · {f.rules.join(' · ')}
+          <strong>Rules</strong> ·{' '}
+          {f.rules.map((rule) => (
+            <span key={rule} className="mr-2 inline-flex">
+              <FighterRule name={rule} subject={f.name} edition="2026" source={f.url} />
+            </span>
+          ))}
         </p>
       )}
       {f.freeSkill && (
@@ -224,12 +238,14 @@ function Armoury({ guide, list, query }: { guide: GangGuide; list?: string; quer
                       {item.category !== array[i - 1]?.category && (
                         <h4 className={label + ' mt-3'}>{item.category}</h4>
                       )}
-                      <div className="flex items-baseline justify-between gap-2 border-b border-border-subtle py-1.5 text-sm">
+                      <ContextButton className="flex w-full items-baseline justify-between gap-2 border-b border-border-subtle py-1.5 text-left text-sm hover:underline"
+                        info={{ title: item.name, value: item.cost + ' cr', subject: 'N26 · ' + current.name + ' · ' + item.category,
+                          details: <EquipmentCard item={item} edition="2026" house={guide.house} />, source: current.url }}>
                         <span>
                           <GuideIcon kind="equipment" name={item.name} /> {item.name}
                         </span>
                         <strong className="shrink-0 tabular-nums">{item.cost} cr</strong>
-                      </div>
+                      </ContextButton>
                     </div>
                   ))}
               </div>
@@ -251,11 +267,21 @@ function Armoury({ guide, list, query }: { guide: GangGuide; list?: string; quer
                 <strong>
                   <GuideIcon kind="equipment" name={p.name} /> {p.name}
                 </strong>
-                <span className="tabular-nums">
-                  <WeaponRangeMark melee={p.short === 'E' || p.traits.includes('Melee')} />{' '}
-                  {p.short} / {p.long} · S {p.strength} · AP {p.ap} · L {p.lethality}
-                </span>
-                <span className="text-xs text-muted">{p.traits}</span>
+                <div className="flex flex-wrap gap-1 tabular-nums">
+                  <WeaponRangeMark melee={p.short === 'E' || p.traits.includes('Melee')} />
+                  {weaponStats({ ...p, accuracyShort: '', accuracyLong: '', ammo: '', damage: '', priceText: '', availability: '' }, undefined, '2026')
+                    .filter(([, value]) => value)
+                    .map(([stat, value, title, details]) => (
+                      <ContextButton key={stat} className="min-h-8 px-1 font-mono hover:underline"
+                        info={{ title, subject: 'N26 · ' + p.name, value, details, source: current.url }}>
+                        {stat} {value}
+                      </ContextButton>
+                    ))}
+                </div>
+                <div className="flex flex-wrap gap-x-2 text-xs text-muted">
+                  {p.traits.split(',').map(t => t.trim()).filter(t => t && t !== '-').map((trait) =>
+                    <ContextButton key={trait} className={link + ' min-h-7'} info={{ ...traitInfo(trait, '2026', p.traits.split(',')), subject: 'N26 · ' + p.name }}>{trait}</ContextButton>)}
+                </div>
               </div>
             ))}
           </div>
@@ -323,7 +349,7 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
           <h2 className="relative text-2xl font-extrabold">
             <GuideIcon kind="gang" name={guide.house} className="size-6" /> {guide.house}
           </h2>
-          <p className="relative max-w-xl text-sm leading-relaxed">{guide.overview}</p>
+          <p className="relative max-w-xl text-sm leading-relaxed"><RuleText text={guide.overview} edition="2026" /></p>
         </header>
         <div className="flex flex-wrap gap-2">
           <label className="relative min-w-0 flex-1 basis-52">
@@ -385,7 +411,9 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
                 .filter((l) => !list || list === l.name)
                 .map((l) => (
                   <p key={l.name}>
-                    <strong>{l.name}</strong> · {l.description} <Source url={l.url}>Rules</Source>
+                    <strong>{l.name}</strong> · <RuleText text={l.description} edition="2026" />{' '}<ContextButton className={link} info={{ title: l.name, subject: 'N26 · ' + guide.house, source: l.url,
+                      details: <><p><RuleText text={l.description} edition="2026" /></p>
+                        {Object.entries(l.limits).map(([name, limit]) => <p key={name}>{name} · {limit || 'No listed limit'}</p>)}</> }}>Rules</ContextButton>
                   </p>
                 ))}
               {guide.lists.length > 1 && (
@@ -424,7 +452,7 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
             ) && (
               <article className="surface-card grid gap-2 p-3 text-sm leading-relaxed">
                 <h3 className={title}>Founding a gang</h3>
-                <p>
+                  <p>
                   Usually start with 1,000 credits and one Leader. Champions, Brutes and Hangers-on
                   together cannot outnumber the other models. Exclude Pets from both counts. A
                   fighter normally has three weapon slots. Grenades use none. Follow the gang’s
@@ -443,8 +471,11 @@ export function GangGuidePage({ guide }: { guide: GangGuide }) {
                 className="surface-card grid gap-1.5 p-3 text-sm leading-relaxed sm:p-4"
               >
                 <p className={label}>{t.section}</p>
-                <h3 className={title}>{t.title}</h3>
-                <p>{t.text}</p>
+                <h3 className={title}><ContextButton className={link + ' text-left'} info={{
+                  title: t.title, subject: 'N26 · ' + guide.house + ' · ' + t.section,
+                  details: <RuleText text={t.text} edition="2026" />, source: t.url || guide.sources[0]?.url
+                }}>{t.title}</ContextButton></h3>
+                <p><RuleText text={t.text} edition="2026" /></p>
                 {t.url && (
                   <span className="text-xs">
                     <Source url={t.url}>Source</Source>
@@ -577,13 +608,15 @@ export function GuideProfile({
                   Check specialist requirements, combinations and weapon slots before purchase.
                 </p>
                 {gear.map((item) => (
-                  <div
+                  <ContextButton
                     key={item.name}
-                    className="flex justify-between gap-2 border-b border-border-subtle py-1"
+                    info={{ title: item.name, subject: 'N26 · ' + selected.name, value: item.cost + ' cr',
+                      details: <EquipmentCard item={item} house={guide.house} edition="2026" />, source: l.url }}
+                    className="flex w-full justify-between gap-2 border-b border-border-subtle py-1 text-left hover:underline"
                   >
                     <span>{item.name}</span>
                     <strong className="shrink-0">{item.cost} cr</strong>
-                  </div>
+                  </ContextButton>
                 ))}
               </details>
             )}

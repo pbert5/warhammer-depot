@@ -1,6 +1,6 @@
-import { ContextButton } from './context';
 import { SkillButton } from './fighter-context';
-import { fighterRules } from './goliath-fighters';
+import { FighterRule } from './fighter-rule';
+import { RuleText } from './rule-text';
 import type { Edition, Preset } from './presets';
 
 export function ProfileNotes({ preset, edition }: { preset: Preset; edition: Edition }) {
@@ -15,26 +15,18 @@ export function ProfileNotes({ preset, edition }: { preset: Preset; edition: Edi
     return null;
   return (
     <div className="grid min-w-0 gap-1.5 rounded-sm border border-border-subtle bg-surface-raised px-3 py-2 text-xs text-muted">
-      {preset.guidance && <p>{preset.guidance}</p>}
+      {preset.guidance && <p><RuleText text={preset.guidance} edition={edition} /></p>}
       {!!preset.rules?.length && (
         <div className="flex flex-wrap items-center gap-1">
           Rules ·{' '}
           {preset.rules.map((name) => (
-            <ContextButton
+            <FighterRule
               key={name}
-              className="min-h-7 font-semibold text-accent underline decoration-dotted underline-offset-2"
-              info={{
-                title: name,
-                subject: preset.name,
-                details:
-                  (goliath && fighterRules[name]) ||
-                  (preset.guidance?.includes(name) && preset.guidance) ||
-                  'This rule is listed on the fighter profile. Its full effect is not yet available in the local catalogue.',
-                source: preset.url
-              }}
-            >
-              {name}
-            </ContextButton>
+              name={name}
+              subject={preset.name}
+              edition={edition}
+              source={preset.url}
+            />
           ))}
         </div>
       )}

@@ -7,7 +7,12 @@ import { Library as MobRoster } from '../gorkamunda';
 import { MobLaunch } from '../gorkamunda/gork-library';
 import { GangEditor as NewGangEditor } from '../gorkamunda/gang-editor';
 import { currency, isMob } from '../gorkamunda/gork';
-import { fighterRules, goliathFighters } from './goliath-fighters';
+import { profiles } from './fighter-index';
+import { presetsFor } from './presets';
+import { statusNotes } from './status-notes';
+import { RuleText } from './rule-text';
+import { FighterRule } from './fighter-rule';
+import { CampaignFact } from './campaign-fact';
 import { Profile, SkillButton } from './fighter-context';
 import { FighterLoadout, PlayProfile } from './fighter-play';
 import { EquipmentCard } from './equipment-card';
@@ -32,7 +37,6 @@ import {
 import AppLayout from '@/components/layout';
 import { Alert, Button, Card, Loader, SectionHeader, Sheet, Tag } from '@/components/ui';
 import ImportButton from '@/components/shared/import-button';
-import InfoChip from '@/components/shared/info-chip';
 import { CardNavigation } from '@/components/shared/card-navigation';
 import { useProfileContext } from '@/contexts/profile/context';
 import { Link, useNavigate } from '@/lib/navigation';
@@ -85,18 +89,7 @@ type Panel =
   | { title: 'Remove fighter'; fighter: Fighter }
   | { title: 'Import gang'; preview: ReturnType<typeof importGang> };
 
-const statusNotes: Record<Fighter['status'], string> = {
-  Active: 'Available for selection when assembling the crew for a battle.',
-  Recovery:
-    'Recovering from an injury. Check the campaign recovery rules before fielding this fighter again.',
-  Captured: 'Held by another gang. Track rescue, release or ransom in the campaign notes.',
-  Enslaved: 'Held in servitude. Use the campaign rules to resolve their fate.',
-  Starved:
-    'Suffering from hunger. Check the campaign’s starvation effects when using this fighter.',
-  Retired:
-    'No longer fighting. This fighter and their equipment are excluded from the roster cost.',
-  Dead: 'This fighter’s record is preserved. Neither the fighter nor their equipment counts towards the roster cost.'
-};
+
 
 function costInfo(f: Fighter) {
   return {
@@ -121,11 +114,15 @@ function costInfo(f: Fighter) {
   };
 }
 
+function rosterPreset(house: string, fighter: Fighter) {
+  const edition = fighter.edition ?? '2023';
+  return edition === '2026'
+    ? profiles.find((f) => f.house === house && f.name === fighter.type)
+    : presetsFor(house, edition).find((f) => f.name === fighter.type);
+}
+
 function FighterType({ fighter, house }: { fighter: Fighter; house: string }) {
-  const preset =
-    fighter.edition === '2026' && house === 'House Goliath'
-      ? goliathFighters.find((f) => f.name === fighter.type)
-      : undefined;
+  const preset = rosterPreset(house, fighter);
   return (
     <ContextButton
       className="text-left text-muted hover:underline"
@@ -134,7 +131,7 @@ function FighterType({ fighter, house }: { fighter: Fighter; house: string }) {
         subject: [house, fighter.role].filter(Boolean).join(' · '),
         details: (
           <>
-            {preset && <p>{preset.guidance}</p>}
+            {preset?.guidance && <p><RuleText text={preset.guidance} edition={fighter.edition} /></p>}
             <Profile {...fighter} />
           </>
         ),
@@ -162,11 +159,7 @@ function FighterSummary({
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const modern = fighter.edition === '2026';
-  const preset =
-    modern && house === 'House Goliath'
-      ? goliathFighters.find((f) => f.name === fighter.type)
-      : undefined;
+  const preset = rosterPreset(house, fighter);
   return (
     <div className="@container grid min-w-0 gap-2" data-testid="fighter-summary">
       <div className="grid min-w-0 items-start gap-2 @min-[36rem]:grid-cols-2 @min-[36rem]:gap-x-4">
@@ -211,26 +204,19 @@ function FighterSummary({
         </div>
         <PlayProfile fighter={fighter} house={house} />
       </div>
-      {(fighter.skills.length > 0 || !!preset?.rules.length) && (
+      {(fighter.skills.length > 0 || !!preset?.rules?.length) && (
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="type-label">Skills &amp; rules</span>
           {fighter.skills.map((name, index) => (
             <SkillButton key={index} name={name} edition={fighter.edition} />
           ))}
-          {preset?.rules.map((name) => (
-            <InfoChip
-              key={name}
-              title={name}
-              subtitle={preset.name}
-              variant="secondary"
-              tagClassName="min-h-7"
-              details={fighterRules[name]}
-            />
+          {preset?.rules?.map((name) => (
+            <FighterRule key={name} name={name} subject={preset.name} edition={fighter.edition ?? '2023'} source={preset.url} />
           ))}
         </div>
       )}
       {fighter.notes && (
-        <p className="whitespace-pre-wrap text-sm text-body">{fighter.notes}</p>
+        <p className="whitespace-pre-wrap text-sm text-body"><RuleText text={fighter.notes} edition={fighter.edition} /></p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-border-subtle">
         <ContextButton
@@ -522,14 +508,16 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
               )}
               {(gang.campaign || gang.variant) && (
                 <p className="text-sm font-medium">
-                  {[gang.campaign, gang.variant].filter(Boolean).join(' · ')}
+                  {gang.campaign && <CampaignFact name={gang.campaign} />}
+                  {gang.campaign && gang.variant && ' · '}
+                  {gang.variant && <CampaignFact name={gang.variant} variant house={gang.house} />}
                 </p>
               )}
               <Button variant="secondary" onClick={() => show({ title: 'Trading Post' })}>
                 <Store size={16} />
                 Trading Post
               </Button>
-              {gang.notes && <p className="whitespace-pre-wrap text-sm text-body">{gang.notes}</p>}
+              {gang.notes && <p className="whitespace-pre-wrap text-sm text-body"><RuleText text={gang.notes} edition={gang.fighters.every((f) => f.edition === '2026') && gang.fighters.length ? '2026' : '2023'} /></p>}
             </Card>
             {gang.house === 'House Goliath' && <GoliathLink />}
             {guideFor(gang.house) && <GuideLink guide={guideFor(gang.house)!} />}

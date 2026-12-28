@@ -1,3 +1,4 @@
+import { RuleText } from './rule-text';
 import { Picture } from './photos';
 import { Glyph } from './glyph';
 import { FighterPhotoEditor } from './fighter-photo-editor';
@@ -432,8 +433,8 @@ export const FighterEditor = ({
         </FieldLabel>
       </div>
 
-      {selectedPreset && fighter.edition === '2026' && (
-        <ProfileNotes preset={selectedPreset} edition={fighter.edition} />
+      {selectedPreset && (
+        <ProfileNotes preset={selectedPreset} edition={fighter.edition ?? '2023'} />
       )}
 
       <section className="flex flex-col gap-2">
@@ -461,7 +462,7 @@ export const FighterEditor = ({
         {guided && (
           <>
             <p className="text-xs text-muted">
-              {selectedPreset?.guidance} Check specialist restrictions and record campaign upgrades
+              {selectedPreset?.guidance && <RuleText text={selectedPreset.guidance} edition="2026" />} Check specialist restrictions and record campaign upgrades
               manually. Add pets as separate fighters.
             </p>
             <button

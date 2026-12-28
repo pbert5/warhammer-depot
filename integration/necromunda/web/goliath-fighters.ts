@@ -318,3 +318,12 @@ export const fighterRules: Record<string, string> = {
   'Counter-charge':
     'Once per round, an Active Sumpkroc may interrupt an enemy Charge or Engage against its handler. Charge the attacker after movement, before attacks.'
 };
+
+export const descriptions: Record<string, string> = {
+  'House Goliath':
+    'Furious Charge gives a fighter +1 Strength from the moment they Charge until their activation ends.',
+  'Furnace Brutes':
+    'Smiths of Renown can Enhance Weapon after a cycle. Fires of the Forge lets the gang buy from the Trading Post without a visit, but grants no extra TP.',
+  Unborn:
+    'Outsiders bring their old trades into the gang. Each new Unborn fighter without the Beast subtype chooses one additional secondary skill set.'
+};

@@ -1,4 +1,7 @@
 import { GuideDirectory, GuideSwitcher } from './guide-picker';
+import { CampaignFact } from './campaign-fact';
+import { FighterRule } from './fighter-rule';
+import { skillSets } from './skills-2026';
 import { variantLists } from './goliath-fighters';
 import { findGuide, guides } from './gang-guide-data';
 import { GangGuidePage } from './gang-guide';
@@ -181,7 +184,8 @@ function StarterReference({ profileId, request }: ReferenceProps) {
             ...(classicPrimary(f) ?? [])
           )
       );
-  const skills = catalogue.skills.filter((skill) => matches(skill));
+  const skills = [...new Set([...catalogue.skills, ...Object.values(primarySkills).flat()])].filter((skill) => matches(skill));
+  const modernSets = Object.entries(skillSets).filter(([family, choices]) => matches(family, ...Object.keys(choices)));
   const campaigns = catalogue.campaignDetails.filter((c) =>
     matches(c.name, c.description, ...c.resources)
   );
@@ -377,10 +381,13 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                       >
                         View equipment list →
                       </button>
-                      {(f.equipment.length > 0 || f.skills.length > 0) && (
+                      {(f.equipment.length > 0 || f.skills.length > 0 || f.rules.length > 0) && (
                         <div className="flex flex-wrap gap-2 text-xs text-body">
                           {f.equipment.map((name) => (
                             <SubjectReference key={name} name={name} house={f.house} />
+                          ))}
+                          {f.rules.map((name) => (
+                            <FighterRule key={name} name={name} subject={f.name} edition="2023" />
                           ))}
                           {f.skills.map((name) => (
                             <SkillButton key={name} name={name} />
@@ -468,7 +475,17 @@ function StarterReference({ profileId, request }: ReferenceProps) {
               )}
               {section === 'Skills' && (
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {!skills.length && none}
+                  {!skills.length && !modernSets.length && none}
+                  {!!modernSets.length && <h2 className="type-label col-span-full">2026 · Skills and Wyrd powers</h2>}
+                  {modernSets.map(([family, choices]) => (
+                    <Card key={family} padding="sm">
+                      <SkillButton name={family} edition="2026" />
+                      <div className="mt-1 flex flex-wrap gap-x-2">
+                        {Object.keys(choices).map(name => <SkillButton key={name} name={name} edition="2026" setName={family} compact />)}
+                      </div>
+                    </Card>
+                  ))}
+                  {!!skills.length && <h2 className="type-label col-span-full">2023 · Skills</h2>}
                   {skills.map((skill) => (
                     <Card key={skill} padding="sm">
                       <h3>
@@ -505,7 +522,7 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                   )}
                   {campaigns.map(({ name, description, resources }) => (
                     <Card padding="sm" key={name}>
-                      <h3 className="font-bold">{name}</h3>
+                      <h3 className="font-bold"><CampaignFact name={name} /></h3>
                       <p className="text-sm">{description}</p>
                       {!!resources.length && (
                         <p className="text-sm text-muted">Resources · {resources.join(' · ')}</p>
@@ -517,25 +534,28 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                   )}
                   {variants.map((name) => (
                     <Card padding="sm" key={name}>
-                      {name}
+                      <CampaignFact name={name} variant />
                     </Card>
                   ))}
                   {!!lists.length && <SectionHeader title="2026 gang lists" count={lists.length} />}
                   {lists.map(({ guide, list }) => (
+                    <div key={guide.slug + list.name} className="surface-card grid gap-1 p-3">
+                    <CampaignFact name={list.name} house={guide.house} variant />
                     <Link
-                      key={guide.slug + list.name}
                       to={
                         '/necromunda/reference?' +
                         new URLSearchParams({ guide: guide.slug, list: list.name })
                       }
-                      className="surface-card focus-ring-primary grid gap-1 p-3"
+                      aria-label={'Open guide for ' + list.name}
+                      className="focus-ring-primary grid gap-1"
                     >
-                      <strong className="text-accent">{list.name} →</strong>
                       <span className="text-xs text-muted">
                         {guide.house} · {Object.keys(list.limits).length} profiles
                       </span>
                       {list.description && <span className="text-sm">{list.description}</span>}
+                      <strong className="text-accent">Open guide →</strong>
                     </Link>
+                    </div>
                   ))}
                 </div>
               )}

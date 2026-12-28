@@ -5,7 +5,9 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Sheet } from '@/components/ui';
 import { Glyph } from './glyph';
-import { Credits, RelatedNames } from '../gorkamunda/details';
+import { ContextButton } from './context';
+import { EquipmentCard } from './equipment-card';
+import { Credits } from '../gorkamunda/details';
 import catalogue from './catalogue.json';
 import { Profile, SkillButton } from './fighter-facts';
 import { FighterGallery } from './fighter-gallery';
@@ -20,7 +22,6 @@ import {
   type ReferenceFighter
 } from './fighter-reference-model';
 import {
-  fighterRules,
   goliathFighters,
   goliathVariant,
   shortName,
@@ -29,6 +30,7 @@ import {
 } from './goliath-fighters';
 import { recruitmentGear } from './goliath-equipment';
 import { SubjectReference } from './subject-reference';
+import { FighterRule } from './fighter-rule';
 
 const link = 'focus-ring-primary cursor-pointer font-semibold text-accent hover:underline';
 const heading = 'text-sm font-bold text-foreground';
@@ -145,15 +147,9 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
         <div>
           <h3 className={heading}>Starting loadout</h3>
           {f.equipment.length ? (
-            modern ? (
-              <RelatedNames names={f.equipment} kind="equipment" />
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {f.equipment.map((name) => (
-                  <SubjectReference key={name} name={name} house={f.house} />
-                ))}
-              </div>
-            )
+            <div className="flex flex-wrap gap-2">
+              {f.equipment.map((name) => <SubjectReference key={name} name={name} house={f.house} edition={edition} />)}
+            </div>
           ) : (
             <p>No equipment listed.</p>
           )}
@@ -183,16 +179,14 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
             </div>
           ) : classic ? (
             <details>
-              <summary className={link + ' py-2'}>
-                <RelatedNames names={classic} kind="skill" />
-              </summary>
+              <summary className={link + ' py-2'}>{classic.join(' · ')}</summary>
               {classic.map((set) => (
-                <p className="mb-1" key={set}>
-                  <strong>
-                    <Glyph kind="skill" name={set} /> {set}
-                  </strong>{' '}
-                  · <RelatedNames names={[...primarySkills[set]]} kind="skill" separator=", " />
-                </p>
+                <div className="mb-1" key={set}>
+                  <SkillButton name={set} edition="2023" />{' · '}
+                  { [...primarySkills[set]].map((name) => (
+                    <SkillButton key={name} name={name} edition="2023" compact />
+                  )) }
+                </div>
               ))}
               <p className="text-xs text-muted">
                 {classicSource(f)} · Skill Access · 2023 skill tables
@@ -207,10 +201,13 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
             <h3 className={heading}>Special rules</h3>
             {f.rules.map((rule) => (
               <p key={rule}>
-                <strong>
-                  <Glyph kind="rule" name={rule} /> {rule}
-                </strong>
-                {modern && ' · ' + fighterRules[rule]}
+                <Glyph kind="rule" name={rule} />{' '}
+                <FighterRule
+                  name={rule}
+                  subject={f.name}
+                  edition={edition}
+                  source={'url' in f ? f.url : undefined}
+                />
               </p>
             ))}
           </div>
@@ -231,7 +228,7 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
         </button>
       )}
       {optional && optional.length > 0 && (
-        <Equipment title="2023 equipment options" items={optional} />
+        <Equipment house={f.house} edition="2023" title="2023 equipment options" items={optional} />
       )}
       {!modern && (
         <p className="text-xs text-muted">
@@ -257,7 +254,7 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
   );
 }
 
-function Equipment({ title, items }: { title: string; items: { name: string; cost: number }[] }) {
+function Equipment({ title, items, house, edition }: { title: string; house: string; edition: '2023' | '2026'; items: { name: string; cost: number }[] }) {
   return (
     <details className="rounded-sm border border-border-subtle px-3">
       <summary className={link + ' py-3'}>
@@ -265,13 +262,18 @@ function Equipment({ title, items }: { title: string; items: { name: string; cos
       </summary>
       <ul className="divide-y divide-border-subtle pb-2">
         {items.map((item) => (
-          <li key={item.name} className="flex justify-between gap-3 py-1.5">
+          <li key={item.name}>
+            <ContextButton className="flex w-full justify-between gap-3 py-1.5 text-left hover:underline" info={{
+              title: item.name, subject: edition + ' · ' + house, value: item.cost + ' cr',
+              details: <EquipmentCard item={item} house={house} edition={edition} />
+            }}>
             <span>
               <Glyph kind="equipment" name={item.name} /> {item.name}
             </span>
             <span className="shrink-0 font-semibold tabular-nums">
               <Credits value={item.cost} />
             </span>
+            </ContextButton>
           </li>
         ))}
       </ul>
@@ -310,7 +312,10 @@ function GangVariants({
             {shortName(card.name)} · <Credits value={card.cost} /> · {card.xp} XP →
           </button>
           <p>
-            2026 primary sets · <RelatedNames names={card.primary} kind="skill" />
+            2026 primary sets ·{' '}
+            {card.primary.map((name) => (
+              <SkillButton key={name} name={name} edition="2026" compact />
+            ))}
           </p>
         </div>
       )}
@@ -370,7 +375,7 @@ function GangVariants({
       )}
       {card.name === 'Sumpkroc' && <p>Cannot carry additional equipment.</p>}
       {gear.length > 0 && (
-        <Equipment title={active.name + ' · 2026 equipment options'} items={gear} />
+        <Equipment house={card.house} edition="2026" title={active.name + ' · 2026 equipment options'} items={gear} />
       )}
       <a className={link + ' py-1 text-xs'} href={card.url} target="_blank" rel="noreferrer">
         {card.page < 49 ? 'The House of Chains' : 'Gangs of the Underhive'} · p. {card.page} ↗

@@ -4,14 +4,14 @@ import { OfferComparison } from './equipment-card';
 import { equipmentFor } from './equipment-profile';
 import { Picture } from './photos';
 
-export function SubjectReference({ name, house }: { name: string; house: string }) {
-  const entry = equipmentFor(name, '2023', house);
+export function SubjectReference({ name, house, edition = '2023' }: { name: string; house: string; edition?: '2023' | '2026' }) {
+  const entry = equipmentFor(name, edition, house);
   return (
     <ContextButton
       className="inline-flex min-h-10 items-center gap-1 text-left font-semibold text-accent hover:underline"
       info={{
         title: name,
-        subject: '2023 · Included equipment',
+        subject: edition + ' · Included equipment',
         source: entry?.source,
         details: (
           <>
@@ -19,7 +19,7 @@ export function SubjectReference({ name, house }: { name: string; house: string 
             {entry ? (
               <OfferComparison entry={entry} />
             ) : (
-              <p>No matching profile in the starter catalogue.</p>
+              <p>No matching equipment profile in the selected edition. Check the fighter’s equipment list.</p>
             )}
           </>
         )

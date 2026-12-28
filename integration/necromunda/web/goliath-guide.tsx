@@ -1,3 +1,4 @@
+import { SubjectReference } from './subject-reference';
 import { GuideSwitcher } from './guide-picker';
 import { useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
@@ -5,6 +6,8 @@ import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Link } from '@/lib/navigation';
 import { Picture, pictureSeries } from './photos';
+import { FighterRule } from './fighter-rule';
+import { RuleText } from './rule-text';
 import { useInspectFighter } from './fighter-reference';
 import { Glyph } from './glyph';
 import { Profile, SkillButton } from './fighter-context';
@@ -12,6 +15,7 @@ import { ContextButton } from './context';
 import { ProfileLine } from './equipment-card';
 import { equipmentFor, profilesFor } from './equipment-profile';
 import {
+  descriptions,
   fighterRules,
   goliathFighters,
   goliathFor,
@@ -79,14 +83,7 @@ export function GoliathLink() {
   );
 }
 
-const descriptions: Record<string, string> = {
-  'House Goliath':
-    'Furious Charge gives a fighter +1 Strength from the moment they Charge until their activation ends.',
-  'Furnace Brutes':
-    'Smiths of Renown can Enhance Weapon after a cycle. Fires of the Forge lets the gang buy from the Trading Post without a visit, but grants no extra TP.',
-  Unborn:
-    'Outsiders bring their old trades into the gang. Each new Unborn fighter without the Beast subtype chooses one additional secondary skill set.'
-};
+
 const gearNotes: Record<string, string> = {
   'Goliath Malformed':
     'Choose weapons only from Primitive Weapons on the Unborn list or at the Trading Post.',
@@ -135,7 +132,7 @@ function FighterCard({ fighter: f, variant }: { fighter: GoliathFighter; variant
         </div>
       </div>
       <Profile {...f} edition="2026" />
-      <p className={bodyStyle}>{f.guidance}</p>
+      <p className={bodyStyle}><RuleText text={f.guidance} edition="2026" /></p>
       <div className="grid gap-1 text-sm leading-relaxed text-body">
         {f.skills.length > 0 && (
           <p>
@@ -153,13 +150,18 @@ function FighterCard({ fighter: f, variant }: { fighter: GoliathFighter; variant
         </p>
         {f.equipment.length > 0 && (
           <p>
-            <strong>Equipment</strong> · {f.equipment.join(', ')}
+            <strong>Equipment</strong> · {f.equipment.map((name) => <SubjectReference key={name} name={name} house={f.house} edition="2026" />)}
           </p>
         )}
-        {gearNotes[f.name] && <p>{gearNotes[f.name]}</p>}
+        {gearNotes[f.name] && <p><RuleText text={gearNotes[f.name]} edition="2026" /></p>}
         {f.rules.map((rule) => (
           <p key={rule}>
-            <strong>{rule}</strong> · {fighterRules[rule]}
+            <FighterRule
+              name={rule}
+              subject={f.name}
+              edition="2026"
+              source={f.url}
+            />
           </p>
         ))}
       </div>
@@ -336,7 +338,20 @@ function Entries({ group, query }: { group: Group; query: string }) {
                     {number}
                   </span>
                 )}
-                <h3 className="flex-1 font-bold leading-tight text-foreground">{e.name}</h3>
+                <h3 className="flex-1 font-bold leading-tight text-foreground">
+                  <ContextButton className="min-h-8 text-left text-accent underline decoration-dotted underline-offset-2"
+                    info={{
+                      title: e.name, subject: 'N26 · ' + book + ' · ' + group.pages,
+                      value: e.cost != null ? e.cost + ' cr' : e.income != null ? e.income + ' cr income' : undefined,
+                      details: <>
+                        {e.timing && <strong>{e.timing}</strong>}
+                        {e.profile && <p>{e.profile}</p>}
+                        <p><RuleText text={e.text} edition="2026" /></p>
+                        {e.boon && <p>Goliath control · <RuleText text={e.boon} edition="2026" /></p>}
+                      </>,
+                      source: goliathSource
+                    }}>{e.name}</ContextButton>
+                </h3>
                 {e.cost != null && (
                   <strong className="font-mono text-sm text-accent">
                     {e.cost > 0 ? '+' : ''}
@@ -367,7 +382,7 @@ function Entries({ group, query }: { group: Group; query: string }) {
                 </p>
               )}
               {e.timing && <p className={labelStyle}>{e.timing}</p>}
-              {!profiles?.length && <p className={bodyStyle}>{e.text}</p>}
+              {!profiles?.length && <p className={bodyStyle}><RuleText text={e.text} edition="2026" /></p>}
             </article>
           );
         })}
@@ -517,14 +532,14 @@ export function GoliathGuide() {
                   {list ? (
                     <p>
                       {descriptions[list]}{' '}
-                      <a
-                        href={goliathSource + (variant ? variantPages[variant] : '')}
-                        className={linkStyle}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {list} equipment and rules
-                      </a>
+                      <ContextButton className={linkStyle}
+                        info={{
+                          title: list, subject: 'N26 · ' + book,
+                          details: <><p>{descriptions[list]}</p>
+                            {variant && Object.entries(variantLists[variant]).map(([name, limit]) =>
+                              <p key={name}>{name} · {limit || 'No listed limit'}</p>)}</>,
+                          source: goliathSource + (variant ? variantPages[variant] : '')
+                        }}>{list} equipment and rules</ContextButton>
                     </p>
                   ) : (
                     <p>
