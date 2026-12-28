@@ -107,3 +107,83 @@
   .guide-footer button { padding-inline: .375rem; }
   .guide-footer .guide-reset svg { display: none; }
 }
+
+.guide-step-bar, .guide-contents-link, .guide-contents h3, .guide-repeat,
+.guide-legend, .guide-legend > span, .guide-resume, .guide-outline-footer > div {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+}
+.guide-step-bar, .guide-resume, .guide-outline-footer > div { justify-content: space-between; }
+.guide-step-bar {
+  position: sticky;
+  top: calc(-1 * var(--guide-pad));
+  z-index: 2;
+  background: var(--surface-card);
+  margin-top: -.4rem;
+}
+.guide-contents-link, .guide-repeat, .guide-resume {
+  min-height: 2.75rem;
+  border-radius: .6rem;
+  padding: .45rem .7rem;
+  background: var(--surface-accent);
+  color: var(--fg-accent);
+  font-size: .875rem;
+  font-weight: 650;
+  flex: none;
+  cursor: pointer;
+}
+.guide-repeat { margin-top: .75rem; }
+.guide-contents h3 { margin-top: 0; }
+.guide-intro { font-size: .875rem; line-height: 1.45; color: var(--fg-muted); }
+.guide-resume { width: 100%; margin-top: .8rem; text-align: left; line-height: 1.35; }
+.guide-resume small { display: block; text-transform: uppercase; letter-spacing: .06em; }
+.guide-tree { margin: .85rem 0; padding: 0; }
+.guide-tree li { list-style: none; }
+.guide-tree > li {
+  margin-block: .3rem;
+  border: 1px solid var(--line-subtle);
+  border-radius: .65rem;
+}
+.guide-tree ol {
+  padding: 0;
+  margin: 0 0 .25rem 1.3rem;
+  border-left: 1px solid var(--line-strong);
+}
+.guide-tree ol ol { margin-left: 1rem; }
+.guide-chapter { display: flex; align-items: center; }
+.guide-tree button {
+  border-radius: .5rem;
+  min-height: 2.75rem;
+  text-align: left;
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  cursor: pointer;
+  line-height: 1.35;
+}
+.guide-tree button:is(:hover, :focus-visible, [aria-current="step"]) {
+  background: var(--surface-accent);
+  color: var(--fg-accent);
+}
+.guide-explain { flex: 0 0 2.75rem; justify-content: center; color: var(--fg-muted); }
+.guide-expand, .guide-branch { flex: 0 0 2.75rem; justify-content: center; color: var(--fg-accent); }
+.guide-branch::before { content: ""; display: block; width: .5rem; height: 1px; background: var(--line-strong); margin: auto; }
+.guide-chapter:has(.guide-explain) .guide-jump { padding-right: 0; }
+.guide-jump { min-width: 0; flex: 1; padding: .4rem .7rem .4rem 0; justify-content: space-between; font-weight: 700; }
+.guide-tree ol .guide-jump { font-size: .95rem; font-weight: 550; }
+.guide-marker { color: var(--fg-muted); flex: none; }
+.guide-marker[data-status="In progress"] { color: var(--fg-accent); }
+.guide-marker[data-status="Done"] { color: var(--fg-success, var(--fg-accent)); }
+.guide-bookmark { width: 100%; font-size: .85rem; color: var(--fg-muted); padding: .45rem .7rem; }
+.guide-bookmark[aria-current="step"] { font-weight: 700; }
+.guide-outline-footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.guide-legend { font-size: .8rem; color: var(--fg-muted); }
+.guide-legend > span { gap: .3rem; }
+.guide-legend > span:nth-child(2) { color: var(--fg-accent); }
+.guide-body :is(h3, .guide-resume, .guide-tree) svg { flex: none; }
+@media (max-height: 520px) {
+  .guide-header, .guide-footer { padding-block: .25rem; }
+  .guide-header p, .guide-outline-footer .guide-legend { display: none; }
+  .guide-step-bar { position: static; }
+}

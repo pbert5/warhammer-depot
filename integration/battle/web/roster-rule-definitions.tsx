@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { CircleHelp } from 'lucide-react';
 import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
 import { ruleMatches } from './rule-matches';
 import { Sheet } from '@/components/ui';
@@ -78,6 +79,20 @@ function Annotated({ open, exclude, ...props }: LinkedProps & { open: OpenDefini
 export function LinkedRules(props: LinkedProps) {
   const open = useContext(DefinitionContext);
   return open ? <Annotated {...props} open={open} /> : <RuleDefinitions><LinkedRules {...props} /></RuleDefinitions>;
+}
+
+// Navigation rows use a separate control so explaining a rule never starts it.
+export function RuleHelp({ id }: { id: RuleTermId }) {
+  const open = useContext(DefinitionContext);
+  const name = `Explain ${getRuleDefinition(id).title}`;
+  if (!open) return <RuleDefinitions><RuleHelp id={id} /></RuleDefinitions>;
+  return <button type="button" className="guide-explain focus-ring-primary" data-rule-term={id}
+    aria-label={name} title={name} aria-haspopup="dialog" onClick={event => {
+      event.stopPropagation();
+      open(id, getPopupAnchor(event));
+    }}>
+    <CircleHelp size={17} aria-hidden />
+  </button>;
 }
 
 export function RuleText({ content }: { content: RuleContent }) {

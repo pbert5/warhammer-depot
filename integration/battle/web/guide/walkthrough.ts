@@ -268,5 +268,5 @@ export function currentStep(ctx: GuideContext, answers: string[], entry?: Entry)
     if (next.done || !validAnswer(next.value, value)) throw new Error('Walkthrough answers no longer match this model');
     next = flow.next(value);
   }
-  return next.done ? { phase: ctx.name, title: 'All steps complete', done: true } : next.value;
+  return next.done ? { phase: ctx.name, title: 'Section complete', done: true } : next.value;
 }

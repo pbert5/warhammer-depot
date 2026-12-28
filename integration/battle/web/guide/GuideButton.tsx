@@ -1,32 +1,16 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, CircleHelp, RotateCcw, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleHelp, ListTree, RotateCcw, X } from 'lucide-react';
 import type { depot } from '@depot/core';
 import type { BattleUnit } from '../attacks';
 import { RuleDefinitions, RuleText } from '../roster-rule-definitions';
 import { ruleContentLabel, type RuleContent } from '../roster-rules-text';
 import { orkRulesSource } from '../roster-rules-data';
 import { guideContext, guideStorageKey, referenceSquad } from './context';
-import { timingChecks } from './abilities';
-import { currentStep } from './walkthrough';
-import { validAnswer, type GuideContext } from './steps';
+import { Outline } from './Outline';
+import { currentStep, type Entry } from './walkthrough';
+import { advance, complete, emptyAnswer, emptyRun, readProgress, revise, writeProgress, type Answer, type Progress, type Run } from './progress';
+import type { GuideContext } from './steps';
 import './guide.css';
-
-interface Answer { value: string; checks: number[] }
-interface Progress { index: number; history: Answer[] }
-const start: Progress = { index: 0, history: [] };
-
-function resume(key: string, context: GuideContext): Progress {
-  try {
-    const state: Progress = JSON.parse(sessionStorage.getItem(key) ?? 'null');
-    if (!state || !Array.isArray(state.history) || !Number.isSafeInteger(state.index) ||
-        state.index < 0 || state.index > state.history.length ||
-        !state.history.every(entry => typeof entry?.value === 'string' &&
-          Array.isArray(entry.checks) && entry.checks.every(Number.isSafeInteger))) return start;
-    // Revalidate the saved path against the current rules before resuming.
-    currentStep(context, state.history.slice(0, state.index).map(entry => entry.value));
-    return state;
-  } catch { return start; }
-}
 
 function Content({ value }: { value: RuleContent }) {
   return <RuleText content={value} />;
@@ -36,52 +20,68 @@ interface PlayProps {
   context: GuideContext;
   storageKey: string;
   changeModel?: () => void;
+  chooseProfile?: (name: string) => void;
   finish: () => void;
 }
 
 function Play({ context, storageKey, changeModel, finish }: PlayProps) {
-  const [progress, setProgress] = useState(() => resume(storageKey, context));
+  const [progress, setProgress] = useState(() => readProgress(context, storageKey));
+  const [entry, setEntry] = useState<Entry>();
   const heading = useRef<HTMLHeadingElement>(null);
-  const { index, history } = progress;
-  const step = currentStep(context, history.slice(0, index).map(entry => entry.value));
-  const manual = step.phase === 'Start' && step.options?.includes('Play my turn') ? timingChecks(context) : [];
-  const answer = history[index] ?? { value: '', checks: [] };
-  const complete = validAnswer(step, answer.value) && step.checks?.every((_, i) => answer.checks.includes(i)) !== false;
+  const run = entry ? progress.runs[entry] ?? emptyRun : emptyRun;
+  const { index, history } = run;
   const titleId = useId();
 
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true });
-  }, [index]);
+  }, [entry, index]);
 
   function save(next: Progress) {
     setProgress(next);
-    try {
-      if (next === start) sessionStorage.removeItem(storageKey);
-      else sessionStorage.setItem(storageKey, JSON.stringify(next));
-    } catch { /* The dialog still works when browser storage is disabled. */ }
+    writeProgress(storageKey, next);
   }
 
-  function edit(next: Answer) {
-    // A changed decision invalidates everything downstream, including ticks.
-    save({ index, history: [...history.slice(0, index), next] });
+  function jump(id: Entry, position?: number) {
+    const previous = progress.runs[id] ?? emptyRun;
+    setEntry(id);
+    save({ last: id, runs: { ...progress.runs, [id]: { ...previous, index: position ?? previous.index } } });
   }
 
-  function advance() {
-    if (step.done) {
-      save(start);
-      finish();
-    } else if (complete) {
-      save({ index: index + 1, history: history[index] ? history : [...history, answer] });
-    }
+  function reset() {
+    save({ runs: {} });
+    setEntry(undefined);
+  }
+
+  if (!entry) return <Outline context={context} progress={progress} jump={jump} reset={reset} changeModel={changeModel} />;
+
+  const step = currentStep(context, history.slice(0, index).map(item => item.value), entry);
+  const answer = history[index] ?? run.draft ?? emptyAnswer;
+  const ready = complete(step, answer);
+  const update = (next: Run) => save({ last: entry, runs: { ...progress.runs, [entry]: next } });
+  const edit = (next: Answer) => update(revise(run, next));
+  function next() {
+    if (step.done) finish();
+    else if (ready) update(advance(run));
   }
 
   return <>
     <div key={index} className="guide-body" data-testid="walkthrough-step">
-      <p className="guide-phase" data-testid="walkthrough-progress">
-        {step.phase} · {step.done ? 'Complete' : `Step ${index + 1}`}
-      </p>
+      <div className="guide-step-bar">
+        <p className="guide-phase" data-testid="walkthrough-progress">
+          {step.phase} · {step.done ? 'Complete' : `Step ${index + 1}`}
+        </p>
+        <button type="button" className="guide-contents-link focus-ring-primary" aria-label="Walkthrough contents"
+          title="Walkthrough contents" onClick={() => setEntry(undefined)}>
+          <ListTree size={19} aria-hidden /> Contents
+        </button>
+      </div>
       <h3 ref={heading} id={titleId} tabIndex={-1} data-testid="walkthrough-step-title"><Content value={step.title} /></h3>
-      {step.body && <div className="guide-prompt"><Content value={step.body} /></div>}
+      {step.done ? <div className="guide-prompt">
+        Open Contents to review your checks or choose another section.
+        <button type="button" className="guide-repeat focus-ring-primary" onClick={() => update(emptyRun)}>
+          <RotateCcw size={15} aria-hidden /> Repeat section
+        </button>
+      </div> : step.body && <div className="guide-prompt"><Content value={step.body} /></div>}
       {step.details?.map(({ label, text }, i) => (
         <details className="guide-rule" key={i}>
           <summary>{label}</summary>
@@ -105,7 +105,7 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
           Whole number from {step.number.min} to {step.number.max}
           <input inputMode="numeric" type="text" autoComplete="off" aria-labelledby={titleId}
             value={answer.value} onChange={event => edit({ ...answer, value: event.target.value })}
-            onKeyDown={event => { if (event.key === 'Enter') advance(); }} />
+            onKeyDown={event => { if (event.key === 'Enter') next(); }} />
         </label>
       )}
       {!!step.checks?.length && (
@@ -122,18 +122,6 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
           ))}
         </fieldset>
       )}
-      {manual.length > 0 && (
-        <details className="guide-rule">
-          <summary>Check rule timing · {manual.length}</summary>
-          <p>These rules have no clear phase. Check when they apply before you start.</p>
-          {manual.map(({ label, text }, i) => (
-            <details className="guide-rule" key={i}>
-              <summary>{label}</summary>
-              <p><Content value={text} /></p>
-            </details>
-          ))}
-        </details>
-      )}
       <details className="guide-sources">
         <summary>Rules and sources</summary>
         <p>Check the mission, active effects and exceptions on the table. Apply those changes to the suggested rolls.</p>
@@ -145,15 +133,15 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
       </details>
     </div>
     <footer className="guide-footer">
-      <button type="button" className="guide-reset focus-ring-primary" onClick={() => save(start)}>
+      <button type="button" className="guide-reset focus-ring-primary" onClick={reset}>
         <RotateCcw size={15} aria-hidden /> Start over
       </button>
-      <button type="button" className="guide-secondary focus-ring-primary" disabled={!index && !changeModel}
-        onClick={() => index ? save({ index: index - 1, history }) : changeModel?.()}>
+      <button type="button" className="guide-secondary focus-ring-primary"
+        onClick={() => index ? update({ ...run, index: index - 1 }) : setEntry(undefined)}>
         <ChevronLeft size={17} aria-hidden /> Back
       </button>
       <button type="button" className="guide-primary focus-ring-primary"
-        disabled={!step.done && !complete} onClick={advance}>
+        disabled={!step.done && !ready} onClick={next}>
         {step.done ? 'Finish' : 'Next'} <ChevronRight size={17} aria-hidden />
       </button>
     </footer>
@@ -177,11 +165,12 @@ export function GuideButton({ squad, roster, scope, modelKey }: GuideProps) {
   const pickModel = !modelKey && squad.models.length > 1;
   const name = modelKey && squad.models.length > 1 ? modelKey : sheet.name;
 
-  function select(key: string) {
-    const context = guideContext(squad, key, roster);
+  function select(key: string, profile?: string) {
+    const context = guideContext(squad, key, roster, profile);
     setActive({
       context, storageKey: guideStorageKey(scope, squad.unit.id, key, context),
-      changeModel: pickModel ? () => setActive(undefined) : undefined,
+      changeModel: profile ? () => select(key) : pickModel ? () => setActive(undefined) : undefined,
+      chooseProfile: context.withProfile ? name => select(key, name) : undefined,
       finish: () => dialog.current?.close()
     });
   }
@@ -223,7 +212,18 @@ export function GuideButton({ squad, roster, scope, modelKey }: GuideProps) {
           <button type="button" className="guide-close focus-ring-primary" aria-label="Close walkthrough"
             onClick={() => dialog.current?.close()}><X size={20} aria-hidden /></button>
         </header>
-        {active ? <RuleDefinitions><Play {...active} /></RuleDefinitions> :
+        {active?.chooseProfile ?
+          <div className="guide-body">
+            <h3 tabIndex={-1} ref={node => { node?.focus({ preventScroll: true }); }}>Which profile is this miniature?</h3>
+            <div className="guide-list">
+              {[...new Set(sheet.models.map(model => model.name))].map(name => (
+                <button key={name} type="button" onClick={() => active.chooseProfile?.(name)} className="focus-ring-primary">
+                  {name}<ChevronRight size={17} aria-hidden />
+                </button>
+              ))}
+              {active.changeModel && <button type="button" className="focus-ring-primary" onClick={active.changeModel}>Change model</button>}
+            </div>
+          </div> : active ? <RuleDefinitions><Play key={active.storageKey} {...active} /></RuleDefinitions> :
           <div className="guide-body">
             <h3 tabIndex={-1} ref={node => { node?.focus({ preventScroll: true }); }}>Which model is acting?</h3>
             <div className="guide-list">
