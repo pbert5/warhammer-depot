@@ -32,6 +32,12 @@ test('the Stompa contents keep earlier answers, pending checks and inline rules 
   await expect(guide.getByRole('heading', { name: 'Walkthrough contents' })).toBeVisible();
   await expect(guide.getByTestId('walkthrough-step')).toHaveCount(0);
   await expect(resume).toHaveCount(0);
+  await expect(guide).toContainText('30 wounds remaining');
+  await outline.locator('[data-entry="destroyed"]').tap();
+  await expect(guide).toContainText('Was this model destroyed?');
+  await expect(guide).not.toContainText(/Deadly Demise|Are any units embarked/);
+  await guide.getByRole('button', { name: 'Back to contents' }).tap();
+  await expect(resume).toHaveCount(0);
   await expect(guide).not.toContainText(/Deffkannon|Mega-choppa|Supa-gatler/);
   await outline.locator('[data-entry="turn"]').press('Enter');
   await expect(outline).toHaveCount(0);
@@ -255,6 +261,9 @@ test('a narrow outline supports quick jumps and retains independent bookmarks af
   await outline.getByRole('button', { name: 'Show Shooting steps' }).tap();
   const gun = outline.locator('[data-entry^="weapon-"]').filter({ hasText: 'Supa-gatler' });
   await expect(gun).toHaveCount(1);
+  await gun.scrollIntoViewIfNeeded();
+  await expect(guide.locator('.guide-header')).toBeInViewport({ ratio: 1 });
+  expect(await guide.evaluate(el => el.scrollTop)).toBe(0);
   await gun.tap();
   await guide.getByRole('textbox').fill('22');
   await next.tap();

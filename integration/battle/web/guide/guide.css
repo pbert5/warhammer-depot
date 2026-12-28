@@ -31,6 +31,7 @@
   overflow-wrap: anywhere;
   box-shadow: 0 1.5rem 6rem rgb(0 0 0 / 35%);
   overscroll-behavior: contain;
+  overflow: clip;
 }
 .guide-dialog::backdrop { background: rgb(4 8 14 / 68%); }
 .guide-shell {
@@ -172,7 +173,7 @@
 .guide-chapter:has(.guide-explain) .guide-jump { padding-right: 0; }
 .guide-jump { min-width: 0; flex: 1; padding: .4rem .7rem .4rem 0; justify-content: space-between; font-weight: 700; }
 .guide-tree ol .guide-jump { font-size: .95rem; font-weight: 550; }
-.guide-marker { color: var(--fg-muted); flex: none; }
+.guide-marker { position: relative; color: var(--fg-muted); flex: none; }
 .guide-marker[data-status="In progress"] { color: var(--fg-accent); }
 .guide-marker[data-status="Done"] { color: var(--fg-success, var(--fg-accent)); }
 .guide-bookmark { width: 100%; font-size: .85rem; color: var(--fg-muted); padding: .45rem .7rem; }

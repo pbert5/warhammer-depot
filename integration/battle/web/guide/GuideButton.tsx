@@ -27,6 +27,7 @@ interface PlayProps {
 function Play({ context, storageKey, changeModel, finish }: PlayProps) {
   const [progress, setProgress] = useState(() => readProgress(context, storageKey));
   const [entry, setEntry] = useState<Entry>();
+  const [confirmLoss, setConfirmLoss] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const run = entry ? progress.runs[entry] ?? emptyRun : emptyRun;
   const { index, history } = run;
@@ -34,7 +35,7 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
 
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true });
-  }, [entry, index]);
+  }, [entry, index, confirmLoss]);
 
   function save(next: Progress) {
     setProgress(next);
@@ -52,7 +53,28 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
     setEntry(undefined);
   }
 
-  if (!entry) return <Outline context={context} progress={progress} jump={jump} reset={reset} changeModel={changeModel} />;
+  if (confirmLoss) return <div className="guide-body">
+    <h3 ref={heading} tabIndex={-1}>Was this model destroyed?</h3>
+    <p className="guide-prompt">
+      <Content value={context.reference ? 'Confirm the model was destroyed on the table before resolving its effects.' :
+        'The tracker still shows this model in play. Continue only if it was destroyed on the table.'} />
+    </p>
+    <div className="guide-list">
+      <button type="button" className="focus-ring-primary" onClick={() => {
+        setConfirmLoss(false);
+        jump('destroyed');
+      }}>Yes, resolve destruction <ChevronRight size={17} aria-hidden /></button>
+      <button type="button" className="focus-ring-primary" onClick={() => setConfirmLoss(false)}>
+        <ChevronLeft size={17} aria-hidden /> Back to contents
+      </button>
+    </div>
+  </div>;
+
+  if (!entry) return <Outline context={context} progress={progress} reset={reset} changeModel={changeModel}
+    jump={(id, position) => {
+      if (id === 'destroyed' && !context.destroyed && !progress.runs.destroyed) setConfirmLoss(true);
+      else jump(id, position);
+    }} />;
 
   const step = currentStep(context, history.slice(0, index).map(item => item.value), entry);
   const answer = history[index] ?? run.draft ?? emptyAnswer;
@@ -206,7 +228,8 @@ export function GuideButton({ squad, roster, scope, modelKey }: GuideProps) {
       <div className="guide-shell">
         <header className="guide-header">
           <div>
-            <p>40K · 11th edition{!roster && ' · Starting equipment'}</p>
+            <p>40K · 11th edition{!roster ? ' · Starting equipment' :
+              active?.context.wounds !== undefined && ` · ${active.context.wounds} ${active.context.wounds === 1 ? 'wound' : 'wounds'} remaining`}</p>
             <h2 id={titleId}>Walkthrough for {active?.context.name ?? name}</h2>
           </div>
           <button type="button" className="guide-close focus-ring-primary" aria-label="Close walkthrough"
