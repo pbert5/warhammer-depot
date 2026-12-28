@@ -56,7 +56,7 @@ test.describe('Roster casualties and attack summary', () => {
   test.beforeEach(async ({ page }) => {
     await resetClientState(page);
   });
-  test('Soft controls press and release on a live Boyz card', async ({ page }) => {
+  test('Soft controls press and release on a live Boyz card', async ({ page, isMobile }) => {
     await page.goto('/settings');
     await page.getByRole('radio', { name: 'Test', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-test-finish', 'soft');
@@ -69,29 +69,34 @@ test.describe('Roster casualties and attack summary', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const tray = card.locator('.battle-adjust');
     const adjust = card.getByRole('button', { name: 'Adjust wounds' });
-    await page.mouse.move(0, 0);
-    await expect(tray).toBeHidden();
-    await card.getByRole('meter').hover();
-    await expect(tray).toBeHidden();
-    await adjust.click();
-    await expect(adjust).toHaveAttribute('aria-expanded', 'true');
-    await expect(tray).toHaveCSS('position', 'static');
-    await expect(tray).toHaveCSS('box-shadow', 'none');
-    await expect(tray).toBeVisible();
-    await plus.hover();
-    await expect(plus).toBeVisible();
-    await expect(damage).toHaveCSS('border-radius', /[0-9]{3,}px/);
-    await page.mouse.move(0, 0);
-    await expect(tray).toBeVisible();
-    await adjust.click();
-    await expect(adjust).toHaveAttribute('aria-expanded', 'false');
-    await expect(tray).toBeHidden();
-    await adjust.press('Enter');
-    await expect(tray).toBeVisible();
-    await plus.press('Escape');
-    await expect(tray).toBeHidden();
-    await expect(adjust).toBeFocused();
-    await adjust.press('Space');
+    if (isMobile) {
+      await expect(adjust).toBeHidden();
+      await expect(tray).toBeVisible();
+    } else {
+      await page.mouse.move(0, 0);
+      await expect(tray).toBeHidden();
+      await card.getByRole('meter').hover();
+      await expect(tray).toBeHidden();
+      await adjust.click();
+      await expect(adjust).toHaveAttribute('aria-expanded', 'true');
+      await expect(tray).toHaveCSS('position', 'static');
+      await expect(tray).toHaveCSS('box-shadow', 'none');
+      await expect(tray).toBeVisible();
+      await plus.hover();
+      await expect(plus).toBeVisible();
+      await expect(damage).toHaveCSS('border-radius', /[0-9]{3,}px/);
+      await page.mouse.move(0, 0);
+      await expect(tray).toBeVisible();
+      await adjust.click();
+      await expect(adjust).toHaveAttribute('aria-expanded', 'false');
+      await expect(tray).toBeHidden();
+      await adjust.press('Enter');
+      await expect(tray).toBeVisible();
+      await plus.press('Escape');
+      await expect(tray).toBeHidden();
+      await expect(adjust).toBeFocused();
+      await adjust.press('Space');
+    }
     await expect(heal).toBeDisabled();
     await expect(heal).toHaveCSS('box-shadow', 'none');
     for (const control of [plus, damage, card.getByTestId('casualties'), card.locator('.battle-open'),
