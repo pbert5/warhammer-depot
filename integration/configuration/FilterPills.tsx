@@ -21,7 +21,7 @@ export default function FilterPills<T extends string>({
   testIdPrefix?: string;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-0.5 rounded-sm bg-surface-muted p-0.5" role="group" aria-label={ariaLabel}>
+    <div className="filter-pills flex flex-wrap items-center gap-0.5 rounded-sm bg-surface-muted p-0.5" role="group" aria-label={ariaLabel}>
       {tabs.map((tab) => {
         const selected = tab.value === 'all' ? active.size === 0 : active.has(tab.value);
         return (

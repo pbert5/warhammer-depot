@@ -1,3 +1,30 @@
+const testReferences = [
+  ['Faceted cards', 'Smit-Prajapati/dull-dolphin-40'],
+  ['Power rocker', 'Nawsome/empty-snail-69'],
+  ['Seven-square chase', 'ZacharyCrespin/grumpy-stingray-26'],
+  ['Walking kiwi', 'AatreyuShau/lazy-quail-10'],
+  ['Datasheet sections', 'joe-watson-sbf/rude-shrimp-21'],
+  ['Aurora', 'Ashon-G/mean-mayfly-77'],
+  ['Blinking face', 'preet_7613/new-cougar-63'],
+  ['Rolling ball', 'dovatgabriel/massive-vampirebat-17'],
+  ['Isometric cubes', 'csemszepp/tiny-firefox-14'],
+  ['Glowing checkboxes', '00Kubi/hot-dragonfly-56'],
+  ['Signal switch', 'csemszepp/witty-fly-56'],
+  ['Lifted miniatures', 'MuhammadHasann/friendly-dragonfly-11'],
+  ['Soft switch', 'mobinkakei/great-skunk-8'],
+  ['Nested prism', 'andrew-manzyk/young-walrus-64'],
+  ['Sprouting leaves', 'MuhammadHasann/great-fish-88'],
+  ['Stacking boxes', 'Admin12121/black-sheep-17'],
+  ['Shadow depth', 'Stavros2410/wet-duck-69'],
+  ['Accent swatches', 'Cobp/horrible-quail-18'],
+  ['Traced portrait', 'SelfMadeSystem/giant-bird-69'],
+  ['Day and night', 'mamyapro123/cuddly-warthog-66'],
+  ['Sliding squares', 'Nawsome/slimy-tiger-93'],
+  ['Glass selectors', 'LilaRest/soft-baboon-75'],
+  ['Floating labels', 'AmIt-DasIT/weak-donkey-85'],
+  ['Colour filters', 'ayman-ashine/wicked-liger-39']
+];
+
 export function ThemeCredits() {
   return (
     <details
@@ -9,6 +36,7 @@ export function ThemeCredits() {
         Credits and licences
       </summary>
       <div className="mt-3 grid gap-3 leading-relaxed [&_a]:underline [&_a]:underline-offset-2">
+        <OrkCredits />
         <section>
           <h3 className="font-semibold text-foreground">Rust &amp; ruin surfaces</h3>
           <p>
@@ -95,10 +123,65 @@ export function ThemeCredits() {
             </a>
           </p>
         </section>
+        <details>
+          <summary className="cursor-pointer font-semibold text-foreground">
+            Test theme inspirations
+          </summary>
+          <p>
+            Original Depot adaptations of{' '}
+            <a href="https://github.com/adamgiebl/neumorphism" target="_blank" rel="noreferrer">
+              Adam Giebl’s Neumorphism
+            </a>{' '}
+            and these Uiverse designs.
+          </p>
+          <ul className="grid gap-1 sm:grid-cols-2">
+            {testReferences.map(([label, path]) => (
+              <li key={path}>
+                <a href={'https://uiverse.io/' + path} target="_blank" rel="noreferrer">
+                  {label} · {path.split('/')[0]}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
         <p className="text-muted">
           Original theme sounds and the PuppyNet jingle were made with Sound.
         </p>
       </div>
+    </details>
+  );
+}
+
+function OrkCredits() {
+  const references = [
+    ['Comic radios', 'chase2k25/tasty-newt-31'],
+    ['Radio selectors', 'chase2k25/odd-elephant-16'],
+    ['Arcade button', 'chase2k25/quick-goose-58'],
+    ['Claw switch', 'chase2k25/plastic-kangaroo-51'],
+    ['Analog sound meter', 'chase2k25/thin-earwig-61'],
+    ['Mechanical control panel', 'chase2k25/tasty-badger-31'],
+    ['Chain drive', 'chase2k25/mean-crab-71'],
+    ['Doodle form', 'mamyapro123/curvy-bear-51'],
+    ['Comic form', 'craig_8499/tricky-goose-60'],
+    ['Day and night', 'mamyapro123/cuddly-warthog-66'],
+    ['Power button', 'mamyapro123/great-insect-26'],
+    ['Sketched upload', 'mamyapro123/quick-seahorse-83']
+  ];
+  return (
+    <details>
+      <summary className="cursor-pointer font-semibold text-foreground">
+        WAAAGH! control inspirations
+      </summary>
+      <p>These Uiverse designs inspired the Ork controls.</p>
+      <ul className="grid gap-1 sm:grid-cols-2">
+        {references.map(([label, path]) => (
+          <li key={path}>
+            <a href={'https://uiverse.io/' + path} target="_blank" rel="noreferrer">
+              {label} · {path.split('/')[0]}
+            </a>
+          </li>
+        ))}
+      </ul>
     </details>
   );
 }

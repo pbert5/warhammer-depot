@@ -45,7 +45,8 @@ export const visualThemes = {
   'Transfem Puppygirl': 'puppygirl',
   Nyan: 'neon',
   Slaanesh: 'slaanesh',
-  'Classic Depot': 'classic'
+  'Classic Depot': 'classic',
+  Test: 'test'
 } as const;
 export type VisualTheme = keyof typeof visualThemes;
 
@@ -359,7 +360,25 @@ export const neonLaunchRanges = {
   neonPropLimit: [1, 4]
 } as const;
 
-const personalChoices = { ...puppyChoices, ...orkChoices, ...neonChoices };
+export const testChoices = {
+  testFinish: ['soft', 'flat'],
+  testDepth: ['1', '2', '3', '4', '5'],
+  testTint: ['teal', 'blue', 'violet', 'rose', 'amber'],
+  testSwitch: ['default', 'soft', 'rocker', 'signal', 'sky'],
+  testButton: ['default', 'aurora', 'leaf'],
+  testLoader: ['default', 'chase', 'kiwi', 'face', 'balance', 'cubes', 'prism', 'stack', 'portrait', 'slide'],
+  testFacets: onOff,
+  testExpand: onOff,
+  testPortraits: onOff,
+  testPanels: onOff,
+  testKeywords: onOff,
+  testChecks: onOff,
+  testGlass: onOff,
+  testPills: onOff,
+  testLabels: onOff
+} as const;
+
+const personalChoices = { ...puppyChoices, ...orkChoices, ...neonChoices, ...testChoices };
 const personalAssetKeys = new Set<string>(['puppyNyanVariant', ...neonAssetKeys]);
 const personalPoolKeys = new Set<string>(neonPoolKeys);
 const assetId = (value: unknown): value is string => text(value, 80) && idPattern.test(value);

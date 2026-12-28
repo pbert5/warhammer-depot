@@ -7,6 +7,7 @@ import {
   neonLaunchRanges,
   neonPoolKeys,
   orkChoices,
+  testChoices,
   parseNeonPool,
   resolve,
   validateBook,
@@ -56,7 +57,8 @@ it('keeps visual themes independent of light and dark mode and inherits until ov
     'Transfem Puppygirl',
     'Nyan',
     'Slaanesh',
-    'Classic Depot'
+    'Classic Depot',
+    'Test'
   ]) {
     const profile = validatePersonal({
       ...initialPersonal,
@@ -237,4 +239,15 @@ it('keeps N23 off for existing profiles until enabled', () => {
   const profile = validatePersonal({ ...initialPersonal, values: { showN23: 'true' } });
   expect(resolve(initialBook, profile).showN23).toBe('true');
   expect(resolve(initialBook, { ...profile, values: { showN23: 'false' } }).showN23).toBe('false');
+});
+
+it('validates each Test theme option and keeps effects out of shared packs', () => {
+  for (const [key, options] of Object.entries(testChoices)) {
+    for (const value of options) {
+      const profile = { ...initialPersonal, values: { visualTheme: 'Test', [key]: value } };
+      expect(validatePersonal(profile)).toEqual(profile);
+    }
+    expect(() => validatePersonal({ ...initialPersonal, values: { [key]: 'invalid' } })).toThrow();
+    expect(() => validateBook({ ...initialBook, base: { [key]: options[0] } })).toThrow();
+  }
 });

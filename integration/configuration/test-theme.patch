@@ -1,0 +1,101 @@
+--- a/packages/web/src/components/ui/toggle-switch/index.tsx
++++ b/packages/web/src/components/ui/toggle-switch/index.tsx
+@@ -29,6 +29,7 @@
+     <span
+       className={cx(
+         'relative inline-flex flex-shrink-0 rounded-full border-2 border-transparent bg-surface-soft transition-colors duration-200 ease-in-out has-[:checked]:bg-accent-600 dark:has-[:checked]:bg-accent-500 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-600 dark:has-[:focus-visible]:outline-accent-500',
++        'depot-switch-track',
+         sizeClasses[size].track
+       )}
+     >
+--- a/packages/web/src/components/ui/button/index.tsx
++++ b/packages/web/src/components/ui/button/index.tsx
+@@ -37,6 +37,7 @@
+   ...props
+ }) => (
+   <button
++    data-depot-button={variant}
+     className={cx(BASE, VARIANTS[variant], SIZES[size], fullWidth && 'w-full', className)}
+     {...props}
+   >
+--- a/packages/web/src/components/ui/search/index.tsx
++++ b/packages/web/src/components/ui/search/index.tsx
+@@ -34,7 +34,7 @@
+           {label}
+         </label>
+       )}
+-      <div className="relative">
++      <div className="relative depot-search">
+         <input
+           id="search"
+           name="search"
+@@ -45,6 +45,7 @@
+           data-testid={testId}
+           className={cx('input-base focus-ring-primary', showClear && 'pr-9')}
+         />
++        {label && <span aria-hidden="true" className="hidden depot-search-label">{label}</span>}
+         {showClear ? (
+           <button
+             type="button"
+--- a/packages/web/src/components/ui/loader/index.tsx
++++ b/packages/web/src/components/ui/loader/index.tsx
+@@ -1,4 +1,7 @@
+ import type { FC } from 'react';
++import { useConfiguration } from '@/configuration/Provider';
++import { testOptions } from '@/configuration/test-options';
++import { TestLoader } from '@/configuration/TestLoader';
+ import { cx } from '@/utils/cx';
+
+ interface LoaderProps {
+@@ -8,6 +11,17 @@
+ }
+
+ const Loader: FC<LoaderProps> = ({ size = 'md', color = 'primary', className }) => {
++  const { values } = useConfiguration();
++  if (values.visualTheme === 'Test') {
++    return (
++      <span data-testid="loader" role="status" aria-label="Loading" className={cx(
++        'inline-flex', color === 'white' ? 'text-accent-ink' : 'text-accent', className
++      )}>
++        <TestLoader variant={testOptions(values).testLoader} className={size === 'sm' ? 'size-4' : 'size-8'} />
++      </span>
++    );
++  }
++
+   const sizeClasses = {
+     sm: 'w-4 h-4 border-2',
+     md: 'w-8 h-8 border-2'
+--- a/packages/web/src/components/shared/datasheet/datasheet-profile.tsx
++++ b/packages/web/src/components/shared/datasheet/datasheet-profile.tsx
+@@ -1,3 +1,4 @@
++import { TestSections } from '@/configuration/TestSections';
+ import React, { useMemo } from 'react';
+ import type { depot } from '@depot/core';
+ import type { DatasheetListItem } from '@depot/core/utils/datasheets';
+@@ -42,13 +43,14 @@
+         </p>
+       ) : null}
+
+-      {/* Desktop splits the body: wargear tables left, rules and keywords pinned right */}
++      <TestSections key={datasheet.id} hasGear={datasheet.wargear.length > 0 ||
++        (datasheet.options.length > 0 && datasheet.options[0].description !== 'None')}>
+-      <div className="flex flex-col gap-2 sm:gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+-        <div className="flex min-w-0 flex-col gap-2 sm:gap-4">
++      <div data-datasheet-body="" className="flex flex-col gap-2 sm:gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
++        <div data-section="gear" className="flex min-w-0 flex-col gap-2 sm:gap-4">
+           <DatasheetWargear datasheet={datasheet} />
+         </div>
+
+-        <div className="flex min-w-0 flex-col gap-2 sm:gap-4 lg:sticky lg:top-4">
++        <div data-section="rules" className="flex min-w-0 flex-col gap-2 sm:gap-4 lg:sticky lg:top-4">
+           <DatasheetHero datasheet={datasheet} />
+
+           <DatasheetAbilities
+@@ -60,6 +62,7 @@
+           <DatasheetLeaderRules datasheet={datasheet} factionDatasheets={factionDatasheets} />
+         </div>
+       </div>
++      </TestSections>
+     </div>
+   );
+ };

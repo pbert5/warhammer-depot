@@ -1,0 +1,270 @@
+import { useLayoutEffect, useState } from 'react';
+import { Check, Layers, RotateCcw } from 'lucide-react';
+import { Button, Sheet, ToggleSwitch } from '@/components/ui';
+import { getPopupAnchor, type PopupAnchor } from '@/components/ui/drawer/popup-anchor';
+import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+import { getWeaponRule } from '@/components/shared/wargear-table/weapon-rules';
+import { loaderLabels, TestLoader } from './TestLoader';
+import { testChoices, type Values } from './schema';
+import { testOptions, type TestOptions } from './test-options';
+import './test-theme.css';
+import './test-controls.css';
+
+const effects = [
+  [
+    'testExpand',
+    'Datasheet sections',
+    'Switch between wargear and unit rules without losing your place.'
+  ],
+  [
+    'testPanels',
+    'Raised sheets',
+    'Give detail panels a distinct header and dim the page behind them.'
+  ],
+  [
+    'testKeywords',
+    'Quick definitions',
+    'Highlight inline terms and frame their pop-ups with an accent stripe.'
+  ],
+  ['testFacets', 'Faceted cards', 'Add a dotted, two-tone corner to catalogue cards.'],
+  ['testPortraits', 'Lifted miniatures', 'Raise photos on hover or keyboard focus.'],
+  ['testLabels', 'Floating labels', 'Keep the search label visible while typing.'],
+  ['testGlass', 'Glass selectors', 'Highlight the selected theme and display mode.'],
+  ['testPills', 'Colour filters', 'Mark active library filters with colour and a tick.'],
+  ['testChecks', 'Glowing checkboxes', 'Light up checked items in filters and forms.']
+] as const;
+
+export function TestStyle({ values }: { values: Values }) {
+  useLayoutEffect(() => {
+    const { dataset } = document.documentElement;
+    const options = testOptions(values);
+    dataset.testFinish = options.testFinish;
+    dataset.testDepth = options.testDepth;
+    dataset.testTint = options.testTint;
+    dataset.testSwitch = options.testSwitch;
+    dataset.testButton = options.testButton;
+    dataset.testEffects = effects
+      .filter(([key]) => options[key] === 'true')
+      .map(([key]) => key.slice(4).toLowerCase())
+      .join(' ');
+    return () => {
+      delete dataset.testFinish;
+      delete dataset.testDepth;
+      delete dataset.testTint;
+      delete dataset.testSwitch;
+      delete dataset.testButton;
+      delete dataset.testEffects;
+    };
+  }, [values]);
+  return null;
+}
+
+const switchLabels = {
+  default: 'Standard',
+  soft: 'Soft',
+  rocker: 'Power rocker',
+  signal: 'Signal',
+  sky: 'Day and night'
+};
+const buttonLabels = { default: 'Standard', aurora: 'Aurora', leaf: 'Sprouting leaves' };
+const keywords = ['Lethal Hits', 'Sustained Hits 1'];
+
+function RulePreview() {
+  const [anchor, setAnchor] = useState<PopupAnchor>();
+  return (
+    <div className="test-preview">
+      <div className="test-caption">
+        <Layers size={15} aria-hidden /> Live preview · 40K
+      </div>
+      <div className="test-example surface-card">
+        <strong>Weapon abilities</strong>
+        <div className="flex flex-wrap gap-2">
+          {keywords.map((keyword) => (
+            <InlineKeywordText key={keyword} plain html={keyword} />
+          ))}
+        </div>
+        <div>
+          <Button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={(event) => setAnchor(getPopupAnchor(event))}
+          >
+            Compare rules
+          </Button>
+        </div>
+      </div>
+      <Sheet
+        title="Weapon abilities"
+        subtitle="40K · 11th edition · Core Rules 24"
+        open={!!anchor}
+        anchor={anchor}
+        onClose={() => setAnchor(undefined)}
+        data-testid="test-rule-sheet"
+      >
+        <div className="grid gap-4 text-sm">
+          {keywords.map((keyword) => (
+            <div key={keyword}>
+              <InlineKeywordText className="font-bold" plain html={keyword} />
+              <p>{getWeaponRule(keyword)?.description}</p>
+            </div>
+          ))}
+        </div>
+      </Sheet>
+    </div>
+  );
+}
+
+type Props = {
+  values: Values;
+  save: (values: Values) => void;
+};
+
+export function TestSettings({ values, save }: Props) {
+  const options = testOptions(values);
+  const [draftDepth, setDraftDepth] = useState<string>();
+  const depth = draftDepth ?? options.testDepth;
+  function change(key: keyof TestOptions, value: string) {
+    save({ ...values, [key]: value });
+  }
+  function reset() {
+    const next = { ...values };
+    for (const key of Object.keys(testChoices)) delete next[key];
+    setDraftDepth(undefined);
+    save(next);
+  }
+  function commitDepth(value: string) {
+    setDraftDepth(undefined);
+    if (value !== options.testDepth) change('testDepth', value);
+  }
+
+  return (
+    <div className="test-settings" data-testid="test-settings">
+      <div className="test-heading">
+        <h2>Test theme</h2>
+        <button className="test-reset" type="button" onClick={reset}>
+          <RotateCcw size={14} aria-hidden /> Reset effects
+        </button>
+      </div>
+      <div className="test-studio">
+        <div className="grid min-w-0 content-start gap-4">
+          <fieldset>
+            <legend className="test-caption">Finish</legend>
+            <div className="test-finishes">
+              {testChoices.testFinish.map((finish) => (
+                <label key={finish}>
+                  <input
+                    type="radio"
+                    name="testFinish"
+                    value={finish}
+                    checked={options.testFinish === finish}
+                    onChange={() => change('testFinish', finish)}
+                  />
+                  <span aria-hidden="true" className={'test-disc test-disc-' + finish} />
+                  {finish === 'soft' ? 'Soft' : 'Flat'}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="test-caption">Accent · {options.testTint}</legend>
+            <div className="test-tints">
+              {testChoices.testTint.map((tint) => (
+                <label key={tint} data-test-tint={tint}>
+                  <input
+                    type="radio"
+                    name="testTint"
+                    value={tint}
+                    aria-label={tint}
+                    checked={options.testTint === tint}
+                    onChange={() => change('testTint', tint)}
+                  />
+                  {options.testTint === tint && <Check aria-hidden size={18} strokeWidth={3} />}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {options.testFinish === 'soft' && (
+            <label className="test-depth">
+              <span className="test-caption">
+                Shadow depth <span>{depth} / 5</span>
+              </span>
+              <input
+                type="range"
+                min="1"
+                max="5"
+                step="1"
+                value={depth}
+                aria-label="Shadow depth"
+                onChange={(event) => setDraftDepth(event.currentTarget.value)}
+                onPointerUp={(event) => commitDepth(event.currentTarget.value)}
+                onKeyUp={(event) => commitDepth(event.currentTarget.value)}
+                onBlur={(event) => {
+                  if (draftDepth) commitDepth(event.currentTarget.value);
+                }}
+                onPointerCancel={() => setDraftDepth(undefined)}
+              />
+            </label>
+          )}
+        </div>
+        <div data-test-depth={depth}>
+          <RulePreview />
+        </div>
+      </div>
+      <details className="test-group" open>
+        <summary>Cards and pop-ups</summary>
+        <div className="test-effects">{effects.slice(0, 5).map(renderSwitch)}</div>
+      </details>
+      <details className="test-group">
+        <summary>Controls and loading</summary>
+        <div className="test-selects">
+          {(['testSwitch', 'testButton', 'testLoader'] as const).map((key) => {
+            const { label, labels } = {
+              testSwitch: { label: 'Switches', labels: switchLabels },
+              testButton: { label: 'Primary buttons', labels: buttonLabels },
+              testLoader: { label: 'Loading indicator', labels: loaderLabels }
+            }[key];
+            return (
+              <label key={key}>
+                <span className="test-caption">
+                  {label}
+                  {key === 'testLoader' && (
+                    <TestLoader variant={options.testLoader} className="h-8 w-12 text-accent" />
+                  )}
+                </span>
+                <select
+                  className="input-base"
+                  value={options[key]}
+                  onChange={(event) => change(key, event.target.value)}
+                >
+                  {Object.entries(labels).map(([value, text]) => (
+                    <option key={value} value={value}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+        </div>
+        <div className="test-effects">{effects.slice(5).map(renderSwitch)}</div>
+      </details>
+    </div>
+  );
+
+  function renderSwitch([key, label, description]: (typeof effects)[number]) {
+    return (
+      <div key={key} className="test-effect">
+        <div>
+          <strong>{label}</strong>
+          <p>{description}</p>
+        </div>
+        <ToggleSwitch
+          label=""
+          ariaLabel={label}
+          enabled={options[key] === 'true'}
+          onChange={(value) => change(key, String(value))}
+        />
+      </div>
+    );
+  }
+}

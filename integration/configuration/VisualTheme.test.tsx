@@ -124,3 +124,70 @@ it('selects Nyan and retains the existing profile mix', async () => {
   expect(root).toHaveAttribute('data-depot-theme', 'neon');
   expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual(saved);
 });
+
+it('keeps Test effects personal and restores the selected finish after changing themes', async () => {
+  const contents = {
+    ...initialPersonal,
+    packId: 'compact',
+    favourites: ['glyph:boy:0'],
+    values: { visualTheme: 'Test', theme: 'dark', testSwitch: 'sky', testDepth: '5' }
+  };
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(json(initialBook))
+    .mockResolvedValueOnce(json(contents))
+    .mockImplementation((_url, request) => Promise.resolve(json(JSON.parse(request.body))));
+  vi.stubGlobal('fetch', fetchMock);
+  const view = render(app());
+  await waitFor(() => expect(radio('Soft')).toBeChecked());
+  expect(root).toHaveAttribute('data-test-switch', 'sky');
+  expect(root).toHaveAttribute('data-test-depth', '5');
+  fireEvent.click(radio('Flat'));
+  await waitFor(() => expect(root).toHaveAttribute('data-test-finish', 'flat'));
+  expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('switch', { name: 'Raised sheets' }));
+  await waitFor(() => expect(root.dataset.testEffects).not.toContain('panels'));
+  expect(root.dataset.testEffects).toContain('keywords');
+  fireEvent.click(radio('Classic Depot'));
+  await waitFor(() => expect(root).toHaveAttribute('data-depot-theme', 'classic'));
+  expect(root).not.toHaveAttribute('data-test-effects');
+  expect(root).not.toHaveAttribute('data-test-finish');
+  expect(screen.queryByTestId('test-settings')).not.toBeInTheDocument();
+  fireEvent.click(radio('Test'));
+  await waitFor(() => expect(radio('Flat')).toBeChecked());
+  expect(screen.getByRole('switch', { name: 'Raised sheets' })).not.toBeChecked();
+  fireEvent.click(screen.getByRole('button', { name: 'Reset effects' }));
+  await waitFor(() => expect(radio('Soft')).toBeChecked());
+  expect(JSON.parse(fetchMock.mock.calls.at(-1)![1].body)).toEqual({
+    ...contents,
+    values: { visualTheme: 'Test', theme: 'dark' }
+  });
+  view.unmount();
+  expect(root).not.toHaveAttribute('data-test-switch');
+  expect(root).not.toHaveAttribute('data-test-tint');
+});
+
+it('restores confirmed Test options on a failed save and drops them on a profile switch', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(json(initialBook))
+      .mockResolvedValueOnce(
+        json({ ...initialPersonal, values: { visualTheme: 'Test', testTint: 'rose' } })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: 'stale revision' }), { status: 412 })
+      )
+      .mockResolvedValueOnce(json(initialBook))
+      .mockResolvedValueOnce(json({ ...initialPersonal, values: { visualTheme: 'Test' } }))
+  );
+  const view = render(app());
+  await waitFor(() => expect(radio('rose')).toBeChecked());
+  fireEvent.click(radio('blue'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('stale revision');
+  expect(root).toHaveAttribute('data-test-tint', 'rose');
+  profile.id = 'profile-b';
+  view.rerender(app());
+  await waitFor(() => expect(root).toHaveAttribute('data-test-tint', 'teal'));
+});

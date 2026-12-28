@@ -34,7 +34,7 @@ export function Presentation() {
       '--depot-narrow': values.narrowPortraitSize + 'px',
       '--depot-card': values.cardPortraitSize + 'px'
     };
-    if (values.accent !== defaults.accent) {
+    if (values.visualTheme !== 'Test' && values.accent !== defaults.accent) {
       variables['--color-accent-500'] = values.accent;
       variables['--fg-accent'] = 'color-mix(in srgb, ' + values.accent + ' 68%, var(--fg))';
       variables['--line-accent'] = values.accent;

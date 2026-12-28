@@ -69,6 +69,7 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/symbol-settings.patch
 COPY data/symbols/assignments.json packages/web/src/weapon-icons/assignments.json
 RUN node packages/web/src/weapon-icons/catalogue.mjs
 COPY integration/configuration/ packages/web/src/configuration/
+RUN patch --batch --forward --fuzz=0 -p1 -i packages/web/src/configuration/test-theme.patch
 
 COPY integration/profile-sharing/client/*.patch /tmp/profile-sharing-client/
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/profile-sharing-client/client.patch \

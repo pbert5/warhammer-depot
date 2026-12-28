@@ -1,0 +1,220 @@
+/* Deliberately opt-in control experiments for the Test visual theme. */
+/* The track hook is added to ToggleSwitch's existing track span. */
+:root[data-depot-theme='test'][data-test-switch='soft'] .depot-switch-track {
+  border-color: color-mix(in srgb, var(--line-strong) 55%, transparent);
+  background: var(--surface-base);
+  box-shadow: var(--test-inset);
+}
+
+:root[data-depot-theme='test'][data-test-switch='soft'] .depot-switch-track > span {
+  background: color-mix(in srgb, var(--surface-card) 45%, var(--line-strong));
+  outline: 1px solid var(--line-strong);
+  box-shadow: var(--test-raised);
+}
+
+:root[data-depot-theme='test'][data-test-switch='soft'] .depot-switch-track:has(:checked) {
+  background: color-mix(in srgb, var(--test-accent) 22%, var(--surface-base));
+  border-color: var(--line-accent);
+}
+
+:root[data-depot-theme='test'][data-test-switch='soft'] .depot-switch-track:has(:checked) > span {
+  background: var(--test-accent);
+  outline-color: var(--line-accent);
+  box-shadow: var(--test-raised), 0 0 0.35rem color-mix(in srgb, var(--test-accent) 70%, transparent);
+}
+
+:root[data-depot-theme='test'][data-test-switch='rocker'] .depot-switch-track {
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--line-strong) 75%, transparent);
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--surface-base) 88%, var(--fg)) 0 2px, var(--surface-base) 2px 5px);
+  box-shadow: var(--test-inset);
+}
+
+:root[data-depot-theme='test'][data-test-switch='rocker'] .depot-switch-track > span {
+  background: linear-gradient(145deg, var(--surface-card), color-mix(in srgb, var(--fg) 14%, var(--surface-card)));
+  box-shadow: var(--test-raised);
+}
+
+:root[data-depot-theme='test'][data-test-switch='rocker'] .depot-switch-track:has(:checked) {
+  border-color: var(--line-accent);
+  box-shadow: var(--test-inset), 0 0 0.5rem color-mix(in srgb, var(--test-accent) 65%, transparent);
+}
+
+:root[data-depot-theme='test'][data-test-switch='rocker'] .depot-switch-track:has(:checked) > span {
+  background: var(--test-accent);
+}
+
+:root[data-depot-theme='test'][data-test-switch='signal'] .depot-switch-track {
+  border-color: var(--line-strong);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--fg-accent) 20%, var(--surface-base)) 0 50%, var(--surface-base) 50%);
+  box-shadow: var(--test-inset);
+}
+
+:root[data-depot-theme='test'][data-test-switch='signal'] .depot-switch-track::before,
+:root[data-depot-theme='test'][data-test-switch='signal'] .depot-switch-track::after {
+  position: absolute;
+  top: 50%;
+  z-index: 0;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  content: '';
+  background: var(--line-strong);
+  transform: translateY(-50%);
+}
+
+:root[data-depot-theme='test'][data-test-switch='signal'] .depot-switch-track::before { left: 0.2rem; }
+:root[data-depot-theme='test'][data-test-switch='signal'] .depot-switch-track::after { right: 0.2rem; }
+
+:root[data-depot-theme='test'][data-test-switch='signal'] .depot-switch-track > span {
+  z-index: 1;
+  background: var(--surface-card);
+  box-shadow: var(--test-raised);
+}
+
+:root[data-depot-theme='test'][data-test-switch='signal'] .depot-switch-track:has(:checked) {
+  background: linear-gradient(90deg, var(--surface-base) 0 50%, color-mix(in srgb, var(--test-accent) 28%, var(--surface-base)) 50%);
+}
+
+:root[data-depot-theme='test'][data-test-switch='signal'] .depot-switch-track:has(:checked)::after {
+  z-index: 2;
+  pointer-events: none;
+  background: var(--test-accent);
+  box-shadow: 0 0 0.4rem var(--test-accent);
+}
+
+:root[data-depot-theme='test'][data-test-switch='sky'] .depot-switch-track {
+  border-color: color-mix(in srgb, var(--line-strong) 60%, transparent);
+  background: linear-gradient(150deg, #8fdcff, #e9f7ff 60%, #ffd783);
+  box-shadow: var(--test-inset);
+}
+
+:root[data-depot-theme='test'][data-test-switch='sky'] .depot-switch-track::before {
+  position: absolute;
+  inset: 0.18rem 0.28rem auto auto;
+  width: 0.22rem;
+  height: 0.22rem;
+  border-radius: 50%;
+  content: '';
+  background: #fff;
+  box-shadow: -0.35rem 0.18rem #fff, -0.12rem 0.48rem #fff;
+}
+
+:root[data-depot-theme='test'][data-test-switch='sky'] .depot-switch-track > span {
+  display: grid;
+  place-items: center;
+  background: #fff8d8;
+  box-shadow: var(--test-raised);
+}
+
+:root[data-depot-theme='test'][data-test-switch='sky'] .depot-switch-track > span::before {
+  content: '☀';
+  color: #c47d22;
+  font-size: 0.65rem;
+  line-height: 1;
+}
+
+:root[data-depot-theme='test'][data-test-switch='sky'] .depot-switch-track:has(:checked) {
+  background: linear-gradient(150deg, #17264e, #354d84 58%, #7b91c5);
+  border-color: #91b5ff;
+}
+
+:root[data-depot-theme='test'][data-test-switch='sky'] .depot-switch-track:has(:checked) > span {
+  background: #e9f1ff;
+}
+
+:root[data-depot-theme='test'][data-test-switch='sky'] .depot-switch-track:has(:checked) > span::before {
+  content: '☾';
+  color: #304e99;
+}
+
+/* Aurora and leaf treatments apply only to the shared default action button. */
+:root[data-depot-theme='test'][data-test-button='aurora'] [data-depot-button='default'],
+:root[data-depot-theme='test'][data-test-button='leaf'] [data-depot-button='default'] {
+  position: relative;
+}
+
+:root[data-depot-theme='test'][data-test-button='aurora'] [data-depot-button='default'] {
+  color: #10252c;
+  border-color: transparent;
+  background: linear-gradient(115deg, #ff6b6b, #f7b955 35%, #64d7c7 68%, #7e8cff);
+  background-size: 180% 180%;
+  box-shadow: 0 0.35rem 0.8rem color-mix(in srgb, #64d7c7 28%, transparent), inset 0 1px #fff8;
+}
+
+:root[data-depot-theme='test'][data-test-button='aurora'] [data-depot-button='default']::after {
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, #fff2 48%, transparent 60%);
+  mix-blend-mode: screen;
+}
+
+:root[data-depot-theme='test'][data-test-button='leaf'] [data-depot-button='default'] {
+  overflow: visible;
+}
+
+:root[data-depot-theme='test'][data-test-button='leaf'] [data-depot-button='default']::after {
+  position: absolute;
+  right: -0.2rem;
+  bottom: -0.35rem;
+  width: 1.1rem;
+  height: 0.65rem;
+  border-radius: 100% 0 100% 0;
+  content: '';
+  background: linear-gradient(135deg, #b5ef87, #3d9d5c);
+  box-shadow: inset 0 0 0 1px #fff5;
+  transform: rotate(-18deg);
+}
+
+/* Opt-in checks, with switches explicitly excluded. */
+:root[data-depot-theme='test'][data-test-effects~='checks'] input[type='checkbox']:not([role='switch']) {
+  accent-color: var(--test-accent);
+}
+
+:root[data-depot-theme='test'][data-test-effects~='checks'] label:has(input[type='checkbox']:not([role='switch']):checked) {
+  box-shadow: 0 0 0.55rem color-mix(in srgb, var(--test-accent) 55%, transparent);
+}
+
+:root[data-depot-theme='test'][data-test-effects~='glass'] .theme-options label:has(input[type='radio']:checked),
+:root[data-depot-theme='test'][data-test-effects~='glass'] [data-testid='theme'] [role='radio'][aria-checked='true'] {
+  border-color: color-mix(in srgb, var(--line-accent) 75%, transparent);
+  background: color-mix(in srgb, var(--surface-card) 55%, transparent);
+  box-shadow: inset 0 1px #fff6, 0 0.35rem 1rem color-mix(in srgb, var(--fg-accent) 18%, transparent);
+  backdrop-filter: blur(0.6rem) saturate(1.2);
+}
+
+:root[data-depot-theme='test'][data-test-effects~='pills'] .filter-pills button[aria-pressed='true'] {
+  color: #142038;
+  border-color: var(--line-strong);
+  background: linear-gradient(120deg, #ffb6ce, #cdbfff 45%, #93e4de);
+  box-shadow: 0 .2rem .5rem #9e7cff40;
+  & span { color: inherit; }
+  &::before { content: '✓'; font-weight: 800; }
+}
+
+:root[data-depot-theme='test'] .depot-switch-track:has(:focus-visible) {
+  outline: 2px solid var(--fg-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-depot-theme='test'][data-test-button='aurora'] [data-depot-button='default'] {
+    transition: background-position .6s ease;
+    &:is(:hover, :focus-visible) { background-position: 100% 50%; }
+  }
+  :root[data-depot-theme='test'][data-test-button='leaf'] [data-depot-button='default'] {
+    &::after { transition: transform .2s ease-out; pointer-events: none; }
+    &:is(:hover, :focus-visible)::after { transform: rotate(-38deg) scale(1.25); }
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-depot-theme='test'][data-test-switch] .depot-switch-track {
+    border: 1px solid CanvasText;
+    & > span { background: ButtonText; }
+    &:has(:checked) > span { background: Highlight; }
+  }
+}

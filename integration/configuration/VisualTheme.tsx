@@ -1,9 +1,10 @@
 import { orkLevel, orkSound } from './ork-sound';
 import { useLayoutEffect, useState } from 'react';
-import { Cog, PawPrint, Shield, Sparkles, Terminal } from 'lucide-react';
+import { FlaskConical, Cog, PawPrint, Shield, Sparkles, Terminal } from 'lucide-react';
 import { useConfiguration } from './Provider';
+import { TestSettings, TestStyle } from './TestSettings';
 import { MatrixSignal } from './MatrixSignal';
-import { visualThemes, type VisualTheme } from './schema';
+import { visualThemes, type Values, type VisualTheme } from './schema';
 import { puppyLevel, puppySound } from './puppy-sound';
 import { decoratePuppyText } from './puppy-text';
 import './machine-god.css';
@@ -19,7 +20,8 @@ const icons = {
   puppygirl: PawPrint,
   neon: Sparkles,
   slaanesh: Sparkles,
-  classic: Shield
+  classic: Shield,
+  test: FlaskConical
 };
 
 export function ThemeStyle() {
@@ -39,6 +41,7 @@ export function ThemeStyle() {
   useLayoutEffect(() => {
     if (themedNames) return decoratePuppyText(document.body, fullWording);
   }, [themedNames, fullWording]);
+  if (visualTheme === 'Test') return <TestStyle values={personal.values} />;
   return visualTheme === 'Matrix' ? <MatrixSignal /> : null;
 }
 
@@ -46,7 +49,8 @@ export function VisualThemePicker() {
   const { values, loading, profileId, personal, savePersonal } = useConfiguration();
   const [saving, setSaving] = useState(false);
 
-  async function choose(visualTheme: string) {
+  async function choose(next: Values) {
+    const { visualTheme } = next;
     if (saving) return;
     if (visualTheme === 'Transfem Puppygirl' && personal.values.puppyExtreme === 'true')
       puppySound('click', puppyLevel(profileId));
@@ -54,7 +58,7 @@ export function VisualThemePicker() {
       orkSound(personal.values.orkFinish === 'rust' ? 'clank' : 'horn', orkLevel(profileId));
     setSaving(true);
     try {
-      await savePersonal({ ...personal, values: { ...personal.values, visualTheme } });
+      await savePersonal({ ...personal, values: next });
     } catch {
       // ConfigurationLink displays the provider error. Keep the last saved choice checked.
     } finally {
@@ -95,12 +99,15 @@ export function VisualThemePicker() {
                 name="visualTheme"
                 value={name}
                 checked={values.visualTheme === name}
-                onChange={() => void choose(name)}
+                onChange={() => void choose({ ...personal.values, visualTheme: name })}
               />
             </label>
           );
         })}
       </div>
+      {values.visualTheme === 'Test' && (
+        <TestSettings values={personal.values} save={(next) => void choose(next)} />
+      )}
     </fieldset>
   );
 }
