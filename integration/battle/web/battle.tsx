@@ -234,7 +234,7 @@ export function OverviewHealth({ squad, update }: DamageProps) {
         )}
         <DamageHistory history={squad.history} />
       </div>
-      {remaining > 0 && <DamageControls squad={squad} update={update} />}
+      {remaining > 0 && <DamageControls compact squad={squad} update={update} />}
     </div>
   );
 }
@@ -250,7 +250,7 @@ export function UnitDamage(props: DamageProps) {
   );
 }
 
-function DamageControls({ squad, update }: DamageProps) {
+function DamageControls({ squad, update, compact = false }: DamageProps & { compact?: boolean }) {
   const [draft, setDraft] = useState('1');
   const amount = /^\d+$/.test(draft) && Number.isSafeInteger(Number(draft)) ? Number(draft) : 0;
   const damage = allocateWounds(squad, amount);
@@ -266,7 +266,7 @@ function DamageControls({ squad, update }: DamageProps) {
   const killed = damage.dead.size - squad.dead.size;
   return (
     <div className="battle-adjust">
-      <small aria-live="polite">
+      <small className={compact && amount ? 'sr-only' : undefined} aria-live="polite">
         {!amount ? 'Enter a positive whole number.' : !damage.applied ? 'No living models.' : [
           damage.applied && `Preview: −${damage.applied} W from ${damage.changed[0]}${damage.changed.length > 1 ? ' onward' : ''} · ${killed} killed`,
           healing.applied && `Heal: +${healing.applied} W on living models`
@@ -276,7 +276,7 @@ function DamageControls({ squad, update }: DamageProps) {
         <button type="button" className="focus-ring-primary" aria-label="Decrease amount"
           disabled={amount <= 1} onClick={() => setDraft(String(amount - 1))}>−</button>
         <label>
-          Amount
+          {!compact && 'Amount'}
           <input type="text" inputMode="numeric" className="focus-ring-primary"
             aria-label="Damage or healing amount" value={draft}
             onFocus={(event) => event.currentTarget.select()}
