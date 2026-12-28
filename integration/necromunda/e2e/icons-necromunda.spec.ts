@@ -1,3 +1,4 @@
+import { legacyTest } from './legacy-fixture';
 import type { Locator } from '@playwright/test';
 import { test, expect, type Page } from './fixtures';
 
@@ -44,7 +45,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
 });
 
-test('Necromunda reference icons follow the color setting and keep their labels', async ({ page }) => {
+legacyTest('Necromunda reference icons follow the color setting and keep their labels', async ({ page }) => {
   await page.goto('/necromunda/reference?edition=2023');
   const gangs = page.getByRole('group', { name: 'Filter by faction', exact: true });
   const orlock = button(gangs, 'House Orlock');

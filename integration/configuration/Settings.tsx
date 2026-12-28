@@ -177,6 +177,25 @@ export function ConfigurationLink() {
   }
   return (
     <section className="flex flex-col gap-2">
+      {!loading && profileId && (
+        <fieldset disabled={busy} className="surface-card flex items-center justify-between gap-3 p-3">
+          <div className="text-sm">
+            <span className="font-medium">Necromunda · {fields.showN23.label}</span>
+            <p className="text-muted">
+              Include 2023 rules, recruits and equipment alongside N26. Saved fighters and gear
+              stay available either way.
+            </p>
+          </div>
+          <ToggleSwitch
+            label=""
+            ariaLabel={fields.showN23.label}
+            enabled={values.showN23 === 'true'}
+            onChange={(enabled) => void save({
+              ...personal, values: { ...personal.values, showN23: String(enabled) }
+            })}
+          />
+        </fieldset>
+      )}
       <VisualThemePicker key={`theme-${profileId}`} />
       <PuppySwitch key={`puppy-${profileId}`} />
       <OrkSwitch key={`ork-${profileId}`} />

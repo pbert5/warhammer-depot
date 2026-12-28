@@ -14,6 +14,7 @@ import { Button } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { fighterCost, itemCost, newId, statLabels, statuses, type Fighter } from './model';
 import { defaultEdition } from './gang-model';
+import { useShowN23 } from './edition-settings';
 import { recruitmentGear, updateGoliathGear } from './goliath-equipment';
 import { skillSets } from './skills-2026';
 import { goliathFighters, goliathVariant, variantLists, shortName } from './goliath-fighters';
@@ -104,10 +105,13 @@ export const FighterEditor = ({
   const [includeLoadouts, setIncludeLoadouts] = useState(true);
   const [loadout, setLoadout] = useState<Loadout>();
   const legacyHouse = catalogue.houses.includes(house);
-  const [edition, setEdition] = useState<Edition>(
-    initial?.edition ??
-      (initial ? (guideFor(house) && (!legacyHouse || variant) ? '2026' : '2023') : defaultEdition)
+  // Fighters saved before the edition field was introduced use the 2023 rules.
+  const showN23 = useShowN23();
+  const allowClassic = showN23 || (!!initial && initial.edition !== '2026');
+  const [pickerEdition, setEdition] = useState<Edition>(
+    initial ? initial.edition ?? '2023' : defaultEdition
   );
+  const edition = allowClassic ? pickerEdition : defaultEdition;
   const list = goliathVariant(variant);
   const modern = useMemo(() => {
     const available = presetsFor(house, '2026', variant);
@@ -118,7 +122,7 @@ export const FighterEditor = ({
     }
     return available;
   }, [house, variant, initial?.type, initial?.edition]);
-  const classic = presetsFor(house, '2023');
+  const classic = allowClassic ? presetsFor(house, '2023') : [];
   const selectedPreset = (fighter.edition === '2026' ? modern : classic).find(
     (preset) => preset.name === fighter.type
   );
@@ -156,7 +160,7 @@ export const FighterEditor = ({
         house={house}
         variant={variant}
         edition={edition}
-        onEdition={setEdition}
+        onEdition={showN23 ? setEdition : undefined}
         includeLoadouts={includeLoadouts}
         onIncludeLoadouts={setIncludeLoadouts}
         preserveEquipment={preserveEquipment}
@@ -270,13 +274,7 @@ export const FighterEditor = ({
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-accent">
             <Glyph kind="gang" name={house} className="mr-1 size-3" />
-            {house} ·{' '}
-            {fighter.edition === '2026'
-              ? 'N26'
-              : modern.length > 0 && !fighter.type
-                ? 'N26 and 2023'
-                : '2023'}{' '}
-            presets
+            {house} · {fighter.edition === '2026' ? 'N26' : '2023'}
           </p>
         </div>
         <ContextButton
@@ -339,14 +337,16 @@ export const FighterEditor = ({
                 ))}
               </optgroup>
             )}
-            <optgroup label="2023 fighter types">
-              {classic.map((preset) => (
-                <option key={`2023-${preset.house}-${preset.name}`} value={preset.name}>
-                  {preset.name}
-                  {preset.hired ? ' · hired gun' : ''}
-                </option>
-              ))}
-            </optgroup>
+            {classic.length > 0 && (
+              <optgroup label="2023 fighter types">
+                {classic.map((preset) => (
+                  <option key={`2023-${preset.house}-${preset.name}`} value={preset.name}>
+                    {preset.name}
+                    {preset.hired ? ' · hired gun' : ''}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </FieldLabel>
         {!selectedPreset && (
@@ -485,7 +485,7 @@ export const FighterEditor = ({
         <Items
           key={fighter.type + String(showMarket)}
           label="Equipment"
-          edition={fighter.edition}
+          edition={fighter.edition ?? '2023'}
           house={house}
           browser={!selectedGoliath && (!guided || showMarket)}
           fighterType={selectedPreset?.name}
@@ -515,9 +515,11 @@ export const FighterEditor = ({
           label="Skill"
           edition={fighter.edition}
           skills
-          options={(fighter.edition === '2026' && selectedPreset?.primary?.length
-            ? selectedPreset.primary.flatMap((set) => Object.keys(skillSets[set] ?? {}))
-            : catalogue.skills
+          options={(fighter.edition !== '2026'
+            ? catalogue.skills
+            : selectedPreset?.primary?.length
+              ? selectedPreset.primary.flatMap((set) => Object.keys(skillSets[set] ?? {}))
+              : [...new Set(Object.values(skillSets).flatMap(Object.keys))]
           ).map((name) => ({ name, cost: 0 }))}
           items={fighter.skills.map((name) => ({ name, cost: 0 }))}
           onChange={(items) =>

@@ -1,3 +1,5 @@
+import { useShowN23 } from './edition-settings';
+import { guides } from './gang-guide-data';
 import { requestCollection } from './collection-stock';
 import { presetsFor } from './presets';
 import { goliathFighters } from './goliath-fighters';
@@ -15,7 +17,9 @@ import { puppyConfirmation } from '@/configuration/puppy-copy';
 
 const states = ['Unbuilt', 'Built', 'Primed', 'Painted'] as const;
 const kinds = ['Fighter', 'Vehicle', 'Equipment'] as const;
-const houses = [...catalogue.houses, 'Hired Guns', 'Custom'];
+const houses = [
+  ...new Set([...catalogue.houses, ...guides.map((guide) => guide.house), 'Hired Guns', 'Custom'])
+];
 
 type State = (typeof states)[number];
 type Kind = (typeof kinds)[number];
@@ -76,24 +80,31 @@ function EditForm({
   onSubmit: () => void;
   error: string;
 }) {
+  const showN23 = useShowN23();
   const customHouse = !houses.includes(value.house);
   const suggestions =
-    value.kind === 'Fighter'
-      ? catalogue.fighters
-          .filter((fighter) =>
-            value.house === 'Hired Guns'
-              ? fighter.hired
-              : fighter.house === value.house || fighter.hired
-          )
-          .map((fighter) => fighter.name)
-      : value.kind === 'Vehicle'
-        ? catalogue.vehicles.map((vehicle) => vehicle.name)
-        : catalogue.equipment.map((item) => item.name);
+    !showN23 && value.kind !== 'Equipment'
+      ? []
+      : value.kind === 'Fighter'
+        ? catalogue.fighters
+            .filter((fighter) =>
+              value.house === 'Hired Guns'
+                ? fighter.hired
+                : fighter.house === value.house || fighter.hired
+            )
+            .map((fighter) => fighter.name)
+        : value.kind === 'Vehicle'
+          ? catalogue.vehicles.map((vehicle) => vehicle.name)
+          : catalogue.equipment
+              .filter((item) => showN23 || item.edition === '2026')
+              .map((item) => item.name);
   if (value.kind === 'Fighter') {
-    const modern = value.house === 'House Goliath' ? goliathFighters : presetsFor(value.house, '2026');
+    const modern =
+      value.house === 'House Goliath' ? goliathFighters : presetsFor(value.house, '2026');
     suggestions.push(...modern.map((fighter) => fighter.name));
   }
-  if (value.house === 'House Goliath' && value.kind === 'Equipment') suggestions.push(...goliathGear);
+  if (value.house === 'House Goliath' && value.kind === 'Equipment')
+    suggestions.push(...goliathGear);
   const set = <K extends keyof Draft>(key: K, next: Draft[K]) =>
     onChange({ ...value, [key]: next });
   return (
@@ -208,7 +219,11 @@ function EditForm({
         />
       </label>
       <div className="flex flex-wrap justify-end gap-2 border-t border-border-subtle pt-4">
-        {error && <p role="alert" className="mr-auto self-center text-sm text-danger-fg">{error}</p>}
+        {error && (
+          <p role="alert" className="mr-auto self-center text-sm text-danger-fg">
+            {error}
+          </p>
+        )}
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
@@ -282,7 +297,10 @@ export default function Collection({ profileId }: { profileId: string }) {
         body: JSON.stringify({ ...collection, items: nextItems })
       });
       setCollection(next);
-      setHouse((current) => new Set([...current].filter((entry) => next.items.some((item) => item.house === entry))));
+      setHouse(
+        (current) =>
+          new Set([...current].filter((entry) => next.items.some((item) => item.house === entry)))
+      );
       setPanel(undefined);
     } catch (cause) {
       setError(message(cause));
@@ -308,7 +326,10 @@ export default function Collection({ profileId }: { profileId: string }) {
         })
       });
       setCollection(next);
-      setHouse((current) => new Set([...current].filter((entry) => next.items.some((item) => item.house === entry))));
+      setHouse(
+        (current) =>
+          new Set([...current].filter((entry) => next.items.some((item) => item.house === entry)))
+      );
     } catch (cause) {
       setError(message(cause));
     } finally {

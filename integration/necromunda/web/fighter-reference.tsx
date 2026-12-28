@@ -1,3 +1,4 @@
+import { useShowN23 } from './edition-settings';
 import { guideFor } from './gang-guide-data';
 import { GuideProfile } from './gang-guide';
 import { RelatedProfiles } from './profile-links';
@@ -62,7 +63,10 @@ export function FighterReference({ children }: { children: ReactNode }) {
   const inspect = useInspectFighter();
   const guide = guideFor(house ?? '');
   const selected = guide?.fighters.find((f) => f.name === name);
-  const fighter = [...catalogue.fighters, ...goliathFighters].find(
+  // Explicit edition links from an existing roster must still open its saved profile.
+  const showN23 = useShowN23();
+  const classic = showN23 || params.get('edition') === '2023' ? catalogue.fighters : [];
+  const fighter = [...classic, ...goliathFighters].find(
     (f) => f.name === name && (!house || f.house === house)
   );
   const close = () => {

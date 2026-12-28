@@ -1,3 +1,4 @@
+import { legacyTest } from './legacy-fixture';
 import { test, expect, type Page } from './fixtures';
 
 const noOverflow = async (page: Page) => {
@@ -10,7 +11,7 @@ const noOverflow = async (page: Page) => {
   ).toEqual([]);
 };
 
-test('inspect 2026 house rules, change profiles and preserve deliberate edits', async ({ page }) => {
+legacyTest('inspect 2026 house rules, change profiles and preserve deliberate edits', async ({ page }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await page.goto('/necromunda');
   await button('New gang').click();
@@ -56,7 +57,7 @@ test('inspect 2026 house rules, change profiles and preserve deliberate edits', 
   await noOverflow(page);
 });
 
-test('switch games, manage a gang, export and import a separate copy', async ({ page }) => {
+legacyTest('switch games, manage a gang, export and import a separate copy', async ({ page }) => {
   // Rapid round-trip navigation should not interrupt a previous route transition.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors: string[] = [];
@@ -177,7 +178,7 @@ test('switch games, manage a gang, export and import a separate copy', async ({ 
   expect(errors).toEqual([]);
 });
 
-test('search reference and review Munda Manager details before importing', async ({ page }) => {
+legacyTest('search reference and review Munda Manager details before importing', async ({ page }) => {
   await page.goto('/necromunda/reference?edition=2023');
   const search = page.getByLabel('Search reference');
   await search.fill('Road Boss');
@@ -217,7 +218,7 @@ test('search reference and review Munda Manager details before importing', async
   await noOverflow(page);
 });
 
-test('house shortcuts, local catalogue photos and keyboard enlargement', async ({ page }) => {
+legacyTest('house shortcuts, local catalogue photos and keyboard enlargement', async ({ page }) => {
   const externalImages: string[] = [];
   // A worker profile can contain gangs from earlier tests. Show the first-visit shortcuts.
   await page.route('**/api/gangs', (route) => route.fulfill({ json: [] }));
@@ -289,7 +290,7 @@ test('house shortcuts, local catalogue photos and keyboard enlargement', async (
   expect(externalImages).toEqual([]);
 });
 
-test('uses spare collection models as editable recruitment suggestions', async ({ page }) => {
+legacyTest('uses spare collection models as editable recruitment suggestions', async ({ page }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await page.goto('/necromunda/collection');
   await button('Add model').click();
@@ -348,7 +349,7 @@ test('manages Necromunda collection entries independently of gangs', async ({ pa
   await expect(edited).toHaveCount(0);
 });
 
-test('stage purchases and settle a sale against campaign credits', async ({ page }) => {
+legacyTest('stage purchases and settle a sale against campaign credits', async ({ page }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const gear = page.getByTestId('equipment-browser');
   const name = 'Trading test ' + Date.now();
@@ -398,7 +399,7 @@ test('stage purchases and settle a sale against campaign credits', async ({ page
   await expect(page.getByText('Lasgun', { exact: true })).toHaveCount(1);
 });
 
-test('filters reference fighters by faction without clearing search', async ({ page }) => {
+legacyTest('filters reference fighters by faction without clearing search', async ({ page }) => {
   await page.goto('/necromunda/reference');
   await expect(page.getByLabel('Fighter edition')).toHaveValue('2026');
   await page.getByLabel('Fighter edition').selectOption('all');
@@ -430,7 +431,7 @@ test('filters reference fighters by faction without clearing search', async ({ p
   await expect(page.getByRole('heading', { name: 'Road Boss', exact: true })).toBeVisible();
 });
 
-test('Reference links fighter lists to grouped stock and searches without a gang', async ({
+legacyTest('Reference links fighter lists to grouped stock and searches without a gang', async ({
   page
 }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -470,7 +471,7 @@ test('Reference links fighter lists to grouped stock and searches without a gang
   await expect(page.getByText('Chaos Corrupted')).toBeVisible();
 });
 
-test('Reference opens the chosen item in the gang Trading Post and preserves the search', async ({
+legacyTest('Reference opens the chosen item in the gang Trading Post and preserves the search', async ({
   page
 }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -520,7 +521,7 @@ test('Reference opens the chosen item in the gang Trading Post and preserves the
   await expect(page.getByText('Lasgun', { exact: true })).toBeVisible();
 });
 
-test('Reference distinguishes house prices, Nomad gear and N26 ammunition', async ({ page }) => {
+legacyTest('Reference distinguishes house prices, Nomad gear and N26 ammunition', async ({ page }) => {
   await page.goto('/necromunda/reference?section=trading-post');
   const search = page.getByLabel('Search reference');
   const heading = (name: string) => page.getByRole('heading', { name, exact: true });

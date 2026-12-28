@@ -1,6 +1,7 @@
-import { test, expect } from './fixtures';
+import { legacyTest } from './legacy-fixture';
+import { expect } from './fixtures';
 
-test('inspect a Forge Boss and all illustrated loadouts without losing the reference search', async ({
+legacyTest('inspect a Forge Boss and all illustrated loadouts without losing the reference search', async ({
   page
 }) => {
   await page.goto('/necromunda/reference?edition=2023');
@@ -55,7 +56,7 @@ test('inspect a Forge Boss and all illustrated loadouts without losing the refer
   await expect(search).toHaveValue('Forge Boss');
 });
 
-test('Forge Tyrant portrait links to variant leaders and direct profiles keep their edition', async ({
+legacyTest('Forge Tyrant portrait links to variant leaders and direct profiles keep their edition', async ({
   page
 }) => {
   await page.goto('/necromunda/reference?edition=2023');
@@ -79,7 +80,7 @@ test('Forge Tyrant portrait links to variant leaders and direct profiles keep th
   await expect(page.getByRole('combobox', { name: 'Gang list' })).toHaveValue('Unborn');
 });
 
-test('starter profiles show specialist alternatives and included kit without guessing primary sets', async ({
+legacyTest('starter profiles show specialist alternatives and included kit without guessing primary sets', async ({
   page
 }) => {
   await page.goto('/necromunda/reference?fighter=Sister&house=House+Escher');

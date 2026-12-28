@@ -433,7 +433,7 @@ test('Illustrated Gorkamunda reference opens from Necromunda and covers both mob
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     .toBe(true);
-  await nav.getByRole('button', { name: 'Vehicles' }).click();
+  await nav.getByRole('button', { name: 'Skills' }).click();
   await expect(page.getByRole('region', { name: 'Gorkamunda' })).toHaveCount(0);
   await expect(page.getByLabel('Search reference')).toBeVisible();
 });

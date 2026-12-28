@@ -30,6 +30,7 @@ import { Button, Card, SectionHeader, Sheet } from '@/components/ui';
 import catalogue from './catalogue.json';
 import { validateGang, type Gang } from './model';
 import { SubjectReference } from './subject-reference';
+import { useShowN23 } from './edition-settings';
 
 export function Resource({ url, title, detail }: { url: string; title: string; detail: string }) {
   return (
@@ -89,8 +90,10 @@ export function Reference(props: ReferenceProps) {
 }
 
 function StarterReference({ profileId, request }: ReferenceProps) {
+  const showN23 = useShowN23();
   const inspect = useInspectFighter();
-  const { section, setSection, navigation } = useReferenceSection(sections);
+  const visibleSections = showN23 ? sections : sections.filter((name) => name !== 'Vehicles');
+  const { section, setSection, navigation } = useReferenceSection(visibleSections);
   const [fighterType, setFighterType] = useState('');
   const [gangs, setGangs] = useState<Gang[]>();
   const [gangId, setGangId] = useState('');
@@ -147,9 +150,9 @@ function StarterReference({ profileId, request }: ReferenceProps) {
   const params = new URLSearchParams(window.location.search);
   const requestedEdition = params.get('edition');
   const initialEdition =
-    requestedEdition === '2023' || requestedEdition === 'all'
+    showN23 && (requestedEdition === '2023' || requestedEdition === 'all')
       ? requestedEdition
-      : !requestedEdition && params.has('fighter')
+      : showN23 && !requestedEdition && params.has('fighter')
         ? '2023'
         : defaultEdition;
   const [query, setQuery] = useState(() =>
@@ -169,25 +172,32 @@ function StarterReference({ profileId, request }: ReferenceProps) {
     section === 'Fighters' && (modern || (edition === 'all' && query.trim()))
       ? (house.length ? house : ['']).flatMap((entry) => searchProfiles(entry, query))
       : [];
-  const fighters = modern
-    ? []
-    : catalogue.fighters.filter(
-        (f) =>
-          (house.length === 0 || house.includes(f.house)) &&
-          matches(
-            f.name,
-            f.house,
-            f.role,
-            ...f.skills,
-            ...f.equipment,
-            ...f.rules,
-            ...(classicPrimary(f) ?? [])
-          )
-      );
-  const skills = [...new Set([...catalogue.skills, ...Object.values(primarySkills).flat()])].filter((skill) => matches(skill));
-  const modernSets = Object.entries(skillSets).filter(([family, choices]) => matches(family, ...Object.keys(choices)));
-  const campaigns = catalogue.campaignDetails.filter((c) =>
-    matches(c.name, c.description, ...c.resources)
+  const fighters =
+    !showN23 || modern
+      ? []
+      : catalogue.fighters.filter(
+          (f) =>
+            (house.length === 0 || house.includes(f.house)) &&
+            matches(
+              f.name,
+              f.house,
+              f.role,
+              ...f.skills,
+              ...f.equipment,
+              ...f.rules,
+              ...(classicPrimary(f) ?? [])
+            )
+        );
+  const skills = showN23
+    ? [...new Set([...catalogue.skills, ...Object.values(primarySkills).flat()])].filter((skill) =>
+        matches(skill)
+      )
+    : [];
+  const modernSets = Object.entries(skillSets).filter(([family, choices]) =>
+    matches(family, ...Object.keys(choices))
+  );
+  const campaigns = catalogue.campaignDetails.filter(
+    (c) => showN23 && matches(c.name, c.description, ...c.resources)
   );
   const lists = [
     ...Object.entries(variantLists).map(([name, limits]) => ({
@@ -196,8 +206,8 @@ function StarterReference({ profileId, request }: ReferenceProps) {
     })),
     ...guides.flatMap((guide) => guide.lists.slice(1).map((list) => ({ guide, list })))
   ].filter(({ guide, list }) => matches(guide.house, list.name, list.description));
-  const variants = catalogue.variants.filter((name) => matches(name));
-  const vehicles = catalogue.vehicles.filter((v) => matches(v.name));
+  const variants = catalogue.variants.filter((name) => showN23 && matches(name));
+  const vehicles = showN23 ? catalogue.vehicles.filter((v) => matches(v.name)) : [];
   const none = (
     <div className="py-4 text-sm text-muted">
       <p>No matches. Try another search.</p>
@@ -241,11 +251,13 @@ function StarterReference({ profileId, request }: ReferenceProps) {
               />
             </div>
             <div className="grid gap-2">
-              <SectionHeader title="Fighters and equipment" count="2023 · 2026" />
+              <SectionHeader
+                title="Fighters and equipment"
+                count={showN23 ? '2023 · 2026' : 'N26'}
+              />
               <p className="text-sm text-muted">
-                Browse {catalogue.houses.length} preset houses and {catalogue.equipment.length}{' '}
-                equipment listings across editions. Open the Trading Post to compare equipment or
-                trade with a gang. Check prices and restrictions against your edition.
+                Browse fighter profiles and skill sets. Open the Trading Post to compare equipment
+                or trade with a gang.
               </p>
               <div className="flex items-center gap-2">
                 <input
@@ -270,29 +282,31 @@ function StarterReference({ profileId, request }: ReferenceProps) {
 
               {section === 'Fighters' && (
                 <div className="grid gap-2">
-                  <label className="flex items-center gap-2 text-sm font-semibold">
-                    Fighter edition
-                    <select
-                      aria-label="Fighter edition"
-                      className="input-base min-w-0 flex-1"
-                      value={edition}
-                      onChange={(event) => {
-                        setEdition(event.target.value);
-                        const valid = event.target.value === "2026" ? modernHouses : factions;
-                        setHouse(current => current.filter(name => valid.includes(name)));
-                      }}
-                    >
-                      <option value="2026">2026 · House lists</option>
-                      <option value="2023">2023 · Munda Manager</option>
-                      <option value="all">2023 starters · search both editions</option>
-                    </select>
-                  </label>
+                  {showN23 && (
+                    <label className="flex items-center gap-2 text-sm font-semibold">
+                      Fighter edition
+                      <select
+                        aria-label="Fighter edition"
+                        className="input-base min-w-0 flex-1"
+                        value={edition}
+                        onChange={(event) => {
+                          setEdition(event.target.value);
+                          const valid = event.target.value === '2026' ? modernHouses : factions;
+                          setHouse((current) => current.filter((name) => valid.includes(name)));
+                        }}
+                      >
+                        <option value="2026">2026 · House lists</option>
+                        <option value="2023">2023 · Munda Manager</option>
+                        <option value="all">2023 starters · search both editions</option>
+                      </select>
+                    </label>
+                  )}
                   <div
                     role="group"
                     aria-label="Filter by faction"
                     className="flex flex-wrap gap-2 py-1"
                   >
-                    {(modern ? modernHouses : factions).map((name) => {
+                    {(showN23 && !modern ? factions : modernHouses).map((name) => {
                       const selected = name ? house.includes(name) : house.length === 0;
                       return (
                         <button
@@ -300,7 +314,15 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                           type="button"
                           aria-label={name || 'All'}
                           aria-pressed={selected}
-                          onClick={() => setHouse(current => !name ? [] : current.includes(name) ? current.filter(value => value !== name) : [...current, name])}
+                          onClick={() =>
+                            setHouse((current) =>
+                              !name
+                                ? []
+                                : current.includes(name)
+                                  ? current.filter((value) => value !== name)
+                                  : [...current, name]
+                            )
+                          }
                           className={`focus-ring-primary inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors ${
                             selected
                               ? 'border-accent bg-accent-600 text-white'
@@ -476,12 +498,22 @@ function StarterReference({ profileId, request }: ReferenceProps) {
               {section === 'Skills' && (
                 <div className="grid gap-2 sm:grid-cols-2">
                   {!skills.length && !modernSets.length && none}
-                  {!!modernSets.length && <h2 className="type-label col-span-full">2026 · Skills and Wyrd powers</h2>}
+                  {!!modernSets.length && (
+                    <h2 className="type-label col-span-full">2026 · Skills and Wyrd powers</h2>
+                  )}
                   {modernSets.map(([family, choices]) => (
                     <Card key={family} padding="sm">
                       <SkillButton name={family} edition="2026" />
                       <div className="mt-1 flex flex-wrap gap-x-2">
-                        {Object.keys(choices).map(name => <SkillButton key={name} name={name} edition="2026" setName={family} compact />)}
+                        {Object.keys(choices).map((name) => (
+                          <SkillButton
+                            key={name}
+                            name={name}
+                            edition="2026"
+                            setName={family}
+                            compact
+                          />
+                        ))}
                       </div>
                     </Card>
                   ))}
@@ -522,7 +554,9 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                   )}
                   {campaigns.map(({ name, description, resources }) => (
                     <Card padding="sm" key={name}>
-                      <h3 className="font-bold"><CampaignFact name={name} /></h3>
+                      <h3 className="font-bold">
+                        <CampaignFact name={name} />
+                      </h3>
                       <p className="text-sm">{description}</p>
                       {!!resources.length && (
                         <p className="text-sm text-muted">Resources · {resources.join(' · ')}</p>
@@ -540,32 +574,27 @@ function StarterReference({ profileId, request }: ReferenceProps) {
                   {!!lists.length && <SectionHeader title="2026 gang lists" count={lists.length} />}
                   {lists.map(({ guide, list }) => (
                     <div key={guide.slug + list.name} className="surface-card grid gap-1 p-3">
-                    <CampaignFact name={list.name} house={guide.house} variant />
-                    <Link
-                      to={
-                        '/necromunda/reference?' +
-                        new URLSearchParams({ guide: guide.slug, list: list.name })
-                      }
-                      aria-label={'Open guide for ' + list.name}
-                      className="focus-ring-primary grid gap-1"
-                    >
-                      <span className="text-xs text-muted">
-                        {guide.house} · {Object.keys(list.limits).length} profiles
-                      </span>
-                      {list.description && <span className="text-sm">{list.description}</span>}
-                      <strong className="text-accent">Open guide →</strong>
-                    </Link>
+                      <CampaignFact name={list.name} house={guide.house} variant />
+                      <Link
+                        to={
+                          '/necromunda/reference?' +
+                          new URLSearchParams({ guide: guide.slug, list: list.name })
+                        }
+                        aria-label={'Open guide for ' + list.name}
+                        className="focus-ring-primary grid gap-1"
+                      >
+                        <span className="text-xs text-muted">
+                          {guide.house} · {Object.keys(list.limits).length} profiles
+                        </span>
+                        {list.description && <span className="text-sm">{list.description}</span>}
+                        <strong className="text-accent">Open guide →</strong>
+                      </Link>
                     </div>
                   ))}
                 </div>
               )}
               {gang && trade !== undefined && (
-                <Sheet
-                  open
-                  title={'Trading Post · ' + gang.name}
-                  onClose={closeTrade}
-                  fullScreen
-                >
+                <Sheet open title={'Trading Post · ' + gang.name} onClose={closeTrade} fullScreen>
                   <fieldset disabled={busy} className="min-w-0">
                     <TradingPost
                       gang={gang}

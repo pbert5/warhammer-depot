@@ -21,7 +21,7 @@ interface Props {
   house: string;
   variant?: string;
   edition: Edition;
-  onEdition: (edition: Edition) => void;
+  onEdition?: (edition: Edition) => void;
   onPick: (preset?: Preset, loadout?: Loadout) => void;
   includeLoadouts: boolean;
   onIncludeLoadouts: (value: boolean) => void;

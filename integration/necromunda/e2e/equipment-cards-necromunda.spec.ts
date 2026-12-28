@@ -29,7 +29,7 @@ test('renders and edits an N26 Goliath Bully weapon card and custom stash gear',
     .selectOption('House Goliath');
   await button('Create gang').click();
   await button('Add fighter').click();
-  await page.getByLabel('Preset edition').selectOption('2026');
+  await expect(page.getByLabel('Preset edition')).toHaveCount(0);
   await page.getByRole('checkbox', { name: 'Include loadouts' }).uncheck();
   await button('Choose Goliath Bully').click();
 
@@ -179,7 +179,7 @@ test('opens local equipment art inside fighter details and keeps a traded profil
   await page.getByLabel('Credits on hand').fill('25');
   await button('Create gang').click();
   await button('Add fighter').click();
-  await page.getByLabel('Preset edition').selectOption('2026');
+  await expect(page.getByLabel('Preset edition')).toHaveCount(0);
   await page.getByRole('checkbox', { name: 'Include loadouts' }).uncheck();
   await button('Choose Goliath Bully').click();
   await page.getByLabel('Fighter name').fill('Torch');

@@ -1,6 +1,7 @@
+import { legacyTest } from './legacy-fixture';
 import { test, expect } from './fixtures';
 const path = '/necromunda/reference';
-test('search for an Escher leader and compare the two alternate lists', async ({ page }) => {
+legacyTest('search for an Escher leader and compare the two alternate lists', async ({ page }) => {
   await page.goto(path + '?edition=all');
   const search = page.getByLabel('Search reference');
   await search.fill('Gang Queen');
@@ -57,7 +58,7 @@ test('2026 reference names open profiles and list-specific equipment', async ({ 
   await expect(page).toHaveURL(/topic=Armoury/);
   await expect(page.getByRole('heading', { name: /· Armoury/ }).first()).toBeVisible();
 });
-test('Trading Post and vehicle portraits retain offer and chassis details', async ({ page }) => {
+legacyTest('Trading Post and vehicle portraits retain offer and chassis details', async ({ page }) => {
   await page.goto(path + '?section=trading-post');
   await page.getByLabel('Search reference').fill('Lasgun');
   const card = page
@@ -77,7 +78,7 @@ test('Trading Post and vehicle portraits retain offer and chassis details', asyn
   expect(await info.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
 
-test('a mob portrait opens comparisons and a campaign list opens its own roster', async ({
+legacyTest('a mob portrait opens comparisons and a campaign list opens its own roster', async ({
   page
 }) => {
   await page.goto(path + '?section=gorkamunda');

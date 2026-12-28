@@ -1,3 +1,4 @@
+import { useShowN23 } from './edition-settings';
 import { Picture } from './photos';
 import { useState } from 'react';
 import { Button } from '@/components/ui';
@@ -14,6 +15,7 @@ interface EditorProps {
 }
 
 export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorProps) {
+  const showN23 = useShowN23();
   const [house, setHouse] = useState(
     initial
       ? (catalogue.houses.includes(initial.house) || !!guideFor(initial.house)
@@ -171,7 +173,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
             />
           </label>
           <datalist id="campaigns">
-            {catalogue.campaigns.map((c) => (
+            {showN23 && catalogue.campaigns.map((c) => (
               <option key={c} value={c} />
             ))}
           </datalist>
@@ -189,7 +191,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
             </label>
           )}
           <datalist id="variants">
-            {catalogue.variants.map((v) => (
+            {showN23 && catalogue.variants.map((v) => (
               <option key={v} value={v} />
             ))}
           </datalist>
@@ -221,7 +223,7 @@ export function GangEditor({ initial, defaultHouse = '', onSave, busy }: EditorP
             label="Vehicle"
             vehicle
             items={vehicles}
-            options={catalogue.vehicles}
+            options={showN23 ? catalogue.vehicles : []}
             onChange={setVehicles}
           />
         </>

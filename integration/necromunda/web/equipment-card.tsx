@@ -1,3 +1,4 @@
+import { useShowN23 } from './edition-settings';
 import { useGridSettings } from '@/unit-art/grid-settings';
 import { useState, type ReactNode } from 'react';
 import { Check, ChevronRight, ExternalLink } from 'lucide-react';
@@ -534,7 +535,8 @@ export function EquipmentCard({
 }
 
 export function OfferComparison({ entry }: { entry: EquipmentEntry }) {
-  const offers = offersFor(entry);
+  const showN23 = useShowN23();
+  const offers = offersFor(entry).filter(offer => showN23 || offer.edition === entry.edition);
   return (
     <div className="grid min-w-0 gap-3">
       {offers.length > 1 && <h3 className="font-bold">Compare offers · {offers.length}</h3>}

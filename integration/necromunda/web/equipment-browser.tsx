@@ -4,7 +4,12 @@ import { Button, Search } from '@/components/ui';
 import type { Fighter, Item } from './model';
 import catalogue from './catalogue.json';
 import { EquipmentCard } from './equipment-card';
-import { EquipmentGroupList, EquipmentLayoutToggle, type EquipmentLayout } from './equipment-layout';
+import {
+  EquipmentGroupList,
+  EquipmentLayoutToggle,
+  type EquipmentLayout
+} from './equipment-layout';
+import { useShowN23 } from './edition-settings';
 
 type CatalogueEquipment = (typeof catalogue.equipment)[number];
 
@@ -29,14 +34,18 @@ export function EquipmentBrowser({
   tradingPost,
   fighterType,
   fighter,
-  defaultEdition = '2023',
+  defaultEdition,
   house,
   capacity,
   initialItem
 }: Props) {
+  const showN23 = useShowN23();
   const initialEntry = initialItem
     ? entries.find((entry) => entry.name === initialItem)
     : undefined;
+  const legacyVisible =
+    showN23 || initialEntry?.edition === '2023' || (!tradingPost && defaultEdition === '2023');
+  const preferredEdition = defaultEdition ?? (showN23 ? '2023' : '2026');
   const [query, setQuery] = useState(initialItem ?? '');
   const [layout, setLayout] = useState<EquipmentLayout>('list');
   const [availability, setAvailability] = useState('');
@@ -48,7 +57,7 @@ export function EquipmentBrowser({
   const [customCost, setCustomCost] = useState('0');
   const [selectedPrice, setSelectedPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
-  const [edition, setEdition] = useState(initialEntry?.edition ?? defaultEdition);
+  const [edition, setEdition] = useState(initialEntry?.edition ?? preferredEdition);
   const [market, setMarket] = useState(initialEntry?.market ?? (fighterType ? '' : 'General'));
   const [source, setSource] = useState<Source>(fighterType && !initialItem ? 'fighter' : 'all');
   // N26 stock is sourced by house. Only 2023 offers list eligible fighter types.
@@ -174,18 +183,20 @@ export function EquipmentBrowser({
             <option value="all">Unrestricted</option>
           </select>
         )}
-        <select
-          aria-label="Edition"
-          className="input-base min-w-0 text-sm"
-          value={edition}
-          onChange={(event) => {
-            setSelected(null);
-            setEdition(event.target.value);
-          }}
-        >
-          <option value="2023">2023</option>
-          <option value="2026">2026 · N26</option>
-        </select>
+        {legacyVisible && (
+          <select
+            aria-label="Edition"
+            className="input-base min-w-0 text-sm"
+            value={edition}
+            onChange={(event) => {
+              setSelected(null);
+              setEdition(event.target.value);
+            }}
+          >
+            <option value="2023">2023</option>
+            <option value="2026">2026 · N26</option>
+          </select>
+        )}
         <select
           aria-label="Market"
           className="input-base min-w-0 text-sm"
@@ -198,8 +209,8 @@ export function EquipmentBrowser({
         >
           <option value="">All markets</option>
           <option value="General">General</option>
-          <option value="Restricted">Restricted</option>
-          <option value="Nomad">Nomad</option>
+          {legacyVisible && <option value="Restricted">Restricted</option>}
+          {legacyVisible && <option value="Nomad">Nomad</option>}
           <option value="House">House</option>
         </select>
         <select
@@ -212,7 +223,13 @@ export function EquipmentBrowser({
           }}
         >
           <option value="">All availability</option>
-          {[...new Set(entries.map(availabilityLabel))].map((value) => (
+          {[
+            ...new Set(
+              entries
+                .filter((entry) => legacyVisible || entry.edition === '2026')
+                .map(availabilityLabel)
+            )
+          ].map((value) => (
             <option key={value}>{value}</option>
           ))}
         </select>
@@ -236,7 +253,7 @@ export function EquipmentBrowser({
             setQuery('');
             setAvailability('');
             setMaxPrice('');
-            setEdition(defaultEdition);
+            setEdition(preferredEdition);
             setMarket(fighterType ? '' : 'General');
             setSelected(null);
           }}
@@ -308,26 +325,30 @@ export function EquipmentBrowser({
                 setCustom(false);
               }
             }}
-            actions={selected === entry && (
-              <div className="grid min-w-0 gap-2 border-t border-border-subtle pt-2">
-                {entry.variable && (
-                  <label className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                    Price required
-                    <input
-                      aria-label="Equipment price"
-                      className="input-base h-9 w-24"
-                      type="number"
-                      min={0}
-                      max={9999999}
-                      value={selectedPrice}
-                      onChange={(event) => setSelectedPrice(event.target.value.replace(/\D/g, ''))}
-                    />
-                    cr
-                  </label>
-                )}
-                {quantityControl}
-              </div>
-            )}
+            actions={
+              selected === entry && (
+                <div className="grid min-w-0 gap-2 border-t border-border-subtle pt-2">
+                  {entry.variable && (
+                    <label className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                      Price required
+                      <input
+                        aria-label="Equipment price"
+                        className="input-base h-9 w-24"
+                        type="number"
+                        min={0}
+                        max={9999999}
+                        value={selectedPrice}
+                        onChange={(event) =>
+                          setSelectedPrice(event.target.value.replace(/\D/g, ''))
+                        }
+                      />
+                      cr
+                    </label>
+                  )}
+                  {quantityControl}
+                </div>
+              )
+            }
           />
         )}
       />

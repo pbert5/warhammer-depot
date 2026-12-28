@@ -231,3 +231,10 @@ it('keeps every WAAAGH! effect profile-only with explicit choices', () => {
     }
   }
 });
+
+it('keeps N23 off for existing profiles until enabled', () => {
+  expect(resolve(initialBook, initialPersonal).showN23).toBe('false');
+  const profile = validatePersonal({ ...initialPersonal, values: { showN23: 'true' } });
+  expect(resolve(initialBook, profile).showN23).toBe('true');
+  expect(resolve(initialBook, { ...profile, values: { showN23: 'false' } }).showN23).toBe('false');
+});

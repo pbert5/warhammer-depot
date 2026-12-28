@@ -1,3 +1,4 @@
+import { legacyTest } from './legacy-fixture';
 import { expect, test, type Page } from './fixtures';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -126,7 +127,7 @@ test('switch from the default loadout to included kit only and cancel', async ({
   await expect(page.getByRole('checkbox', { name: 'Include loadouts' })).toBeChecked();
 });
 
-test('change a Forge Boss build without changing another fighter or the classic list', async ({ page }) => {
+legacyTest('change a Forge Boss build without changing another fighter or the classic list', async ({ page }) => {
   await recruit(page, 'House Goliath');
   const style = page.getByLabel('Loadout for Goliath Forge Boss');
   const boss = page.getByTestId('fighter-preset-detail');

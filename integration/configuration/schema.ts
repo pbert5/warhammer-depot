@@ -88,6 +88,7 @@ export const fields: Record<string, Field> = {
   groupUnitSymbols: toggle('Group unit symbols', true),
   showForgeWorld: toggle('Forge World units'),
   showLegends: toggle('Legends units'),
+  showN23: toggle('Show N23 content'),
   showUnaligned: toggle('Unaligned factions'),
   showFluff: toggle('Lore text', true),
   lifeBars: toggle('Life bars above 10 wounds', true),

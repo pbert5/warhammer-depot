@@ -1,0 +1,55 @@
+import { expect, test } from './fixtures';
+
+test('N23 is opt-in and switching it off preserves saved legacy fighters', async ({ page }) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const toggle = page.getByRole('switch', { name: 'Show N23 content' });
+  const reference = '/necromunda/reference?edition=2023';
+  await page.goto(reference);
+  await expect(page.getByLabel('Search reference')).toBeVisible();
+  await expect(page.getByLabel('Fighter edition')).toHaveCount(0);
+  await expect(button('Vehicles')).toHaveCount(0);
+  await button('Skills').click();
+  await expect(button('Nerves of Steel')).toHaveCount(1);
+  await button('Nerves of Steel').click();
+  await expect(page.getByRole('dialog', { name: 'Nerves of Steel' })).toContainText('Suppressed');
+  await page.keyboard.press('Escape');
+  await button('Trading Post').click();
+  await expect(page.getByLabel('Edition', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Search reference').fill('Autogun');
+  await expect(page.getByTestId('equipment-card').first()).toContainText('N26');
+  await page.goto('/necromunda/settings');
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await page.goto(reference);
+  await expect(page.getByLabel('Fighter edition')).toHaveValue('2023');
+  await page.goto('/necromunda');
+  await button('New gang').click();
+  await page.getByLabel('Gang name').fill('Legacy roster ' + Date.now());
+  await page.getByRole('combobox', { name: 'Gang type', exact: true }).selectOption('House Orlock');
+  await button('Create gang').click();
+  await button('Add fighter').click();
+  const gang = page.url();
+  await page.getByLabel('Preset edition').selectOption('2023');
+  await button('Choose Road Captain').click();
+  await page.getByLabel('Fighter name').fill('Veteran');
+  await button('Save fighter').click();
+  await expect(button('Edit Veteran')).toBeVisible();
+  await page.goto('/necromunda/settings');
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await page.goto(gang);
+  await button('Edit Veteran').click();
+  await expect(page.getByLabel('Base cost')).toHaveValue('95');
+  await expect(page.getByRole('combobox', { name: 'Fighter type', exact: true })).toHaveValue(
+    'Road Captain'
+  );
+  await button('Cancel').click();
+  await button('Add fighter').click();
+  await expect(button('Choose Orlock Road Captain')).toBeVisible();
+  await expect(page.getByLabel('Preset edition')).toHaveCount(0);
+  await expect(button('Choose Road Captain')).toHaveCount(0);
+});

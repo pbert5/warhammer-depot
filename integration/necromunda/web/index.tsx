@@ -1,3 +1,5 @@
+import { useConfiguration } from '@/configuration/Provider';
+import { useShowN23 } from './edition-settings';
 import { GuideDirectory, GuideSwitcher } from './guide-picker';
 import { guideFor } from './gang-guide-data';
 import { GuideLink } from './gang-guide';
@@ -247,6 +249,7 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
   const [panel, open] = useState<Panel>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const showN23 = useShowN23();
   const gang = gangId ? gangs?.[0] : undefined;
   const viewedFighter =
     panel?.title === 'Fighter details'
@@ -532,8 +535,9 @@ function Library({ profileId, gangId }: { profileId: string; gangId?: string }) 
             </div>
             {gang.fighters.length === 0 && (
               <p className="text-sm text-muted">
-                Start with an editable {gang.house === 'House Goliath' || guideFor(gang.house) ? 'N26 or 2023' : '2023'}{' '}
-                preset or enter a custom fighter. Check rules and prices against your edition.
+                {gang.house === 'House Goliath' || guideFor(gang.house)
+                  ? 'Start with an editable N26' + (showN23 ? ' or 2023' : '') + ' preset or enter a custom fighter.'
+                  : showN23 ? 'Start with a 2023 preset or enter a custom fighter.' : 'Add a custom N26 fighter.'}
               </p>
             )}
             <div className="grid min-w-0 gap-3 empty:hidden">
@@ -837,8 +841,11 @@ function NecromundaPage() {
   const { gangId } = useParams();
   const { pathname } = useLocation();
   const { profile, loading, refresh } = useProfileContext();
-  if (pathname.replace(/\/$/, '') === home + '/reference')
+  const config = useConfiguration();
+  if (pathname.replace(/\/$/, '') === home + '/reference') {
+    if (config.loading) return <Loader />;
     return <Reference key={profile?.id} profileId={profile?.id} request={request} />;
+  }
   if (!profile)
     return (
       <AppLayout title="Necromunda">

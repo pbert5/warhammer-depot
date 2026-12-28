@@ -1,3 +1,4 @@
+import { legacyTest } from './legacy-fixture';
 import { test, expect, type Page } from './fixtures';
 import { equipFromList } from './recruitment-gear';
 
@@ -142,7 +143,7 @@ test('keeps the recruitment filter while opening Knockback context', async ({ pa
   await expect(knockback).toBeFocused();
 });
 
-test('opens 2023 Autogun trait context from Reference cards', async ({ page }) => {
+legacyTest('opens 2023 Autogun trait context from Reference cards', async ({ page }) => {
   await page.goto('/necromunda/reference?section=trading-post');
   await page.getByLabel('Search reference', { exact: true }).fill('Autogun');
   await page.getByLabel('Edition', { exact: true }).selectOption('2023');
@@ -163,7 +164,7 @@ test('opens 2023 Autogun trait context from Reference cards', async ({ page }) =
   await expect(rapidFire).toBeFocused();
 });
 
-test('inspects a Trading Post result and related traits without selecting or buying it', async ({
+legacyTest('inspects a Trading Post result and related traits without selecting or buying it', async ({
   page
 }) => {
   await recruitBully(page);
@@ -234,7 +235,7 @@ test('returns from a nested N26 skill to the skill set and preserves focus', asy
   await expect(brawn).toBeFocused();
 });
 
-test('opens skill and chassis context in Reference', async ({ page }) => {
+legacyTest('opens skill and chassis context in Reference', async ({ page }) => {
   await page.goto('/necromunda/reference');
   const context = page.getByTestId('necromunda-context');
   await page.getByRole('button', { name: 'Skills', exact: true }).click();

@@ -1,3 +1,4 @@
+import { legacyTest } from './legacy-fixture';
 import { test, expect, type Page } from './fixtures';
 import { equipFromList } from './recruitment-gear';
 
@@ -45,7 +46,7 @@ test('recruits and persists a House Goliath N26 Forge Patcher', async ({ page })
   await noOverflow(page);
 });
 
-test('offers the correct variant and starting equipment when recruiting', async ({ page }) => {
+legacyTest('offers the correct variant and starting equipment when recruiting', async ({ page }) => {
   await page.goto('/necromunda');
   await page.getByRole('button', { name: 'New gang', exact: true }).click();
   await page.getByLabel('Gang name').fill('Goliath variant test');
