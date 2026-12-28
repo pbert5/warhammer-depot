@@ -284,6 +284,7 @@ const intensityChoices = [
   ['light', 'Light'], ['vivid', 'Vivid'], ['max', 'Maximum']
 ] as const;
 const flightControls = [
+  { key: 'neonLaunchLimit', label: 'Max on screen', unit: '' },
   { key: 'neonRoamerCount', label: 'Roamers on screen', unit: '' },
   { key: 'neonCatSize', label: 'Average cat size', unit: ' px' },
   { key: 'neonCatSizeSD', label: 'Size standard deviation (SD)', unit: ' px' }
@@ -293,10 +294,9 @@ const launchControls = [
   { key: 'neonLaunchChance', label: 'Cat launch chance', unit: '%' },
   { key: 'neonLaunchJitter', label: 'Cat launch jitter', unit: '%' },
   { key: 'neonLaunchBatch', label: 'Cats per launch', unit: '' },
-  { key: 'neonLaunchLimit', label: 'Max scheduled cats', unit: '' },
   { key: 'neonBannerChance', label: 'Banner chance', unit: '%' }
 ] as const;
-const propLimit = { key: 'neonPropLimit', label: 'Maximum props per layer', unit: '' } as const;
+const propLimit = { key: 'neonPropLimit', label: 'Max floating props', unit: '' } as const;
 type Slider = (typeof flightControls)[number] | (typeof launchControls)[number] | typeof propLimit;
 const shuffleControls = [
   ['neonBackgroundShuffle', 'Shuffle backgrounds on reload'],
@@ -337,9 +337,11 @@ function ButtonChoices({
 
 export function NeonPicker({
   values,
-  onChange
+  onChange,
+  backdropOnly = false
 }: {
   values: NeonValues;
+  backdropOnly?: boolean;
   onChange: (key: NeonKey, value: string) => void;
 }) {
   const pickerId = useId();
@@ -451,30 +453,35 @@ export function NeonPicker({
           }}
         />
       )}
-      <section aria-label="Flying cats">
-        <h3>Flying cats</h3>
-        {renderLayers('cat')}
-        <p>Roamers fly freely. Banners carry messages. Drag any cat and flick to throw it.</p>
-        <div className="neon-picker__launch">
-          {flightControls.map(renderSlider)}
-        </div>
-        <small>Size is measured across the artwork. Set SD to 0 for uniform widths.</small>
-      </section>
-      <section aria-label="Scheduled launches">
-        <h3>Scheduled launches</h3>
-        <p id={launchHelpId}>
-          Each selected cat gets a chance to join the Roamers. Banner chance gives it a message,
-          with up to two banners at once. Set the interval to 0 to stop extra launches.
-        </p>
-        <div className="neon-picker__launch">
-          {launchControls.map(renderSlider)}
-        </div>
-      </section>
-      <section aria-label="Floating props">
-        <h3>Floating props</h3>
-        {renderLayers('balloon', 'winky', 'misc', 'model')}
-        {renderSlider(propLimit)}
-      </section>
+      {!backdropOnly && (
+        <>
+          <section aria-label="Flying cats">
+            <h3>Flying cats</h3>
+            {renderLayers('cat')}
+            <p>Max on screen includes Roamers, scheduled cats and all floating props. Drag any cat and flick to throw it.</p>
+            <div className="neon-picker__launch">
+              {flightControls.map(renderSlider)}
+            </div>
+            <small>Size is measured across the artwork. Set SD to 0 for uniform widths.</small>
+          </section>
+          <section aria-label="Scheduled launches">
+            <h3>Scheduled launches</h3>
+            <p id={launchHelpId}>
+              Scheduled cats share the same limit. Banners carry messages, with up to two at once.
+              Set the interval to 0 to stop scheduled launches.
+            </p>
+            <div className="neon-picker__launch">
+              {launchControls.map(renderSlider)}
+            </div>
+          </section>
+          <section aria-label="Floating props">
+            <h3>Floating props</h3>
+            {renderLayers('balloon', 'winky', 'misc', 'model')}
+            <p>Balloons, Winky, extra art and models take turns sharing these spots.</p>
+            {renderSlider(propLimit)}
+          </section>
+        </>
+      )}
       <section aria-label="Backdrop and fonts">
         <h3>Backdrop &amp; fonts</h3>
         {renderLayers('sky', 'background', 'font')}
@@ -491,16 +498,18 @@ export function NeonPicker({
           ))}
         </div>
       </section>
-      <section aria-label="Sound">
-        <h3>Sound</h3>
-        {renderLayers('track')}
-        <ButtonChoices
-          label="Music playback"
-          choices={playbackChoices}
-          current={values.neonMusic}
-          choose={(value) => onChange('neonMusic', value)}
-        />
-      </section>
+      {!backdropOnly && (
+        <section aria-label="Sound">
+          <h3>Sound</h3>
+          {renderLayers('track')}
+          <ButtonChoices
+            label="Music playback"
+            choices={playbackChoices}
+            current={values.neonMusic}
+            choose={(value) => onChange('neonMusic', value)}
+          />
+        </section>
+      )}
       <ButtonChoices
         label="Effect intensity"
         choices={intensityChoices}

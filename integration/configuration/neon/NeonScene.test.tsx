@@ -48,6 +48,7 @@ it('shows enabled props up to the limit and leaves ambient cats out of a cleared
   const values = {
     ...neonDefaults,
     neonCatPool: '[]',
+    neonBalloonPool: '[]',
     neonWinkyPool: '["winky--x1","winky--x2","winky--x3"]',
     neonPropLimit: '2'
   };
@@ -56,4 +57,32 @@ it('shows enabled props up to the limit and leaves ambient cats out of a cleared
   expect(scene.container.querySelector('.neon-scene__wanderer')).toBeNull();
   scene.rerender(<NeonScene profileId={profileId} values={{ ...values, neonPropLimit: '3' }} paused />);
   expect(screen.getAllByRole('button', { name: /Move Winky/ })).toHaveLength(3);
+});
+
+it('shares one screen limit across Roamers, scheduled flights and every prop layer', () => {
+  const values = {
+    ...neonDefaults, neonLaunchLimit: '2', neonRoamerCount: '1', neonPropLimit: '4',
+    neonMiscPool: '["misc--x81"]',
+    neonBalloonPool: '["super-nyan-balloon--gif","heart-nyan-balloon--gif"]'
+  };
+  const view = (scheduled: number) =>
+    <NeonScene profileId="budget" values={values} scheduled={scheduled} paused={false} />;
+  const { container, rerender } = render(view(0));
+  const count = () => container.querySelectorAll('.neon-scene__actor').length;
+  expect(count()).toBe(2);
+  expect(container.querySelectorAll('.neon-scene__wanderer')).toHaveLength(1);
+  rerender(view(1));
+  expect(count()).toBe(1);
+  rerender(view(2));
+  expect(count()).toBe(0);
+  rerender(view(0));
+  expect(count()).toBe(2);
+});
+
+it('can render the background without any pet layer', () => {
+  const { container } = render(
+    <NeonScene profileId="quiet" values={neonDefaults} paused={false} backdropOnly />
+  );
+  expect(container.querySelector('.neon-scene')).toBeNull();
+  expect(document.documentElement.style.getPropertyValue('--neon-sky-art')).toContain('starry-skies');
 });

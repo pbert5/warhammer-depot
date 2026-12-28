@@ -109,6 +109,7 @@ type Art = 'classic' | 'pixel' | 'poly';
 
 export type NyanFlightPlan = {
   variants: readonly NyanVariant[];
+  onCount?: (count: number) => void;
   every: number;
   chance: number;
   jitter: number;
@@ -249,6 +250,13 @@ function NyanFlights({ plan, style, onPet, onNyanCrossing }: {
   const variantIds = plan.variants.map(({ id }) => id).join(',');
   const { every, chance, jitter, batch, limit, bannerChance, mean, sd } = plan;
   const crossing = flights.length > 0;
+  const { onCount } = plan;
+
+  // Reserve scheduled flights before paint so the scene never exceeds its total.
+  useLayoutEffect(() => {
+    onCount?.(flights.length);
+    return () => onCount?.(0);
+  }, [flights.length, onCount]);
 
   useLayoutEffect(() => {
     variants.current = plan.variants;
@@ -269,7 +277,9 @@ function NyanFlights({ plan, style, onPet, onNyanCrossing }: {
     let timeout: number;
     function launch() {
       if (motion.matches || document.hidden) return;
-      if (document.querySelector('dialog[open],[aria-modal="true"]')) {
+      if (document.querySelector(
+        'dialog[open],[aria-modal="true"],.neon-scene__actor[data-dragging="true"],.neon-scene__actor:focus-visible'
+      )) {
         timeout = window.setTimeout(launch, 700);
         return;
       }

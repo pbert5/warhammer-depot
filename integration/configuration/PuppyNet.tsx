@@ -83,6 +83,7 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
   }, [neon]);
   const scene = useMemo(() => neon ? catalogue?.neonPreferences(personal.values) : undefined,
     [catalogue, neon, personal.values]);
+  const [scheduled, setScheduled] = useState(0);
   const flightPlan = useMemo(() => {
     if (!scene || !catalogue) return;
     const variants = catalogue.neonPool(scene, 'neonCatPool').flatMap((id) => {
@@ -93,6 +94,7 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
     });
     return {
       variants,
+      onCount: setScheduled,
       every: Number(scene.neonLaunchInterval),
       chance: Number(scene.neonLaunchChance),
       jitter: Number(scene.neonLaunchJitter),
@@ -225,7 +227,17 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
         </button>
       </div>
       {panel && <PuppyPanel close={() => setPanel(false)} music={music} initialScene={scene} />}
-      {scene && <Suspense fallback={null}><NeonScene profileId={profileId} values={scene} paused={paused} onPet={petCat} /></Suspense>}
+      {scene && (
+        <Suspense fallback={null}>
+          <NeonScene
+            profileId={profileId}
+            values={scene}
+            paused={paused}
+            scheduled={scheduled}
+            onPet={petCat}
+          />
+        </Suspense>
+      )}
       {notice === 'heart' && (
         <div key={pets} className="puppynet-pet" role="status">
           {

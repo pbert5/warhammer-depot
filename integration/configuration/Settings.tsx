@@ -1,4 +1,5 @@
 import { ThemeStyle, VisualThemePicker } from './VisualTheme';
+import { NyanSwitch } from './NyanSwitch';
 import { PuppyNet, PuppySwitch } from './PuppyNet';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { OrkRadio, OrkSwitch } from './OrkRadio';
@@ -6,22 +7,24 @@ import { SlaaneshArt, SlaaneshArtSettings } from './SlaaneshArt';
 import { ThemeCredits } from './ThemeCredits';
 import { ToggleSwitch } from '@/components/ui';
 import { AssignedSymbol } from '@/unit-art/model-glyph';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { Link } from '@/lib/navigation';
 import { offlineStorage } from '@/data/offline-storage';
 import { useConfiguration } from './Provider';
-import { defaults, fields, type Values } from './schema';
+import { defaults, fields, isExtremeNyan, type Values } from './schema';
 import { preferences } from './preferences';
 import './presentation.css';
 
 const copiedKey = 'depot-configuration-migration-v1';
+const QuietNyan = lazy(() => import('./neon/QuietNyan').then((module) => ({ default: module.QuietNyan })));
 
 export function Presentation() {
   const { values, personal, profileId } = useConfiguration();
   const neon = values.visualTheme === 'Nyan';
+  const neonExtreme = neon && isExtremeNyan(personal.values);
   const puppyNet =
-    neon || (values.visualTheme === 'Transfem Puppygirl' && personal.values.puppyExtreme === 'true');
+    neonExtreme || (values.visualTheme === 'Transfem Puppygirl' && personal.values.puppyExtreme === 'true');
   useEffect(() => {
     const style = document.documentElement.style;
     const variables: Values = {
@@ -51,7 +54,9 @@ export function Presentation() {
       {values.visualTheme === 'WAAAGH!' && personal.values.orkExtreme === 'true' && (
         <OrkRadio key={profileId} />
       )}
-      {puppyNet && <PuppyNet key={`${profileId}:${values.visualTheme}`} neon={neon} />}
+      {neon && !neonExtreme
+        ? <Suspense fallback={null}><QuietNyan key={profileId} profileId={profileId} values={personal.values} /></Suspense>
+        : puppyNet && <PuppyNet key={`${profileId}:${values.visualTheme}`} neon={neon} />}
     </>
   );
 }
@@ -197,6 +202,7 @@ export function ConfigurationLink() {
         </fieldset>
       )}
       <VisualThemePicker key={`theme-${profileId}`} />
+      <NyanSwitch key={`nyan-${profileId}`} />
       <PuppySwitch key={`puppy-${profileId}`} />
       <OrkSwitch key={`ork-${profileId}`} />
       <SlaaneshArtSettings />

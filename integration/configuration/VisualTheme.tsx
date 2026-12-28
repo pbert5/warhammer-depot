@@ -4,7 +4,7 @@ import { FlaskConical, Cog, PawPrint, Shield, Sparkles, Terminal } from 'lucide-
 import { useConfiguration } from './Provider';
 import { TestSettings, TestStyle } from './TestSettings';
 import { MatrixSignal } from './MatrixSignal';
-import { visualThemes, type Values, type VisualTheme } from './schema';
+import { isExtremeNyan, visualThemes, type Values, type VisualTheme } from './schema';
 import { puppyLevel, puppySound } from './puppy-sound';
 import { decoratePuppyText } from './puppy-text';
 import './machine-god.css';
@@ -27,10 +27,11 @@ const icons = {
 export function ThemeStyle() {
   const { values, personal } = useConfiguration();
   const { visualTheme } = values;
-  const neon = visualTheme === 'Nyan';
+  const extremeNyan = visualTheme === 'Nyan' && isExtremeNyan(personal.values);
   const themedNames =
-    (visualTheme === 'Transfem Puppygirl' || neon) && personal.values.puppyTalk !== 'false';
-  const fullWording = neon || personal.values.puppyExtreme === 'true';
+    (visualTheme === 'Transfem Puppygirl' || extremeNyan)
+      && personal.values.puppyTalk !== 'false';
+  const fullWording = extremeNyan || personal.values.puppyExtreme === 'true';
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.depotTheme = visualThemes[visualTheme as VisualTheme];

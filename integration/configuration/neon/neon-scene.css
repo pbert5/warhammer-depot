@@ -145,6 +145,11 @@
   width: min(580px, calc(100vw - 14px));
   scroll-padding-block: 56px 62px;
 }
+:root[data-depot-theme='neon'] .neon-backdrop-settings {
+  --puppy-bar: 0px;
+  inset: 0;
+  margin: auto;
+}
 :root[data-depot-theme='neon'] .puppy-panel header {
   position: sticky;
   top: 0;
