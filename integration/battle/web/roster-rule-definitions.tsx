@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+import { ruleMatches } from './rule-matches';
 import { Sheet } from '@/components/ui';
 import { getPopupAnchor, type PopupAnchor } from '@/components/ui/drawer/popup-anchor';
 import type { RuleTermKind } from './roster-rules-glossary';
@@ -20,15 +22,72 @@ const emphasis = {
 };
 
 type OpenDefinition = (id: RuleTermId, anchor: PopupAnchor) => void;
-const DefinitionContext = createContext<OpenDefinition>(() => {});
+const DefinitionContext = createContext<OpenDefinition | undefined>(undefined);
+
+interface LinkedProps {
+  html: string;
+  plain?: boolean;
+  className?: string;
+}
+
+// The weapon renderer owns the rich-text markup. Annotate only remaining
+// text nodes, leaving weapon profiles, links and other controls intact.
+function Annotated({ open, exclude, ...props }: LinkedProps & { open: OpenDefinition; exclude?: RuleTermId }) {
+  const host = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const content = host.current?.firstElementChild;
+    if (!content) return;
+    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+    const nodes: Text[] = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+    for (const node of nodes) {
+      if (node.parentElement?.closest('button,a,code,script,style,select,textarea,[role=button],[role=link]')) continue;
+      const fragment = document.createDocumentFragment();
+      let end = 0;
+      for (const { index, label, id } of ruleMatches(node.data)) {
+        if (id === exclude) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.dataset.ruleTerm = id;
+        button.dataset.ruleKind = getRuleDefinition(id).kind;
+        button.className = 'inline-keyword focus-ring-primary';
+        button.textContent = label;
+        fragment.append(node.data.slice(end, index), button);
+        end = index + label.length;
+      }
+      if (end) {
+        fragment.append(node.data.slice(end));
+        node.replaceWith(fragment);
+      }
+    }
+  }, [props.html, props.plain, exclude]);
+
+  function inspect(event: MouseEvent<HTMLSpanElement>) {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-rule-term]');
+    const id = button?.dataset.ruleTerm;
+    if (!button || !id || !isRuleTermId(id) || !event.currentTarget.contains(button)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = button.getBoundingClientRect();
+    open(id, event.detail ? { x: event.clientX, y: event.clientY } : { x: rect.left + rect.width / 2, y: rect.bottom });
+  }
+  return <span ref={host} onClick={inspect}><InlineKeywordText {...props} /></span>;
+}
+
+export function LinkedRules(props: LinkedProps) {
+  const open = useContext(DefinitionContext);
+  return open ? <Annotated {...props} open={open} /> : <RuleDefinitions><LinkedRules {...props} /></RuleDefinitions>;
+}
 
 export function RuleText({ content }: { content: RuleContent }) {
   const openDefinition = useContext(DefinitionContext);
+  if (!openDefinition) return <RuleDefinitions><RuleText content={content} /></RuleDefinitions>;
 
   return ruleSegments(content).map((segment, index) => {
-    if (typeof segment === 'string') return segment;
+    if (typeof segment === 'string') return segment && <LinkedRules key={index} plain html={segment} />;
     if (segment.kind !== 'term') {
-      return <strong key={index} className={emphasis[segment.kind]}>{segment.text}</strong>;
+      return <strong key={index} className={emphasis[segment.kind]}><LinkedRules plain html={segment.text} /></strong>;
     }
     const definition = getRuleDefinition(segment.id);
     return (
@@ -39,7 +98,11 @@ export function RuleText({ content }: { content: RuleContent }) {
         data-rule-term={segment.id}
         data-rule-kind={definition.kind}
         className={`${termButton} ${termColors[definition.kind]}`}
-        onClick={(event) => openDefinition(segment.id, getPopupAnchor(event))}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          openDefinition(segment.id, getPopupAnchor(event));
+        }}
       >
         {segment.label ?? definition.title}
       </button>
@@ -49,8 +112,18 @@ export function RuleText({ content }: { content: RuleContent }) {
 
 export function RuleDefinitions({ children }: { children: ReactNode }) {
   const [selection, setSelection] = useState<{ id: RuleTermId; anchor: PopupAnchor; open: boolean }>();
+  const [history, setHistory] = useState<RuleTermId[]>([]);
   const description = useRef<HTMLParagraphElement>(null);
-  const openDefinition = useCallback<OpenDefinition>((id, anchor) => setSelection({ id, anchor, open: true }), []);
+  const openDefinition = useCallback<OpenDefinition>((id, anchor) => {
+    setHistory([]);
+    setSelection({ id, anchor, open: true });
+  }, []);
+  function follow(id: RuleTermId, back = false) {
+    if (!selection) return;
+    setHistory(back ? history.slice(0, -1) : [...history, selection.id]);
+    setSelection({ ...selection, id });
+    description.current?.focus({ preventScroll: true });
+  }
   const definition = selection ? getRuleDefinition(selection.id) : undefined;
   const related = definition?.related?.filter(isRuleTermId) ?? [];
 
@@ -67,7 +140,14 @@ export function RuleDefinitions({ children }: { children: ReactNode }) {
           data-testid="roster-rule-definition"
         >
           <div className="space-y-3 text-sm leading-relaxed">
-            <p tabIndex={-1} ref={description} aria-live="polite">{definition.description}</p>
+            {history.length > 0 && (
+              <button type="button" className="text-sm underline focus-ring-primary" onClick={() => follow(history[history.length - 1], true)}>
+                ← Back to {getRuleDefinition(history[history.length - 1]).title}
+              </button>
+            )}
+            <p tabIndex={-1} ref={description} aria-live="polite">
+              <Annotated plain html={definition.description} exclude={selection.id} open={id => follow(id)} />
+            </p>
             {related.length > 0 && (
               <div className="flex flex-wrap gap-x-3 gap-y-1" role="group" aria-label="Related rules">
                 {related.map((id) => (
@@ -75,10 +155,7 @@ export function RuleDefinitions({ children }: { children: ReactNode }) {
                     key={id}
                     type="button"
                     className={`${termButton} ${termColors[getRuleDefinition(id).kind]}`}
-                    onClick={() => {
-                      setSelection({ ...selection, id });
-                      description.current?.focus({ preventScroll: true });
-                    }}
+                    onClick={() => follow(id)}
                   >
                     {getRuleDefinition(id).title}
                   </button>

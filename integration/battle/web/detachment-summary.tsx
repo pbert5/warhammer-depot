@@ -1,4 +1,4 @@
-import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
+import { LinkedRules as InlineKeywordText } from './roster-rule-definitions';
 import type { depot } from '@depot/core';
 import { Link } from '@/lib/navigation';
 import { useUnitView } from '@/unit-art/unit-view';

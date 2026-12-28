@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
-import { InlineKeywordText, KeywordPopup } from '@/keyword-help/InlineKeywordText';
+import { KeywordPopup } from '@/keyword-help/InlineKeywordText';
+import { LinkedRules as InlineKeywordText } from '@/battle/roster-rule-definitions';
 import { Info } from 'lucide-react';
 import type { depot } from '@depot/core';
 

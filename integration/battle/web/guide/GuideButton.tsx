@@ -1,10 +1,9 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, CircleHelp, RotateCcw, X } from 'lucide-react';
 import type { depot } from '@depot/core';
-import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
 import type { BattleUnit } from '../attacks';
 import { RuleDefinitions, RuleText } from '../roster-rule-definitions';
-import { ruleSegments, type RuleContent } from '../roster-rules-text';
+import { ruleContentLabel, type RuleContent } from '../roster-rules-text';
 import { orkRulesSource } from '../roster-rules-data';
 import { guideContext, guideStorageKey, referenceSquad } from './context';
 import { timingChecks } from './abilities';
@@ -30,9 +29,7 @@ function resume(key: string, context: GuideContext): Progress {
 }
 
 function Content({ value }: { value: RuleContent }) {
-  return ruleSegments(value).map((part, i) => typeof part === 'string'
-    ? <InlineKeywordText key={i} plain html={part} />
-    : <RuleText key={i} content={part} />);
+  return <RuleText content={value} />;
 }
 
 interface PlayProps {
@@ -83,7 +80,7 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
       <p className="guide-phase" data-testid="walkthrough-progress">
         {step.phase} · {step.done ? 'Complete' : `Step ${index + 1}`}
       </p>
-      <h3 ref={heading} id={titleId} tabIndex={-1} data-testid="walkthrough-step-title">{step.title}</h3>
+      <h3 ref={heading} id={titleId} tabIndex={-1} data-testid="walkthrough-step-title"><Content value={step.title} /></h3>
       {step.body && <div className="guide-prompt"><Content value={step.body} /></div>}
       {step.details?.map(({ label, text }, i) => (
         <details className="guide-rule" key={i}>
@@ -93,12 +90,13 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
       ))}
       {step.options && (
         <fieldset className="guide-list" aria-labelledby={titleId}>
-          {step.options.map(option => (
-            <label key={option}>
-              <input type="radio" name={titleId} checked={answer.value === option}
+          {step.options.map((option, i) => (
+            <div key={i} className="guide-choice">
+              <input type="radio" name={titleId} id={titleId + i} aria-label={option} checked={answer.value === option}
                 onChange={() => edit({ ...answer, value: option })} />
-              <span>{option}</span>
-            </label>
+              <label htmlFor={titleId + i} aria-hidden="true" />
+              <span><Content value={option} /></span>
+            </div>
           ))}
         </fieldset>
       )}
@@ -114,12 +112,13 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
         <fieldset className="guide-list">
           <legend>Check each item to continue</legend>
           {step.checks.map((item, i) => (
-            <label key={i}>
-              <input type="checkbox" checked={answer.checks.includes(i)}
+            <div key={i} className="guide-choice">
+              <input type="checkbox" id={titleId + 'check' + i} aria-label={ruleContentLabel(item)} checked={answer.checks.includes(i)}
                 onChange={event => edit({ ...answer, checks: event.target.checked
                   ? [...answer.checks, i] : answer.checks.filter(position => position !== i) })} />
+              <label htmlFor={titleId + 'check' + i} aria-hidden="true" />
               <span><Content value={item} /></span>
-            </label>
+            </div>
           ))}
         </fieldset>
       )}
