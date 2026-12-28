@@ -165,6 +165,8 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/puppy-copy.patch \
 
 COPY integration/battle/model-guide.patch /tmp/model-guide.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/model-guide.patch
+COPY integration/battle/overview-hp.patch /tmp/overview-hp.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/overview-hp.patch
 
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium

@@ -1,0 +1,22 @@
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
+@@ -82,2 +82,3 @@
+       edit={() => edit(squad.unit.id)}
++      update={(dead, wounds) => update(squad, dead, wounds)}
+       onDuplicate={duplicateUnit && roster._sharing?.access !== 'view' ? () => duplicateUnit(squad.unit) : undefined}
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
+@@ -8,1 +8,1 @@
+-import { CasualtyButton, type BattleUnit } from '@/battle/battle';
++import { CasualtyButton, OverviewHealth, type BattleUnit } from '@/battle/battle';
+@@ -18,2 +18,3 @@
+   squad: BattleUnit;
++  update: React.ComponentProps<typeof OverviewHealth>['update'];
+   edit: () => void;
+@@ -28,1 +29,1 @@
+-const ViewRosterUnitCard = ({ squad, edit, editPath, onDuplicate, onRemove, heroicIntervention, detachmentStratagems, renderPreview, transport, guide, ...metadata }: ViewRosterUnitCardProps) => {
++const ViewRosterUnitCard = ({ squad, edit, update, editPath, onDuplicate, onRemove, heroicIntervention, detachmentStratagems, renderPreview, transport, guide, ...metadata }: ViewRosterUnitCardProps) => {
+@@ -165,2 +166,3 @@
++      <OverviewHealth squad={squad} update={update} />
+       {transport}
+       <AttackSummary squad={squad} showModelWounds movement={renderPreview ? movement : undefined} />

@@ -199,6 +199,46 @@ type DamageProps = {
   update: (dead: Set<string>, wounds?: Record<string, number>) => void;
 };
 
+export function unitHealth(squad: BattleUnit) {
+  let maximum = 0;
+  let remaining = 0;
+  for (const { key } of squad.models) {
+    const max = modelWounds(squad.unit.datasheet.models ?? [], modelRole(key));
+    if (!max) return null;
+    maximum += max;
+    if (!squad.dead.has(key)) remaining += squad.wounds?.[key] ?? max;
+  }
+  return maximum ? { maximum, remaining } : null;
+}
+
+export function OverviewHealth({ squad, update }: DamageProps) {
+  const { values } = useConfiguration();
+  const health = unitHealth(squad);
+  if (!health) return null;
+  const { maximum, remaining } = health;
+  const label = `${squad.unit.datasheet.name} HP`;
+  return (
+    <div className="battle-overview-hp" role="group" aria-label={label}
+      onClick={(event) => event.stopPropagation()}>
+      <div className="battle-hp-summary">
+        <strong aria-live="polite">{remaining}/{maximum} HP</strong>
+        {maximum > 10 && values.lifeBars !== 'false' ? (
+          <span className="battle-life-track" role="meter" aria-label={label}
+            aria-valuemin={0} aria-valuemax={maximum} aria-valuenow={remaining}>
+            <span className="battle-life-fill" style={{ width: `${100 * remaining / maximum}%` }} />
+          </span>
+        ) : (
+          <span className="battle-hp-hearts" aria-hidden="true">
+            {Array.from({ length: maximum }, (_, i) => <span key={i}>{i < remaining ? '♥' : '♡'}</span>)}
+          </span>
+        )}
+        <DamageHistory history={squad.history} />
+      </div>
+      {remaining > 0 && <DamageControls squad={squad} update={update} />}
+    </div>
+  );
+}
+
 export function UnitDamage(props: DamageProps) {
   return (
     <>
