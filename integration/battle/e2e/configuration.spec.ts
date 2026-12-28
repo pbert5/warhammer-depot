@@ -664,7 +664,20 @@ test('Nyan mixes independent artwork layers and plays the selected soundtrack', 
   await expect(effects.getByRole('button', { name: 'Flying cat', exact: true })).toBeFocused();
   expect(await effects.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
+  const balloons = await openNyanChooser(effects, 'Balloon');
+  const backgrounds = balloons.getByRole('checkbox', { name: 'Show backgrounds' });
+  await expect(backgrounds).not.toBeChecked();
+  const balloonCards = balloons.locator('[data-neon-asset-id]');
+  await balloons.getByRole('searchbox').fill('Cherry Blossom');
+  await expect(balloonCards).toHaveCount(2);
+  await backgrounds.check();
+  await expect(balloonCards).toHaveCount(5);
+  await expect(balloons.getByRole('button', { name: /sheet/i })).toHaveCount(0);
+  expect(await balloons.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.keyboard.press('Escape');
+
   const background = await openNyanChooser(effects, 'Background');
+  await expect(background.getByRole('checkbox', { name: 'Show backgrounds' })).toHaveCount(0);
   await useOnlyNyanAsset(background, await findNyanCard(background, 'Sunset Grid', 'backgrounds--x7'));
   const extraArt = await openNyanChooser(effects, 'Extra art');
   await useOnlyNyanAsset(extraArt, await findNyanCard(extraArt, 'Nyan Head', 'misc--x81'));
@@ -682,6 +695,7 @@ test('Nyan mixes independent artwork layers and plays the selected soundtrack', 
   await expect(page.locator('html')).toHaveCSS('--neon-background-art', /backgrounds--x7/);
   await expect(page.locator('.neon-scene__misc img')).toHaveAttribute('src', /misc--x81\.png$/);
   await expect(page.locator('model-viewer')).toHaveAttribute('src', '/neon-models/glb/og.glb');
+  await expect(page.locator('model-viewer')).toHaveAttribute('auto-rotate', '');
   await expect.poll(() => playback.some(({ src, action, loop }) =>
     /momocat-.*\.mp3$/.test(src) && action === 'play' && loop
   )).toBe(true);
@@ -899,10 +913,14 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   const drift = () => page.evaluate(async () => {
     const main = document.querySelector('#app-content')!;
     const sprite = document.querySelector('.neon-scene__wanderer')!;
-    const y = sprite.getBoundingClientRect().y;
+    const centerY = () => {
+      const { y, height } = sprite.getBoundingClientRect();
+      return y + height / 2;
+    };
+    const y = centerY();
     main.scrollTop += 180;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    return sprite.getBoundingClientRect().y - y;
+    return centerY() - y;
   });
   const navDrift = await drift();
   expect(Math.abs(navDrift)).toBeLessThan(18);
@@ -914,11 +932,14 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   expect(held.x + held.width / 2).toBeCloseTo(660, -1);
   expect(held.y + held.height / 2).toBeCloseTo(280, -1);
   expect(await cat.evaluate((button) => {
-    const image = button.querySelector('img')!.getBoundingClientRect();
-    const target = button.getBoundingClientRect();
-    if (target.left > image.left || target.top > image.top || target.right < image.right || target.bottom < image.bottom) return false;
-    return [0.05, 0.5, 0.95].every((fraction) =>
-      document.elementFromPoint(image.x + image.width * fraction, image.y + image.height / 2) === button
+    const image = button.querySelector('img')!;
+    const rect = image.getBoundingClientRect();
+    const radians = parseFloat(getComputedStyle(button).rotate) * Math.PI / 180;
+    return [-0.45, 0, 0.45].every((offset) =>
+      document.elementFromPoint(
+        rect.x + rect.width / 2 + image.offsetWidth * offset * Math.cos(radians),
+        rect.y + rect.height / 2 + image.offsetWidth * offset * Math.sin(radians)
+      ) === button
     );
   })).toBe(true);
   await page.mouse.up();
@@ -934,6 +955,8 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   await expect(cat).toHaveAttribute('data-facing', 'right');
   await expect(cat.locator('img')).toHaveCSS('scale', 'none');
   await expect(cat).not.toBeFocused();
+  await expect(cat).toHaveCount(0);
+  await expect(cat).toHaveCount(1);
   await expect(counter).toHaveText('0000');
 
   await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();

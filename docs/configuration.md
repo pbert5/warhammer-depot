@@ -24,7 +24,9 @@ PuppyNet starts in **8-bit** unless you already saved another style. The pixel b
 
 The sound slider remembers this profile on this browser. Zero is silent. At 10 nearly every click makes a sound. **Pause** stops the animation, and system reduced motion is respected. The heart counts pats for this visit.
 
-In **Nyan effects**, **Roamers** fly freely and **Banners** carry messages. Drag a cat or its message, then release gently or flick it to throw. Cats drift with the scrolling content and fly independently over the fixed sidebar. Use the arrow keys to nudge a focused cat and Home to reset it. With motion paused or reduced, dropped props stay where you put them.
+In **Nyan effects**, **Roamers** fly freely and **Banners** carry messages. Drag a cat or its message, then release gently or flick it to throw. Trails follow the flight path, and 3D models spin. Cats drift with the scrolling content and fly independently over the fixed sidebar. Once fully offscreen, a cat disappears. A fresh Roamer or floating prop enters from an edge after a short gap. Use Tab to focus a cat, the arrow keys to nudge it and Home to reset it. With motion paused or reduced, dropped props stay where you put them.
+
+Search hides artwork with built-in scenery by default. Check **Show backgrounds** to include it. Your current selections remain visible. The dedicated **Background** and **Starry sky** pickers still show their backdrops. Sprite sheets and walk sheets stay out of the scene and search results.
 
 **Flying cats** sets the regular Roamer count, average artwork width in pixels and size standard deviation (SD). Set SD to zero for a uniform width. A single cat selection brings along rotating companions. Select several cats to limit the cast to those choices. **Scheduled launches** adds occasional flights. Banner chance determines which of those flights carry messages, with at most two banners at once. Set the launch interval to zero to keep just the regular Roamers. Clear **Flying cat** to stop both types.
 
