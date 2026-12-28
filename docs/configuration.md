@@ -4,7 +4,11 @@ Open **Settings → Configuration**. In narrow windows, use the sheet selector a
 
 ## Choose a visual theme
 
-Go to **Settings → Visual theme** and choose **Machine God**, **Matrix**, **WAAAGH!**, **Transfem Puppygirl**, **Nyan** or **Classic Depot**. Depot saves the choice to the current profile. Switching profiles or opening that profile on another device restores its theme. Use **Appearance** to choose Light, System or Dark independently.
+Choose a style in **Settings → Visual theme**. Depot saves it to the current profile and restores it on other devices. **Appearance** controls Light, System or Dark independently.
+
+**Test** opens with the **Soft** finish. Adjust the shadow depth and accent, or choose **Flat** for plain surfaces. Tap a weapon ability in the preview for a quick definition. **Compare rules** opens a larger sheet where you can inspect both abilities. Escape closes one layer at a time.
+
+Under **Cards and pop-ups**, switch the sheet and keyword treatments on or off independently. On 40K datasheets with equipment, **All**, **Wargear** and **Unit rules** keep the profile visible while you narrow the details. Expand **Controls and loading** to choose a switch, primary button and loading indicator or change filters and search labels. **Reset effects** restores Test defaults and preserves other profile settings.
 
 **WAAAGH!** starts in its regular Ork style. Switch on **Extreme WAAAGH!** for Radio WAAAGH!, Orky menus and rule text, racing buggies and a draggable sidekick. Tap a buggy to change gears, tap the skull to collect teef, or use the wrench at the top right to open **WAAAGH! effects**. Choose Comic, 8-bit or Low poly art, change the buggy interval and switch individual effects off. Ork units, models and weapons keep their catalogue names in both finishes. Select **Original wording** to read the source rules. **Save effects** keeps your choices with your profile independently of PuppyNet.
 
