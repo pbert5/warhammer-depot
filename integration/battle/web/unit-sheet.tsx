@@ -16,7 +16,8 @@ import { categorizeAbilities } from '@depot/core/utils/abilities';
 import WargearTable from '@/components/shared/wargear-table';
 import { type BattleUnit, modelRole } from './attacks';
 import { AttackSummary, WeaponKey } from './attack-summary';
-import { CasualtyActions, toggleModelCasualty, UnitDamage, WoundControls } from './battle';
+import { toggleModelCasualty, UnitDamage, WoundControls } from './battle';
+import { DamageHistory } from './damage-history';
 import './unit-sheet.css';
 
 export interface UnitSheetProps {
@@ -204,11 +205,8 @@ export default function UnitSheet({
                   <h3 id="unit-sheet-models">Models and equipment</h3>
                   <p className="text-xs text-muted">Tap a model to mark it dead or bring it back.</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <CasualtyActions squad={squad} update={update} />
-                </div>
+                <DamageHistory key={unit.id} history={squad.history} />
               </div>
-              <UnitDamage key={unit.id} squad={squad} update={update} />
               <div className="unit-sheet-model-groups">
                 {groups.map((group, index) => (
                   <div className="unit-sheet-model-group" key={group.keys[0]}>
@@ -268,6 +266,7 @@ export default function UnitSheet({
                   </div>
                 ))}
               </div>
+              <UnitDamage key={unit.id} squad={squad} update={update} />
             </section>
           )}
           <div className="unit-sheet-combat-grid">

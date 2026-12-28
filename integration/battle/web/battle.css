@@ -83,114 +83,104 @@
   padding-inline: .25rem;
 }
 .battle-model-shell .battle-hearts strong { width: 100%; text-align: center; }
-.battle-adjust {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+.battle-adjust,
+.battle-casualty-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .5rem;
-  width: 100%;
   padding: .5rem .75rem;
-  border-block: 1px solid var(--line-subtle, var(--line-strong));
+  flex: none;
+}
+.battle-adjust {
+  border-bottom: 1px solid var(--line-strong);
   background: var(--surface-muted);
 }
-.battle-adjust > span:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: .375rem;
-  font-size: .875rem;
-  font-weight: 600;
+.battle-adjust > small {
+  grid-column: 1 / -1;
+  color: var(--fg-muted);
+  font-size: .8125rem;
+  overflow-wrap: anywhere;
 }
 .battle-wound-stepper {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .25rem;
-  width: auto;
-  margin: 0;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem;
+  gap: .5rem;
 }
 .battle-wound-stepper button,
-.battle-wound-stepper input {
-  min-height: 2rem;
+.battle-wound-stepper label {
+  min-height: 3.5rem;
   border: 1px solid var(--line-strong);
-  border-radius: .25rem;
+  border-radius: .5rem;
   background: var(--surface-card);
-  color: var(--fg);
-  font: inherit;
-  font-variant-numeric: tabular-nums;
   text-align: center;
 }
 .battle-wound-stepper button {
-  flex: 0 0 2rem;
-  padding: 0;
-  font-size: 1.125rem;
+  font-size: 1.625rem;
   line-height: 1;
   cursor: pointer;
 }
+.battle-wound-stepper label {
+  display: grid;
+  align-content: center;
+  font-size: .8125rem;
+  font-weight: 600;
+  color: var(--fg-muted);
+  cursor: text;
+}
 .battle-wound-stepper input {
-  width: 3rem;
+  width: 100%;
   min-width: 0;
-  padding-inline: .125rem;
+  padding: 0;
+  background: transparent;
+  color: var(--fg);
+  text-align: center;
+  min-height: 2.75rem;
+  font-size: max(24px, 1.625rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
 }
 .battle-wound-stepper button:disabled { opacity: .45; cursor: default; }
 .battle-wound-stepper button:hover,
-.battle-wound-stepper input:focus {
+.battle-wound-stepper label:focus-within {
   border-color: var(--color-accent-500);
 }
-.battle-adjust > button {
-  flex: 1 1 8rem;
+.battle-adjust > button,
+.battle-casualty-actions > button {
   min-height: 2.75rem;
-}
-.battle-adjust > small {
-  flex: 0 0 100%;
-  color: var(--fg-muted);
-  font-size: .75rem;
-}
-details.battle-history {
-  overflow-y: auto;
-  flex: 0 1 auto;
   min-width: 0;
-  max-height: min(30vh, 12rem);
-  padding: .375rem .75rem;
-  border-bottom: 1px solid var(--line-subtle, var(--line-strong));
-  background: var(--surface-muted);
+  padding-inline: .25rem;
+  white-space: normal;
 }
-.battle-history summary {
-  cursor: pointer;
-  font-size: .8125rem;
-  font-weight: 600;
+.unit-sheet-model-groups + .battle-adjust { margin-top: .75rem; }
+@media (max-height: 34rem) {
+  .battle-dialog[open] { overflow-y: auto; }
+  .battle-dialog .battle-grid { flex: none; max-height: 40dvh; }
 }
-.battle-history ol {
+.battle-life {
   display: grid;
-  gap: .375rem;
-  max-height: min(24vh, 8rem);
-  margin: .375rem 0 0;
-  padding-inline-start: 1.5rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.battle-history li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: .5rem;
-  align-items: baseline;
-  min-width: 0;
-  font-size: .75rem;
-  line-height: 1.25;
-}
-.battle-history time {
-  color: var(--fg-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.battle-history strong {
-  min-width: 0;
+  width: min(100%, 14rem);
+  padding-block: .375rem;
+  gap: .25rem;
+  text-align: center;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
-.battle-history li > span {
-  grid-column: 1 / -1;
-  min-width: 0;
-  color: var(--fg-muted);
-  overflow-wrap: anywhere;
+.battle-life-track {
+  height: .75rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-card);
+}
+.battle-life-fill {
+  display: block;
+  height: 100%;
+  background: var(--fg-danger, #d34456);
+}
+@media (forced-colors: active) {
+  .battle-life-fill { background: Highlight; forced-color-adjust: none; }
 }
 .battle-heart {
   flex: 0 0 1.875rem;

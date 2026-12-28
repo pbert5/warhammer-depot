@@ -32,6 +32,19 @@ it('retains explicit booleans and zero across pack changes, and resets one spars
     ).catalogueSize
   ).toBe('25');
 });
+
+it('defaults long wound tracks to a compact life bar and allows a personal heart-grid opt-in', () => {
+  expect(resolve(initialBook, initialPersonal).lifeBars).toBe('true');
+  const profile = validatePersonal({
+    ...initialPersonal,
+    values: { lifeBars: 'false' }
+  });
+  expect(resolve(initialBook, profile).lifeBars).toBe('false');
+  expect(() => validatePersonal({
+    ...initialPersonal,
+    values: { lifeBars: 'yes' }
+  })).toThrow();
+});
 it('keeps visual themes independent of light and dark mode and inherits until overridden', () => {
   expect(resolve(initialBook, initialPersonal).visualTheme).toBe('Machine God');
   const book = validateBook({ ...initialBook, base: { visualTheme: 'Classic Depot' } });

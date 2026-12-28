@@ -90,6 +90,7 @@ export const fields: Record<string, Field> = {
   showLegends: toggle('Legends units'),
   showUnaligned: toggle('Unaligned factions'),
   showFluff: toggle('Lore text', true),
+  lifeBars: toggle('Life bars above 10 wounds', true),
   hideSingleWoundLabels: toggle('Hide W1 labels'),
   attackDiceFirst: toggle('Dice first'),
   weaponRange: {

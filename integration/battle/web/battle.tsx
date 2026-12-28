@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Skull } from 'lucide-react';
 import type { depot } from '@depot/core';
 import { Button } from '@/components/ui';
+import { useConfiguration } from '@/configuration/Provider';
 import { ModelGlyph, ModelPortrait } from '@/unit-art/model-glyph';
 import { UnitViewSwitch } from '@/unit-art/unit-view';
 import { WeaponIcon } from '@/weapon-icons/weapon-icon';
@@ -196,7 +197,9 @@ export function UnitDamage(props: DamageProps) {
   return (
     <>
       <DamageControls {...props} />
-      <DamageHistory history={props.squad.history} />
+      <div className="battle-casualty-actions">
+        <CasualtyActions {...props} />
+      </div>
     </>
   );
 }
@@ -217,21 +220,29 @@ function DamageControls({ squad, update }: DamageProps) {
   const killed = damage.dead.size - squad.dead.size;
   return (
     <div className="battle-adjust">
-      <span>Amount</span>
+      <small aria-live="polite">
+        {!amount ? 'Enter a positive whole number.' : !damage.applied ? 'No living models.' : [
+          damage.applied && `Preview: −${damage.applied} W from ${damage.changed[0]}${damage.changed.length > 1 ? ' onward' : ''} · ${killed} killed`,
+          healing.applied && `Heal: +${healing.applied} W on living models`
+        ].filter(Boolean).join(' / ')}
+      </small>
       <span className="battle-wound-stepper">
         <button type="button" className="focus-ring-primary" aria-label="Decrease amount"
           disabled={amount <= 1} onClick={() => setDraft(String(amount - 1))}>−</button>
-        <input type="text" inputMode="numeric" className="focus-ring-primary"
-          aria-label="Damage or healing amount" value={draft}
-          onFocus={(event) => event.currentTarget.select()}
-          onChange={(event) => setDraft(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              event.currentTarget.blur();
-            }
-          }}
-        />
+        <label>
+          Amount
+          <input type="text" inputMode="numeric" className="focus-ring-primary"
+            aria-label="Damage or healing amount" value={draft}
+            onFocus={(event) => event.currentTarget.select()}
+            onChange={(event) => setDraft(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                event.currentTarget.blur();
+              }
+            }}
+          />
+        </label>
         <button type="button" className="focus-ring-primary" aria-label="Increase amount"
           disabled={amount >= Number.MAX_SAFE_INTEGER} onClick={() => setDraft(String(amount + 1))}>+</button>
       </span>
@@ -239,12 +250,6 @@ function DamageControls({ squad, update }: DamageProps) {
         onClick={() => commit(damage)}>Apply damage</Button>
       <Button type="button" variant="secondary" disabled={!healing.applied}
         onClick={() => commit(healing)}>Heal</Button>
-      <small aria-live="polite">
-        {!amount ? 'Enter a positive whole number.' : !damage.applied ? 'No living models.' : [
-          damage.applied && `Preview: −${damage.applied} W from ${damage.changed[0]}${damage.changed.length > 1 ? ' onward' : ''} · ${killed} killed`,
-          healing.applied && `Heal: +${healing.applied} W on living models`
-        ].filter(Boolean).join(' / ')}
-      </small>
     </div>
   );
 }
@@ -255,8 +260,21 @@ export function WoundControls({ squad, modelKey, update }: {
   update: (dead: Set<string>, wounds?: Record<string, number>) => void;
 }) {
   const maximum = modelWounds(squad.unit.datasheet.models ?? [], modelRole(modelKey)) ?? 1;
+  const { values } = useConfiguration();
   if (maximum <= 1) return null;
   const remaining = squad.dead.has(modelKey) ? 0 : (squad.wounds?.[modelKey] ?? maximum);
+  if (maximum > 10 && values.lifeBars !== 'false') {
+    return (
+      <span className="battle-life" role="meter" aria-label={`${modelKey} wounds remaining`}
+        aria-valuemin={0} aria-valuemax={maximum} aria-valuenow={remaining}>
+        <strong aria-live="polite">{remaining}/{maximum} W</strong>
+        <span className="battle-life-track">
+          <span className="battle-life-fill" style={{ width: `${100 * remaining / maximum}%` }} />
+        </span>
+      </span>
+    );
+  }
+
   function apply(value: number) {
     const next = setModelWounds(squad, modelKey, value);
     update(next.dead, next.wounds);
@@ -325,7 +343,7 @@ function CasualtyDialog({
       ref={ref}
       aria-labelledby="casualty-heading"
       className="battle-dialog fixed inset-0 m-auto rounded-lg border border-border-subtle bg-surface-elevated text-foreground shadow-xl backdrop:bg-black/70"
-      onClose={dismiss}
+      onClose={(event) => { if (event.target === event.currentTarget) dismiss(); }}
       onClick={(e) => {
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
@@ -339,11 +357,11 @@ function CasualtyDialog({
             {models.length - dead.size}/{models.length} alive
           </p>
         </div>
+        <DamageHistory history={squad.history} />
         <Button type="button" onClick={() => ref.current?.close()}>
           Done
         </Button>
       </div>
-      <UnitDamage squad={squad} update={update} />
       <div className="battle-grid">
         {models.map(({ key, equipment }) => {
           const removed = dead.has(key);
@@ -411,14 +429,12 @@ function CasualtyDialog({
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 p-3">
-        <CasualtyActions squad={squad} update={update} />
-      </div>
+      <UnitDamage squad={squad} update={update} />
     </dialog>
   );
 }
 
-export function CasualtyActions({
+function CasualtyActions({
   squad,
   update
 }: {

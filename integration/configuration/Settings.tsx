@@ -159,18 +159,18 @@ function BrowserPreferences() {
 
 export function ConfigurationLink() {
   const { settings, updateSettings } = useSettingsContext();
-  const { personal, profileId, book, savePersonal, loading, error } = useConfiguration();
+  const { personal, profileId, values, book, savePersonal, loading, error } = useConfiguration();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const packs = book.packs.filter((p) => !p.archived);
   const valid = personal.packId === 'base' || packs.some((p) => p.id === personal.packId);
-  async function switchPack(packId: string) {
+  async function save(next: typeof personal) {
     setBusy(true);
     setMessage('');
     try {
-      await savePersonal({ ...personal, packId });
+      await savePersonal(next);
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'Could not switch pack.');
+      setMessage(e instanceof Error ? e.message : 'Could not save profile settings.');
     } finally {
       setBusy(false);
     }
@@ -202,7 +202,7 @@ export function ConfigurationLink() {
           hidden={loading}
           disabled={busy || !profileId}
           value={valid ? personal.packId : 'base'}
-          onChange={(e) => void switchPack(e.target.value)}
+          onChange={(e) => void save({ ...personal, packId: e.target.value })}
         >
           <option value="base">Shared defaults</option>
           {packs.map((p) => (
@@ -238,6 +238,22 @@ export function ConfigurationLink() {
             onChange={(enabled) => void updateSettings({ ...settings, colorSymbols: enabled })}
           />
         </div>
+      )}
+      {!loading && profileId && (
+        <fieldset disabled={busy} className="flex items-center justify-between gap-3 border-t border-border-subtle pt-3">
+          <div className="text-sm">
+            <span className="font-medium">{fields.lifeBars.label}</span>
+            <p className="text-muted">Show a bar and wound count instead of individual hearts.</p>
+          </div>
+          <ToggleSwitch
+            label=""
+            ariaLabel={fields.lifeBars.label}
+            enabled={values.lifeBars !== 'false'}
+            onChange={(enabled) => void save({
+              ...personal, values: { ...personal.values, lifeBars: String(enabled) }
+            })}
+          />
+        </fieldset>
       )}
       <BrowserPreferences key={profileId} />
     </section>
