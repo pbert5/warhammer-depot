@@ -26,9 +26,9 @@ Use **Game system** in the desktop sidebar or at the top of a mobile tab. The de
 
 Tap **?** on a roster card, beside a miniature on the unit sheet, or in **Rules**. Choose the model if prompted. The guide opens only when you ask for it. For a practice run, open the Stompa datasheet and tap **?** beside **Play this model**. A datasheet uses starting equipment. A roster uses the selected equipment, transport assignments and local wound tracker.
 
-The guide opens on **Walkthrough contents**. Tap **Play my turn** to follow a whole turn, or tap a phase to work on it separately. The arrow beside a heading expands its shortcuts and the questions you’ve reached. For example, expand **Command** for **Battle-shock**, or expand **Shooting** for the Stompa’s **Supa-gatler**. Choose **Point Blank** for automatic hits. The guide asks about any earlier decisions it needs to check eligibility.
+The guide opens on **Walkthrough contents**. Tap anywhere on a turn or phase heading to expand or collapse its options. Choose an entry marked ▶ to begin. **Full turn** guides you through the entire turn. Under **Shooting**, choose **All shooting steps** or a single weapon such as the Stompa’s **Supa-gatler**. Choose **Point Blank** for automatic hits. The guide asks about any earlier decisions it needs to check eligibility.
 
-Answer one question or tick the checks, then tap **Next**. The list icon beside **Contents** returns to the outline at any point. Open, started and done markers show what you have covered. Skipping ahead leaves the other paths intact. Tap a previous question to review it. Changing an answer clears the later steps that depended on it.
+Answer one question or tick the checks, then tap **Next**. Tap **Contents** in the top right to return to the list with your headings still expanded. Tap outside the guide at any time or use **×** on the list to close it. Open, started and done markers show what you have covered. Skipping ahead leaves the other paths intact. Tap a previous question to review it. Changing an answer clears the later steps that depended on it.
 
 Tap an underlined rule or the small **?** beside a section to read its definition. You can follow a related term, such as **OC** inside **Battle-shock**, and go back without changing a choice. **Rules and sources** opens the relevant 11th edition references.
 
