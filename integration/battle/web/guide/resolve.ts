@@ -130,7 +130,8 @@ export function* resolve(ctx: GuideContext, turn: Turn, row: AttackRow, target: 
     target.toughness ??= yield* number(phase, 'What is the target’s Toughness?', 1, 99, 'Use its current T, including active effects.');
     const wound = woundThreshold(row.strength, target.toughness);
     const lance = turn.charged && rules.includes('LANCE');
-    const special = rules.filter(k => k.startsWith('ANTI-') || k === 'TWIN-LINKED');
+    const special = rules.filter(k => k.startsWith('ANTI-') || k === 'TWIN-LINKED')
+      .map(k => getWeaponRule(k)?.description ?? k);
     yield* check(phase, `Roll to wound${wound ? ` · ${threshold(wound - (lance ? 1 : 0))}+` : ''}`,
       `Strength ${row.strength} against T${target.toughness}. ${lance ? 'Lance adds 1 to the roll. ' : ''}Roll once per remaining hit. Natural 1s fail and natural 6s critically wound. ${special.join(' · ')}`);
     if (rules.includes('DEVASTATING WOUNDS')) {
@@ -142,7 +143,7 @@ export function* resolve(ctx: GuideContext, turn: Turn, row: AttackRow, target: 
   }
   if (normal) {
     yield* check(phase, 'Your opponent rolls saves',
-      `Group matching W, Sv and InSv together. Each Character is its own group. Wounded groups go first within each category, Characters last.${rules.includes('PRECISION') ? ' Check Precision first.' : ''}`,
+      `Group matching W, Sv and InSv together. Each Character is its own group. Wounded groups go first within each category, Characters last.${rules.includes('PRECISION') ? ' ' + getWeaponRule('Precision')?.description : ''}`,
       `Declare group order, then roll one D6 per wound${autoWounds ? ', including automatic wounds' : ''}.`);
     if (yield* ask(phase, 'Does any save fail?',
       `Read lowest dice first. A natural 1 fails. Meet the current group’s armour save after applying AP ${row.ap || '0'}, or its invulnerable save without AP. Switch groups as each is destroyed.`)) {

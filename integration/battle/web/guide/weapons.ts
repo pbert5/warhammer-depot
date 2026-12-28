@@ -2,8 +2,25 @@ import type { AttackRow } from '../attacks';
 import { prose, term } from '../roster-rules-text';
 import { ask, check, choose, number, type Flow, type GuideContext, type Turn } from './steps';
 import { resolve, type Target } from './resolve';
+import { reminders } from './abilities';
+import { permits } from './permissions';
 
 interface Volley extends Target { weapons: AttackRow[] }
+
+function* carried(ctx: GuideContext, rows: AttackRow[]): Flow<AttackRow[]> {
+  if (!ctx.unassigned?.length) return rows;
+  const selected = new Set<string>();
+  for (const row of rows) {
+    if (!ctx.unassigned.includes(row.weaponId) || selected.has(row.weaponId)) continue;
+    if (!(yield* ask(row.type === 'Ranged' ? 'Shooting' : 'Fight',
+      `Does ${ctx.name} carry ${row.weaponName}?`,
+      'The bearer is unknown. Check the miniature and its loadout. Confirm only the equipment assigned to this model.'))) {
+      rows = rows.filter(item => item.weaponId !== row.weaponId);
+    }
+    selected.add(row.weaponId);
+  }
+  return rows;
+}
 
 function label(row: AttackRow) {
   return `${row.name} · ${row.type === 'Ranged' ? `↑ ${row.range}″` : 'Melee'} · ${row.baseAttacks} attacks${row.torrent ? ' · Torrent' : ''}`;
@@ -84,10 +101,13 @@ function* declareGun(ctx: GuideContext, turn: Turn, profiles: AttackRow[], targe
 
 export function* shooting(ctx: GuideContext, turn: Turn): Flow {
   let rows = ctx.rows.filter(row => row.type === 'Ranged');
-  if (!rows.length || turn.noShoot || turn.move === 'fall-back' || (turn.action && !ctx.has('Titanic'))) return;
+  if (!rows.length || turn.noShoot || (turn.action && !ctx.has('Titanic'))) return;
+  const exception = (turn.move === 'fall-back' || turn.move === 'advance' && !turn.riled) &&
+    (yield* permits(ctx, turn, 'shoot'));
+  if (turn.move === 'fall-back' && !exception) return;
   const large = ctx.has('Vehicle') || ctx.has('Monster');
   if (turn.engaged && !large) rows = rows.filter(row => row.closeQuarters && !row.blast);
-  if (turn.move === 'advance' && !turn.riled) rows = rows.filter(row => row.keywords.some(k => /assault/i.test(k)));
+  if (turn.move === 'advance' && !turn.riled && !exception) rows = rows.filter(row => row.keywords.some(k => /assault/i.test(k)));
   if (!rows.length || turn.engaged && turn.move === 'advance') {
     yield* check('Shooting', 'No eligible weapon', turn.engaged
       ? 'Close-quarters Shooting requires a legal weapon and no Advance.'
@@ -96,8 +116,12 @@ export function* shooting(ctx: GuideContext, turn: Turn): Flow {
   }
   if (!(yield* ask('Shooting', `Will ${ctx.name} fire?`, turn.engaged
     ? prose`Use ${term('close-quarters-shooting', 'Close-quarters Shooting')}.${large ? ' You can also target enemies outside this combat.' : ''}`
+    : exception ? 'Use only the weapons allowed by the exception you confirmed.'
     : turn.move === 'advance' ? (turn.riled ? 'Riled up gives all your ranged weapons Assault.' : 'Only Assault weapons can fire.')
     : 'Choose whether to shoot. Select the unit only once this phase.'))) return;
+  rows = yield* carried(ctx, rows);
+  if (!rows.length) return;
+  yield* reminders(ctx, 'Shooting');
   const indirect = !turn.engaged && turn.move !== 'advance' && rows.some(r => r.keywords.some(k => /indirect fire/i.test(k))) &&
     (yield* ask('Shooting', 'Use Indirect Shooting?', 'Only Indirect Fire weapons can target unseen units. Their hit rolls are restricted even against visible targets.'));
   if (!large && !turn.engaged && rows.some(r => r.closeQuarters) && rows.some(r => !r.closeQuarters)) {
@@ -108,11 +132,12 @@ export function* shooting(ctx: GuideContext, turn: Turn): Flow {
   for (const id of new Set(rows.map(row => row.weaponId))) {
     yield* declareGun(ctx, turn, rows.filter(row => row.weaponId === id), targets, indirect);
   }
+  turn.fired = targets.length > 0;
   yield* fire(ctx, turn, targets, indirect);
 }
 
 export function* melee(ctx: GuideContext, turn: Turn): Flow {
-  const rows = ctx.rows.filter(row => row.type === 'Melee');
+  const rows = yield* carried(ctx, ctx.rows.filter(row => row.type === 'Melee'));
   if (!rows.length) return;
   const regular = rows.filter(row => !row.extra);
   const selected: AttackRow[] = [];

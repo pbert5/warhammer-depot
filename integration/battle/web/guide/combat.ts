@@ -1,6 +1,8 @@
 import { prose, term } from '../roster-rules-text';
 import { ask, check, choose, number, type Flow, type GuideContext, type Turn } from './steps';
 import { melee } from './weapons';
+import { reminders } from './abilities';
+import { permits } from './permissions';
 
 function unavailable(ctx: GuideContext, turn: Turn) {
   return ctx.destroyed || (ctx.starting > 0 && ctx.alive === 0) ||
@@ -91,17 +93,18 @@ function* chargeMove(ctx: GuideContext, turn: Turn, intervention?: Intervention)
 
 export function* charge(ctx: GuideContext, turn: Turn): Flow<boolean> {
   if (unavailable(ctx, turn) || turn.engaged || ctx.has('Aircraft')) return false;
-  if (turn.action || turn.noCharge || turn.move === 'fall-back' || (turn.move === 'advance' && !turn.riled)) {
+  const restrictedMove = turn.move === 'fall-back' || turn.move === 'advance' && !turn.riled;
+  if (turn.action || (turn.noCharge && turn.move !== 'fall-back') || restrictedMove && !(yield* permits(ctx, turn, 'charge'))) {
     const reason = turn.action ? 'Starting an action prevents a charge this turn.'
-      : turn.noCharge ? 'A restriction from an earlier step still blocks this charge.'
       : turn.move === 'fall-back' ? 'Falling Back normally prevents a charge.'
+      : turn.noCharge ? 'A restriction from an earlier step still blocks this charge.'
       : 'Advancing normally prevents a charge. Assault alone only allows shooting.';
     yield* check('Charge', 'Skip the charge', reason);
     return false;
   }
   const measure = ctx.has('Frame') ? ' Measure from the nearest point on the model.' : '';
   if (!(yield* ask('Charge', 'Declare a charge?',
-    prose`You need an enemy within 12″ and must not have declared a charge this phase.${measure} ${turn.move === 'advance' ? 'Being riled up lets you charge after Advancing.' : 'Choose targets after rolling.'}`))) return false;
+    prose`You need an enemy within 12″ and must not have declared a charge this phase.${measure} ${turn.move === 'advance' && turn.riled ? 'Being riled up lets you charge after Advancing.' : 'Choose targets after rolling.'}`))) return false;
   return yield* chargeMove(ctx, turn);
 }
 
@@ -153,6 +156,7 @@ export function* fight(ctx: GuideContext, turn: Turn, charged: boolean, opponent
   if (unavailable(ctx, turn)) return;
   turn.charged = charged;
   const aircraft = ctx.has('Aircraft');
+  if (turn.engaged || charged) yield* reminders(ctx, 'Fight', opponent);
   if (!aircraft && (turn.engaged || charged)) {
     yield* check('Fight', 'Resolve pile-ins before anyone fights',
       opponent ? 'Your opponent makes all their pile-ins first. Then your army can pile in.' :
@@ -169,6 +173,7 @@ export function* fight(ctx: GuideContext, turn: Turn, charged: boolean, opponent
       ['No', 'During pile-ins', 'During the Fight step', 'During consolidation'],
       'Check enemy moves before leaving this phase. An enemy pile-in, overrun or consolidation can bring you into the fight.');
     if (when === 'No') return;
+    yield* reminders(ctx, 'Fight', opponent);
     turn.engaged = true;
     pulledInLate = when !== 'During pile-ins';
     duringConsolidation = when === 'During consolidation';

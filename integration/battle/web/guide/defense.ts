@@ -1,5 +1,6 @@
 import { prose, term, type RuleContent } from '../roster-rules-text';
 import { ask, check, choose, number, type Flow, type GuideContext, type Turn } from './steps';
+import { reminders } from './abilities';
 
 const phase = 'Defense';
 const loss = 'Destroyed';
@@ -81,6 +82,7 @@ function* saves(ctx: GuideContext, turn: Turn, group: boolean): Flow<boolean> {
 
 /** Resolve one attack pool for the selected model. The roster remains read-only. */
 export function* defend(ctx: GuideContext, turn: Turn): Flow {
+  yield* reminders(ctx, 'Defense', turn.opponent);
   const group = ctx.alive > 1 || Boolean(ctx.attached);
   const kind = yield* choose(phase, 'Identify the damage', ['Normal wound', 'Mortal wound(s)'],
     'Handle normal damage first. Then resolve any mortal wounds.');
@@ -115,7 +117,7 @@ export function* defend(ctx: GuideContext, turn: Turn): Flow {
   turn.wounds = remaining;
   if (!remaining) {
     turn.move = 'destroyed';
-    yield* destroyed(ctx);
+    yield* destroyed(ctx, turn.opponent);
     return;
   }
   const damagedAt = Number(ability(ctx, 'Damaged')?.parameter || ctx.sheet.damagedW);
@@ -150,7 +152,8 @@ function* evacuate(ctx: GuideContext): Flow<boolean> {
   return true;
 }
 
-export function* destroyed(ctx: GuideContext): Flow {
+export function* destroyed(ctx: GuideContext, opponent = false): Flow {
+  yield* reminders(ctx, 'Destroyed', opponent);
   const evacuated = (ctx.has('Transport') || ctx.sheet.transport?.trim()) && (yield* evacuate(ctx));
   const demise = ability(ctx, 'Deadly Demise');
   if (demise && (!demise.parameter?.includes('only') ||
