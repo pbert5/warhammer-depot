@@ -48,13 +48,15 @@ export default function Overview({
   changed,
   go,
   reset,
-  count
+  count,
+  onPuppyWordingChange
 }: {
   values: Values;
   changed: Changes;
   go: (sheet: 'units' | 'symbols' | 'usage' | 'images', filter?: string) => void;
   reset: () => void;
   count: number;
+  onPuppyWordingChange?: (original: boolean) => void;
 }) {
   const rows = useMemo(() => getUnitRows(catalogue, values), [values]);
   const missing = rows.filter((row) => row.unresolvedRoles.length);
@@ -64,6 +66,23 @@ export default function Overview({
     <div className="configuration-sheet" data-testid="configuration-overview">
       <h2>Configuration overview</h2>
       <DataVersion />
+      {values.visualTheme === 'Transfem Puppygirl' && onPuppyWordingChange && (
+        <section className="configuration-group" data-puppy-original="">
+          <h3>Puppygirl wording</h3>
+          <label className="inline-flex min-h-10 cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              aria-describedby="configuration-puppy-wording-help"
+              checked={values.puppyTalk === 'false'}
+              onChange={(event) => onPuppyWordingChange(event.currentTarget.checked)}
+            />
+            Original wording
+          </label>
+          <p id="configuration-puppy-wording-help">
+            Use standard names and wording in menus and rules with the Puppygirl theme.
+          </p>
+        </section>
+      )}
       <div className="configuration-overview-grid">
         <button type="button" className="configuration-stat" onClick={() => go('units')}>
           <strong>{rows.length}</strong> units

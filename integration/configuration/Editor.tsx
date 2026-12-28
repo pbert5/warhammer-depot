@@ -529,6 +529,11 @@ export default function Editor() {
                   go={go}
                   count={Object.keys(personal.values).length}
                   reset={() => updatePersonal({ ...personal, values: {} })}
+                  onPuppyWordingChange={
+                    activeScope === 'personal' && !ignoreMine && config.profileId
+                      ? (original) => setChanges({ puppyTalk: original ? 'false' : 'true' })
+                      : undefined
+                  }
                 />
               ) : sheet === 'appearance' ? (
                 <Appearance {...common} preview={ignoreMine} />
