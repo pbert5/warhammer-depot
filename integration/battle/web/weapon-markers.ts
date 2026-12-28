@@ -20,6 +20,26 @@ const marks: Readonly<Record<string, string>> = {
   'TWIN-LINKED': 'TL'
 };
 
+const antiTargets: Readonly<Record<string, string>> = {
+  INFANTRY: 'Inf',
+  VEHICLE: 'Veh',
+  MONSTER: 'Mon',
+  'MONSTER/VEHICLE': 'M/V',
+  'NON-MONSTER/VEHICLE': 'Non-M/V',
+  CHARACTER: 'Char',
+  'EPIC HERO': 'Hero'
+};
+
+function markerLabel(label: string, keyword: string) {
+  const anti = /^ANTI-(.+) ([2-6]\+)$/.exec(label);
+  if (anti) return (antiTargets[anti[1]] ?? anti[1]) + anti[2];
+
+  const [ability, restriction] = label.split(':');
+  const [, name, value] = /^(BLAST|CLEAVE|MELTA|SUSTAINED HITS) (.+)$/.exec(ability.trim()) ?? [];
+  const mark = marks[name ?? ability.trim()];
+  return mark ? mark + (value?.replaceAll(' ', '') ?? '') + (restriction ? '*' : '') : keyword;
+}
+
 export function weaponMarkers(row: AttackRow) {
   return row.keywords.flatMap(keyword => {
     const label = normalizeWeaponKeyword(keyword);
@@ -33,10 +53,6 @@ export function weaponMarkers(row: AttackRow) {
     if (row.extra && label === 'EXTRA ATTACKS') return [];
     if (row.closeQuarters && (label === 'CLOSE-QUARTERS' || label === 'PISTOL')) return [];
 
-    const [ability, restriction] = label.split(':');
-    const [, name, value] = /^(BLAST|CLEAVE|MELTA|SUSTAINED HITS) (.+)$/.exec(ability) ?? [];
-    const mark = marks[name ?? ability];
-    const marker = mark ? mark + (value?.replaceAll(' ', '') ?? '') + (restriction ? '*' : '') : keyword;
-    return [{ keyword, marker }];
+    return [{ keyword, marker: markerLabel(label, keyword) }];
   });
 }

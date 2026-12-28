@@ -1,6 +1,8 @@
 import { expect, test } from './fixtures';
 import { createRoster, resetClientState } from './utils';
 
+test.use({ hasTouch: true });
+
 test('explains the Stompa’s weapon keywords on the correct profiles in the card and sheet', async ({ page }) => {
   await resetClientState(page);
   const roster = await createRoster(page, { factionLabel: 'Orks' });
@@ -24,6 +26,19 @@ test('explains the Stompa’s weapon keywords on the correct profiles in the car
   await expect(card.locator('.attack-row').filter({ hasText: 'Big Shoota' }).locator(lethalHits)).toHaveText('LH*');
   await expect(card.getByRole('button', { name: /^Cleave 4/i })).toHaveText('C4');
 
+  // Fit the markers beside the profile, even where the weapon name needs its own line.
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await card.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    const markers = card.getByTestId('attack-summary').locator('button.weapon-marker');
+    await expect(markers).toHaveCount(6);
+    expect(await markers.evaluateAll(buttons => buttons.every(button => {
+      const range = button.closest('.attack-row')!.querySelector('.weapon-profile-stats > button')!.getBoundingClientRect();
+      const mark = button.getBoundingClientRect();
+      return mark.top < range.bottom && mark.bottom > range.top;
+    }))).toBe(true);
+  }
+
   await marker.press('Enter');
   const popup = page.getByRole('dialog', { name: /Lethal Hits/i });
   await expect(popup).toContainText(/automatic wound/i);
@@ -41,7 +56,7 @@ test('explains the Stompa’s weapon keywords on the correct profiles in the car
     await expect(sheetMarker).toBeVisible();
     expect(await sheet.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     if (width === 1280) await sheetMarker.press('Space');
-    else await sheetMarker.click();
+    else await sheetMarker.tap();
     await expect(popup).toBeVisible();
     await expect.poll(() => popup.evaluate(dialog => {
       const { top, right, bottom, left } = dialog.getBoundingClientRect();

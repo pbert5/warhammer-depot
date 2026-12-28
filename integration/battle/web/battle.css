@@ -489,6 +489,24 @@
   margin-right: 0.375rem;
   color: var(--fg-muted);
 }
+.attack-source-copies > span:last-child::before {
+  content: '· ';
+}
+/* Only stack counts where they can share the range arrow's height. */
+@container (min-width: 20rem) {
+  .attack-source-copies {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    justify-items: center;
+    row-gap: 0;
+  }
+  .attack-source-copies > span:last-child {
+    grid-column: 1 / -1;
+  }
+  .attack-source-copies > span:last-child::before {
+    content: none;
+  }
+}
 .weapon-stat,
 .weapon-choice {
   background: var(--surface-muted);
@@ -501,13 +519,17 @@
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
+  max-width: 100%;
+}
+.weapon-profile-stats {
+  flex-wrap: wrap;
 }
 .weapon-profile-stats:has(.weapon-range svg) .weapon-stat-pair:has(> :nth-child(2)) {
   flex-direction: column;
   align-items: stretch;
   gap: 0.125rem;
 }
-.weapon-profile-stats:has(.weapon-range svg) .weapon-stat-pair:has(> :nth-child(2)) > .weapon-stat {
+.weapon-profile-stats:has(.weapon-range svg) .weapon-stat-pair:has(> :nth-child(2)) > button {
   padding-block: 0;
 }
 .weapon-choice {
@@ -535,13 +557,6 @@
 }
 .weapon-marker:hover {
   background: var(--surface-accent);
-}
-.weapon-markers-stack {
-  flex-direction: column;
-  align-items: stretch;
-}
-.weapon-markers-stack .weapon-marker {
-  padding-block: 0;
 }
 .attack-note,
 .attack-group > p {

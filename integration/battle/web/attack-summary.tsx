@@ -113,6 +113,9 @@ export function WeaponKey({ squad }: { squad?: BattleUnit }) {
           <b className="weapon-marker">SH1</b> Sustained Hits 1 · tap a marker for its rule
         </span>
         <span>
+          <b className="weapon-marker">M/V4+</b> Anti-Monster/Vehicle 4+ · target and critical wound roll
+        </span>
+        <span>
           {squad?.roles.length ? (
             <ModelGlyph faction={squad.unit.datasheet.factionSlug} unitName={squad.unit.datasheet.name} role={squad.roles[0]} />
           ) : null}
@@ -138,9 +141,11 @@ export function WeaponKey({ squad }: { squad?: BattleUnit }) {
 
 function WeaponStats({
   row,
+  squad,
   openReference
 }: {
   row: AttackRow;
+  squad: BattleUnit;
   openReference: OpenReference;
 }) {
   const range = row.range.match(/^(\d+(?:\.\d+)?)\s*["″]?$/)?.[1];
@@ -160,6 +165,20 @@ function WeaponStats({
     ...weaponEffects({ ...row, keywords: rangeEffects })
   ]);
   rangeReference.value = [rangeLabel, ...rangeEffects].filter(Boolean).join(' · ');
+  const markers = weaponMarkers(row).map(({ keyword, marker }, index) => (
+    <WeaponKeyword
+      key={index}
+      keyword={keyword}
+      marker={marker}
+      weapon={row.name}
+      weaponName={row.weaponName}
+      range={row.range}
+      abilities={squad.unit.datasheet.abilities}
+      openReference={openReference}
+    />
+  ));
+  // A range arrow already occupies two lines. Use its spare stat slot first.
+  const pairWithStat = !melee && Boolean(ap) !== Boolean(damage) && markers.length === 1;
   return (
     <span className="weapon-profile-stats">
       <ReferenceButton details={rangeReference} openReference={openReference}>
@@ -177,6 +196,12 @@ function WeaponStats({
               D {damage}
             </ReferenceButton>
           )}
+          {pairWithStat && markers}
+        </span>
+      )}
+      {!pairWithStat && markers.length > 0 && (
+        <span className={markers.length === 2 && !melee ? 'weapon-stat-pair' : 'weapon-markers'}>
+          {markers}
         </span>
       )}
     </span>
@@ -188,32 +213,6 @@ function profileLabel(row: AttackRow) {
   // Older profiles can store only the full name. Keep hyphens in the name itself.
   const suffix = row.name.startsWith(row.weaponName) ? row.name.slice(row.weaponName.length) : '';
   return suffix.match(/^\s+[-–—]\s+(.+)$/)?.[1] ?? row.name;
-}
-
-function WeaponMarkers({ row, squad, openReference }: {
-  row: AttackRow;
-  squad: BattleUnit;
-  openReference: OpenReference;
-}) {
-  const markers = weaponMarkers(row);
-  if (!markers.length) return null;
-  const stack = row.type === 'Ranged' && markers.length === 2;
-  return (
-    <span className={stack ? 'weapon-markers weapon-markers-stack' : 'weapon-markers'}>
-      {markers.map(({ keyword, marker }, index) => (
-        <WeaponKeyword
-          key={index}
-          keyword={keyword}
-          marker={marker}
-          weapon={row.name}
-          weaponName={row.weaponName}
-          range={row.range}
-          abilities={squad.unit.datasheet.abilities}
-          openReference={openReference}
-        />
-      ))}
-    </span>
-  );
 }
 
 function AttackColumns({
@@ -266,7 +265,7 @@ function WeaponRows({
         return (
           <ReferenceButton
             key={role}
-            className="attack-source"
+            className={copies > count ? 'attack-source attack-source-copies' : 'attack-source'}
             openReference={openReference}
             details={{
               type: 'explanation',
@@ -278,7 +277,7 @@ function WeaponRows({
             }}
           >
             <SourceGlyph faction={faction} unitName={unit.datasheet.name} role={role} roles={roles} size={22} />×{count}
-            {copies > count && <span> · {copies} weapons</span>}
+            {copies > count && <span>{copies} weapons</span>}
           </ReferenceButton>
         );
       })}
@@ -301,8 +300,7 @@ function WeaponRows({
         details={
           <div className="attack-weapon">
             {profile.alternate ? <span className="attack-name">{profileLabel(profile)}</span> : source}
-            <WeaponStats row={profile} openReference={openReference} />
-            <WeaponMarkers row={profile} squad={squad} openReference={openReference} />
+            <WeaponStats row={profile} squad={squad} openReference={openReference} />
             {profile.choice && (profile.type === 'Melee' || profile.closeQuarters) && (
               <ReferenceButton
                 className="weapon-choice"

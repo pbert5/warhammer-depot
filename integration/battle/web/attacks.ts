@@ -201,7 +201,7 @@ export function attackRows({ unit, weapons, models, dead }: BattleUnit): AttackR
         .replace(/<[^>]+>/g, ' ')
         .replace(/&nbsp;/gi, ' ');
       const { blast, rapidFire, torrent } = rangeEffects(description);
-      const keywords = parseWargearKeywords(description);
+      const keywords = parseWargearKeywords(description.replace(/\]\s*\[/g, '], ['));
       if (blast && !keywords.some((keyword) => /^\[?BLAST(?: \d+)?\]?$/i.test(keyword))) {
         keywords.push(description.match(/\bBLAST(?: \d+)?\b/i)![0]);
       }

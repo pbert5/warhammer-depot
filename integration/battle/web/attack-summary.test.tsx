@@ -49,3 +49,21 @@ it('keeps unrecognized terms legible and points to the datasheet when coverage i
   expect(popup).toHaveTextContent('no matching rule');
   expect(popup).toHaveTextContent('Full datasheet');
 });
+
+it('recognizes adjacent bracketed rules and retains their printed wording on inspection', async () => {
+  await renderAttack('[Lethal Hits] [sustained  hits two]');
+  expect(screen.getByRole('button', { name: /Lethal Hits/ })).toHaveTextContent('LH');
+  const sustained = screen.getByRole('button', { name: /sustained hits two/ });
+  expect(sustained).toHaveTextContent('SH2');
+  fireEvent.click(sustained);
+  expect(screen.getByRole('dialog', { name: '[sustained hits two]' })).toHaveTextContent('2 additional hits');
+});
+
+it('keeps the Anti target and wound threshold distinct in compact profiles', async () => {
+  await renderAttack('ANTI-MONSTER/VEHICLE 4+, Anti-Infantry 3+');
+  const monsters = screen.getByRole('button', { name: /ANTI-MONSTER\/VEHICLE 4\+/ });
+  expect(monsters).toHaveTextContent('M/V4+');
+  expect(screen.getByRole('button', { name: /Anti-Infantry 3\+/ })).toHaveTextContent('Inf3+');
+  fireEvent.click(monsters);
+  expect(screen.getByRole('dialog')).toHaveTextContent('4+ is a critical wound if the target is MONSTER or VEHICLE');
+});

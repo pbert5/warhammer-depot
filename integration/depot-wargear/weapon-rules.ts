@@ -75,6 +75,8 @@ function describeNumberedRule(ability: string, value: string): string | undefine
   }
 }
 
+const numberWords = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN'];
+
 export function normalizeWeaponKeyword(keyword: string) {
   return keyword
     .trim()
@@ -82,7 +84,11 @@ export function normalizeWeaponKeyword(keyword: string) {
     .trim()
     .replace(/\s+/g, ' ')
     .replace(/[‐‑]/g, '-')
-    .toUpperCase();
+    .toUpperCase()
+    .replace(/\b[A-Z]+(?=\s*:|$)/, word => {
+      const index = numberWords.indexOf(word);
+      return index < 0 ? word : String(index + 1);
+    });
 }
 
 export function getWeaponRule(keyword: string): WeaponRule | undefined {
