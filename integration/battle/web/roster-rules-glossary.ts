@@ -22,6 +22,13 @@ const closeQuartersShooting = coreSource('10.06', 'CLOSE-QUARTERS-SHOOTING');
 const chargeStep = coreSource('11.02', '2.-Charge-Step');
 
 export const coreGlossary = {
+  wounds: {
+    title: 'Wounds (W)',
+    kind: 'stat',
+    description: 'Start with the Wounds value on the model’s profile. Each point of damage that gets through removes one wound. At zero wounds the model is destroyed. A successful wound roll in an attack still allows a save unless a rule says otherwise.',
+    source: profiles,
+    related: ['wound-roll', 'save', 'damage', 'mortal-wound']
+  },
   mission: {
     title: 'Mission',
     kind: 'rule',
@@ -319,7 +326,7 @@ export const coreGlossary = {
   dice: {
     title: 'Dice (D6 and 2D6)',
     kind: 'stat',
-    description: 'D6 or 1D6 means roll one six-sided die. For 2D6, roll two and add them together. For example, a 3 and a 4 give a total of 7.',
+    description: 'D6 means roll one six-sided die. For D3, halve a D6 result and round up. A number in front tells you how many dice to add together. For 2D6, a 3 and a 4 give a total of 7. Add any bonus after the sum.',
     source: coreSource('01.05', 'Dice'),
     related: ['re-roll', 'charge-roll', 'leadership']
   },

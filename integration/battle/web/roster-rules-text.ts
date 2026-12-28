@@ -1,7 +1,9 @@
 import { orkGlossary } from './roster-ork-glossary';
+import { abilityGlossary } from './roster-ability-glossary';
+import { combatGlossary } from './roster-combat-glossary';
 import { coreGlossary, type RuleDefinition } from './roster-rules-glossary';
 
-const glossary = { ...coreGlossary, ...orkGlossary };
+export const glossary = { ...coreGlossary, ...orkGlossary, ...abilityGlossary, ...combatGlossary };
 
 export type RuleTermId = keyof typeof glossary;
 
