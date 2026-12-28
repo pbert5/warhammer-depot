@@ -227,7 +227,11 @@
   color: var(--fg-accent);
   border: 1px solid var(--line-accent);
 }
-.test-sections:not([data-view='all']) > [data-datasheet-body] { display: block; }
+.test-sections:not([data-view='all']) > [data-datasheet-body] {
+  display: flex;
+  flex-direction: column;
+}
+.test-sections:not([data-view='all']) > [data-datasheet-body] > div { display: contents; }
 .test-sections[data-view='gear'] [data-section='rules'],
 .test-sections[data-view='rules'] [data-section='gear'] { display: none; }
 

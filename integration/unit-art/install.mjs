@@ -42,10 +42,10 @@ integrate('datasheet/datasheet-list-item-card.tsx', [
 ]);
 
 integrate('datasheet/datasheet-profile.tsx', [
-  ['          {datasheet.legend}', `          <UnitArt sheet={datasheet} variant="detail" expandOnPhotoClick />
-          {datasheet.legend}`],
-  ['        </p>\n      ) : null}', `        </p>
-      ) : <UnitArt sheet={datasheet} variant="editor" expandOnPhotoClick />}`]
+  ['                {datasheet.legend}', `                <UnitArt sheet={datasheet} variant="detail" expandOnPhotoClick />
+                {datasheet.legend}`],
+  ['              </p>\n            ) : null}', `              </p>
+            ) : <UnitArt sheet={datasheet} variant="editor" expandOnPhotoClick />}`]
 ]);
 
 integrate('datasheet/datasheet-selection-card.tsx', [
@@ -227,9 +227,9 @@ integrate('model-stats-row.tsx', [
 integrate('datasheet/datasheet-profile.tsx', [
   ['  const { settings } = useSettingsContext();', `  const { settings } = useSettingsContext();
   const { byModel, unmatched } = useProfilePortraits(datasheet);`],
-  [`      {datasheet.models.map((model) => (
-        <ModelStatsRow key={model.line} model={model} />
-      ))}`, `      <PublishedPortraitStrip photos={unmatched} name={datasheet.name} />
+  [`            {datasheet.models.map((model) => (
+              <ModelStatsRow key={model.line} model={model} />
+            ))}`, `      <PublishedPortraitStrip photos={unmatched} name={datasheet.name} />
       {datasheet.models.map((model) => {
         const photos = byModel.get(model.name);
         return (

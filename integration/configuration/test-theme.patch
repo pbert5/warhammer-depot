@@ -72,30 +72,123 @@
  import React, { useMemo } from 'react';
  import type { depot } from '@depot/core';
  import type { DatasheetListItem } from '@depot/core/utils/datasheets';
-@@ -42,13 +43,14 @@
-         </p>
-       ) : null}
+@@ -27,40 +28,64 @@
+   }, [datasheet.abilities]);
 
+   return (
+-    <div className="flex flex-col gap-2 sm:gap-4" data-testid="datasheet-profile">
+-      {/* Stat block stays full width — it reads best uninterrupted */}
+-      {datasheet.models.map((model) => (
+-        <ModelStatsRow key={model.line} model={model} />
+-      ))}
+-
+-      {settings.showFluff !== false && datasheet.legend?.trim() ? (
+-        <p
+-          className="ShowFluff text-sm text-muted font-medium italic"
+-          data-testid="datasheet-fluff"
++    <TestSections
++      key={datasheet.id}
++      hasGear={datasheet.wargear.length > 0 ||
++        (datasheet.options.length > 0 && datasheet.options[0].description !== 'None')}
++    >
++      <div
++        className="flex flex-col gap-2 sm:gap-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start"
++        data-datasheet-body=""
++        data-testid="datasheet-profile"
++      >
++        {/* Flatten the columns on small screens to keep wargear above the unit summary. */}
++        <div
++          className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4"
++          data-testid="datasheet-overview"
+         >
+-          {datasheet.legend}
+-        </p>
+-      ) : null}
+-
 -      {/* Desktop splits the body: wargear tables left, rules and keywords pinned right */}
-+      <TestSections key={datasheet.id} hasGear={datasheet.wargear.length > 0 ||
-+        (datasheet.options.length > 0 && datasheet.options[0].description !== 'None')}>
 -      <div className="flex flex-col gap-2 sm:gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
 -        <div className="flex min-w-0 flex-col gap-2 sm:gap-4">
-+      <div data-datasheet-body="" className="flex flex-col gap-2 sm:gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-+        <div data-section="gear" className="flex min-w-0 flex-col gap-2 sm:gap-4">
-           <DatasheetWargear datasheet={datasheet} />
+-          <DatasheetWargear datasheet={datasheet} />
++          <div className="flex flex-col gap-2 empty:hidden sm:gap-4 lg:[&_.unit-thumbnail]:mx-auto lg:[&_.unit-thumbnail]:size-48">
++            {datasheet.models.map((model) => (
++              <ModelStatsRow key={model.line} model={model} />
++            ))}
++
++            {settings.showFluff !== false && datasheet.legend?.trim() ? (
++              <p
++                className="ShowFluff text-sm text-muted font-medium italic lg:[&_.unit-thumbnail]:float-none"
++                data-testid="datasheet-fluff"
++              >
++                {datasheet.legend}
++              </p>
++            ) : null}
++          </div>
++
++          <div className="order-2 lg:order-none" data-section="rules">
++            <DatasheetHero datasheet={datasheet} />
++          </div>
          </div>
 
 -        <div className="flex min-w-0 flex-col gap-2 sm:gap-4 lg:sticky lg:top-4">
-+        <div data-section="rules" className="flex min-w-0 flex-col gap-2 sm:gap-4 lg:sticky lg:top-4">
-           <DatasheetHero datasheet={datasheet} />
+-          <DatasheetHero datasheet={datasheet} />
+-
+-          <DatasheetAbilities
+-            title="Abilities"
+-            abilities={mergedAbilities}
+-            dataTestId="datasheet-abilities"
+-          />
++        <div
++          className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4"
++          data-testid="datasheet-rules"
++        >
++          <div className="order-1 empty:hidden lg:order-none" data-section="gear">
++            <DatasheetWargear datasheet={datasheet} />
++          </div>
++
++          <div
++            className="order-3 flex flex-col gap-2 empty:hidden sm:gap-4 lg:order-none"
++            data-section="rules"
++          >
++            <DatasheetAbilities
++              title="Abilities"
++              abilities={mergedAbilities}
++              dataTestId="datasheet-abilities"
++            />
 
-           <DatasheetAbilities
-@@ -60,6 +62,7 @@
-           <DatasheetLeaderRules datasheet={datasheet} factionDatasheets={factionDatasheets} />
+-          <DatasheetLeaderRules datasheet={datasheet} factionDatasheets={factionDatasheets} />
++            <DatasheetLeaderRules datasheet={datasheet} factionDatasheets={factionDatasheets} />
++          </div>
          </div>
        </div>
-+      </TestSections>
-     </div>
+-    </div>
++    </TestSections>
    );
  };
+
+--- a/packages/web/src/routes/factions/[factionSlug]/datasheet/[datasheetSlug]/index.test.tsx
++++ b/packages/web/src/routes/factions/[factionSlug]/datasheet/[datasheetSlug]/index.test.tsx
+@@ -1,4 +1,4 @@
+-import { render, screen } from '@testing-library/react';
++import { render, screen, within } from '@testing-library/react';
+ import { describe, it, expect, vi, beforeEach } from 'vitest';
+ import type { depot } from '@depot/core';
+ import {
+@@ -87,10 +87,16 @@ describe('DatasheetPage', () => {
+     expect(screen.getByTestId('datasheet-points')).toHaveTextContent('Captain · 80 pts');
+   });
+
+-  it('renders child components with correct data', () => {
++  it('groups the unit summary separately from wargear and abilities', () => {
+     render(<DatasheetPage />, { wrapper: TestWrapper });
+
+-    expect(screen.getByTestId('datasheet-profile')).toBeInTheDocument();
++    const overview = within(screen.getByTestId('datasheet-overview'));
++    expect(overview.getByTestId('unit-composition')).toBeInTheDocument();
++    expect(overview.getByTestId('datasheet-points')).toBeInTheDocument();
++
++    const rules = within(screen.getByTestId('datasheet-rules'));
++    expect(rules.getByText('Wargear & Options')).toBeInTheDocument();
++    expect(rules.getByTestId('datasheet-abilities')).toBeInTheDocument();
+   });
+
+   it('renders loading state', () => {
