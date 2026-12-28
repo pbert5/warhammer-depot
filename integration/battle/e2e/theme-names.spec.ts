@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-test('Transfem and Nyan show the same catalogue aliases and preserve original search terms', async ({
+test('Transfem and Extreme Nyan show the same catalogue aliases and preserve original search terms', async ({
   baseURL,
   page,
   request
@@ -24,7 +24,12 @@ test('Transfem and Nyan show the same catalogue aliases and preserve original se
     await page.goto('/settings');
     await page.getByRole('radio', { name, exact: true }).click();
     await expect(theme).toHaveAttribute('data-depot-theme', id);
-    if (id === 'puppygirl') {
+    if (id === 'neon') {
+      const extreme = page.getByRole('switch', { name: 'Extreme Nyan' });
+      await expect(extreme).not.toBeChecked();
+      await extreme.click();
+      await expect(extreme).toBeChecked();
+    } else {
       await expect(page.getByRole('switch', { name: 'Extreme Puppygirl' })).not.toBeChecked();
     }
 
