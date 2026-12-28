@@ -1146,6 +1146,45 @@ test('Extreme WAAAGH layers stay profile-scoped, loud, responsive, and reversibl
   await expect(page.locator('html')).not.toHaveAttribute('data-ork-extreme');
 });
 
+test('WAAAGH sound updates immediately while other effect changes wait for Save', async ({ page }) => {
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'WAAAGH!', exact: true }).click();
+  await page.getByRole('switch', { name: 'Extreme WAAAGH!' }).click();
+  const trigger = page.getByRole('button', { name: 'WAAAGH! effects' });
+  const hud = page.locator('.ork-bar').getByRole('slider', { name: 'Sound intensity' });
+  const effects = page.getByRole('dialog', { name: 'WAAAGH! effects' });
+  const intensity = effects.getByRole('slider', { name: 'Sound intensity' });
+  const needle = effects.locator('.ork-needle');
+
+  for (const [finish, width] of [['Comic mayhem', 390], ['Rust & ruin', 360]] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    const choice = page.getByRole('button', { name: finish, exact: true });
+    if ((await choice.getAttribute('aria-pressed')) !== 'true') await choice.click();
+    await expect(choice).toHaveAttribute('aria-pressed', 'true');
+    await hud.fill('0');
+    await trigger.click();
+    await expect(effects.locator('.ork-dial[aria-hidden="true"]')).toBeVisible();
+    expect(await effects.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(intensity).toHaveAttribute('aria-valuetext', 'Silent');
+    const muted = await needle.getAttribute('transform');
+    await intensity.press('End');
+    await expect(intensity).toHaveAttribute('aria-valuetext', '10 · Max dakka');
+    await expect(needle).not.toHaveAttribute('transform', muted!);
+
+    const news = effects.getByRole('checkbox', { name: 'News crawl' });
+    await news.press('Space');
+    await expect(news).toBeFocused();
+    await expect(news).not.toBeChecked();
+    await expect(news).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await expect(hud).toHaveValue('10');
+    await trigger.click();
+    await expect(news).toBeChecked();
+    await page.keyboard.press('Escape');
+  }
+});
+
 test('WAAAGH finish variants persist and keep the rust layout compact', async ({
   page,
   request,

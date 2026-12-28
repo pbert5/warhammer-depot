@@ -1,0 +1,230 @@
+/* Leave the native controls in charge of focus, keyboard input and form state. */
+:root[data-depot-theme='ork'] {
+  --ork-ink-line: #13180e;
+  --ork-paper: #fff6cf;
+  --ork-paint: #ffda25;
+  --ork-dots: radial-gradient(#16150d26 1px, transparent 1.2px) 0 0 / 5px 5px;
+  --ork-key: linear-gradient(#49503a, #363c2a);
+
+  &[data-ork-finish='rust'] {
+    --ork-ink-line: #160c06;
+    --ork-paper: #ffe3ab;
+    --ork-paint: #ffb954;
+    --ork-dots: linear-gradient(115deg, #ffde8544, #c95e0ccc);
+    --ork-key: var(--iron-steel);
+  }
+
+  & [data-testid='theme'] {
+    background: var(--ork-ink-line);
+    border: 2px solid var(--ork-ink-line);
+    box-shadow: inset 0 2px 4px #0009;
+    gap: 4px;
+    padding: 4px;
+  }
+  & [data-testid='theme'] [role='radio'] {
+    color: var(--ork-paper);
+    font-size: 13px;
+    border-radius: 3px;
+    border-color: var(--line-strong);
+    background: var(--ork-key);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  & [data-testid='theme'] [role='radio']::before {
+    content: '';
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+  }
+  & [data-testid='theme'] [data-testid='theme-light']::before {
+    background: currentColor;
+    outline: 2px dotted currentColor;
+    outline-offset: 1px;
+    scale: 0.76;
+  }
+  & [data-testid='theme'] [data-testid='theme-dark']::before {
+    background: transparent;
+    border: none;
+    box-shadow: inset 5px -3px currentColor;
+  }
+  & [data-testid='theme'] [aria-checked='true'] {
+    background: var(--ork-dots), var(--ork-paint);
+    color: var(--ork-ink-line);
+    box-shadow: inset 0 -3px #c27115;
+    border-color: #fff39f;
+  }
+  & .theme-options input {
+    width: 19px;
+    height: 19px;
+    accent-color: #ae220d;
+  }
+  & .theme-options label:has(:checked) {
+    border-color: var(--ork-ink-line);
+    box-shadow: 2px 3px var(--ork-ink-line);
+    color: var(--ork-ink-line);
+    background: var(--ork-dots), var(--ork-paint);
+  }
+  & .theme-options label:has(:focus-visible) {
+    outline: 3px solid var(--fg);
+    outline-offset: 3px;
+  }
+  &:not([data-ork-finish='rust'])
+    .input-base:not([type='range'], [type='checkbox'], [type='radio']),
+  & .configuration-transfer-controls input[type='file'] {
+    background-color: var(--surface-elevated);
+    border: 2px solid var(--line-strong);
+    box-shadow: 2px 2px var(--ork-ink-line);
+    border-radius: 5px 12px 4px 9px / 10px 4px 9px 3px;
+  }
+  & .configuration-transfer-controls input[type='file'] {
+    border-style: dashed;
+    padding: 6px;
+  }
+  & .configuration-transfer-controls input::file-selector-button {
+    background: var(--ork-paint);
+    color: var(--ork-ink-line);
+    font-weight: 800;
+    padding: 6px 10px;
+    margin-inline-end: 8px;
+    border: 2px solid var(--ork-ink-line);
+    box-shadow: 2px 2px var(--ork-ink-line);
+    cursor: pointer;
+  }
+  & .input-base:focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+  }
+}
+
+/* A milled wheel rides in a slot. ToggleSwitch already handles both travel distances. */
+@media (forced-colors: none) {
+  :root[data-depot-theme='ork'] {
+    & .depot-switch-track,
+    & .ork-bits input {
+      --slot: #1e2018;
+      border: 2px solid #12150d;
+      background:
+        linear-gradient(var(--slot) 0 0) center / 88% 4px no-repeat,
+        repeating-linear-gradient(120deg, #575b4c 0 5px, #44483d 5px 10px);
+      box-shadow:
+        inset 0 2px 3px #0009,
+        0 1px #fff6;
+      border-radius: 6px;
+    }
+    & .depot-switch-track:has(:checked),
+    & .ork-bits input:checked {
+      --slot: #eaff87;
+      background:
+        linear-gradient(var(--slot) 0 0) center / 88% 4px no-repeat,
+        linear-gradient(#41841c, #74a42c);
+    }
+    & .depot-switch-track > span,
+    & .ork-bits input::before {
+      background:
+        linear-gradient(125deg, transparent 42%, #322919 43% 56%, transparent 57%) center / 46% 46%
+          no-repeat,
+        radial-gradient(circle, #fff6c9, #c9b276 40%, #17140d 44% 53%, transparent 55%),
+        repeating-conic-gradient(#ffe581 0 18deg, #38331d 18deg 36deg);
+      border-radius: 50%;
+      box-shadow:
+        0 0 0 1px #17170f,
+        1px 2px 2px #000a;
+    }
+    & .ork-bits input {
+      appearance: none;
+      flex: none;
+      width: 38px;
+      height: 21px;
+      cursor: pointer;
+    }
+    & .ork-bits input::before {
+      display: block;
+      content: '';
+      width: 17px;
+      height: 17px;
+    }
+    & .ork-bits input:checked::before {
+      translate: 17px;
+      rotate: 90deg;
+    }
+    & .depot-switch-track:has(:focus-visible),
+    & .ork-bits input:focus-visible {
+      outline: 2px solid #10120d;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 5px #ffed6d;
+    }
+  }
+  :root[data-ork-finish='rust'] :is(.depot-switch-track:has(:checked), .ork-bits input:checked) {
+    background:
+      linear-gradient(#ffe883 0 0) center / 88% 4px no-repeat,
+      linear-gradient(#b94e10, #f5891c);
+  }
+}
+
+/* Two sprockets inside a loop of chain, including the compact in-button loader. */
+:root[data-depot-theme='ork'] :is(.ork-drive, [data-testid='loader'].animate-spin) {
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 2em;
+  height: 1.1em;
+  border: 2px dotted currentColor;
+  border-radius: 1em;
+  animation: none;
+  &::before,
+  &::after {
+    content: '';
+    height: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, transparent 15%, currentColor 18% 49%, transparent 51%),
+      repeating-conic-gradient(currentColor 0 22deg, transparent 23deg 45deg);
+  }
+}
+:root[data-depot-theme='ork'] [data-testid='loader'].w-4 {
+  font-size: 0.65rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-depot-theme='ork']:not([data-ork-paused])
+    :is(.ork-drive, [data-testid='loader'].animate-spin) {
+    &::before,
+    &::after {
+      animation: ork-drive 1.8s linear infinite;
+    }
+  }
+}
+@keyframes ork-drive {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-depot-theme='ork'] {
+    & .depot-switch-track > input {
+      appearance: auto;
+      opacity: 1;
+    }
+    & .depot-switch-track > span,
+    & .ork-dial {
+      display: none;
+    }
+    & .ork-console {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    & .ork-console > span:first-of-type,
+    & .ork-console small {
+      grid-column: 1 / -1;
+    }
+    & [data-testid='theme'] [aria-checked='true'],
+    & .ork-panel button[aria-pressed='true'] {
+      border: 3px double Highlight;
+    }
+  }
+}

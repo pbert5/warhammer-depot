@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useConfiguration } from './Provider';
 import { OrkArt } from './OrkArt';
+import { OrkVolume, type OrkVolumeProps } from './OrkVolume';
 import { orkChoices, type Values } from './schema';
 const petNames = { none: 'None', grot: 'Grot', squig: 'Squig', mek: 'Mek', boss: 'Warboss' };
 
@@ -30,7 +31,7 @@ const toggles = [
   ['orkTalk', 'Original wording']
 ] as const;
 
-export function OrkPanel({ close }: { close: () => void }) {
+export function OrkPanel({ close, level, onLevel }: OrkVolumeProps & { close: () => void }) {
   const { personal, savePersonal, loading } = useConfiguration();
   const rust = personal.values.orkFinish === 'rust';
   const [draft, setDraft] = useState(() => orkOptions(personal.values));
@@ -73,6 +74,7 @@ export function OrkPanel({ close }: { close: () => void }) {
             <X size={19} />
           </button>
         </header>
+        <OrkVolume panel level={level} onLevel={onLevel} />
         <fieldset disabled={busy}>
           <legend>{rust ? 'Iron horde' : 'Paint da wagon'}</legend>
           {!rust && (
@@ -143,7 +145,7 @@ export function OrkPanel({ close }: { close: () => void }) {
                       }))
                     }
                   />
-                  {rust && key === 'orkBursts' ? 'Impact sparks' : label}
+                  <span>{rust && key === 'orkBursts' ? 'Impact sparks' : label}</span>
                 </label>
               );
             })}
@@ -160,7 +162,15 @@ export function OrkPanel({ close }: { close: () => void }) {
             </a>
           </div>
           {failed && <p role="alert">Couldn’t save. Reopen effects to load the latest profile.</p>}
-          <button type="button" disabled={loading} className="ork-save" onClick={save}>
+          <button
+            type="button"
+            disabled={loading}
+            className="ork-save"
+            data-style={draft.orkStyle}
+            aria-busy={busy}
+            onClick={save}
+          >
+            {busy && <span className="ork-drive" aria-hidden="true" />}
             {busy ? 'Saving…' : 'Save effects'}
           </button>
         </fieldset>

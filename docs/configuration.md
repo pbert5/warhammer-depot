@@ -14,7 +14,7 @@ Under **Cards and pop-ups**, switch the sheet and keyword treatments on or off i
 
 Choose **Comic mayhem** or **Rust & ruin** under the Extreme switch. Rust & ruin replaces the cartoon parade with worn steel, a Battlewagon banner, a vox feed, impact sparks and a shutter transition. Use the wrench to control individual effects. Your comic sidekick and buggy choices return when you switch back. Expand **Credits and licences** under the picker for texture, photo, font and sound credits.
 
-The Ork sound slider runs from silent at 0 to **Max Dakka** at 10. Each profile remembers its level in this browser. Pause stops the moving decorations. Search, editing and exports still use the original names.
+Adjust sound from the radio bar or open the wrench and watch the **Dakka** needle move from silent at 0 to **Max Dakka** at 10. Both sliders save immediately for this profile in this browser. Closing the panel without saving discards other effects changes. Pause stops the moving decorations. Search, editing and exports still use the original names.
 
 **Transfem Puppygirl** starts in its regular pastel style. Turn on **Extreme Puppygirl** below the picker to launch PuppyNet ’98. The current profile remembers that switch, even after you try another theme. Shared packs cannot switch it on for other players.
 

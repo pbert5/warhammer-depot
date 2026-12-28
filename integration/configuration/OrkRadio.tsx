@@ -1,16 +1,18 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { Pause, Play, Volume2, VolumeX, Wrench, Skull } from 'lucide-react';
+import { Pause, Play, Wrench, Skull } from 'lucide-react';
 import { ToggleSwitch } from '@/components/ui';
 import { useConfiguration } from './Provider';
 import { orkLevel, orkSound, saveOrkLevel, stopOrkSound, orkAction } from './ork-sound';
 import { OrkEffects } from './OrkEffects';
 import { OrkPanel, orkOptions } from './OrkPanel';
+import { OrkVolume } from './OrkVolume';
 import { OrkParade } from './OrkParade';
 import { decorateThemeText } from './theme-text';
 import { orkText } from './ork-text';
 import './ork-extreme.css';
 import './ork-radio.css';
 import './ork-iron.css';
+import './ork-controls.css';
 
 export function OrkSwitch() {
   const { values, personal, profileId, savePersonal, loading } = useConfiguration();
@@ -149,6 +151,11 @@ export function OrkRadio() {
     const timer = window.setTimeout(() => setShout(false), 1650);
     return () => window.clearTimeout(timer);
   }, [score]);
+  function changeLevel(next: number) {
+    setLevel(next);
+    saveOrkLevel(profileId, next);
+    orkSound('tap', next);
+  }
   function krump() {
     setScore((count) => count + 1);
     orkSound('dakka', level);
@@ -180,27 +187,7 @@ export function OrkRadio() {
           <Skull size={17} />
           {String(score).padStart(3, '0')}
         </button>
-        <label className="ork-volume" title="Sound intensity · 0 is silent · 10 is MAX DAKKA">
-          {level ? <Volume2 size={16} /> : <VolumeX size={16} />}
-          <input
-            aria-label="Sound intensity"
-            type="range"
-            min="0"
-            max="10"
-            step="1"
-            value={level}
-            aria-valuetext={
-              level === 0 ? 'Silent' : level === 10 ? '10 · Max dakka' : String(level)
-            }
-            onChange={(event) => {
-              const next = event.target.valueAsNumber;
-              setLevel(next);
-              saveOrkLevel(profileId, next);
-              orkSound('tap', next);
-            }}
-          />
-          <span>{level}</span>
-        </label>
+        <OrkVolume level={level} onLevel={changeLevel} />
         <button
           type="button"
           aria-label={paused ? 'Resume Ork animations' : 'Pause Ork animations'}
@@ -219,7 +206,7 @@ export function OrkRadio() {
           <Wrench size={19} />
         </button>
       </div>
-      {panel && <OrkPanel close={() => setPanel(false)} />}
+      {panel && <OrkPanel close={() => setPanel(false)} level={level} onLevel={changeLevel} />}
       {shout && !rust && (
         <div className="ork-shout" role="status">
           {shouts[(score - 1) % shouts.length]}

@@ -156,7 +156,7 @@
   position: fixed;
   margin: 0;
   inset: calc(var(--ork-bar) + 6px) 8px auto auto;
-  width: min(434px, calc(100vw - 16px));
+  width: min(448px, calc(100vw - 16px));
   max-width: none;
   max-height: calc(100dvh - var(--ork-bar) - 18px);
   overflow: auto;
@@ -233,7 +233,7 @@
     inset 0 2px #ffffad;
   color: #1c200d;
 }
-.ork-panel button:hover {
+.ork-panel button:enabled:hover {
   border-color: #caff47;
 }
 .ork-styles,
@@ -244,7 +244,7 @@
   gap: 5px;
 }
 .ork-pets {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(68px, 1fr);
 }
 .ork-pets button,
 .ork-styles button {
@@ -264,7 +264,7 @@
 .ork-bits {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px 5px;
+  gap: 2px 8px;
   font-size: 13px;
 }
 .ork-cadence,
@@ -273,7 +273,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
+  min-height: 44px;
 }
 .ork-cadence {
   justify-content: space-between;
@@ -285,11 +285,21 @@
   width: 15px;
   height: 15px;
 }
+.ork-bits label {
+  gap: 8px;
+  line-height: 1.18;
+}
 .ork-bits a {
+  justify-content: end;
   text-decoration: underline;
   color: #cbdaaa;
 }
 .ork-panel .ork-save {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   font: 22px/1.1 var(--ork-type);
   letter-spacing: 0.06em;
   width: 100%;
@@ -321,6 +331,14 @@
     font-size: 12px;
   }
 }
+@media (max-width: 349px) {
+  .ork-pets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ork-bits {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-width: 410px) {
   .ork-brand {
     display: none;
@@ -329,5 +347,128 @@
 @media (prefers-reduced-motion: reduce) {
   .ork-news span {
     animation: none;
+  }
+}
+
+/* The meter is live, independent of unsaved parade and wording choices. */
+.ork-console {
+  display: grid;
+  grid-template-columns: clamp(92px, 28vw, 122px) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 10px 12px;
+  background:
+    repeating-linear-gradient(90deg, #0009 0 2px, #fff1 2px 4px) right 10px top 10px / 26px 12px
+      no-repeat,
+    linear-gradient(115deg, #474d3c, #2a2c26 67%, #1b1f16);
+  color: #ffea83;
+  border-bottom: 3px solid #12120c;
+  box-shadow:
+    inset 0 2px #fff3,
+    inset 0 -2px #0004;
+}
+.ork-dial {
+  grid-row: 1 / 4;
+  width: 100%;
+  border: 4px solid #171810;
+  border-radius: 9px 9px 5px 5px;
+  background:
+    linear-gradient(125deg, #fffffe70 0 15%, transparent 15% 52%, #fff4 52% 58%, transparent 58%),
+    radial-gradient(ellipse at bottom, #fffbd1 32%, #eec574 92%);
+  box-shadow:
+    0 2px #fae4a04f,
+    inset 0 3px 6px #7738097a;
+}
+.ork-console > span:first-of-type {
+  grid-column: 2 / -1;
+  padding-right: 28px;
+  text-transform: uppercase;
+  font: 19px/1 var(--ork-type);
+  letter-spacing: 0.04em;
+}
+.ork-console input {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  cursor: pointer;
+  accent-color: #ffca2e;
+}
+.ork-console .ork-readout {
+  color: #fbd446;
+  font:
+    bold 17px/1.25 'Chivo Mono',
+    monospace;
+  background: #14160c;
+  text-align: center;
+  width: 3ch;
+  box-shadow:
+    0 1px #fff4,
+    inset 0 2px #000;
+  text-shadow: 0 0 6px #ffb00099;
+}
+.ork-console small {
+  grid-column: 2 / -1;
+  font:
+    500 11px/1.2 system-ui,
+    sans-serif;
+  color: #eee5cc;
+}
+
+@media (forced-colors: none) {
+  .ork-console input {
+    --ork-fader: linear-gradient(
+      #eee2ae,
+      #8d794f 39%,
+      #23180e 40% 58%,
+      #ffdc41 59% 72%,
+      #ac6b10 73%
+    );
+    appearance: none;
+    background:
+      linear-gradient(#0a0b07 0 0) center / 100% 6px no-repeat,
+      repeating-linear-gradient(90deg, #fff9caab 0 1px, transparent 1px 10%) center / 90% 15px
+        no-repeat;
+  }
+  .ork-console input::-webkit-slider-thumb {
+    appearance: none;
+    width: 22px;
+    height: 26px;
+    border: 2px solid #100d09;
+    border-radius: 4px;
+    background: var(--ork-fader);
+    box-shadow:
+      0 2px 3px #080500,
+      inset 0 1px #fff8de;
+  }
+  .ork-console input::-moz-range-thumb {
+    width: 20px;
+    height: 24px;
+    border: 2px solid #100d09;
+    border-radius: 4px;
+    background: var(--ork-fader);
+  }
+}
+.ork-panel button:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+.ork-finishes button[aria-pressed='true']::before {
+  content: '';
+  display: inline-block;
+  margin-right: 7px;
+  width: 8px;
+  height: 14px;
+  border: solid currentColor;
+  border-width: 0 3px 3px 0;
+  transform: rotate(42deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-ork-paused]) .ork-needle {
+    transition: transform 140ms ease-out;
+  }
+  :root:not([data-ork-paused]) .ork-bits input::before {
+    transition:
+      translate 120ms ease-out,
+      rotate 120ms ease-out;
   }
 }
