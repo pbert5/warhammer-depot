@@ -1,0 +1,35 @@
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/units-tab.tsx
+@@ -70,2 +70,3 @@
+   const metadata = (unit: depot.RosterUnit) => ({
++    guide: { roster, scope: storageKey },
+     transport: transport.badges(unit.id),
+--- a/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
++++ b/packages/web/src/routes/rosters/[rosterId]/_components/view-roster-unit-card.tsx
+@@ -10,2 +10,3 @@
+ import { UnitMove, UnitMovement } from '@/battle/unit-movement';
++import { GuideButton, type GuideProps } from '@/battle/guide/GuideButton';
+ import type { RenderQuickPreview } from '@/battle/quick-nav';
+@@ -15,2 +16,3 @@
+   transport?: React.ReactNode;
++  guide: Pick<GuideProps, 'scope' | 'roster'>;
+   squad: BattleUnit;
+@@ -26,1 +28,1 @@
+-const ViewRosterUnitCard = ({ squad, edit, editPath, onDuplicate, onRemove, heroicIntervention, detachmentStratagems, renderPreview, transport, ...metadata }: ViewRosterUnitCardProps) => {
++const ViewRosterUnitCard = ({ squad, edit, editPath, onDuplicate, onRemove, heroicIntervention, detachmentStratagems, renderPreview, transport, guide, ...metadata }: ViewRosterUnitCardProps) => {
+@@ -138,3 +140,4 @@
+         <div className="battle-actions">
++          <GuideButton squad={squad} {...guide} />
+           {models.length > 0 && <CasualtyButton squad={squad} edit={edit} />}
+           {!renderPreview && (editPath || onDuplicate) && (
+--- a/packages/web/src/routes/factions/[factionSlug]/datasheet/[datasheetSlug]/index.tsx
++++ b/packages/web/src/routes/factions/[factionSlug]/datasheet/[datasheetSlug]/index.tsx
+@@ -19,2 +19,3 @@
+ import { DatasheetProfile } from '@/components/shared/datasheet';
++import { DatasheetGuide } from '@/battle/guide/GuideButton';
+ import Skeleton from './_components/skeleton';
+@@ -110,3 +111,4 @@
+       <div className="flex flex-col gap-3">
++        <DatasheetGuide sheet={datasheet} />
+         <DatasheetProfile datasheet={datasheet} factionDatasheets={faction.datasheets} />
+       </div>

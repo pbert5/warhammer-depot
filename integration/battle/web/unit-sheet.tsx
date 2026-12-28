@@ -18,12 +18,14 @@ import { type BattleUnit, modelRole } from './attacks';
 import { AttackSummary, WeaponKey } from './attack-summary';
 import { toggleModelCasualty, UnitDamage, WoundControls } from './battle';
 import { DamageHistory } from './damage-history';
+import { GuideButton, type GuideProps } from './guide/GuideButton';
 import './unit-sheet.css';
 
 export interface UnitSheetProps {
   squad: BattleUnit;
   update: (dead: Set<string>, wounds?: Record<string, number>) => void;
   label?: string;
+  guide: Pick<GuideProps, 'scope' | 'roster'>;
   editPath?: string;
   isWarlord?: boolean;
   enhancement?: depot.Enhancement;
@@ -60,6 +62,7 @@ export default function UnitSheet({
   squad,
   update,
   label,
+  guide,
   editPath,
   isWarlord = false,
   enhancement,
@@ -234,6 +237,7 @@ export default function UnitSheet({
                           </span>
                           {position === 0 ? key : key.slice(group.role.length).trim() || key}
                         </button>
+                        <GuideButton {...guide} squad={squad} modelKey={key} />
                         <WoundControls squad={squad} modelKey={key} update={update} />
                         </span>
                       ))}

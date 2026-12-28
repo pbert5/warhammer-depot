@@ -163,6 +163,9 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/puppy-copy.patch \
     && sed -i 's|"include": \["src",|"include": ["src", "src/configuration/neon/*.json",|' packages/web/tsconfig.json \
     && pnpm --filter @depot/web add --save-exact --ignore-scripts @google/model-viewer@4.4.0 three@0.183.2
 
+COPY integration/battle/model-guide.patch /tmp/model-guide.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/model-guide.patch
+
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/
