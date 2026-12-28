@@ -10,7 +10,7 @@ import { Glyph } from './glyph';
 import { Profile, SkillButton } from './fighter-context';
 import { presetsFor, type Edition, type Preset } from './presets';
 import { loadoutsFor, type Loadout } from './preset-loadouts';
-import { ProfileNotes } from './fighter-detail';
+import { ProfileNotes, StartingSkill } from './fighter-detail';
 import { EquipmentCard, EquipmentIcon } from './equipment-card';
 import { equipmentFor } from './equipment-profile';
 import { ContextButton } from './context';
@@ -224,16 +224,7 @@ function PresetSummary({
                 info={{
                   title: 'Free starting skill',
                   subject: preset.name,
-                  details: (
-                    <>
-                      <p>Choose one additional starting skill from the fighter’s primary skill sets.</p>
-                      <div className="flex flex-wrap gap-1">
-                        {preset.primary?.map((name) => (
-                          <SkillButton key={name} name={name} edition={edition} />
-                        ))}
-                      </div>
-                    </>
-                  ),
+                  details: <StartingSkill preset={preset} edition={edition} />,
                   source: preset.url
                 }}
               >

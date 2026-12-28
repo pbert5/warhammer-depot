@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import guideWeapons from './guide-weapons.json';
 import catalogue from './catalogue.json';
 import {
   compactRange,
@@ -49,7 +50,7 @@ it('parses printed parameters and edition footnotes without changing the label',
   expect(traitInfo('Light', '2026', ['Light', 'Rapid Fire (1)']).details).toMatch(/close combat/i);
 });
 
-it('resolves contextual text for every catalogue profile and Goliath tool profile', () => {
+it('resolves contextual text for catalogue, gang guide and Goliath tool profiles', () => {
   const missing: string[] = [];
   for (const entry of catalogue.equipment) {
     for (const profile of profilesFor(entry)) {
@@ -57,6 +58,16 @@ it('resolves contextual text for every catalogue profile and Goliath tool profil
         const info = traitInfo(trait, entry.edition, traitList(profile));
         if (/No local rule is available|\{\w+\}/.test(info.details))
           missing.push(`${entry.edition} ${entry.name} · ${trait}`);
+      }
+    }
+  }
+  for (const [gang, weapons] of Object.entries(guideWeapons)) {
+    for (const [name, , , , , , labels] of weapons) {
+      const traits = labels.split(',').map(t => t.trim()).filter(t => t && t !== '-');
+      for (const trait of traits) {
+        const info = traitInfo(trait, '2026', traits);
+        if (/No local rule is available|\{\w+\}/.test(info.details))
+          missing.push(gang + ' · ' + name + ' · ' + trait);
       }
     }
   }

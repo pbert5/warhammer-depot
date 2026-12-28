@@ -148,7 +148,9 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
           <h3 className={heading}>Starting loadout</h3>
           {f.equipment.length ? (
             <div className="flex flex-wrap gap-2">
-              {f.equipment.map((name) => <SubjectReference key={name} name={name} house={f.house} edition={edition} />)}
+              {f.equipment.map((name) => (
+                <SubjectReference key={name} name={name} house={f.house} edition={edition} />
+              ))}
             </div>
           ) : (
             <p>No equipment listed.</p>
@@ -178,20 +180,29 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
               ))}
             </div>
           ) : classic ? (
-            <details>
-              <summary className={link + ' py-2'}>{classic.join(' · ')}</summary>
-              {classic.map((set) => (
-                <div className="mb-1" key={set}>
-                  <SkillButton name={set} edition="2023" />{' · '}
-                  { [...primarySkills[set]].map((name) => (
-                    <SkillButton key={name} name={name} edition="2023" compact />
-                  )) }
-                </div>
-              ))}
-              <p className="text-xs text-muted">
-                {classicSource(f)} · Skill Access · 2023 skill tables
-              </p>
-            </details>
+            <>
+              <div>
+                {classic.map((set, i) => (
+                  <span key={set}>
+                    {i > 0 && ' · '}
+                    <SkillButton name={set} edition="2023" />
+                  </span>
+                ))}
+              </div>
+              <details>
+                <summary className={link + ' py-2'}>Show all primary skills</summary>
+                {classic.map((set) => (
+                  <div className="mb-1" key={set}>
+                    {primarySkills[set].map((name) => (
+                      <SkillButton key={name} name={name} edition="2023" compact />
+                    ))}
+                  </div>
+                ))}
+                <p className="text-xs text-muted">
+                  {classicSource(f)} · Skill Access · 2023 skill tables
+                </p>
+              </details>
+            </>
           ) : (
             <p className="text-muted">Not listed in the 2023 starter catalogue.</p>
           )}
@@ -254,7 +265,17 @@ function FighterBody({ fighter: f, list }: { fighter: ReferenceFighter; list?: V
   );
 }
 
-function Equipment({ title, items, house, edition }: { title: string; house: string; edition: '2023' | '2026'; items: { name: string; cost: number }[] }) {
+function Equipment({
+  title,
+  items,
+  house,
+  edition
+}: {
+  title: string;
+  house: string;
+  edition: '2023' | '2026';
+  items: { name: string; cost: number }[];
+}) {
   return (
     <details className="rounded-sm border border-border-subtle px-3">
       <summary className={link + ' py-3'}>
@@ -263,16 +284,21 @@ function Equipment({ title, items, house, edition }: { title: string; house: str
       <ul className="divide-y divide-border-subtle pb-2">
         {items.map((item) => (
           <li key={item.name}>
-            <ContextButton className="flex w-full justify-between gap-3 py-1.5 text-left hover:underline" info={{
-              title: item.name, subject: edition + ' · ' + house, value: item.cost + ' cr',
-              details: <EquipmentCard item={item} house={house} edition={edition} />
-            }}>
-            <span>
-              <Glyph kind="equipment" name={item.name} /> {item.name}
-            </span>
-            <span className="shrink-0 font-semibold tabular-nums">
-              <Credits value={item.cost} />
-            </span>
+            <ContextButton
+              className="flex w-full justify-between gap-3 py-1.5 text-left hover:underline"
+              info={{
+                title: item.name,
+                subject: edition + ' · ' + house,
+                value: item.cost + ' cr',
+                details: <EquipmentCard item={item} house={house} edition={edition} />
+              }}
+            >
+              <span>
+                <Glyph kind="equipment" name={item.name} /> {item.name}
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums">
+                <Credits value={item.cost} />
+              </span>
             </ContextButton>
           </li>
         ))}
@@ -375,7 +401,12 @@ function GangVariants({
       )}
       {card.name === 'Sumpkroc' && <p>Cannot carry additional equipment.</p>}
       {gear.length > 0 && (
-        <Equipment house={card.house} edition="2026" title={active.name + ' · 2026 equipment options'} items={gear} />
+        <Equipment
+          house={card.house}
+          edition="2026"
+          title={active.name + ' · 2026 equipment options'}
+          items={gear}
+        />
       )}
       <a className={link + ' py-1 text-xs'} href={card.url} target="_blank" rel="noreferrer">
         {card.page < 49 ? 'The House of Chains' : 'Gangs of the Underhive'} · p. {card.page} ↗

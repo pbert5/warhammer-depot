@@ -14,7 +14,16 @@ test('inspect a Forge Boss and all illustrated loadouts without losing the refer
   await expect(sheet).toContainText('No equipment listed');
   await expect(sheet).toContainText('Choose one free skill');
   await expect(sheet).toContainText('Brawn · Ferocity');
-  await sheet.locator('summary').filter({ hasText: 'Brawn · Ferocity' }).click();
+  const ferocity = sheet.getByRole('button', { name: 'Ferocity', exact: true });
+  await ferocity.click();
+  const skills = page.getByRole('dialog', { name: 'Ferocity', exact: true });
+  await skills.getByRole('button', { name: 'Nerves of Steel' }).click();
+  await expect(page.getByRole('dialog', { name: 'Nerves of Steel' })).toContainText('Pinned');
+  await page.keyboard.press('Escape');
+  await expect(skills.getByRole('button', { name: 'Nerves of Steel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(ferocity).toBeFocused();
+  await sheet.getByText('Show all primary skills').click();
   await expect(sheet.getByText(/Nerves of Steel/)).toBeVisible();
   await expect(sheet.locator('figure')).toHaveCount(5);
   await expect(sheet).toContainText('Forge Boss with spud-jacker and brute cleaver');
