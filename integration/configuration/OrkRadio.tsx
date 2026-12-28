@@ -4,6 +4,7 @@ import { ToggleSwitch } from '@/components/ui';
 import { useConfiguration } from './Provider';
 import { orkLevel, orkSound, saveOrkLevel, stopOrkSound, orkAction } from './ork-sound';
 import { OrkEffects } from './OrkEffects';
+import { OrkKrump } from './OrkKrump';
 import { OrkPanel, orkOptions } from './OrkPanel';
 import { OrkVolume } from './OrkVolume';
 import { OrkParade } from './OrkParade';
@@ -146,17 +147,17 @@ export function OrkRadio() {
   }, [level]);
   useEffect(() => stopOrkSound, []);
   useEffect(() => {
-    if (!score) return;
-    setShout(true);
+    if (!shout) return;
     const timer = window.setTimeout(() => setShout(false), 1650);
     return () => window.clearTimeout(timer);
-  }, [score]);
+  }, [score, shout]);
   function changeLevel(next: number) {
     setLevel(next);
     saveOrkLevel(profileId, next);
     orkSound('tap', next);
   }
   function krump() {
+    setShout(false);
     setScore((count) => count + 1);
     orkSound('dakka', level);
   }
@@ -177,16 +178,7 @@ export function OrkRadio() {
           {options.orkNews === 'true' &&
             [0, 1].map((i) => <span key={i}>{rust ? orders : bulletins}　✦　</span>)}
         </div>
-        <button
-          className="ork-krump"
-          type="button"
-          aria-label={'Krump da button. ' + score + ' teef'}
-          title="Krump da button!"
-          onClick={krump}
-        >
-          <Skull size={17} />
-          {String(score).padStart(3, '0')}
-        </button>
+        <OrkKrump score={score} bursts={!paused && options.orkBursts === 'true'} onKrump={krump} />
         <OrkVolume level={level} onLevel={changeLevel} />
         <button
           type="button"
@@ -222,6 +214,7 @@ export function OrkRadio() {
           onRace={() => orkSound('boost', level)}
           onPet={() => {
             orkSound('squig', level);
+            setShout(true);
             setScore((count) => count + 1);
           }}
         />

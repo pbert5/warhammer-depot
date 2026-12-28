@@ -1250,6 +1250,38 @@ test('Extreme WAAAGH layers stay profile-scoped, loud, responsive, and reversibl
   await expect(page.locator('html')).not.toHaveAttribute('data-ork-extreme');
 });
 
+test('WAAAGH krump combos work by keyboard and honour the effects controls', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'WAAAGH!', exact: true }).click();
+  await page.getByRole('switch', { name: 'Extreme WAAAGH!' }).click();
+  const krump = page.getByRole('button', { name: /^Krump da button/ });
+  await krump.press('Enter');
+  await krump.press('Space');
+  await expect(krump).toBeFocused();
+  await expect(krump).toHaveAccessibleName('Krump da button. 2 teef, 2 hit combo');
+  await expect(krump.locator('.ork-combo')).toContainText('×2');
+  await expect(krump.locator('.ork-impact').last()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await krump.click();
+  await expect(krump.locator('.ork-impact').last()).toBeHidden();
+  await expect(krump.locator('.ork-combo')).toHaveCSS('animation-name', 'none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.getByRole('button', { name: 'Pause Ork animations' }).click();
+  await krump.click();
+  await expect(krump.locator('.ork-impact')).toHaveCount(0);
+  await expect(krump).toHaveAccessibleName(/^Krump da button\. 4 teef/);
+  await page.getByRole('button', { name: 'Resume Ork animations' }).click();
+  await page.getByRole('button', { name: 'WAAAGH! effects' }).click();
+  const effects = page.getByRole('dialog', { name: 'WAAAGH! effects' });
+  await effects.getByLabel('Click explosions').uncheck();
+  await effects.getByRole('button', { name: 'Save effects' }).click();
+  await krump.click();
+  await expect(krump.locator('.ork-impact')).toHaveCount(0);
+  await expect(krump).toHaveAccessibleName('Krump da button. 5 teef');
+});
+
 test('WAAAGH sound updates immediately while other effect changes wait for Save', async ({ page }) => {
   await page.goto('/settings');
   await page.getByRole('radio', { name: 'WAAAGH!', exact: true }).click();

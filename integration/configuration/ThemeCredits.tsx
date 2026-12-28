@@ -178,7 +178,7 @@ function OrkCredits() {
       <summary className="cursor-pointer font-semibold text-foreground">
         WAAAGH! control inspirations
       </summary>
-      <p>These Uiverse designs inspired the Ork controls.</p>
+      <p>These designs from Uiverse and Collect UI inspired the Ork controls.</p>
       <ul className="grid gap-1 sm:grid-cols-2">
         {references.map(([label, path]) => (
           <li key={path}>
@@ -187,6 +187,15 @@ function OrkCredits() {
             </a>
           </li>
         ))}
+        <li>
+          <a
+            href="https://collectui.com/designs/button-ui-design-inspiration/8e80d6d2-862a-41ea-90d5-3894cf912dcd"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Krump combo button · Cuvii
+          </a>
+        </li>
       </ul>
     </details>
   );

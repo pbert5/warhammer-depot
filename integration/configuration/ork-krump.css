@@ -1,0 +1,206 @@
+.ork-bar .ork-krump {
+  position: relative;
+  overflow: visible;
+}
+.ork-streak {
+  --hit: #ffea38;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  font: 20px/1 var(--ork-type);
+  letter-spacing: 0.035em;
+  color: #ffffed;
+  -webkit-text-stroke: 3px #100d0b;
+  paint-order: stroke fill;
+  text-shadow: 2px 3px #100d0b;
+}
+.ork-streak[data-rank='RAMPAGE'] {
+  --hit: #59f5ff;
+}
+.ork-streak[data-rank='UNSTOPPABLE'] {
+  --hit: #ff9031;
+}
+.ork-streak[data-rank='WAAAGH!'] {
+  --hit: #b3ff32;
+}
+.ork-streak:has(.ork-combo) {
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 2px var(--hit),
+    0 0 6px var(--hit);
+}
+.ork-combo {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 12px);
+  translate: 0 -50%;
+  rotate: -3deg;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 1px 8px 2px;
+  background: #100d0b;
+  border-radius: 3px 9px 3px 7px;
+  box-shadow: 0 2px var(--hit);
+}
+.ork-combo b {
+  color: var(--hit);
+  font:
+    28px/1 'Ork Display',
+    Impact,
+    sans-serif;
+}
+.ork-impact {
+  display: none;
+}
+@media (max-width: 740px) {
+  .ork-combo {
+    top: calc(100% + 12px);
+    right: auto;
+    left: 50%;
+    translate: -50% 0;
+    font-size: 17px;
+  }
+  .ork-combo b {
+    font-size: 26px;
+  }
+}
+:root[data-ork-finish='rust'] .ork-streak {
+  --hit: #ffb139;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .ork-streak:has(.ork-impact) .ork-combo {
+    animation: ork-punch 240ms ease-out;
+  }
+  .ork-impact {
+    --drift: -28px;
+    position: absolute;
+    display: block;
+    top: calc(100% + 22px);
+    left: 50%;
+    translate: -50% 0;
+    rotate: -8deg;
+    isolation: isolate;
+    color: var(--hit);
+    font-size: 36px;
+    -webkit-text-stroke-width: 5px;
+    text-shadow: 3px 4px #100d0b;
+    animation: ork-smack 880ms ease-out both;
+  }
+  .ork-impact[data-alternate='true'] {
+    --drift: 28px;
+    rotate: 6deg;
+    color: #fffde7;
+  }
+  .ork-impact::before,
+  .ork-impact::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .ork-impact::before {
+    inset: -40% -18%;
+    background:
+      radial-gradient(#4d0a0480 1px, transparent 1.4px) 0 0 / 4px 4px,
+      #ec3116;
+    clip-path: polygon(
+      0 33%,
+      21% 38%,
+      12% 7%,
+      34% 27%,
+      40% 0,
+      51% 23%,
+      69% 2%,
+      67% 28%,
+      96% 10%,
+      82% 41%,
+      100% 62%,
+      73% 64%,
+      83% 98%,
+      58% 78%,
+      51% 100%,
+      40% 78%,
+      14% 97%,
+      22% 62%,
+      2% 74%,
+      15% 51%
+    );
+  }
+  .ork-impact::after {
+    left: 50%;
+    top: 50%;
+    width: 5px;
+    height: 8px;
+    background: var(--hit);
+    box-shadow:
+      -68px -15px #17100a,
+      -45px 20px #ffdc39,
+      58px 28px #17100a,
+      70px 0 var(--hit),
+      18px 32px #e62612,
+      -21px 34px var(--hit),
+      50px -16px #e62612;
+    animation: ork-shrapnel 660ms ease-out both;
+  }
+  @media (max-width: 740px) {
+    .ork-impact {
+      top: calc(100% + 55px);
+      font-size: 30px;
+    }
+  }
+  :root[data-ork-finish='rust'] .ork-impact {
+    font-size: 21px;
+    color: #ffdd9a;
+    rotate: -3deg;
+  }
+  :root[data-ork-finish='rust'] .ork-impact::before {
+    background: #b63c12;
+  }
+}
+@keyframes ork-punch {
+  from {
+    scale: 0.8;
+  }
+  40% {
+    scale: 1.08;
+  }
+}
+@keyframes ork-smack {
+  from {
+    transform: translateY(-22px) scale(0.35);
+  }
+  16% {
+    transform: scale(1.12);
+  }
+  44% {
+    opacity: 1;
+    transform: translate(calc(var(--drift) / 2), 12px);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--drift), 53px) scale(0.85);
+  }
+}
+@keyframes ork-shrapnel {
+  from {
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(15px) scale(1.4) rotate(20deg);
+  }
+}
+@media (forced-colors: active) {
+  .ork-streak {
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+  }
+  .ork-combo {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+}
