@@ -111,6 +111,17 @@ test.describe('Roster casualties and attack summary', () => {
     }
     await heal.click();
     await expect(card).toContainText('3/12 HP');
+    const reset = page.getByRole('button', { name: 'Reset game', exact: true });
+    await expect(reset).toHaveCSS('border-radius', '999px');
+    await expect(reset.locator('.battle-reset-cover')).toHaveCSS('display', 'flex');
+    await expect(reset.locator('.battle-reset-cover')).toHaveCSS('transition-duration', '0s');
+    page.once('dialog', prompt => prompt.dismiss());
+    await reset.press('Enter');
+    await expect(card).toContainText('3/12 HP');
+    page.once('dialog', prompt => prompt.accept());
+    await reset.click();
+    await expect(reset).toBeHidden();
+    await expect(card).toContainText('12/12 HP');
     await page.goto('/settings');
     await page.getByRole('radio', { name: 'Machine God', exact: true }).click();
     await expect(page.locator('html')).not.toHaveAttribute('data-test-finish');

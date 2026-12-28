@@ -712,3 +712,67 @@
   .battle-overview-hp .battle-adjust { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .battle-overview-hp .battle-wound-stepper { grid-column: 1 / -1; }
 }
+
+.battle-reset-cover { display: none; }
+
+@media (forced-colors: none) {
+  :root[data-depot-theme='test'] button.battle-reset[data-depot-button]:enabled {
+    position: relative;
+    min-width: 10.5rem;
+    border: 2px solid white;
+    border-radius: 999px;
+    background: linear-gradient(#087af3, #0055c7);
+    color: white;
+    box-shadow: 0 3px 8px #0a346838, inset 0 1px 3px #ffffff70;
+    font-size: .9375rem;
+    text-shadow: 0 1px 2px #003d91;
+
+    & .battle-reset-cover {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: inherit;
+      border-radius: inherit;
+      background: linear-gradient(165deg, #faf9f6, #dedbd7);
+      color: #545860;
+      text-shadow: 0 1px white;
+      clip-path: polygon(0 0, 91% 0, calc(91% - 18px) 100%, 0 100%);
+      pointer-events: none;
+    }
+
+    /* The curled edge travels with the diagonal cut in the paper. */
+    &::after {
+      content: '';
+      position: absolute;
+      left: 91%;
+      bottom: 0;
+      width: 10px;
+      height: 100%;
+      border-radius: 100% 0 100% 0;
+      background: linear-gradient(90deg, #939eac, #fff 42%, #c5ddff);
+      box-shadow: 4px 3px 7px #00245280;
+      transform-origin: bottom left;
+      transform: translateX(-21px) skewX(-24deg);
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      & .battle-reset-cover { transition: clip-path .55s ease-in-out; }
+      &::after {
+        transition: left .55s ease-in-out, transform .55s ease-in-out, opacity .1s;
+      }
+    }
+
+    &:is(:hover, :focus-visible, :active) {
+      & .battle-reset-cover { clip-path: polygon(0 0, 0 0, -18px 100%, 0 100%); }
+      &::after {
+        left: 0;
+        transform: translateX(-21px) skewX(-24deg) scale(3, 1.6);
+        opacity: 0;
+        @media (prefers-reduced-motion: no-preference) { transition-delay: 0s, 0s, .39s; }
+      }
+    }
+  }
+}
