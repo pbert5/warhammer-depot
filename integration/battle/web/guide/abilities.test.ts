@@ -1,6 +1,6 @@
 import type { depot } from '@depot/core';
 import { describe, expect, it } from 'vitest';
-import { reminders } from './abilities';
+import { reminders, timingChecks } from './abilities';
 import type { GuideContext } from './steps';
 
 function ability(name: string, description = '', type = 'Datasheet'): depot.Ability {
@@ -56,6 +56,7 @@ describe('phase-specific model reminders', () => {
     expect(titles(ctx, 'Charge')).toEqual([]);
     expect(titles(ctx, 'Destroyed')).toEqual(['Revenge']);
     expect(titles(ctx, 'Setup')).toEqual(['Scouts', 'Mystery']);
+    expect(timingChecks(ctx).map(entry => entry.label)).toEqual(['Mystery']);
     expect(list(ctx, 'Setup')[1].body).toContain('Datasheet · Warboss · Change a value & put a marker here.');
   });
 

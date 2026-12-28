@@ -32,7 +32,11 @@ function* rules(ctx: GuideContext): Generator<Rule> {
     if (handled.test(entry.name) || (ctx.stompa && /^(?:Idol of Belligerence|Waaagh! Effigy)$/i.test(entry.name))) continue;
     const text = readable(entry.description);
     if (!ctx.attached && !ctx.reference && /^(?:while|when) (?:this model|the bearer) is leading a unit/i.test(text)) continue;
-    yield { ...entry, source: (entry.type || 'Datasheet') + ' · ' + ctx.sheet.name, text };
+    // The source leaves its model column blank even on mixed-profile units.
+    // Do not infer a specific bearer from a name mentioned in the rule.
+    const scope = ctx.sheet.models?.length > 1 && entry.type === 'Datasheet'
+      ? 'Unit rule · check which models qualify' : entry.type || 'Datasheet';
+    yield { ...entry, source: scope + ' · ' + ctx.sheet.name, text };
   }
   for (const entry of ctx.leaderAbilities ?? []) {
     yield { ...entry, source: 'Attached · ' + ctx.attached, text: readable(entry.description) };
@@ -82,6 +86,11 @@ function timing(rule: Rule, phase: Phase, opponent: boolean): boolean | undefine
   }
   if (/\b(?:attacks?|hit rolls?|wound rolls?|shoot or fight)\b/i.test(text)) return phase === 'Fight' || phase === 'Shooting' && !opponent;
   return undefined;
+}
+
+export function timingChecks(ctx: GuideContext) {
+  return [...rules(ctx)].filter(rule => timing(rule, 'Setup', false) === undefined)
+    .map(rule => ({ label: rule.name, text: rule.source + ' · ' + (rule.text || 'Check the datasheet.') }));
 }
 
 function tacticApplies(entry: depot.Stratagem, phase: Phase, opponent: boolean) {

@@ -7,6 +7,7 @@ import { RuleDefinitions, RuleText } from '../roster-rule-definitions';
 import { ruleSegments, type RuleContent } from '../roster-rules-text';
 import { orkRulesSource } from '../roster-rules-data';
 import { guideContext, guideStorageKey, referenceSquad } from './context';
+import { timingChecks } from './abilities';
 import { currentStep } from './walkthrough';
 import { validAnswer, type GuideContext } from './steps';
 import './guide.css';
@@ -46,6 +47,7 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const { index, history } = progress;
   const step = currentStep(context, history.slice(0, index).map(entry => entry.value));
+  const manual = step.phase === 'Start' && step.options?.includes('Play my turn') ? timingChecks(context) : [];
   const answer = history[index] ?? { value: '', checks: [] };
   const complete = validAnswer(step, answer.value) && step.checks?.every((_, i) => answer.checks.includes(i)) !== false;
   const titleId = useId();
@@ -120,6 +122,18 @@ function Play({ context, storageKey, changeModel, finish }: PlayProps) {
             </label>
           ))}
         </fieldset>
+      )}
+      {manual.length > 0 && (
+        <details className="guide-rule">
+          <summary>Check rule timing · {manual.length}</summary>
+          <p>These rules have no clear phase. Check when they apply before you start.</p>
+          {manual.map(({ label, text }, i) => (
+            <details className="guide-rule" key={i}>
+              <summary>{label}</summary>
+              <p><Content value={text} /></p>
+            </details>
+          ))}
+        </details>
       )}
       <details className="guide-sources">
         <summary>Rules and sources</summary>

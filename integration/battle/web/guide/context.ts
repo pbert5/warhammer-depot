@@ -98,10 +98,10 @@ export function guideContext(squad: BattleUnit, key: string, roster?: depot.Rost
 export function guideStorageKey(scope: string, unitId: string, key: string, context: GuideContext) {
   const signature = JSON.stringify([
     context.sheet.id, context.model, context.wounds, context.alive, context.starting, context.destroyed,
-    context.transport, context.passengers, context.attached, context.enhancement?.id,
-    context.detachments?.map(entry => entry.id), context.unassigned,
-    context.rows.map(row => [row.weaponId, row.name, row.attackCount, row.baseAttacks, row.keywords]),
-    context.abilities.map(entry => [entry.name, entry.parameter])
+    context.transport, context.passengers, context.attached, context.enhancement,
+    context.detachments?.map(entry => [entry.id, entry.abilities, entry.stratagems]), context.unassigned,
+    context.sheet.models, context.sheet.keywords, context.rows,
+    context.abilities, context.leaderAbilities
   ]);
   let hash = 0;
   for (let i = 0; i < signature.length; i++) hash = Math.imul(31, hash) + signature.charCodeAt(i) | 0;
