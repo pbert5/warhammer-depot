@@ -8,6 +8,7 @@ import {
   ReferenceButton,
   useWargearReference,
   WargearReferenceSheet,
+  WeaponKeyword,
   type OpenReference
 } from '@/components/shared/wargear-table/wargear-reference';
 import {
@@ -18,6 +19,7 @@ import {
 import { ARMOUR_SAVE, INVULNERABLE_SAVE } from '@/components/shared/wargear-table/model-stat-reference';
 import { attackRows, modelArmourSave, modelInvulnerableSave, modelRole, modelWounds, type AttackRow, type BattleUnit } from './attacks';
 import { RangeArrow, rapidFireBranches } from './range-arrow';
+import { weaponMarkers } from './weapon-markers';
 
 export function WeaponRangePicker() {
   const { settings, updateSettings } = useSettingsContext();
@@ -105,6 +107,12 @@ export function WeaponKey({ squad }: { squad?: BattleUnit }) {
           <b className="weapon-stat">D 2</b> Damage per attack
         </span>
         <span>
+          <b className="weapon-marker">LH*</b> Lethal Hits · * means a target restriction applies
+        </span>
+        <span>
+          <b className="weapon-marker">SH1</b> Sustained Hits 1 · tap a marker for its rule
+        </span>
+        <span>
           {squad?.roles.length ? (
             <ModelGlyph faction={squad.unit.datasheet.factionSlug} unitName={squad.unit.datasheet.name} role={squad.roles[0]} />
           ) : null}
@@ -180,6 +188,32 @@ function profileLabel(row: AttackRow) {
   // Older profiles can store only the full name. Keep hyphens in the name itself.
   const suffix = row.name.startsWith(row.weaponName) ? row.name.slice(row.weaponName.length) : '';
   return suffix.match(/^\s+[-–—]\s+(.+)$/)?.[1] ?? row.name;
+}
+
+function WeaponMarkers({ row, squad, openReference }: {
+  row: AttackRow;
+  squad: BattleUnit;
+  openReference: OpenReference;
+}) {
+  const markers = weaponMarkers(row);
+  if (!markers.length) return null;
+  const stack = row.type === 'Ranged' && markers.length === 2;
+  return (
+    <span className={stack ? 'weapon-markers weapon-markers-stack' : 'weapon-markers'}>
+      {markers.map(({ keyword, marker }, index) => (
+        <WeaponKeyword
+          key={index}
+          keyword={keyword}
+          marker={marker}
+          weapon={row.name}
+          weaponName={row.weaponName}
+          range={row.range}
+          abilities={squad.unit.datasheet.abilities}
+          openReference={openReference}
+        />
+      ))}
+    </span>
+  );
 }
 
 function AttackColumns({
@@ -268,6 +302,7 @@ function WeaponRows({
           <div className="attack-weapon">
             {profile.alternate ? <span className="attack-name">{profileLabel(profile)}</span> : source}
             <WeaponStats row={profile} openReference={openReference} />
+            <WeaponMarkers row={profile} squad={squad} openReference={openReference} />
             {profile.choice && (profile.type === 'Melee' || profile.closeQuarters) && (
               <ReferenceButton
                 className="weapon-choice"

@@ -515,6 +515,34 @@
   color: var(--fg-accent);
   border-color: var(--line-accent);
 }
+.weapon-markers {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+.weapon-marker {
+  min-width: 1.5rem;
+  max-width: 100%;
+  padding: 0.125rem 0.25rem;
+  border: 1px solid var(--line-accent);
+  border-radius: 0.3rem;
+  color: var(--fg-accent);
+  font: 700 0.75rem/1.25 var(--font-mono);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.weapon-marker:hover {
+  background: var(--surface-accent);
+}
+.weapon-markers-stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+.weapon-markers-stack .weapon-marker {
+  padding-block: 0;
+}
 .attack-note,
 .attack-group > p {
   color: var(--fg-muted);

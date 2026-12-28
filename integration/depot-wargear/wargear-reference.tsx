@@ -96,6 +96,7 @@ const CORE_RULES = 'https://www.wahapedia.ru/wh40k11ed/the-rules/core-rules/#Cor
 
 interface WeaponKeywordProps {
   keyword: string;
+  marker?: string;
   weapon: string;
   weaponName?: string;
   range: string;
@@ -105,6 +106,7 @@ interface WeaponKeywordProps {
 
 export function WeaponKeyword({
   keyword,
+  marker,
   weapon,
   weaponName,
   range,
@@ -128,8 +130,17 @@ export function WeaponKeyword({
   const ability = details ? undefined : getProfileRule(keyword, abilities);
   const reference = details ?? (ability ? { type: 'profile' as const, keyword, weapon, weaponName, ability } : undefined);
   if (details?.type === 'keyword') return <>
-    <button type="button" aria-haspopup="dialog" className={CHIP} onClick={event => { event.stopPropagation(); setTrigger(event.currentTarget); }}>{keyword}</button>
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={marker ? `${keyword}, ${weapon}` : undefined}
+      className={cx(marker ? 'weapon-marker' : CHIP, 'cursor-pointer focus-ring-primary')}
+      onClick={event => { event.stopPropagation(); setTrigger(event.currentTarget); }}
+    >
+      {marker ?? keyword}
+    </button>
     {trigger && <KeywordPopup title={keyword} trigger={trigger} close={() => setTrigger(null)}>
+      {marker && <p>{weapon}</p>}
       <p>{details.description}</p>
       {details.restriction && <p>{details.restriction}</p>}
       {details.halfRange !== undefined && <p>{weapon} reaches half range at {details.halfRange}&Prime;.</p>}

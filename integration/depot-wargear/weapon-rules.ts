@@ -75,14 +75,18 @@ function describeNumberedRule(ability: string, value: string): string | undefine
   }
 }
 
-export function getWeaponRule(keyword: string): WeaponRule | undefined {
-  const label = keyword
+export function normalizeWeaponKeyword(keyword: string) {
+  return keyword
     .trim()
     .replace(/^\[([^\[\]]+)\]$/, '$1')
     .trim()
     .replace(/\s+/g, ' ')
     .replace(/[‐‑]/g, '-')
     .toUpperCase();
+}
+
+export function getWeaponRule(keyword: string): WeaponRule | undefined {
+  const label = normalizeWeaponKeyword(keyword);
   const qualified = qualifiedRule.exec(label);
   const ability = qualified?.[1].trimEnd() ?? label;
   const anti = antiRule.exec(label);
