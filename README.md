@@ -26,9 +26,13 @@ Use **Game system** in the desktop sidebar or at the top of a mobile tab. The de
 
 Tap **?** on a roster card, beside a miniature on the unit sheet, or in **Rules**. Choose the model if prompted. The guide opens only when you ask for it. For a practice run, open the Stompa datasheet and tap **?** beside **Play this model**. A datasheet uses starting equipment. A roster uses the selected equipment, transport assignments and local wound tracker.
 
-Choose a turn, jump to a phase, set up the battle or work through incoming damage. Answer the current question or tick each check, then tap **Next**. For example, if the Stompa fires its Supa-gatler, pick one profile. **Point Blank** takes you straight to automatic hits. **Back** lets you change that choice and clears the steps that depended on it. Tap an underlined rule for an explanation. **Rules and sources** opens the relevant 11th edition references.
+The guide opens on **Walkthrough contents**. Tap **Play my turn** to follow a whole turn, or tap a phase to work on it separately. The arrow beside a heading expands its shortcuts and the questions you’ve reached. For example, expand **Command** for **Battle-shock**, or expand **Shooting** for the Stompa’s **Supa-gatler**. Choose **Point Blank** for automatic hits. The guide asks about any earlier decisions it needs to check eligibility.
 
-Close the guide to pause. Reopen the same model in this browser tab to resume. **Start over** clears this model’s answers. **Finish** clears the completed run. The guide never spends CP, assigns casualties or changes a saved roster. Record those changes separately.
+Answer one question or tick the checks, then tap **Next**. The list icon beside **Contents** returns to the outline at any point. Open, started and done markers show what you have covered. Skipping ahead leaves the other paths intact. Tap a previous question to review it. Changing an answer clears the later steps that depended on it.
+
+Tap an underlined rule or the small **?** beside a section to read its definition. You can follow a related term, such as **OC** inside **Battle-shock**, and go back without changing a choice. **Rules and sources** opens the relevant 11th edition references.
+
+Close to pause. Open the same model in this browser tab and tap **Resume** to return to your place. **Finish** closes the guide and keeps your completion marks. **Repeat section** starts just that path again. **Start over** clears all paths for this model’s current configuration. Changes to its wounds or equipment start a separate set of answers. The guide leaves your roster unchanged. Record CP, damage and casualties separately.
 
 The guide asks for confirmation when a profile, weapon bearer or exception is uncertain. Check mission timing, active effects and conditional modifiers at the table. Some rules appear as reminders with expandable text. A reminder does not automatically change a dice target.
 
