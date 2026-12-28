@@ -8,6 +8,10 @@ import { MobPhoto, portraitFor } from './gork-photos';
 import { Glyph } from './glyph';
 import { WeaponRangeMark } from './details';
 import { weaponType } from '../necromunda/glyphs';
+import { ContextButton } from '../necromunda/context';
+import { modernTraits } from '../necromunda/traits-2026';
+import { RuleText } from '../necromunda/rule-text';
+import { traitParts, traitInfo } from '../necromunda/weapon-context';
 import {
   EquipmentLayoutToggle,
   equipmentKindOrder,
@@ -37,12 +41,78 @@ export const gorkEquipmentKind = (category?: GorkGearCategory) =>
       ? 'Weapons'
       : 'Wargear';
 
-export function GorkProfile({ item }: { item: Pick<GorkGear, 'category' | 'detail'> }) {
+const profileStatInfo: Record<string, string> = {
+  D: 'Damage. The number of Wounds lost when this attack causes damage.',
+  SR: 'Short range. Targets within this distance are at short range.',
+  LR: 'Long range. This is the maximum listed range for the weapon.',
+  S: 'Strength. Compare this attack Strength with the target’s Toughness.',
+  AP: 'Armour penetration. Apply this modifier to the target’s armour save.',
+  L: 'Lethality. Apply the attack’s lethality when resolving damage and injuries.'
+};
+
+const statPattern = /^(SR|LR|AP|S|L|D)(?:\s*[-−–+×x]?(?:\d+D)?\d+["″]?|\s*[-−–])?$/;
+
+export function profileParts(detail: string) {
+  // Split only at complete stat tokens. Keep mode names, multi-word traits and prose intact.
+  return detail
+    .split(
+      /[,;·]\s*|\.\s+|\s*(\b(?:(?:SR|LR|L|D)\d+|AP\s*[-−–]?\d*|S(?:[+×x]?\d+(?:D\d+)?["″]?)?))(?=\s|$|[.,;·])/
+    )
+    .map((part) => part?.trim())
+    .filter(Boolean);
+}
+
+export function GorkProfile({
+  item,
+  subject
+}: {
+  item: Pick<GorkGear, 'category' | 'detail'> & Partial<Pick<GorkGear, 'name' | 'page'>>;
+  subject?: string;
+}) {
   const type = weaponType({ kind: 'equipment', name: '', category: item.category });
+  const context = 'Gorkamunda · N26 · ' + (subject ?? item.name ?? item.category);
+  if (!type && item.category !== 'pet') return <RuleText text={item.detail} edition="2026" />;
+  const parts = profileParts(item.detail);
   return (
-    <>
-      {type && <WeaponRangeMark melee={type === 'melee'} />} {item.detail}
-    </>
+    <span className="inline-flex max-w-full flex-wrap items-center gap-1">
+      {type && <WeaponRangeMark melee={type === 'melee'} />}
+      {parts.map((part, index) => {
+        const key = statPattern.exec(part)?.[1];
+        const source = supplement + '#page=' + (item.page ?? 30);
+        const rule = Object.hasOwn(modernTraits, traitParts(part).key)
+          ? traitInfo(part, '2026', parts)
+          : part === 'Shokk'
+            ? {
+                source: supplement + '#page=39',
+                details:
+                  'The Bigmek must pass Intelligence or waste the shot. Roll 2D6 Strength and D3 Damage before rolling to hit. Use both results for everyone hit. Double 1 takes the Bigmek Out of Action after the shot. Double 6 gives AP −3.'
+              }
+            : key
+              ? {
+                  source,
+                  details:
+                    part.endsWith('"') && part.startsWith('S')
+                      ? 'Multiply the bearer’s Strength by the listed factor for maximum range in inches.'
+                      : profileStatInfo[key]
+                }
+              : undefined;
+        if (!rule)
+          return (
+            <span key={index}>
+              <RuleText text={part} edition="2026" />
+            </span>
+          );
+        return (
+          <ContextButton
+            key={index}
+            className="min-h-7 px-0.5 font-mono text-xs text-accent underline decoration-dotted underline-offset-2"
+            info={{ ...rule, title: part, subject: context }}
+          >
+            {part}
+          </ContextButton>
+        );
+      })}
+    </span>
   );
 }
 
@@ -107,15 +177,37 @@ function GearCard({ item, house }: { item: GorkGear; house: string }) {
             className="size-11 shrink-0 rounded-sm"
             fallback={fallback}
           />
-        ) : fallback}
+        ) : (
+          fallback
+        )}
         <div className="min-w-0 flex-1">
           <p className="type-label text-accent">{categoryLabels[item.category]}</p>
           <h3 className="text-sm font-bold text-foreground [overflow-wrap:anywhere]">
-            <button
-              type="button"
-              className="focus-ring-primary min-h-7 cursor-pointer text-left text-accent hover:underline"
-              aria-expanded={expanded}
-              onClick={() => setExpanded(!expanded)}
+            <ContextButton
+              className="min-h-7 text-left text-accent hover:underline"
+              label={item.name}
+              info={{
+                title: item.name,
+                subject: `Gorkamorkamunda ’26 · ${categoryLabels[item.category]}`,
+                value: `${item.cost} Teef`,
+                details: (
+                  <div className="grid gap-2">
+                    <p className="font-mono text-sm">
+                      <GorkProfile item={item} />
+                    </p>
+                    {item.restriction && (
+                      <p>
+                        <strong>Restriction.</strong> {item.restriction}
+                      </p>
+                    )}
+                    <p>
+                      Available to{' '}
+                      {users.map((f) => f.name).join(', ') || 'eligible models on the mob list'}.
+                    </p>
+                  </div>
+                ),
+                source: `${supplement}#page=${item.page}`
+              }}
             >
               {model && (
                 <>
@@ -123,7 +215,7 @@ function GearCard({ item, house }: { item: GorkGear; house: string }) {
                 </>
               )}
               {item.name}
-            </button>
+            </ContextButton>
           </h3>
         </div>
         <p className="shrink-0 text-right text-xs font-bold tabular-nums text-foreground">
@@ -150,7 +242,9 @@ function GearCard({ item, house }: { item: GorkGear; house: string }) {
         <div className="mt-3 grid gap-2 text-sm">
           {item.restriction && <strong className="text-accent">{item.restriction}</strong>}
           {item.category === 'pet' ? (
-            <p className="text-xs text-muted">Recruit this pet as a fighter and assign its owner.</p>
+            <p className="text-xs text-muted">
+              Recruit this pet as a fighter and assign its owner.
+            </p>
           ) : (
             <p className="text-xs leading-relaxed text-muted">
               Available to{' '}
@@ -183,15 +277,17 @@ export function Armoury({ house, stock }: Props) {
   const categories = useMemo(() => [...new Set(stock.map((item) => item.category))], [stock]);
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return stock.filter(
-      (item) =>
-        (!category || item.category === category) &&
-        (!needle ||
-          [item.name, item.category, item.detail, item.restriction]
-            .join(' ')
-            .toLowerCase()
-            .includes(needle))
-    ).sort((a, b) => a.name.localeCompare(b.name));
+    return stock
+      .filter(
+        (item) =>
+          (!category || item.category === category) &&
+          (!needle ||
+            [item.name, item.category, item.detail, item.restriction]
+              .join(' ')
+              .toLowerCase()
+              .includes(needle))
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
   }, [category, query, stock]);
   const grouped = useMemo(() => {
     const groups = new Map<string, GorkGear[]>();
@@ -267,7 +363,9 @@ export function Armoury({ house, stock }: Props) {
                 <span className="type-label">{entries.length}</span>
               </div>
               <div className={equipmentResultsClass(layout)}>
-                {entries.map((item) => <GearCard key={item.name} item={item} house={house} />)}
+                {entries.map((item) => (
+                  <GearCard key={item.name} item={item} house={house} />
+                ))}
               </div>
             </section>
           ))}

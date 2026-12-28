@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { BookOpen, ExternalLink, Search } from 'lucide-react';
 import { Button, Card } from '@/components/ui';
 import { Glyph } from './glyph';
+import { ContextButton } from '../necromunda/context';
+import { GorkText } from './gork-text';
 
 const PDF = 'https://gorkamorka.co.uk/uploads/gorkamunda-26.pdf';
 const SITE = 'https://gorkamorka.co.uk';
@@ -210,8 +212,19 @@ export function GorkGuide({
           filtered.map((entry) => (
             <Card key={entry.title} padding="sm" className="grid gap-1">
               <div className="flex items-start justify-between gap-3">
-                <h3 className="font-bold text-foreground">
-                  <Glyph kind="rule" name={entry.title} /> {entry.title}
+                <h3>
+                  <ContextButton
+                    label={entry.title}
+                    className="flex min-h-8 items-center gap-1 text-left font-bold text-foreground hover:text-accent"
+                    info={{
+                      title: entry.title,
+                      subject: `Gorkamorkamunda ’26 · p.${entry.page}`,
+                      details: <GorkText text={entry.text} />,
+                      source: `${PDF}#page=${entry.page}`
+                    }}
+                  >
+                    <Glyph kind="rule" name={entry.title} /> {entry.title}
+                  </ContextButton>
                 </h3>
                 <a
                   className="shrink-0 text-xs font-mono text-accent underline"
@@ -222,7 +235,9 @@ export function GorkGuide({
                   p.{entry.page}
                 </a>
               </div>
-              <p className="text-sm leading-6 text-body">{entry.text}</p>
+              <p className="text-sm leading-6 text-body">
+                <GorkText text={entry.text} />
+              </p>
               <div className="flex flex-wrap gap-1">
                 {entry.tags.map((tag) => (
                   <span key={tag} className="type-label rounded-xs bg-surface-muted px-1.5 py-0.5">

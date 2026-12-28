@@ -3,28 +3,12 @@ import { ArrowUp, Swords } from 'lucide-react';
 import { Glyph, type GlyphKind } from './glyph';
 import catalogue from './catalogue.json';
 import { statLabels } from './model';
-
-const skills: Record<string, [string, string]> = {
-  'Nerves of Steel': [
-    '4-nerves-of-steel',
-    'Pass a Cool test after a ranged hit to resist pinning.'
-  ],
-  'Iron Jaw': ['6-iron-jaw', 'Gain two Toughness against melee weapons with AP –.'],
-  Sprint: ['6-sprint', 'Double your movement on the second of two Move actions.'],
-  Dodge: ['3-dodge', 'Roll a six to evade a wound. Blasts and templates allow movement instead.'],
-  'Precision Shot': [
-    '5-precision-shot',
-    'A natural six to hit at range bypasses armour unless the weapon has Blast.'
-  ],
-  'Trick Shot': [
-    '6-trick-shot',
-    'Ignore partial cover and engagement penalties when shooting. Full cover imposes only −1.'
-  ],
-  Infiltrate: [
-    '4-infiltrate',
-    'Deploy just before round one, out of sight and more than 6″ from enemies.'
-  ]
-};
+import { gorkExplanation } from './gork-rules';
+import { FighterRule } from '../necromunda/fighter-rule';
+import { traitInfo } from '../necromunda/weapon-context';
+import { ContextButton } from '../necromunda/context';
+import { RuleText } from '../necromunda/rule-text';
+import { SkillButton } from '../necromunda/fighter-context';
 
 const statNames = [
   'Movement',
@@ -223,20 +207,11 @@ function Details({ name, kind, house, url, edition }: Props) {
     );
   const modern = edition === '2026' || url?.includes('/n26/');
   const gear = kind === 'equipment' && catalogue.equipment.find((e) => e.name === name);
-  const skill = kind === 'skill' && Object.hasOwn(skills, name) && skills[name];
   const users = catalogue.fighters.filter((f) => [...f.rules, ...f.skills].includes(name));
   const weapons = catalogue.equipment.filter((e) =>
     e.profiles.some((p) => p.traits.split(', ').includes(name))
   );
-  const source = modern
-    ? skill
-      ? 'https://www.necroraw.com.ru/docs/n26/skills/'
-      : url
-    : skill
-      ? rulesRoot + 'skills/#' + skill[0]
-      : kind === 'trait'
-        ? rulesRoot + 'weapon-traits/'
-        : (url ?? rulesRoot);
+  const source = url ?? (modern ? undefined : rulesRoot);
   return (
     <div className="grid gap-2">
       {gear && (
@@ -258,7 +233,6 @@ function Details({ name, kind, house, url, edition }: Props) {
           </p>
         </>
       )}
-      {skill && !modern && <p>{skill[1]}</p>}
       {!modern && users.length > 0 && (
         <p>
           Fighters · <RelatedNames kind="fighter" names={users.map((f) => f.name)} />
@@ -269,8 +243,8 @@ function Details({ name, kind, house, url, edition }: Props) {
           Weapons · <RelatedNames kind="weapon" names={weapons.map((e) => e.name)} />
         </p>
       )}
-      {!url && !gear && !skill && !users.length && !weapons.length && (
-        <p>No profile in the starter catalogue.</p>
+      {!url && !gear && !users.length && !weapons.length && (
+        <p>No local explanation is recorded for this term in the selected edition.</p>
       )}
       {source && (
         <a className="text-accent underline" href={source} target="_blank" rel="noreferrer">
@@ -283,6 +257,39 @@ function Details({ name, kind, house, url, edition }: Props) {
 
 export function Detail(props: Props) {
   const { kind, name, role } = props;
+  const edition =
+    props.edition === '2026' || props.url?.includes('gorkamunda-26.pdf') ? '2026' : '2023';
+  if (kind === 'skill') return <SkillButton name={name} edition={edition} />;
+  if (kind === 'rule' && edition === '2023')
+    return <FighterRule name={name} edition={edition} source={props.url} />;
+  if (kind === 'rule' || kind === 'trait') {
+    const info =
+      kind === 'trait'
+        ? { ...traitInfo(name, edition), subject: edition + ' · Weapon trait' }
+        : {
+            title: name,
+            subject: 'Gorkamunda · N26 · Fighter rule',
+            source: props.url,
+            details: (
+              <RuleText
+                text={
+                  gorkExplanation(name) ??
+                  'No local rule matches this name. Check your campaign notes.'
+                }
+                edition="2026"
+                exclude={name}
+              />
+            )
+          };
+    return (
+      <ContextButton
+        info={info}
+        className="inline-flex min-h-7 items-center gap-1 text-left text-xs font-bold text-accent underline decoration-dotted underline-offset-2"
+      >
+        <Glyph name={name} kind={kind} /> {name}
+      </ContextButton>
+    );
+  }
   const compact = kind === 'stat';
   const primary = ['fighter', 'gang', 'equipment', 'vehicle'].includes(kind);
   return (

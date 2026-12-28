@@ -10,6 +10,7 @@ import { CompactPresetPicker, PresetGrant } from '../necromunda/compact-preset-p
 import { ContextButton, ContextProvider } from '../necromunda/context';
 import { Profile as BasicProfile } from '../necromunda/fighter-context';
 import { startingChoices } from './gork-recruit';
+import { RuleText } from '../necromunda/rule-text';
 
 type Edition = '2023' | '2026';
 
@@ -80,13 +81,7 @@ function PresetSummary({
           {preset.equipment.length ? (
             preset.equipment.map((name) =>
               mob ? (
-                <GearDetail
-                  key={name}
-                  house={house}
-                  name={name.replace(/ \(included\)$/, '')}
-                  url={preset.url}
-                  compact
-                />
+                <GearDetail key={name} house={house} name={name} url={preset.url} compact />
               ) : (
                 <FighterDetail
                   key={name}
@@ -104,7 +99,13 @@ function PresetSummary({
         {(preset.skills.length > 0 || choices.length > 0) && (
           <PresetGrant label="Skills">
             {preset.skills.map((name) => (
-              <FighterDetail key={name} kind="skill" name={name} url={preset.url} edition={edition} />
+              <FighterDetail
+                key={name}
+                kind="skill"
+                name={name}
+                url={preset.url}
+                edition={edition}
+              />
             ))}
             {choices.length > 0 && (
               <ContextButton
@@ -115,7 +116,10 @@ function PresetSummary({
                   details: (
                     <ul className="list-disc ps-4">
                       {choices.map(({ value, label }) => (
-                        <li key={value}>{label}</li>
+                        <li key={value}>
+                          <FighterDetail kind="skill" name={value} edition="2026" />
+                          <span className="ml-1 text-muted">({label.split(' · ')[0]})</span>
+                        </li>
                       ))}
                     </ul>
                   ),
@@ -128,7 +132,9 @@ function PresetSummary({
           </PresetGrant>
         )}
         {!!preset.xp && (
-          <span className="whitespace-nowrap tabular-nums">{preset.xp} {mob ? 'Skars' : 'XP'}</span>
+          <span className="whitespace-nowrap tabular-nums">
+            {preset.xp} {mob ? 'Skars' : 'XP'}
+          </span>
         )}
       </div>
     </>
@@ -144,7 +150,8 @@ function PresetCost({ preset, house }: { preset: Preset; house: string }) {
         title: 'Base cost',
         subject: preset.name,
         value,
-        details: 'This is the profile’s recruitment cost. Check the draft for the total with equipment.',
+        details:
+          'This is the profile’s recruitment cost. Check the draft for the total with equipment.',
         source: preset.url
       }}
     >
@@ -176,16 +183,13 @@ function PresetCard({
         </span>
         <div className="min-w-0 flex-1">
           <p className="type-label text-accent">
-            <Glyph
-              kind="fighter"
-              name={preset.name}
-              role={preset.role}
-              className="mr-1 size-4"
-            />
+            <Glyph kind="fighter" name={preset.name} role={preset.role} className="mr-1 size-4" />
             {preset.role}
             {preset.hired ? ' · Hired gun' : ''}
           </p>
-          <p className="mt-1 break-words text-sm text-muted">{preset.guidance ?? flavorFor(preset)}</p>
+          <p className="mt-1 break-words text-sm text-muted">
+            <RuleText text={preset.guidance ?? flavorFor(preset)} edition={edition} />
+          </p>
         </div>
         <PresetCost preset={preset} house={house} />
       </div>
@@ -202,12 +206,22 @@ function PresetCard({
           values={list(preset.equipment)}
           {...details}
         />
-        <DetailList title="Starting skills" kind="skill" values={list(preset.skills)} {...details} />
+        <DetailList
+          title="Starting skills"
+          kind="skill"
+          values={list(preset.skills)}
+          {...details}
+        />
         {preset.rules?.length ? (
           <DetailList title="Rules" kind="rule" values={preset.rules} {...details} />
         ) : null}
         {preset.primary?.length ? (
-          <DetailList title="Primary skill sets" kind="skill" values={preset.primary} {...details} />
+          <DetailList
+            title="Primary skill sets"
+            kind="skill"
+            values={preset.primary}
+            {...details}
+          />
         ) : null}
         {preset.secondary && (
           <DetailList

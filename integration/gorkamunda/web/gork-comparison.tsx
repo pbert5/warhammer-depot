@@ -2,6 +2,7 @@ import { presetsFor, type Preset } from './presets';
 import { orks } from './gork';
 import { MobPhoto, portraitFor } from './gork-photos';
 import { Glyph } from './glyph';
+import { FighterDetail } from './fighter-detail';
 
 const linkStyle = 'focus-ring-primary cursor-pointer text-left text-accent hover:underline';
 
@@ -46,13 +47,22 @@ export function GorkComparison({
       {changed && other && (
         <div className="rounded-sm border border-border-subtle bg-surface-muted p-2 text-sm">
           <p className="font-bold text-foreground">{variant} allegiance</p>
-          <p className="mt-1">
-            <Glyph kind="skill" name="Primary" /> Primary · {fighter.primary?.join(' · ') || 'None'}
-          </p>
-          <p>
-            <Glyph kind="skill" name="Secondary" /> Secondary ·{' '}
-            {fighter.secondary?.join(' · ') || 'None'}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-1">
+            <Glyph kind="skill" name="Primary" /> <strong>Primary</strong> ·
+            {fighter.primary?.length
+              ? fighter.primary.map((set) => (
+                  <FighterDetail key={set} kind="skill" name={set} edition="2026" />
+                ))
+              : ' None'}
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            <Glyph kind="skill" name="Secondary" /> <strong>Secondary</strong> ·
+            {fighter.secondary?.length
+              ? fighter.secondary.map((set) => (
+                  <FighterDetail key={set} kind="skill" name={set} edition="2026" />
+                ))
+              : ' None'}
+          </div>
           <button
             type="button"
             className={linkStyle + ' mt-2 min-h-9 font-semibold'}
@@ -73,7 +83,10 @@ export function GorkComparison({
               <button
                 type="button"
                 key={candidate.name}
-                className={linkStyle + ' flex min-w-0 items-center gap-2 rounded-sm border border-border-subtle p-2'}
+                className={
+                  linkStyle +
+                  ' flex min-w-0 items-center gap-2 rounded-sm border border-border-subtle p-2'
+                }
                 onClick={() => onSelect(candidate)}
               >
                 {portraitFor(candidate.name) ? (

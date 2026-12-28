@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { doctrine, orks, paints, philosophies } from './gork';
 import { Glyph } from './glyph';
+import { ContextButton } from '../necromunda/context';
+import { GorkText } from './gork-text';
 
 export function MobSetup({ house, initial }: { house: string; initial?: string }) {
   const ork = house === orks;
@@ -56,7 +58,18 @@ export function MobSetup({ house, initial }: { house: string; initial?: string }
         </label>
       )}
       <input type="hidden" name="variant" value={variant} />
-      {choice && effect && <p>{effect}</p>}
+      {choice && effect && (
+        <ContextButton
+          className="text-left text-sm text-body hover:underline"
+          info={{
+            title: variant || choiceLabel,
+            subject: 'Gorkamorkamunda ’26 · Mob setup',
+            details: <GorkText text={effect} />
+          }}
+        >
+          {effect}
+        </ContextButton>
+      )}
       <p className="text-xs text-muted">
         These choices stay with the mob for the campaign. Teef replace credits and Skars replace XP.
       </p>

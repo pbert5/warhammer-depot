@@ -8,30 +8,35 @@ import { ExternalLink } from 'lucide-react';
 import AppLayout from '@/components/layout';
 import { Card, Search, SectionHeader } from '@/components/ui';
 import catalogue from './catalogue.json';
+import { ContextButton } from '../necromunda/context';
+import { characteristic } from '../necromunda/fighter-context';
 import { statLabels, type Fighter } from './model';
 
-export function Profile({ stats, edition, save }: Pick<Fighter, 'stats' | 'edition' | 'save'>) {
+export function Profile({
+  stats,
+  edition,
+  save,
+  name = ''
+}: Pick<Fighter, 'stats' | 'edition' | 'save'> & { name?: string }) {
   return (
     <dl className="grid grid-cols-6 gap-px overflow-hidden rounded-xs border border-border-subtle bg-border-subtle">
-      {(edition === '2026' ? [...statLabels, 'Sv'] : statLabels).map((key, i) => {
-        const value = key === 'Sv' ? (save ?? null) : stats[i];
-        const suffix =
-          key === 'M'
-            ? '″'
-            : (edition === '2026'
-                  ? ['WS', 'BS', 'Sv']
-                  : ['WS', 'BS', 'I', 'Ld', 'Cl', 'Wil', 'Int']
-                ).includes(key)
-              ? '+'
-              : '';
+      {(edition === '2026' ? [...statLabels, 'Sv'] : statLabels).map((key) => {
+        const info = characteristic(key, { stats, edition, save, name });
         return (
-          <div className="bg-surface-muted py-1 text-center" key={key}>
+          <div
+            className="relative bg-surface-muted py-1 text-center focus-within:ring-1 focus-within:ring-inset focus-within:ring-accent"
+            key={key}
+          >
             <dt>
-              <Detail kind="stat" name={key} />
+              <ContextButton
+                info={info}
+                label={info.title + ', ' + info.value}
+                className="text-xs font-bold text-accent before:absolute before:inset-0"
+              >
+                {key}
+              </ContextButton>
             </dt>
-            <dd className="text-sm font-bold text-foreground">
-              {value === null ? '–' : value + suffix}
-            </dd>
+            <dd className="text-sm font-bold text-foreground">{info.value}</dd>
           </div>
         );
       })}
@@ -162,7 +167,8 @@ export function Reference() {
                             <Detail kind="fighter" name={f.name} house={f.house} role={f.role} />
                           </h3>
                           <p className="text-xs text-muted">
-                            <Glyph kind="gang" name={f.house} className="size-3" /> {f.house} · {f.role}
+                            <Glyph kind="gang" name={f.house} className="size-3" /> {f.house} ·{' '}
+                            {f.role}
                           </p>
                         </div>
                         <span className="shrink-0 font-mono text-sm font-bold text-accent">

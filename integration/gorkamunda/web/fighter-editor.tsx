@@ -11,6 +11,7 @@ import { Profile } from './reference';
 import { Picture } from './photos';
 import { FighterPhotoEditor } from '../necromunda/fighter-photo-editor';
 import React, { useState } from 'react';
+import { GorkText } from './gork-text';
 
 import { Items } from './items';
 import { Button } from '@/components/ui';
@@ -128,13 +129,13 @@ export const FighterEditor = ({
     if (!preset) {
       return Boolean(
         fighter.type.trim() ||
-          fighter.role.trim() ||
-          fighter.cost ||
-          fighter.xp ||
-          fighter.save ||
-          fighter.stats.some((value) => value !== null) ||
-          fighter.equipment.length ||
-          fighter.skills.length
+        fighter.role.trim() ||
+        fighter.cost ||
+        fighter.xp ||
+        fighter.save ||
+        fighter.stats.some((value) => value !== null) ||
+        fighter.equipment.length ||
+        fighter.skills.length
       );
     }
     const expectedEquipment =
@@ -250,11 +251,15 @@ export const FighterEditor = ({
                     {pendingPreset.name} · {pendingPreset.role}
                   </p>
                   <p className="text-sm text-muted">
-                    <Glyph kind="cost" name={currency(house)} /> {pendingPreset.cost} {currency(house)} ·{' '}
-                    <Glyph kind="equipment" name="Starting gear" />{' '}
+                    <Glyph kind="cost" name={currency(house)} /> {pendingPreset.cost}{' '}
+                    {currency(house)} · <Glyph kind="equipment" name="Starting gear" />{' '}
                     {pendingPreset.equipment.length || 'No'} starting gear
                   </p>
-                  <Profile stats={pendingPreset.stats} edition={edition} save={pendingPreset.save} />
+                  <Profile
+                    stats={pendingPreset.stats}
+                    edition={edition}
+                    save={pendingPreset.save}
+                  />
                 </>
               ) : (
                 <p className="font-bold text-foreground">Custom fighter</p>
@@ -509,7 +514,11 @@ export const FighterEditor = ({
             Optional gear uses 2023 sample prices. Check the 2026 list and edit costs as needed.
           </p>
         )}
-        {mob && preset?.guidance && <p className="text-sm text-muted">{preset.guidance}</p>}
+        {mob && preset?.guidance && (
+          <p className="text-sm text-muted">
+            <GorkText text={preset.guidance} />
+          </p>
+        )}
         {kan ? (
           <div className="grid gap-2">
             {[
@@ -584,6 +593,12 @@ export const FighterEditor = ({
             </select>
           </label>
         )}
+        {starting && (
+          <div className="text-sm">
+            <span className="type-label mr-1">Selected skill</span>
+            <FighterDetail kind="skill" name={starting} edition="2026" />
+          </div>
+        )}
         {!mob && preset?.freeSkill && (
           <p className="text-sm text-muted">
             Choose a starting skill. Use Custom skill for one outside the list.
@@ -608,16 +623,6 @@ export const FighterEditor = ({
         {preset?.rules?.map((name) => (
           <FighterDetail key={name} name={name} url={preset.url} edition={edition} />
         ))}
-        {preset?.url && (
-          <a
-            className="text-sm text-accent underline"
-            href={preset.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            View fighter rules ↗
-          </a>
-        )}
         <Items
           edition={edition}
           url={preset?.url}

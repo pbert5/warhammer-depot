@@ -136,7 +136,7 @@ test('Gorkamunda mob recruitment, vehicle exchange and portable roster', async (
   await page.getByLabel('Vehicle name').fill('Test trukk');
   await page.getByLabel('Locomotion').selectOption('Walker');
   await page.getByLabel('Main gun').selectOption('Rokkit Launcha');
-  await page.getByLabel(/Spikey Feet/).check();
+  await page.getByRole('checkbox', { name: 'Spikey Feet' }).check();
   await fits();
   await button('Add vehicle to roster · 245 Teef').click();
   await button('Save gang').click();
@@ -224,11 +224,20 @@ test('Gorkamunda field guide separates equipment, chassis and campaign rules', a
   await view.getByRole('button', { name: 'Grid', exact: true }).click();
   await expect(page.getByLabel('Search Equipment')).toHaveValue('Shokk Attackgun');
   await page.getByText('Shokk Attackgun', { exact: true }).click();
-  await expect(page.getByText(/Bigmek only/)).toBeVisible();
+  const gun = page.getByRole('dialog', { name: 'Shokk Attackgun', exact: true });
+  await expect(gun).toContainText('Bigmek only');
+  await gun.getByRole('button', { name: 'Shokk', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Shokk', exact: true })).toContainText('Intelligence');
+  await page.keyboard.press('Escape');
+  await expect(gun.getByRole('button', { name: 'Shokk', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(gun).toBeHidden();
   await page
     .getByRole('combobox', { name: 'Mob', exact: true })
     .selectOption('Gretchin Revolutionary Committee');
-  await expect(page.getByText('Shokk Attackgun', { exact: true })).toHaveCount(0);
+  const grotArmoury = page.getByRole('region', { name: 'Gretchin Revolutionary Committee armoury' });
+  await expect(grotArmoury).toBeVisible();
+  await expect(grotArmoury.getByText('Shokk Attackgun', { exact: true })).toHaveCount(0);
   await page
     .getByRole('group', { name: 'Gorkamunda reference' })
     .getByRole('button', { name: 'Vehicles' })
@@ -237,6 +246,9 @@ test('Gorkamunda field guide separates equipment, chassis and campaign rules', a
   await expect(
     page.getByRole('combobox', { name: 'Chassis', exact: true }).locator('option')
   ).toHaveCount(2);
+  await button('Manoeuvrable').click();
+  await expect(page.getByRole('dialog', { name: 'Manoeuvrable' })).toContainText('90°');
+  await page.keyboard.press('Escape');
   await page.getByRole('combobox', { name: 'Chassis', exact: true }).selectOption('Medium');
   await page.getByLabel('Main gun').selectOption('Splatapult');
   await expect(page.getByText('190 Teef', { exact: true })).toBeVisible();
@@ -444,4 +456,46 @@ test('Gorkamunda rules PDF opens on demand inside the reference', async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await controls.getByRole('button', { name: 'Fighters' }).click();
   await expect(viewer).toHaveCount(0);
+});
+
+test('a GRC recruit, saved skills and nested rule explanations keep the gang open', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const dialog = (name: string) => page.getByRole('dialog', { name, exact: true });
+  await page.goto('/necromunda');
+  await button('Gorkamunda').click();
+  await page.getByRole('button', { name: /Gretchin Revolutionary Committee.*Start mob/ }).click();
+  await page.getByLabel('Gang name').fill('Rule checks ' + Date.now());
+  await page.getByLabel('Revolutionary philosophy').selectOption('Self-Preservationists');
+  await button('Create gang').click();
+  await button('Self-Preservationists').click();
+  await expect(dialog('Self-Preservationists')).toContainText('Long Range');
+  await page.keyboard.press('Escape');
+  const gang = page.url();
+  await button('Add fighter').click();
+  await button('Choose Scrapper').click();
+  await page.getByLabel('Fighter name').fill('Draft Scrapper');
+  await button('Cunning').press('Enter');
+  const skill = dialog('Cunning').getByRole('button', { name: 'Overwatch', exact: true });
+  await skill.press('Space');
+  await expect(dialog('Overwatch')).toContainText('interrupt');
+  await page.keyboard.press('Escape');
+  await expect(skill).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(button('Cunning')).toBeFocused();
+  await expect(page.getByLabel('Fighter name')).toHaveValue('Draft Scrapper');
+  await page.getByLabel('Free starting skill').selectOption('Overwatch');
+  await button('Save fighter').click();
+  await expect(button('Edit Draft Scrapper')).toBeVisible();
+  await page.reload();
+  await button('Inspiring').click();
+  await expect(dialog('Inspiring')).toContainText('Group Activation');
+  await page.keyboard.press('Escape');
+  await expect(button('Inspiring')).toBeFocused();
+  await page.getByText('Fighter rules', { exact: true }).click();
+  await button('Head Honcho').click();
+  await expect(dialog('Head Honcho')).toContainText('leader');
+  await expect(page).toHaveURL(gang);
+  expect(page.context().pages()).toHaveLength(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

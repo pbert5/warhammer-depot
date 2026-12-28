@@ -1,4 +1,9 @@
-import { currency, doctrine, isMob } from './gork';
+import { FighterDetail } from './fighter-detail';
+import { ContextButton } from '../necromunda/context';
+import { GorkText } from './gork-text';
+import { RuleText } from '../necromunda/rule-text';
+import { statusNotes } from '../necromunda/status-notes';
+import { currency, doctrine, isMob, orks, supplement } from './gork';
 import { MobLibrary, MobLaunch, GearDetail } from './gork-library';
 import { gorkChecks } from './gork-checks';
 import { VehicleLoadout } from './gork-vehicles';
@@ -58,7 +63,15 @@ type Panel =
   | { title: 'Remove fighter'; fighter: Fighter }
   | { title: 'Import gang'; preview: ReturnType<typeof importGang> };
 
-export function Library({ profileId, gangId, initial }: { profileId: string; gangId?: string; initial?: Gang }) {
+export function Library({
+  profileId,
+  gangId,
+  initial
+}: {
+  profileId: string;
+  gangId?: string;
+  initial?: Gang;
+}) {
   const navigate = useNavigate();
   const [gangs, setGangs] = useState<Gang[] | undefined>(initial ? [initial] : undefined);
   const [panel, open] = useState<Panel>();
@@ -146,6 +159,7 @@ export function Library({ profileId, gangId, initial }: { profileId: string; gan
   const mob = gang && isMob(gang.house);
   const unit = currency(gang?.house ?? '');
   const checks = gang ? gorkChecks(gang) : [];
+  const mobSource = supplement + '#page=' + (gang?.house === orks ? 5 : 17);
   const total = gang ? rosterCost(gang) : 0;
 
   return (
@@ -257,11 +271,7 @@ export function Library({ profileId, gangId, initial }: { profileId: string; gan
                         <span className="text-sm text-muted">
                           <Glyph kind="fighter" name="Fighters" className="mr-1 size-3" />
                           {g.fighters.length} fighters ·{' '}
-                          <Glyph
-                            kind="cost"
-                            name={currency(g.house)}
-                            className="mr-1 size-3"
-                          />
+                          <Glyph kind="cost" name={currency(g.house)} className="mr-1 size-3" />
                           {rosterCost(g)} {currency(g.house)}
                           {g.campaign ? ' · ' + g.campaign : ''}
                         </span>
@@ -297,31 +307,69 @@ export function Library({ profileId, gangId, initial }: { profileId: string; gan
           <>
             <Card className="grid gap-3" padding="sm">
               <dl className="grid grid-cols-3 gap-2">
-                {([
-                  { label: 'Roster cost', value: total + ' ' + unit, kind: 'cost', name: unit },
-                  { label: 'On hand', value: gang.credits + ' ' + unit, kind: 'cost', name: unit },
-                  { label: 'Reputation', value: gang.reputation, kind: 'stat', name: 'Reputation' }
-                ] as const).map(({ label, value, kind, name }) => (
-                  <div key={label}>
+                {(
+                  [
+                    { label: 'Roster cost', value: total + ' ' + unit, kind: 'cost', name: unit },
+                    {
+                      label: 'On hand',
+                      value: gang.credits + ' ' + unit,
+                      kind: 'cost',
+                      name: unit
+                    },
+                    {
+                      label: 'Reputation',
+                      value: gang.reputation,
+                      kind: 'stat',
+                      name: 'Reputation'
+                    }
+                  ] as const
+                ).map(({ label, value, kind, name }) => (
+                  <div key={label} className="relative">
                     <dt className="type-label flex items-center gap-1">
                       <Glyph kind={kind} name={name} className="size-3 shrink-0" />
-                      {label}
+                      <ContextButton
+                        className="text-left underline decoration-dotted underline-offset-2 before:absolute before:inset-0"
+                        info={{
+                          title: label,
+                          value: String(value),
+                          subject: gang.name,
+                          details:
+                            label === 'Roster cost'
+                              ? 'Add the base cost and equipment of every fighter except dead or retired fighters, then add the stash and vehicles.'
+                              : label === 'On hand'
+                                ? 'The mob’s available Teef. Changing the planned roster does not spend this balance.'
+                                : 'The gang’s standing in the campaign. Record reputation gains and losses separately from Teef and fighter experience.'
+                        }}
+                      >
+                        {label}
+                      </ContextButton>
                     </dt>
                     <dd className="text-lg font-bold text-foreground">{value}</dd>
                   </div>
                 ))}
               </dl>
               {gang.budget > 0 && (
-                <div className="grid gap-1">
-                  <div className="h-1.5 overflow-hidden rounded-xs bg-surface-soft">
-                    <div
+                <ContextButton
+                  className="grid gap-1"
+                  info={{
+                    title: 'Roster limit',
+                    subject: gang.name,
+                    value: total + ' / ' + gang.budget + ' ' + unit,
+                    details:
+                      'Subtract roster cost from the spending limit to find the remaining budget. This limit is independent of the amount on hand.'
+                  }}
+                >
+                  <span className="h-1.5 overflow-hidden rounded-xs bg-surface-soft">
+                    <span
                       className={
-                        total > gang.budget ? 'h-full bg-danger-fg' : 'h-full bg-accent-500'
+                        total > gang.budget
+                          ? 'block h-full bg-danger-fg'
+                          : 'block h-full bg-accent-500'
                       }
                       style={{ width: Math.min(100, (total * 100) / gang.budget) + '%' }}
                     />
-                  </div>
-                  <div className="flex justify-between gap-2 text-xs text-muted">
+                  </span>
+                  <span className="flex justify-between gap-2 text-xs text-muted">
                     <span>
                       Limit {gang.budget} {unit}
                     </span>
@@ -329,26 +377,94 @@ export function Library({ profileId, gangId, initial }: { profileId: string; gan
                       {Math.abs(gang.budget - total)} {unit}{' '}
                       {total > gang.budget ? 'over limit' : 'remaining'}
                     </span>
-                  </div>
-                </div>
+                  </span>
+                </ContextButton>
               )}
               {(gang.campaign || gang.variant) && (
                 <p className="text-sm font-medium">
-                  {[gang.campaign, gang.variant].filter(Boolean).join(' · ')}
+                  {gang.campaign}
+                  {gang.campaign && gang.variant && ' · '}
+                  {gang.variant && (
+                    <ContextButton
+                      className="min-h-8 text-left font-bold text-accent underline decoration-dotted underline-offset-2"
+                      info={{
+                        title: gang.variant,
+                        subject: 'Gorkamunda · N26 · ' + gang.house,
+                        source: mobSource,
+                        details: (
+                          <>
+                            <p>
+                              <GorkText
+                                text={
+                                  doctrine(gang.variant) ||
+                                  'Custom mob choice. Check your campaign notes.'
+                                }
+                              />
+                            </p>
+                            {gang.house === orks ? (
+                              <FighterDetail name="Warpaint" edition="2026" url={mobSource} />
+                            ) : (
+                              <p>
+                                Killa Kans and Snotling Swarms do not benefit from this philosophy.
+                              </p>
+                            )}
+                          </>
+                        )
+                      }}
+                    >
+                      {gang.variant}
+                    </ContextButton>
+                  )}
                 </p>
               )}
-              {gang.notes && <p className="whitespace-pre-wrap text-sm text-body">{gang.notes}</p>}
+              {gang.notes && (
+                <p className="whitespace-pre-wrap text-sm text-body">
+                  <GorkText text={gang.notes} />
+                </p>
+              )}
             </Card>
             {mob && (
               <Card className="grid gap-2 text-sm" padding="sm">
                 <h2 className="type-label text-accent">Gorkamunda · N26</h2>
-                <p>{doctrine(gang.variant)}</p>
+                <p>
+                  <GorkText text={doctrine(gang.variant)} />
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {(gang.house === orks ? ['Warpaint'] : ['Scarper!', 'Never Outnumbered!']).map(
+                    (name) => (
+                      <FighterDetail key={name} name={name} edition="2026" url={mobSource} />
+                    )
+                  )}
+                </div>
                 {checks.length > 0 && (
                   <div>
                     <h3 className="font-bold">Mob checks</h3>
                     <ul className="list-disc pl-5">
                       {checks.map((m, i) => (
-                        <li key={i}>{m}</li>
+                        <li key={i}>
+                          <ContextButton
+                            className="min-h-8 text-left underline decoration-dotted underline-offset-2"
+                            info={{
+                              title: 'Mob checks',
+                              subject: 'Gorkamunda · N26 · ' + gang.house,
+                              details: (
+                                <>
+                                  <p>
+                                    <GorkText text={m} />
+                                  </p>
+                                  <p>
+                                    Check the active roster and its equipment. Dead and retired
+                                    fighters are excluded. You can save an unfinished mob and
+                                    resolve this before play.
+                                  </p>
+                                </>
+                              ),
+                              source: supplement + '#page=' + (gang.house === orks ? 6 : 18)
+                            }}
+                          >
+                            {m}
+                          </ContextButton>
+                        </li>
                       ))}
                     </ul>
                   </div>
@@ -406,26 +522,31 @@ export function Library({ profileId, gangId, initial }: { profileId: string; gan
                     {gang.fighters.find((owner) => owner.id === f.ownerId)?.name ?? 'Unassigned'}
                   </p>
                 )}
-                <Profile stats={f.stats} edition={f.edition} save={f.save} />
+                <Profile
+                  name={f.name}
+                  stats={f.stats}
+                  edition={mob ? '2026' : f.edition}
+                  save={f.save}
+                />
                 {mob &&
                   presetsFor(gang.house, '2026', gang.variant)
                     .filter((p) => p.name === f.type)
                     .map((p) => (
                       <details key={p.name} className="text-sm">
                         <summary className="cursor-pointer font-bold text-accent">
-                          <Glyph
-                            kind="rule"
-                            name="Fighter rules"
-                            className="mr-1 size-4"
-                          />
+                          <Glyph kind="rule" name="Fighter rules" className="mr-1 size-4" />
                           Fighter rules
                         </summary>
-                        <p>{p.guidance}</p>
-                        <a href={p.url} target="_blank" rel="noreferrer" className="underline">
-                          {p.rules?.map((rule, i) => (
-                            <span key={rule}>{i > 0 && ' · '}<Glyph kind="rule" name={rule} /> {rule}</span>
+                        {p.guidance && (
+                          <p>
+                            <GorkText text={p.guidance} />
+                          </p>
+                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {p.rules?.map((name) => (
+                            <FighterDetail key={name} name={name} edition="2026" url={p.url} />
                           ))}
-                        </a>
+                        </div>
                       </details>
                     ))}
                 {f.equipment.length > 0 && (
@@ -442,24 +563,47 @@ export function Library({ profileId, gangId, initial }: { profileId: string; gan
                 {f.skills.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {f.skills.map((name, i) => (
-                      <Detail key={i} kind="skill" name={name} edition={f.edition} />
+                      <FighterDetail
+                        key={i}
+                        kind="skill"
+                        name={name}
+                        edition={mob ? '2026' : f.edition}
+                      />
                     ))}
                   </div>
                 )}
-                {f.notes && <p className="whitespace-pre-wrap text-sm text-body">{f.notes}</p>}
+                {f.notes && (
+                  <p className="whitespace-pre-wrap text-sm text-body">
+                    <RuleText text={f.notes} edition={mob ? '2026' : f.edition} />
+                  </p>
+                )}
                 <div className="flex flex-wrap items-center gap-2">
-                  <Tag
-                    variant={f.status === 'Active' ? 'success' : 'default'}
-                    size="sm"
-                    className="gap-1"
+                  <ContextButton
+                    info={{ title: f.status, subject: f.name, details: statusNotes[f.status] }}
                   >
-                    <Glyph kind="status" name={f.status} className="size-3 shrink-0" />
-                    {f.status}
-                  </Tag>
-                  <span className="type-label flex items-center gap-1">
+                    <Tag
+                      variant={f.status === 'Active' ? 'success' : 'default'}
+                      size="sm"
+                      className="gap-1"
+                    >
+                      <Glyph kind="status" name={f.status} className="size-3 shrink-0" />
+                      {f.status}
+                    </Tag>
+                  </ContextButton>
+                  <ContextButton
+                    className="type-label flex min-h-8 items-center gap-1"
+                    info={{
+                      title: mob ? 'Skars' : 'XP',
+                      value: String(f.xp),
+                      subject: f.name,
+                      details:
+                        'Skars track experience. At 13 Skars, promote a Yoof to a Boy or a Recruit to an Aktivist and choose a specialisation.',
+                      source: supplement + '#page=' + (gang.house === orks ? 6 : 18)
+                    }}
+                  >
                     <Glyph kind="stat" name={mob ? 'Skars' : 'XP'} className="size-3 shrink-0" />
                     {f.xp} {mob ? 'Skars' : 'XP'}
-                  </span>
+                  </ContextButton>
                   <Button
                     size="sm"
                     variant="ghost"

@@ -1,11 +1,14 @@
 import { orks, supplement } from './gork';
 import { gorkGear } from './gork-gear';
 import { useMemo, useState } from 'react';
-import { WeaponRangeMark } from './details';
+import { Profile, SkillButton } from '../necromunda/fighter-context';
+import { RuleText } from '../necromunda/rule-text';
 import { Button } from '@/components/ui';
 import type { Item } from './model';
 import { MobPhoto } from './gork-photos';
 import { Glyph } from './glyph';
+import { ContextButton } from '../necromunda/context';
+import { GorkProfile } from './gork-armoury';
 
 /** Vehicle reference and builder for Gorkamorkamunda 26 (pp. 28–32). */
 type Chassis = 'Light' | 'Medium' | 'Heavy';
@@ -83,22 +86,28 @@ const MELEE = [
   ['Wreckin’ Ball', 40],
   ['Buzzsaw', 70]
 ] as const;
+const ram =
+  'Only during the Fight granted by a Charge. Strength is whole inches charged, with −2 for Light, +0 for Medium or +1 for Heavy, minimum 1. Damage 1.';
+const feet =
+  'Use for melee and Reaction Attacks. During a Move, a Walker may cross enemy bases if it clears them and finishes legally. Roll one Stompa attack with these feet per enemy crossed, once per enemy per activation.';
 const EFFECTS: Record<string, string> = {
+  'Standard Ram': ram + ' AP – and Lethality 1 with Knockback (3+).',
+  'Stompy Feet': feet + ' Use the Walker’s Strength, AP – and Lethality 1 with Concussive (5+).',
   'Armour Plating': 'Improve Save by 1 against ranged, Blast and Template attacks.',
-  'Reinforced Ram':
-    'Replace the Standard Ram with Strength equal to Ramming Speed, AP −1, Lethality 2, Knockback (3+).',
+  'Reinforced Ram': ram + ' Replaces the Standard Ram. AP −1 and Lethality 2 with Knockback (3+).',
   'Wheel Slashas': 'Two additional melee attacks. Wheeled or Tracked only.',
   Skullz: 'The vehicle gains Fearsome.',
   'Burna Exhaust': 'Rear Arc Template, Strength 5, AP −1, Blaze (5+), Single Shot.',
   'Grabbin’ Claw':
     'A vehicle hit in close combat cannot voluntarily move away until the end of its next activation.',
-  'Spikey Feet': 'Replace Stompy Feet with Strength S, AP −1, Breaching (5+), Melee.'
+  'Spikey Feet':
+    feet + ' Replaces Stompy Feet. Use the Walker’s Strength, AP −1 and Breaching (5+).'
 };
 
 // The GM26 record stores indices into GUNS, UPGRADES and MELEE. Append new options only.
 const vehicleProfiles: Record<string, string> = {
-  'Twin Shoota': '8″ / 24″ · S4 AP– L1 · Ammo (3+), Rapid Fire (2)',
-  Splatapult: '12″ / 24″ · S5 AP−1 L1 · Ammo (5+), Blast (5″), Knockback (6+)',
+  'Twin Shoota': 'SR8 LR24 · S4 AP– L1 · Ammo (3+), Rapid Fire (2)',
+  Splatapult: 'SR12 LR24 · S5 AP−1 L1 · Ammo (5+), Blast (5″), Knockback (6+)',
   'Wreckin’ Ball': 'S6 AP−1 L1 · one extra melee attack, Knockback (4+)',
   Buzzsaw:
     'S+4 AP−3 L3 · one extra melee attack, Breaching (6+), Concussive (5+), Damage (2), Unwieldy'
@@ -167,32 +176,130 @@ function vehicleParts(name: string) {
   const label = fields[1];
   const kit = [
     { name: gun, label: mount, category: 'ranged' },
-    ...upgrades.map(name => ({ name, label: name, category: 'upgrade' })),
+    ...upgrades.map((name) => ({ name, label: name, category: 'upgrade' })),
     { name: melee, label: melee, category: 'melee' }
-  ].filter(part => part.name);
+  ].filter((part) => part.name);
   const frame = `${chassis} ${locomotion}`;
   return { label: [label, frame].filter(Boolean).join(' · '), chassis: frame, kit };
 }
 
 export function vehicleLabel(name: string) {
   const { label, kit } = vehicleParts(name);
-  return [label, ...kit.map(part => part.label)].join(' · ');
+  return [label, ...kit.map((part) => part.label)].join(' · ');
+}
+
+function VehicleStats({ chassis, locomotion }: { chassis: Chassis; locomotion: string }) {
+  const base = CHASSIS[chassis];
+  const move = base.move - (locomotion === 'Wheeled' ? 0 : 2);
+  return (
+    <div className="grid gap-1">
+      <Profile
+        name={chassis + ' ' + locomotion}
+        edition="2026"
+        stats={[
+          move,
+          4,
+          4,
+          chassis === 'Light' ? 4 : 5,
+          base.toughness,
+          base.wounds,
+          base.move - 5,
+          1,
+          6,
+          7,
+          5,
+          6
+        ]}
+        save={parseInt(base.save, 10)}
+        source={supplement + '#page=28'}
+      />
+      <div className="flex flex-wrap items-center gap-1">
+        <SkillButton name="Juggernaut" edition="2026" compact />
+        Primary <SkillButton name="Brawn" edition="2026" compact />
+        Secondary <SkillButton name="Shooting" edition="2026" compact />
+        {chassis === 'Light' && (
+          <ContextButton
+            className="min-h-7 text-accent underline"
+            info={{
+              title: 'Manoeuvrable',
+              subject: 'N26 · Vehicle subtype',
+              details: 'Make one extra 90° turn during a Charge or Dash.',
+              source:
+                'https://www.necroraw.com.ru/docs/n26/rules-introduction/model-types#manoeuvrable'
+            }}
+          >
+            Manoeuvrable
+          </ContextButton>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function VehiclePart({ name, category }: { name: string; category: string }) {
+  if (EFFECTS[name]) return <RuleText text={EFFECTS[name]} edition="2026" />;
+  const detail = vehicleProfiles[name] ?? gorkGear(orks).find((item) => item.name === name)?.detail;
+  if (!detail) return null;
+  return (
+    <GorkProfile
+      item={{ category: category === 'melee' ? 'melee' : 'basic', detail }}
+      subject={name}
+    />
+  );
 }
 
 export function VehicleLoadout({ name }: { name: string }) {
   const { label, chassis, kit } = vehicleParts(name);
+  const [frame, locomotion] = chassis.split(' ');
+  if (!name.startsWith('GM26|') || !Object.hasOwn(CHASSIS, frame)) return <span>{label}</span>;
   return (
     <span className="min-w-0 break-words">
-      <Glyph kind="vehicle" name={chassis} /> {label}
+      <ContextButton
+        className="text-left"
+        label={label}
+        info={{
+          title: label,
+          subject: 'Gorkamorkamunda ’26 · vehicle loadout',
+          details: <VehicleStats chassis={frame as Chassis} locomotion={locomotion} />,
+          source: supplement + '#page=28'
+        }}
+      >
+        <Glyph kind="vehicle" name={chassis} /> {label}
+      </ContextButton>
       {kit.map((part, index) => (
-        <span key={index}>
-          {' · '}<Glyph kind={part.category === 'upgrade' ? 'equipment' : 'weapon'}
-            name={part.name} category={part.category} /> {part.label}
-        </span>
+        <ContextButton
+          key={index}
+          className="text-left"
+          label={part.name}
+          info={{
+            title: part.name,
+            subject: 'Gorkamorkamunda ’26 · saved vehicle kit',
+            details: <VehiclePart name={part.name} category={part.category} />,
+            source: supplement + '#page=30'
+          }}
+        >
+          {' · '}
+          <Glyph
+            kind={part.category === 'upgrade' ? 'equipment' : 'weapon'}
+            name={part.name}
+            category={part.category}
+          />{' '}
+          {part.label}
+        </ContextButton>
       ))}
     </span>
   );
 }
+
+const vehicleTopics = [
+  'Rams and feet',
+  'Movement',
+  'Upgrade slots',
+  'Melee attachments',
+  'Eligible passengers',
+  'Firing from vehicles',
+  'Loss of a transport'
+];
 
 /** Structured reference data for the catalogue and rule-detail screens. */
 export const gorkVehicleReference = {
@@ -470,18 +577,19 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
           </label>
         </div>
         <div className="rounded bg-surface-muted p-2 text-xs tabular-nums text-muted">
-          M {base.move - (locomotion === 'Wheeled' ? 0 : 2)}″ · WS 4+ · BS 4+ · S{' '}
-          {chassis === 'Light' ? 4 : 5} · T {base.toughness} · W {base.wounds} · I {base.move - 5} ·
-          A 1 · Ld 6 · Cl 7 · Wil 5 · Int 6 · Sv {base.save}
-          <p>
-            {chassis === 'Light' && (
-              <>
-                <Glyph kind="trait" name="Manoeuvrable" /> Manoeuvrable ·{' '}
-              </>
-            )}
-            <Glyph kind="weapon" name={ramOrFeet} category="melee" /> {ramOrFeet} · {base.slots}{' '}
-            upgrade slots
-          </p>
+          <VehicleStats chassis={chassis} locomotion={locomotion} />
+          <ContextButton
+            className="min-h-7 text-accent underline"
+            info={{
+              title: ramOrFeet,
+              subject: 'Gorkamunda · N26 · Vehicle melee',
+              details: <VehiclePart name={ramOrFeet} category="melee" />,
+              source: supplement + '#page=29'
+            }}
+          >
+            <Glyph kind="weapon" name={ramOrFeet} category="melee" /> {ramOrFeet}
+          </ContextButton>{' '}
+          · {base.slots} upgrade slots
         </div>
         <label className="grid gap-1 text-sm font-medium">
           Main gun
@@ -508,18 +616,25 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
           </select>
         </label>
         <div className="text-sm text-muted">
-          <div>
+          <div className="flex flex-wrap items-center gap-1">
             <Glyph kind="weapon" name={mainGun} category={mainGunGear?.category} />{' '}
             <strong>{mainGun}</strong> ·{' '}
-            <WeaponRangeMark melee={false} />{' '}
-            {gunProfile}
+            {gunProfile ? (
+              <GorkProfile
+                item={{ category: mainGunGear?.category ?? 'basic', detail: gunProfile }}
+                subject={`${mainGun} · vehicle weapon`}
+              />
+            ) : (
+              'No local profile'
+            )}
           </div>
           {melee && (
-            <div>
-              <Glyph kind="weapon" name={melee} category="melee" />{' '}
-              <strong>{melee}</strong> ·{' '}
-              <WeaponRangeMark melee />{' '}
-              {vehicleProfiles[melee]}
+            <div className="flex flex-wrap items-center gap-1">
+              <Glyph kind="weapon" name={melee} category="melee" /> <strong>{melee}</strong> ·{' '}
+              <GorkProfile
+                item={{ category: 'melee', detail: vehicleProfiles[melee] }}
+                subject={`${melee} · vehicle melee attachment`}
+              />
             </div>
           )}
           <a
@@ -536,21 +651,38 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
             Vehicle equipment · {upgrades.length}/{base.slots} slots
           </legend>
           {UPGRADES.filter((u) => optionAllowed(u[0], chassis, locomotion, house)).map((u) => (
-            <label key={u[0]} className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={upgrades.includes(u[0])}
-                onChange={() => toggleUpgrade(u[0])}
-                disabled={!upgrades.includes(u[0]) && upgrades.length >= base.slots}
-              />
-              <span>
-                <Glyph kind="equipment" name={u[0]} /> {u[0]}{' '}
+            <div key={u[0]} className="flex items-start gap-2 text-sm">
+              <label className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  checked={upgrades.includes(u[0])}
+                  onChange={() => toggleUpgrade(u[0])}
+                  disabled={!upgrades.includes(u[0]) && upgrades.length >= base.slots}
+                />
+                <span>{u[0]}</span>
+              </label>
+              <ContextButton
+                className="text-left"
+                label={`${u[0]} vehicle upgrade explanation`}
+                info={{
+                  title: u[0],
+                  subject: 'Gorkamorkamunda ’26 · vehicle upgrade',
+                  value: `${u[1]} Teef`,
+                  details: (
+                    <p>
+                      <RuleText text={EFFECTS[u[0]]} edition="2026" /> Available to {u[2]}.
+                    </p>
+                  ),
+                  source: supplement + '#page=31'
+                }}
+              >
+                <Glyph kind="equipment" name={u[0]} />{' '}
                 <span className="text-muted">
                   {u[1]} Teef · {u[2]}
                 </span>
                 <small className="block text-muted">{EFFECTS[u[0]]}</small>
-              </span>
-            </label>
+              </ContextButton>
+            </div>
           ))}
         </fieldset>
         {chassis === 'Heavy' && (
@@ -576,8 +708,21 @@ export function GorkVehicles({ house, items = [], onChange }: GorkVehiclesProps)
             <Glyph kind="fighter" name="Vehicle crew" role="Crew" /> Vehicle rules and passengers
           </summary>
           <ul className="mt-2 grid gap-1 pl-5 text-xs text-muted">
-            {gorkVehicleReference.rules.map((rule) => (
-              <li key={rule}>{rule}</li>
+            {gorkVehicleReference.rules.map((rule, index) => (
+              <li key={rule}>
+                <ContextButton
+                  className="text-left"
+                  label={vehicleTopics[index]}
+                  info={{
+                    title: vehicleTopics[index],
+                    subject: 'Gorkamorkamunda ’26 · vehicle rules',
+                    details: <p>{rule}</p>,
+                    source: supplement + '#page=29'
+                  }}
+                >
+                  {rule}
+                </ContextButton>
+              </li>
             ))}
           </ul>
         </details>
