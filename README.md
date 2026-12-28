@@ -22,6 +22,16 @@ When building a roster, another unit can use a model if its type and full equipm
 
 Use **Game system** in the desktop sidebar or at the top of a mobile tab. The default route `/` opens Warhammer 40,000. Bookmark `/necromunda` for gangs, `/necromunda/reference` for the searchable catalogue, or `/age-of-sigmar` for armies and `/age-of-sigmar/reference` for battle profiles. Epic 40,000 armies are at `/epic-40k`.
 
+### Playing a Warhammer 40,000 model
+
+Tap **?** on a roster card, beside a miniature on the unit sheet, or in **Rules**. Choose the model if prompted. The guide opens only when you ask for it. For a practice run, open the Stompa datasheet and tap **?** beside **Play this model**. A datasheet uses starting equipment. A roster uses the selected equipment, transport assignments and local wound tracker.
+
+Choose a turn, jump to a phase, set up the battle or work through incoming damage. Answer the current question or tick each check, then tap **Next**. For example, if the Stompa fires its Supa-gatler, pick one profile. **Point Blank** takes you straight to automatic hits. **Back** lets you change that choice and clears the steps that depended on it. Tap an underlined rule for an explanation. **Rules and sources** opens the relevant 11th edition references.
+
+Close the guide to pause. Reopen the same model in this browser tab to resume. **Start over** clears this model’s answers. **Finish** clears the completed run. The guide never spends CP, assigns casualties or changes a saved roster. Record those changes separately.
+
+The guide asks for confirmation when a profile, weapon bearer or exception is uncertain. Check mission timing, active effects and conditional modifiers at the table. Some rules appear as reminders with expandable text. A reminder does not automatically change a dice target.
+
 ### Managing an Age of Sigmar collection
 
 Open **Age of Sigmar → Collections → New collection** and choose a faction. **Add models** starts with the quantity on the battle profile. Change it to the number of miniatures you own, choose their build state and record their equipment or other details. Use **Custom model or conversion** for unlisted models.
