@@ -624,6 +624,78 @@ async function useOnlyNyanAsset(chooser: Locator, card?: Locator) {
   await expect(chooser).toBeHidden();
 }
 
+test('quiet Nyan saves a background without loading pets, the news bar or sounds', async ({
+  page, request, e2eProfileId
+}) => {
+  const current = await readPersonal(request, e2eProfileId);
+  const saved = await request.put('/api/profile-configuration', {
+    headers: profileHeaders(e2eProfileId, { 'if-match': current.etag }),
+    data: { ...current.value, values: {
+      ...current.value.values, visualTheme: 'Nyan', neonExtreme: 'false',
+      neonMusic: 'always', neonModel: 'glb-og', puppyNews: 'true', puppyCompanion: 'goblin'
+    } }
+  });
+  expect(saved.ok()).toBe(true);
+  const media: string[] = [];
+  page.on('request', (req) => {
+    if (/\/neon-models\/|\.(?:mp3|wav|ogg)$/.test(req.url())) media.push(req.url());
+  });
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/settings');
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-neon-moving', 'true');
+  await expect(page.locator('.puppynet, .neon-scene, .puppy-runner, model-viewer')).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: 'Extreme Nyan' })).not.toBeChecked();
+  const opener = page.getByRole('button', { name: 'Nyan backgrounds' });
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: 'Nyan backgrounds' });
+  await expect(dialog.getByRole('button', { name: 'Flying cat' })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Soundtrack' })).toHaveCount(0);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const choices = await openNyanChooser(dialog, 'Background');
+  await useOnlyNyanAsset(choices, await findNyanCard(choices, 'Sunset Grid', 'backgrounds--x7'));
+  await dialog.getByRole('checkbox', { name: 'Animate background' }).uncheck();
+  await dialog.getByRole('button', { name: 'Save backgrounds' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+  await page.reload();
+  await expect(root).toHaveCSS('--neon-background-art', /backgrounds--x7/);
+  await expect(root).toHaveAttribute('data-neon-moving', 'false');
+  await expect(page.locator('.puppynet, .neon-scene')).toHaveCount(0);
+  expect(media).toEqual([]);
+  const updated = await readPersonal(request, e2eProfileId);
+  expect(updated.value.values).toMatchObject({ neonExtreme: 'false', neonMusic: 'always', neonModel: 'glb-og' });
+});
+
+test('Nyan shares one cap across scheduled cats, roamers and floating props', async ({
+  page, request, e2eProfileId
+}) => {
+  const current = await readPersonal(request, e2eProfileId);
+  const saved = await request.put('/api/profile-configuration', {
+    headers: profileHeaders(e2eProfileId, { 'if-match': current.etag }),
+    data: { ...current.value, values: {
+      ...current.value.values, visualTheme: 'Nyan', neonRoamerCount: '1', neonLaunchLimit: '2',
+      neonLaunchBatch: '2', neonLaunchChance: '100', neonLaunchInterval: '53', neonPropLimit: '4',
+      neonCatPool: '["aqua--gif","lime--gif"]', neonBalloonPool: '["super-nyan-balloon--gif","heart-nyan-balloon--gif"]',
+      neonMisc: 'misc--x81', neonModel: 'glb-og'
+    } }
+  });
+  expect(saved.ok()).toBe(true);
+  await page.goto('/settings');
+  const all = page.locator('.puppy-runner, .neon-scene__actor');
+  await expect(page.locator('.puppy-runner')).toHaveCount(2);
+  await expect(all).toHaveCount(2);
+  await page.getByRole('button', { name: 'Pause puppy animations' }).click();
+  await expect(page.locator('.puppy-runner')).toHaveCount(0);
+  await expect(page.locator('.neon-scene__wanderer')).toHaveCount(1);
+  await expect(all).toHaveCount(2);
+  await page.getByRole('switch', { name: 'Extreme Nyan' }).click();
+  await expect(page.locator('.puppynet, .neon-scene')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('switch', { name: 'Extreme Nyan' })).not.toBeChecked();
+  await expect(page.locator('.puppynet, .neon-scene')).toHaveCount(0);
+});
+
 test('Nyan mixes independent artwork layers and plays the selected soundtrack', async ({ page }) => {
   const artworkRequests: string[] = [];
   const playback: Array<{ src: string; action: string; loop: boolean }> = [];
@@ -651,6 +723,10 @@ test('Nyan mixes independent artwork layers and plays the selected soundtrack', 
   expect(artworkRequests).toEqual([]);
   await page.getByRole('radio', { name: 'Nyan', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-depot-theme', 'neon');
+  const extreme = page.getByRole('switch', { name: 'Extreme Nyan' });
+  await expect(extreme).not.toBeChecked();
+  await extreme.click();
+  await expect(extreme).toBeChecked();
   await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();
   const effects = page.getByRole('dialog', { name: 'Nyan effects' });
   const cats = await openNyanChooser(effects, 'Flying cat');
@@ -676,6 +752,8 @@ test('Nyan mixes independent artwork layers and plays the selected soundtrack', 
   expect(await balloons.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.keyboard.press('Escape');
 
+  await effects.getByRole('slider', { name: 'Max on screen' }).press('End');
+  await effects.getByRole('slider', { name: 'Max floating props' }).press('End');
   const background = await openNyanChooser(effects, 'Background');
   await expect(background.getByRole('checkbox', { name: 'Show backgrounds' })).toHaveCount(0);
   await useOnlyNyanAsset(background, await findNyanCard(background, 'Sunset Grid', 'backgrounds--x7'));
@@ -740,6 +818,8 @@ test('Nyan artwork travels through the scene and honors motion controls', async 
       values: {
         ...current.value.values,
         visualTheme: 'Nyan',
+        neonLaunchLimit: '8',
+        neonPropLimit: '4',
         neonCat: 'lime--gif',
         neonBalloon: 'super-nyan-balloon--gif',
         neonWinky: 'winky--x2',
@@ -829,7 +909,8 @@ test('Nyan launches a pool of cats and shuffles backgrounds and fonts on reload'
         neonLaunchChance: '100',
         neonLaunchJitter: '25',
         neonLaunchBatch: '2',
-        neonLaunchLimit: '2',
+        neonLaunchLimit: '7',
+        neonWinkyPool: '[]',
         neonPropLimit: '2'
       }
     }
@@ -1030,7 +1111,7 @@ test('Nyan props can be dragged, nudged, and reset', async ({ page, request, e2e
     headers: profileHeaders(e2eProfileId, { 'if-match': current.etag }),
     data: {
       ...current.value,
-      values: { ...current.value.values, visualTheme: 'Nyan', neonWinky: 'winky--x2' }
+      values: { ...current.value.values, visualTheme: 'Nyan', neonWinky: 'winky--x2', neonBalloonPool: '[]', neonRoamerCount: '0' }
     }
   });
   expect(saved.status()).toBe(200);
