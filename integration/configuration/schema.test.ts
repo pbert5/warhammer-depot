@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import {
   initialBook,
   initialPersonal,
+  isExtremeNyan,
   neonAssetKeys,
   neonChoices,
   neonLaunchRanges,
@@ -250,4 +251,11 @@ it('validates each Test theme option and keeps effects out of shared packs', () 
     expect(() => validatePersonal({ ...initialPersonal, values: { [key]: 'invalid' } })).toThrow();
     expect(() => validateBook({ ...initialBook, base: { [key]: options[0] } })).toThrow();
   }
+});
+
+it('starts Nyan quietly and preserves an existing scene until the mode is changed', () => {
+  expect(isExtremeNyan({ visualTheme: 'Nyan', puppyExtreme: 'true' })).toBe(false);
+  expect(isExtremeNyan({ neonCatPool: '["aqua--gif"]' })).toBe(true);
+  expect(isExtremeNyan({ neonExtreme: 'false', neonMusic: 'always' })).toBe(false);
+  expect(isExtremeNyan({ neonExtreme: 'true' })).toBe(true);
 });

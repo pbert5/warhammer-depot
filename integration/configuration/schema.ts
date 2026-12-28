@@ -318,6 +318,8 @@ export const orkChoices = {
 } as const;
 
 export const neonChoices = {
+  neonExtreme: onOff,
+  neonAnimateBackground: onOff,
   neonMusic: puppyChoices.puppyNyanMusic,
   neonIntensity: ['light', 'vivid', 'max'],
   neonBackgroundShuffle: onOff,
@@ -357,8 +359,15 @@ export const neonLaunchRanges = {
   neonLaunchJitter: [0, 100],
   neonLaunchBatch: [1, 8],
   neonLaunchLimit: [1, 12],
-  neonPropLimit: [1, 4]
+  neonPropLimit: [0, 4]
 } as const;
+
+// New profiles start quiet. Preserve previously configured Nyan scenes until
+// the player explicitly chooses a mode, independently of Extreme Puppygirl.
+export function isExtremeNyan(values: Values) {
+  if (values.neonExtreme !== undefined) return values.neonExtreme === 'true';
+  return Object.keys(values).some((key) => key.startsWith('neon'));
+}
 
 export const testChoices = {
   testFinish: ['soft', 'flat'],
