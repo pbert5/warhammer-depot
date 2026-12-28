@@ -1,6 +1,7 @@
 import { createElement, useEffect, useRef, useState } from 'react';
 
 type ModelElement = HTMLElement & { pause?: () => void };
+const rotationSpeed = '36deg';
 
 type ModelProps = {
   src: string;
@@ -40,6 +41,14 @@ function ModelViewer({ src, label, animated }: ModelProps) {
     const sync = () => {
       const play = animated === true && !motion.matches;
       element.toggleAttribute('autoplay', play);
+      element.toggleAttribute('auto-rotate', play);
+      if (play) {
+        element.setAttribute('auto-rotate-delay', '0');
+        element.setAttribute('rotation-per-second', rotationSpeed);
+      } else {
+        element.removeAttribute('auto-rotate-delay');
+        element.removeAttribute('rotation-per-second');
+      }
       if (!play) element.pause?.();
     };
     motion.addEventListener('change', sync);

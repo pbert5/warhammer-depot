@@ -4,7 +4,8 @@ import { expect, it, vi } from 'vitest';
 import { NeonPicker } from './NeonPicker';
 import type { NeonValues } from './neon-catalogue';
 
-vi.mock('./neon-catalogue', () => ({
+vi.mock('./neon-catalogue', async (importOriginal) => ({
+  ...await importOriginal<typeof import('./neon-catalogue')>(),
   neonArt: [
     ...Array.from({ length: 45 }, (_, index) => ({
       id: `cat-${index}--short`,
@@ -36,6 +37,16 @@ vi.mock('./neon-catalogue', () => ({
       width: 51,
       height: 20,
       animated: false
+    },
+    {
+      id: 'balloon-a--gifbg',
+      name: 'Balloon A · Animation with background',
+      character: 'Balloon A',
+      group: 'balloon',
+      path: '/neon-art/balloon-a-bg.gif',
+      width: 83,
+      height: 83,
+      animated: true
     },
     {
       id: 'balloon-a',
@@ -239,4 +250,27 @@ it('exposes banner chance and roamer size controls with accessible values', () =
   expect(count).toHaveValue('3');
   expect(size).toHaveValue('120');
   expect(deviation).toHaveValue('28');
+});
+
+it('shows background variants on request without clearing the search or selected assets', () => {
+  render(<SceneDraft />);
+  const open = screen.getByRole('button', { name: 'Balloon' });
+  fireEvent.click(open);
+  const search = screen.getByRole('searchbox');
+  const toggle = screen.getByRole('checkbox', { name: 'Show backgrounds' });
+  const variant = { name: 'Balloon A · Animation with background' };
+  fireEvent.change(search, { target: { value: 'balloon background' } });
+  expect(toggle).not.toBeChecked();
+  expect(screen.queryByRole('button', variant)).toBeNull();
+  fireEvent.click(toggle);
+  expect(search).toHaveValue('balloon background');
+  fireEvent.click(screen.getByRole('button', variant));
+  fireEvent.click(toggle);
+  expect(screen.getByRole('button', variant)).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+  expect(open).toHaveAccessibleDescription(variant.name);
+  fireEvent.click(open);
+  const reopened = screen.getByRole('checkbox', { name: 'Show backgrounds' });
+  expect(reopened).not.toBeChecked();
+  expect(screen.getByRole('button', variant)).toHaveAttribute('aria-pressed', 'true');
 });

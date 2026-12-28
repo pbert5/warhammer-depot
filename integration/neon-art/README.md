@@ -4,11 +4,11 @@ The [Nyan Cat Asset Library guide](https://nyancatcollection.com/guide/) welcome
 fan projects and requests credit to [www.nyan.cat](https://www.nyan.cat).
 Nyan Cat® art is © Chris Torres.
 
-The picker includes every currently published PNG and GIF in the catalogue, including
+The library includes the original PNGs and GIFs, including
 the library's named backgrounds and skies, its downloadable desktop
 resolutions, and all 75 PNGs in the [Pattern Pack](https://nyancatcollection.com/assets/packs/nyan-cat-pattern-pack.zip?v=01385a1614).
 Files keep their original dimensions and bytes. The two listings that use the same
-Winky GIF share the same file.
+Winky GIF share the same file. The picker omits frame sheets. **Show backgrounds** in search reveals variants with built-in scenery. Selected variants remain visible.
 
 Most relative paths match the original URL under
 `https://nyancatcollection.com/assets/`. The `patterns/` folder uses readable slugs for

@@ -25,7 +25,19 @@ export type NeonModelAsset = {
   format: 'glb' | 'vrm';
 };
 
-export const neonArt = art as readonly NeonArt[];
+// Frame grids are source material, never individual actors or sky layers.
+// Filter before indexing so an older saved sheet cannot fly across the screen.
+export const neonArt = (art as readonly NeonArt[]).filter((item) =>
+  !/\b(?:sprite|walk) sheet\b|· Star Sprites$/i.test(item.name)
+);
+
+// Some opaque variants have character-specific labels instead of “background”.
+export function hasBackdrop(item: NeonArt) {
+  if (item.group === 'misc') return /collection artwork$/i.test(item.name);
+  if (item.group !== 'cat' && item.group !== 'balloon') return false;
+  return item.id.includes('--gifbg') ||
+    /\b(?:background|16:9|Full GIF|Wide Scene|Pink Scene|Starless|Color Palette)\b/i.test(item.name);
+}
 export const neonModels = models as readonly NeonModelAsset[];
 export { neonFonts, neonTracks };
 

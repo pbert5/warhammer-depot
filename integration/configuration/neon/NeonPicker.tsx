@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, ChevronRight, Music2, X } from 'lucide-react';
 import { neonLaunchRanges } from '../schema';
 import {
+  hasBackdrop,
   neonArt,
   neonArtPreview,
   neonFonts,
@@ -79,15 +80,18 @@ function Gallery({
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const [onlyEnabled, setOnlyEnabled] = useState(false);
+  const [showBackgrounds, setShowBackgrounds] = useState(false);
   const [selectedIds, setSelectedIds] = useState(initialIds);
   const single = layer.group === 'track';
   const selected = new Set(selectedIds);
   const initialSelection = new Set(initialIds);
   const assets = library.get(layer.key) ?? [];
+  const canFilterBackgrounds = assets.some((asset) => 'group' in asset && hasBackdrop(asset));
   const terms = query.trim().toLowerCase().split(/\s+/);
   const searching = Boolean(terms[0]);
   const matches = assets.filter((asset) => {
     if (onlyEnabled && !selected.has(asset.id)) return false;
+    if (!showBackgrounds && !selected.has(asset.id) && 'group' in asset && hasBackdrop(asset)) return false;
     if (!searching) return true;
     const detail = 'character' in asset ? asset.character : 'family' in asset ? asset.family : '';
     const words = `${asset.name} ${asset.id} ${assetKind(asset)} ${detail}`.toLowerCase();
@@ -115,7 +119,7 @@ function Gallery({
 
   useLayoutEffect(() => {
     if (resultsScroller.current) resultsScroller.current.scrollTop = 0;
-  }, [activePage, onlyEnabled, query]);
+  }, [activePage, onlyEnabled, showBackgrounds, query]);
 
   function toggle(id: string) {
     if (single) {
@@ -184,6 +188,19 @@ function Gallery({
               Show enabled only
             </label>
           )}
+          {canFilterBackgrounds && (
+            <label>
+              <input
+                type="checkbox"
+                checked={showBackgrounds}
+                onChange={(event) => {
+                  setShowBackgrounds(event.target.checked);
+                  setPage(0);
+                }}
+              />
+              Show backgrounds
+            </label>
+          )}
           <button
             type="button"
             aria-pressed={single ? selectedIds.length === 0 : undefined}
@@ -195,7 +212,7 @@ function Gallery({
         </div>
         <div className="neon-picker-menu__results" ref={resultsScroller}>
           {visible.length === 0 ? (
-            <p role="status">{onlyEnabled && !searching ? 'No enabled assets' : 'No matching assets'}</p>
+            <p role="status">{onlyEnabled && !selected.size && !searching ? 'No enabled assets' : 'No matching assets'}</p>
           ) : (
             <div className="neon-picker-menu__cards">
               {visible.map((asset) => {
