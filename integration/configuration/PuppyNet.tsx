@@ -4,6 +4,7 @@ import { ToggleSwitch } from '@/components/ui';
 import { useConfiguration } from './Provider';
 import { findNyanVariant, PuppyParade } from './PuppyParade';
 import { useNyanMusic } from './nyan-music';
+import { SplitCats } from './neon/SplitCats';
 import { FlightSettings } from './neon/use-cat-flight';
 import { neonTracks } from './neon/neon-tracks';
 import { puppyAction, puppyLevel, puppySound, savePuppyLevel, stopPuppySound } from './puppy-sound';
@@ -226,38 +227,40 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
         </button>
       </div>
       {panel && <PuppyPanel close={() => setPanel(false)} music={music} initialScene={scene} />}
-      {scene && (
-        <Suspense fallback={null}>
-          <NeonScene
-            profileId={profileId}
-            values={scene}
-            paused={paused}
-            onPet={petCat}
-          />
-        </Suspense>
-      )}
-      {notice === 'heart' && (
-        <div key={pets} className="puppynet-pet" role="status">
-          {
-            [
-              'arf! a new high score!',
-              'omg omg a HEAD PAT',
-              'tail.exe has stopped responding',
-              'bork bork, ur my favowite!'
-            ][(pets - 1) % 4]
-          }
-        </div>
-      )}
-      <PuppyParade
-        style={neon ? 'pixel' : options.puppyStyle}
-        nyan={findNyanVariant(options.puppyNyanVariant)}
-        interval={paused || neon ? 0 : Number(options.puppyInterval)}
-        flightPlan={flightPlan}
-        paused={paused}
-        puppies={options.puppyCorners === 'true'}
-        onNyanCrossing={setNyanCrossing}
-        onPet={petCat}
-      />
+      <SplitCats key={profileId} paused={paused} onPet={petCat}>
+        {scene && (
+          <Suspense fallback={null}>
+            <NeonScene
+              profileId={profileId}
+              values={scene}
+              paused={paused}
+              onPet={petCat}
+            />
+          </Suspense>
+        )}
+        {notice === 'heart' && (
+          <div key={pets} className="puppynet-pet" role="status">
+            {
+              [
+                'arf! a new high score!',
+                'omg omg a HEAD PAT',
+                'tail.exe has stopped responding',
+                'bork bork, ur my favowite!'
+              ][(pets - 1) % 4]
+            }
+          </div>
+        )}
+        <PuppyParade
+          style={neon ? 'pixel' : options.puppyStyle}
+          nyan={findNyanVariant(options.puppyNyanVariant)}
+          interval={paused || neon ? 0 : Number(options.puppyInterval)}
+          flightPlan={flightPlan}
+          paused={paused}
+          puppies={options.puppyCorners === 'true'}
+          onNyanCrossing={setNyanCrossing}
+          onPet={petCat}
+        />
+      </SplitCats>
       {options.puppyCompanion !== 'none' && (
         <PuppyCompanion
           pet={options.puppyCompanion}

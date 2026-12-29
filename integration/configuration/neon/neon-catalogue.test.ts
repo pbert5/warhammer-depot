@@ -31,6 +31,13 @@ it('reserves only launchable cats and gives spare capacity to overlapping flight
   expect(neonFlightBudget({ ...values, neonCatPool: '["lime--gif","aqua--gif"]' }).scheduled).toBe(2);
 });
 
+it('loads fractional damping without rounding or triggering legacy endless throws', () => {
+  const values = neonPreferences({ neonYeetDamping: '0.001' });
+  expect(values.neonYeetDamping).toBe('0.001');
+  expect(values.neonBorders).toBe('none');
+  expect(neonPreferences({ neonYeetDamping: '0.0001' }).neonYeetDamping).toBe('100');
+});
+
 it('preserves legacy endless throws until a separate border choice is saved', () => {
   expect(neonPreferences({}).neonBorders).toBe('none');
   expect(neonPreferences({ neonYeetDamping: '0' }).neonBorders).toBe('hard');

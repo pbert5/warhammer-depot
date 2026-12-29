@@ -217,9 +217,18 @@ it('accepts whole-number Nyan scene controls within their profile-only ranges', 
       expect(validatePersonal(profile)).toEqual(profile);
       expect(() => validateBook({ ...initialBook, base: profile.values })).toThrow();
     }
-    for (const value of [String(min - 1), String(max + 1), '1.5', '01', '1\n', 1, '']) {
+    const fractions = key === 'neonYeetDamping' ? ['0.0001', '100.001', '1.', '.2', '1e-2'] : ['1.5'];
+    for (const value of [String(min - 1), String(max + 1), ...fractions, '01', '1\n', 1, '']) {
       expect(() => validatePersonal({ ...initialPersonal, values: { [key]: value } })).toThrow();
     }
+  }
+});
+
+it('accepts fractional Yeet damping only in personal settings', () => {
+  for (const neonYeetDamping of ['0.001', '0.12', '1.5', '99.999']) {
+    const values = { neonYeetDamping };
+    expect(validatePersonal({ ...initialPersonal, values }).values).toEqual(values);
+    expect(() => validateBook({ ...initialBook, base: values })).toThrow();
   }
 });
 

@@ -299,6 +299,14 @@ const launchControls = [
 ] as const;
 const borderChoices = [['none', 'No borders'], ['hard', 'Hard borders'], ['hot', 'Hot potato']] as const;
 const borderTimer = { key: 'neonBorderSeconds', label: 'Release borders after', unit: 's' } as const;
+// Use thousandths near zero, then hundredths, tenths and whole percentages.
+// Only the thumb position uses these indices. Profiles always store percentages.
+const dampingStops = [
+  ...Array.from({ length: 100 }, (_, i) => i / 1000),
+  ...[100, 10, 1].flatMap((scale) => Array.from({ length: 90 }, (_, i) => (10 + i) / scale)),
+  100
+];
+
 const dampingControl = { key: 'neonYeetDamping', label: 'Yeet damping', unit: '%' } as const;
 const scrollControl = { key: 'neonScrollPercent', label: 'Follow page scroll', unit: '%' } as const;
 const propLimit = { key: 'neonPropLimit', label: 'Max floating props', unit: '' } as const;
@@ -357,6 +365,8 @@ export function NeonPicker({
     const value = values[key];
     const inputId = `${pickerId}-${key}`;
     const [min, max] = neonLaunchRanges[key];
+    const damping = key === 'neonYeetDamping';
+    const position = damping ? dampingStops.findIndex((stop) => stop >= Number(value)) : value;
     const off = (key === 'neonLaunchInterval' || key === 'neonBorderSeconds') && value === '0';
     const valueText = off ? 'Off' : unit === 's' ? `${value} seconds`
       : unit === '%' ? `${value} percent` : unit === ' px' ? `${value} pixels` : value;
@@ -368,16 +378,17 @@ export function NeonPicker({
           id={inputId}
           type="range"
           min={min}
-          max={max}
+          max={damping ? dampingStops.length - 1 : max}
           step={1}
-          value={value}
+          value={position}
           aria-valuetext={valueText}
           aria-describedby={key === 'neonScrollPercent' || key === 'neonYeetDamping' ? `${inputId}-help`
             : key === 'neonLaunchInterval' || key === 'neonLaunchChance' ? launchHelpId : undefined}
-          onChange={(event) => onChange(key, event.target.value)}
+          onChange={(event) => onChange(key, damping
+            ? String(dampingStops[event.target.valueAsNumber]) : event.target.value)}
         />
         {key === 'neonYeetDamping' && (
-          <small id={`${inputId}-help`}>100% is normal. At 0%, throws keep their speed. Catch and gently drop a cat to stop it.</small>
+          <small id={`${inputId}-help`}>100% is normal. Steps get finer near 0%, where throws keep their speed. Catch and gently drop a cat to stop it.</small>
         )}
         {key === 'neonScrollPercent' && (
           <small id={`${inputId}-help`}>0% ignores scrolling. 100% follows the page. 200% moves twice as far.</small>
@@ -487,7 +498,7 @@ export function NeonPicker({
               <small>Thrown cats and the cats they hit bounce until the timer ends. Other cats can wander off.</small>
             )}
             {values.neonBorders === 'hot' && (
-              <small>The glowing cat bounces until it passes the flag. The next cat must hit someone else. Slowing down also clears the flag.</small>
+              <small>Glowing cats split into two at a wall until they’re too small. Both carry the flag. Hit a different cat to pass it, or slow down to clear it.</small>
             )}
             {values.neonBorders !== 'none' && (
               <>

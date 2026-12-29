@@ -1095,8 +1095,11 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   await dialog.getByRole('slider', { name: 'Roamers on screen' }).press('Home');
   await dialog.getByRole('slider', { name: 'Banner chance' }).press('End');
   const damping = dialog.getByRole('slider', { name: 'Yeet damping' });
-  await expect(damping).toHaveValue('100');
+  await expect(damping).toHaveAttribute('aria-valuetext', '100 percent');
   await damping.press('Home');
+  await expect(damping).toHaveAttribute('aria-valuetext', '0 percent');
+  await damping.press('ArrowRight');
+  await expect(damping).toHaveAttribute('aria-valuetext', '0.001 percent');
   await dialog.getByRole('button', { name: 'Hard borders' }).click();
   await dialog.getByRole('slider', { name: 'Release borders after' }).press('End');
   await dialog.getByRole('button', { name: 'Hot potato' }).click();
@@ -1110,7 +1113,7 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   await page.reload();
   const savedEffects = (await readPersonal(request, e2eProfileId)).value.values;
   expect(savedEffects.neonScrollPercent).toBe('200');
-  expect(savedEffects.neonYeetDamping).toBe('0');
+  expect(savedEffects.neonYeetDamping).toBe('0.001');
   expect(savedEffects.neonBorders).toBe('hot');
   expect(savedEffects.neonBorderSeconds).toBe('120');
   expect(savedEffects.neonHitImmunity).toBe('true');

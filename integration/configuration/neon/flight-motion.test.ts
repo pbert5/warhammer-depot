@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { catWidth, flightPath, release, roamerReturns, scrollFlight, stepFlight, trailAngle } from './flight-motion';
+import { catWidth, flightPath, release, roamerReturns, scrollFlight, splitAtWall, stepFlight, trailAngle } from './flight-motion';
 
 const stage = { width: 900, height: 650, halfWidth: 55, halfHeight: 25 };
 const center = { x: 450, y: 325 };
@@ -238,4 +238,24 @@ it('releases a cooled hot potato but keeps hard borders independent of damping',
     release(path, { x: 0, y: 0 });
     expect(path.borderAge).toBeNull();
   }
+});
+
+it('splits only on a hot reflection, preserving the sender, timer and reflected velocity', () => {
+  const wall = { ...stage, radius: 20, offsetX: 10, offsetY: -4 };
+  const path = flightPath(wall, 'roamer', { x: 864, y: 300 });
+  path.rules = { borders: 'hot', borderSeconds: 5, hitImmunity: false };
+  path.damping = 0;
+  release(path, { x: 900, y: 100 });
+  path.hotFrom = Symbol();
+  const bounce = vi.fn();
+  stepFlight(path, wall, 0.01, undefined, undefined, 0.01, bounce);
+  expect(bounce).toHaveBeenCalledExactlyOnceWith('x');
+  const split = splitAtWall(path, wall, 'x')!;
+  expect(split.twin).toMatchObject({ vx: -900, vy: 100, borderAge: 0.01, hotFrom: path.hotFrom });
+  expect(split.twin.id).not.toBe(path.id);
+  expect(split.twin.contacts).not.toBe(path.contacts);
+  expect(split.twin.y - (split.position - 4)).toBeGreaterThan(40 * Math.SQRT1_2);
+  expect(splitAtWall(path, { ...wall, radius: 8 }, 'x')).toBeUndefined();
+  path.hotFrom = null;
+  expect(splitAtWall(path, wall, 'x')).toBeUndefined();
 });

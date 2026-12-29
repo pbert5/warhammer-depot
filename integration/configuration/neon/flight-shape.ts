@@ -37,7 +37,7 @@ function anchor(kind: ArtKind, id: string, w: number, h: number): Circle {
 }
 
 // Object-fit: contain centers the actual image within the button. Only the
-// cat has mass. The entire button (including its trail) remains draggable.
+// cat makes contact. The entire button (including its trail) remains draggable.
 export function flightCircle(kind: ArtKind, id: string, w: number, h: number, width: number, height: number): Circle {
   if (!w || !h) return { x: 0, y: 0, radius: Math.max(1, Math.min(width, height) * 0.4) };
   const source = anchor(kind, id, w, h);
@@ -51,4 +51,39 @@ export function orientCenter(local: Circle, angle: number, flipped: boolean) {
     x: x * Math.cos(angle) - local.y * Math.sin(angle),
     y: x * Math.sin(angle) + local.y * Math.cos(angle)
   };
+}
+
+// Sample a single frame per asset. An animated trail or a blinking eye
+// shouldn't change the mass mid-flight. Transparent padding weighs nothing.
+const coloredPixels = new Map<string, number>();
+
+function pixelArea(image: HTMLImageElement) {
+  const key = image.currentSrc || image.src;
+  const cached = coloredPixels.get(key);
+  if (cached !== undefined) return cached;
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  let alpha = 0;
+  try {
+    const context = canvas.getContext('2d');
+    if (context) {
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      for (let i = 3; i < data.length; i += 4) alpha += data[i];
+    }
+  } catch {
+    // A restricted canvas can still display the image.
+  }
+  const area = alpha / 255;
+  coloredPixels.set(key, area);
+  return area;
+}
+
+export function flightMass(image: HTMLImageElement | null, width: number, height: number, radius: number) {
+  // Models and artwork that hasn't decoded yet use the contact disk.
+  const disk = Math.PI * radius * radius;
+  if (!image?.naturalWidth || !image.naturalHeight) return disk;
+  const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+  return pixelArea(image) * scale * scale || disk;
 }

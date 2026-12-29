@@ -369,6 +369,12 @@ export const neonLaunchRanges = {
   neonPropLimit: [0, 10]
 } as const;
 
+export function validFlightValue(key: keyof typeof neonLaunchRanges, value: unknown): value is string {
+  const [min, max] = neonLaunchRanges[key];
+  const pattern = key === 'neonYeetDamping' ? /^(0|[1-9]\d{0,2})(\.\d{1,3})?$/ : /^(0|[1-9]\d{0,2})$/;
+  return text(value, 7) && pattern.test(value) && Number(value) >= min && Number(value) <= max;
+}
+
 // New profiles start quiet. Preserve previously configured Nyan scenes until
 // the player explicitly chooses a mode, independently of Extreme Puppygirl.
 export function isExtremeNyan(values: Values) {
@@ -433,13 +439,7 @@ function checkValues(values: unknown, personal = false) {
       continue;
     }
     if (personal && Object.hasOwn(neonLaunchRanges, key)) {
-      const [min, max] = neonLaunchRanges[key as keyof typeof neonLaunchRanges];
-      if (
-        !text(value, 3) ||
-        !/^(0|[1-9]\d{0,2})$/.test(value) ||
-        Number(value) < min ||
-        Number(value) > max
-      ) {
+      if (!validFlightValue(key as keyof typeof neonLaunchRanges, value)) {
         throw new Error('Invalid Nyan scene setting');
       }
       continue;

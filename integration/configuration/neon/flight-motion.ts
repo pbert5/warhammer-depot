@@ -81,6 +81,8 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     target: banner ? lane : 0.12 + Math.random() * 0.76,
     damping: 1, yeet: 0, airborne: 0, scrollRemaining: 0, scrollVy: 0, settle: 0, dizzy: 0, immunity: 0,
     rules: openBorders, id: Symbol(), borderAge: null as number | null, hotFrom: null as symbol | null,
+    // Subtract helper steering when orienting the sprite.
+    assistX: 0, assistY: 0,
     contacts: new WeakSet<Point>(),
     impact: null as Impact | null, entered: Boolean(start)
   };
@@ -99,6 +101,7 @@ export function release(path: FlightPath, velocity: Point) {
   const scale = Math.min(1, 1500 / Math.max(1, speed));
   path.vx = velocity.x * scale;
   path.vy = velocity.y * scale;
+  path.assistX = path.assistY = 0;
   path.impact = null;
   path.immunity = 0;
   path.contacts = new WeakSet<Point>();
@@ -151,18 +154,39 @@ function bounceAtEdges(path: FlightPath, stage: Stage) {
   }
   path.x = clamp(x, r, width - r) - offsetX;
   path.y = clamp(y, r, height - r) - offsetY;
-  if ((left && path.vx < 0) || (right && path.vx > 0)) path.vx *= -1;
-  if ((top && path.vy < 0) || (bottom && path.vy > 0)) path.vy *= -1;
+  const reflectX = (left && path.vx < 0) || (right && path.vx > 0);
+  const reflectY = (top && path.vy < 0) || (bottom && path.vy > 0);
+  if (reflectX || reflectY) path.assistX = path.assistY = 0;
+  if (reflectX) path.vx *= -1;
+  if (reflectY) path.vy *= -1;
   // A cat that has resumed cruising must also steer away from the wall.
   if (path.vertical ? top || bottom : left || right) {
     path.sign = (path.vertical ? top : left) ? 1 : -1;
   } else {
     path.target = 0.5;
   }
+  if (reflectX || reflectY) return reflectX ? 'x' : 'y';
+}
+
+// Place the two centers side by side along the wall, keeping both velocities
+// identical. Half the painted area means 1/√2 of each linear dimension.
+export function splitAtWall(path: FlightPath, stage: Stage, axis: 'x' | 'y') {
+  const radius = (stage.radius ?? 0) * Math.SQRT1_2;
+  const tangent = axis === 'x' ? 'y' : 'x';
+  const extent = axis === 'x' ? stage.height : stage.width;
+  const gap = radius + 1;
+  if (!path.hotFrom || radius < 6 || extent < 4 * gap) return;
+  const offset = (axis === 'x' ? stage.offsetY : stage.offsetX) ?? 0;
+  const mid = clamp(path[tangent] + offset, 2 * gap, extent - 2 * gap);
+  const twin = { ...path, id: Symbol(), contacts: new WeakSet<Point>(),
+    x: path.x + (stage.offsetX ?? 0), y: path.y + (stage.offsetY ?? 0) };
+  twin[tangent] = mid + gap;
+  return { twin, tangent, position: mid - gap - offset } as const;
 }
 
 export function stepFlight(
-  path: FlightPath, stage: Stage, seconds: number, cursor?: Point, control?: Point, realSeconds = seconds
+  path: FlightPath, stage: Stage, seconds: number, cursor?: Point, control?: Point, realSeconds = seconds,
+  onBounce?: (axis: 'x' | 'y') => void
 ) {
   const { width, height, halfWidth, halfHeight } = stage;
   path.immunity = Math.max(0, path.immunity - seconds);
@@ -183,6 +207,8 @@ export function stepFlight(
     // At zero, momentum persists without accumulating gravity or endless wobble.
     const elapsed = path.yeet ? seconds * path.damping : seconds;
     const drag = Math.exp(-elapsed * (path.dizzy > 0 ? 2.6 : 1.8));
+    path.assistX *= drag;
+    path.assistY *= drag;
     path.vx *= drag;
     path.vy *= drag;
     if (path.airborne > 0) path.vy += 1100 * elapsed;
@@ -199,6 +225,8 @@ export function stepFlight(
     const across = clamp((extent * target - lateral) * 0.55, -90, 90)
       + sway * Math.sin(phase) + steer;
     const blend = 1 - Math.exp(-seconds * 6);
+    path.assistX *= 1 - blend;
+    path.assistY *= 1 - blend;
     path.vx += ((vertical ? across : along) - path.vx) * blend;
     path.vy += ((vertical ? along : across) - path.vy) * blend;
   }
@@ -220,7 +248,8 @@ export function stepFlight(
     const cooled = borders === 'hot' && (!path.hotFrom || !path.yeet
       || (!path.impact && Math.hypot(path.vx, path.vy) <= 100));
     if (borders !== 'none' && !expired && !cooled) {
-      bounceAtEdges(path, stage);
+      const axis = bounceAtEdges(path, stage);
+      if (axis && path.hotFrom) onBounce?.(axis);
       return false;
     }
     path.borderAge = null;

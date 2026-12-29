@@ -1,11 +1,27 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { flightCircle, orientCenter } from './flight-shape';
+import { flightCircle, flightMass, orientCenter } from './flight-shape';
 import { joinFlights } from './flight-loop';
-import { clamp, flightPath, openBorders, release, scrollFlight, stepFlight, trailAngle, type FlightKind, type Point } from './flight-motion';
+import { clamp, flightPath, openBorders, release, scrollFlight, splitAtWall, stepFlight, trailAngle, type FlightKind, type FlightPath, type Point } from './flight-motion';
 
 export const FlightSettings = createContext({ scrollScale: 0.5, damping: 1, ...openBorders });
 
+export type FragmentFlight = {
+  path: FlightPath;
+  src: string;
+  assetId?: string;
+  artKind: 'cat' | 'prop' | 'balloon';
+  trail?: 'horizontal' | 'vertical';
+  sourceWidth: number;
+  sourceHeight: number;
+  width: number;
+  height: number;
+  scale: number;
+};
+
+export const SplitFlight = createContext<(fragment: FragmentFlight) => boolean>(() => false);
+
 type FlightOptions = {
+  fragment?: FragmentFlight;
   kind: FlightKind;
   assetId?: string;
   moving: boolean;
@@ -53,10 +69,11 @@ function sample(event: PointerEvent): Sample {
 
 export function useCatFlight(options: FlightOptions) {
   const actor = useRef<HTMLButtonElement>(null);
+  const spawn = useContext(SplitFlight);
   const settings = useContext(FlightSettings);
   const latest = useRef({ ...options, settings });
   const suppressClick = useRef(false);
-  const { kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId } = options;
+  const { fragment, kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId } = options;
   const [arrival, setArrival] = useState<'initial' | 'waiting' | 'edge'>('initial');
   const pathRef = useRef<ReturnType<typeof flightPath> | null>(null);
   useLayoutEffect(() => { latest.current = { ...options, settings }; });
@@ -86,8 +103,11 @@ export function useCatFlight(options: FlightOptions) {
     let exited = false;
     let loop: ReturnType<typeof joinFlights> | undefined;
     const image = button.querySelector('img');
-    const artKind = button.classList.contains('neon-scene__balloon') ? 'balloon'
-      : kind === 'prop' ? 'prop' : 'cat';
+    const artKind = fragment?.artKind ?? (button.classList.contains('neon-scene__balloon') ? 'balloon'
+      : kind === 'prop' ? 'prop' : 'cat');
+    let mass = 1;
+    let artWidth = 0;
+    let artHeight = 0;
     let local = { x: 0, y: 0, radius: 1 };
     let bannerOffset = 0;
     let offsetX = 0;
@@ -113,8 +133,11 @@ export function useCatFlight(options: FlightOptions) {
       bannerOffset = banner ? (banner.offsetLeft + (banner.offsetWidth - button.offsetWidth) / 2) * scale : 0;
       const width = banner?.offsetWidth ? banner.offsetWidth * scale : halfWidth * 2;
       const height = banner?.offsetHeight ? banner.offsetHeight * scale : halfHeight * 2;
+      artWidth = width;
+      artHeight = height;
       local = flightCircle(artKind, assetId ?? '', Number(image?.getAttribute('width')),
         Number(image?.getAttribute('height')), width, height);
+      mass = flightMass(image, width, height, local.radius);
       origin = { x: button.offsetLeft + button.offsetWidth / 2, y: button.offsetTop + button.offsetHeight / 2 };
       stage = {
         offsetX, offsetY, radius: local.radius,
@@ -122,6 +145,7 @@ export function useCatFlight(options: FlightOptions) {
         halfWidth: rect.width / 2, halfHeight: rect.height / 2
       };
     }
+    if (fragment && !pathRef.current) button.style.scale = String(fragment.scale);
     measure();
     function launch() {
       const start = repeat && arrival === 'initial' ? origin : undefined;
@@ -135,7 +159,25 @@ export function useCatFlight(options: FlightOptions) {
       }
       return flight;
     }
-    let path = pathRef.current ?? launch();
+    let path = pathRef.current ?? fragment?.path ?? launch();
+    // Fragment seeds use body coordinates until the first paint orients the art.
+    advanced = Boolean(fragment && !pathRef.current);
+
+    function split(axis: 'x' | 'y') {
+      if (!image) return;
+      const parts = splitAtWall(path, stage, axis);
+      if (!parts) return;
+      const scale = Number.parseFloat(getComputedStyle(button).scale) || 1;
+      if (!spawn({
+        path: parts.twin, src: image.currentSrc || image.src, assetId, artKind, trail,
+        sourceWidth: Number(image.getAttribute('width')) || image.naturalWidth,
+        sourceHeight: Number(image.getAttribute('height')) || image.naturalHeight,
+        width: artWidth / scale, height: artHeight / scale, scale: scale * Math.SQRT1_2
+      })) return;
+      path[parts.tangent] = parts.position;
+      button.style.scale = String(scale * Math.SQRT1_2);
+      measure();
+    }
 
     function paint() {
       const hot = Boolean(moving && path.hotFrom);
@@ -145,13 +187,15 @@ export function useCatFlight(options: FlightOptions) {
         if (dizzy) button.dataset.dizzy = 'true';
         else delete button.dataset.dizzy;
       }
+      const vx = path.vx - path.assistX;
+      const vy = path.vy - path.assistY;
       // Keep the last facing through near-vertical turns and while held.
-      if (moving && !drag && !path.impact && Math.abs(path.vx) > 4) {
-        const facing = path.vx < 0 ? 'left' : 'right';
+      if (moving && !drag && !path.impact && Math.abs(vx) > 4) {
+        const facing = vx < 0 ? 'left' : 'right';
         if (button.dataset.facing !== facing) button.dataset.facing = facing;
       }
-      if (trail && sprite && moving && !drag && !path.impact && Math.hypot(path.vx, path.vy) > 4) {
-        const radians = trailAngle(path.vx, path.vy, button.dataset.facing === 'left', trail === 'vertical');
+      if (trail && sprite && moving && !drag && !path.impact && Math.hypot(vx, vy) > 4) {
+        const radians = trailAngle(vx, vy, button.dataset.facing === 'left', trail === 'vertical');
         sprite.style.rotate = `${radians}rad`;
         angle = radians;
         if (sprite === button) {
@@ -247,7 +291,7 @@ export function useCatFlight(options: FlightOptions) {
       path.rules = rules;
       path.damping = rules.damping;
       advanced = true;
-      if (!stepFlight(path, stage, dt * rate(), cursor, control, dt)) return false;
+      if (!stepFlight(path, stage, dt * rate(), cursor, control, dt, split)) return false;
       exited = true;
       if (repeat) setArrival('waiting');
       latest.current.onExit?.();
@@ -365,6 +409,7 @@ export function useCatFlight(options: FlightOptions) {
     const observer = new ResizeObserver(resize);
     observer.observe(scene);
     observer.observe(button);
+    image?.addEventListener('load', measure);
     button.addEventListener('pointerdown', down);
     button.addEventListener('pointermove', move);
     button.addEventListener('pointerup', end);
@@ -377,6 +422,7 @@ export function useCatFlight(options: FlightOptions) {
       loop = joinFlights(button.closest('.puppynet') ?? scene, {
         get path() { return path; },
         get stage() { return stage; },
+        get mass() { return mass; },
         get radius() { return local.radius; },
         get offsetY() { return offsetY; },
         get offsetX() { return offsetX; },
@@ -394,6 +440,7 @@ export function useCatFlight(options: FlightOptions) {
       pathRef.current = exited ? null : path;
       loop?.leave();
       observer.disconnect();
+      image?.removeEventListener('load', measure);
       document.removeEventListener('scroll', scroll, true);
       document.removeEventListener('pointermove', track);
       document.removeEventListener('pointerleave', leave);
@@ -406,7 +453,7 @@ export function useCatFlight(options: FlightOptions) {
       button.removeEventListener('blur', blur);
       button.removeEventListener('keydown', keyDown);
     };
-  }, [kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId, arrival]);
+  }, [spawn, fragment, kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId, arrival]);
 
   if (arrival === 'waiting') return null;
   return {

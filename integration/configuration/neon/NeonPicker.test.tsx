@@ -257,8 +257,16 @@ it('exposes banner chance and roamer size controls with accessible values', () =
     expect(screen.getByRole('heading', { name: title })).toBeVisible();
   }
   const damping = screen.getByRole('slider', { name: 'Yeet damping' });
-  expect(damping).toHaveValue('100');
+  expect(damping).toHaveAttribute('aria-valuetext', '100 percent');
   expect(damping).toHaveAccessibleDescription(/keep their speed/);
+  for (const [position, percent] of [
+    ['1', '0.001'], ['99', '0.099'], ['100', '0.1'], ['101', '0.11'],
+    ['190', '1'], ['191', '1.1'], ['280', '10'], ['281', '11'], ['370', '100']
+  ]) {
+    fireEvent.change(damping, { target: { value: position } });
+    expect(damping).toHaveAttribute('aria-valuetext', percent + ' percent');
+    expect(damping.parentElement?.querySelector('output')).toHaveTextContent(percent + '%');
+  }
   fireEvent.change(damping, { target: { value: '0' } });
   expect(damping).toHaveAttribute('aria-valuetext', '0 percent');
   const borders = within(screen.getByRole('group', { name: 'Screen borders' }));

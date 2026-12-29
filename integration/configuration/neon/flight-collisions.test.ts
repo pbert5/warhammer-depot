@@ -6,7 +6,7 @@ const stage = { width: 1500, height: 850, halfWidth: 60, halfHeight: 25 };
 
 function cat(x: number, vx: number, radius = 25): Body {
   const path = flightPath(stage, 'roamer', { x, y: 300 });
-  return { stage, path: { ...path, vx, vy: 0 }, radius, held: false, rate: 1, offsetX: 0, offsetY: 0 };
+  return { stage, path: { ...path, vx, vy: 0 }, radius, mass: Math.PI * radius * radius, held: false, rate: 1, offsetX: 0, offsetY: 0 };
 }
 
 function finishImpact(...bodies: Body[]) {
@@ -225,6 +225,8 @@ it('gently bends close misses, with more help on a rebound and none behind or at
   assistFlight(shot, [shot, target], 1 / 60);
   const initial = shot.path.vy;
   expect(initial).toBeGreaterThan(0);
+  expect(shot.path.vx - shot.path.assistX).toBeCloseTo(950);
+  expect(shot.path.vy - shot.path.assistY).toBeCloseTo(0);
   expect(Math.hypot(shot.path.vx, initial)).toBeCloseTo(950);
   Object.assign(shot.path, { vx: 950, vy: 0, airborne: 0, dizzy: 1 });
   assistFlight(shot, [shot, target], 1 / 60);
@@ -329,4 +331,17 @@ it.each([true, false])('applies the immunity choice across the scene during a th
   expect(active).toBe(true);
   collide(a, b, 1 / 240, 0, 0, active);
   expect(Boolean(b.path.impact)).toBe(!hitImmunity);
+});
+
+it.each([500, 1500])('conserves momentum for equal radii with different pixel weights at %i px/s', speed => {
+  const dense = cat(500, 0);
+  const sparse = cat(549, 0);
+  dense.mass = 300;
+  sparse.mass = 100;
+  dense.path.damping = 0;
+  release(dense.path, { x: speed, y: 0 });
+  collide(dense, sparse);
+  finishImpact(dense, sparse);
+  expect(sparse.path.vx).toBeCloseTo(Math.min(1800, speed * 1.5));
+  expect(dense.mass * dense.path.vx + sparse.mass * sparse.path.vx).toBeCloseTo(dense.mass * speed);
 });

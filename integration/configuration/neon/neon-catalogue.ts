@@ -2,7 +2,7 @@ import art from './neon-art.json';
 import models from './neon-models.json';
 import { neonFonts } from './neon-fonts';
 import { neonTracks } from './neon-tracks';
-import { neonChoices, neonLaunchRanges, neonPoolKeys, parseNeonPool, type Values } from '../schema';
+import { neonChoices, neonLaunchRanges, neonPoolKeys, parseNeonPool, validFlightValue, type Values } from '../schema';
 
 export type NeonGroup = 'cat' | 'balloon' | 'sky' | 'background' | 'winky' | 'misc';
 
@@ -183,8 +183,7 @@ export function neonPreferences(values: Values): NeonValues {
   const launchKeys = Object.keys(neonLaunchRanges) as NeonLaunchKey[];
   for (const key of launchKeys) {
     const value = values[key] ?? (key === 'neonLaunchInterval' ? values.puppyInterval : undefined);
-    const [min, max] = neonLaunchRanges[key];
-    if (value && /^\d+$/.test(value) && Number(value) >= min && Number(value) <= max) {
+    if (validFlightValue(key, value)) {
       result[key] = String(Number(value));
     }
   }
@@ -197,7 +196,7 @@ export function neonPreferences(values: Values): NeonValues {
   // Older profiles used zero damping to turn on endless rebounds.
   if (values.neonHitImmunity === 'true') result.neonHitImmunity = 'true';
   const borders = neonChoices.neonBorders.find((choice) => choice === values.neonBorders);
-  result.neonBorders = borders ?? (values.neonYeetDamping === '0' ? 'hard' : 'none');
+  result.neonBorders = borders ?? (result.neonYeetDamping === '0' ? 'hard' : 'none');
 
   const speed = neonChoices.neonBackgroundSpeed.find((choice) => choice === values.neonBackgroundSpeed);
   if (speed) result.neonBackgroundSpeed = speed;

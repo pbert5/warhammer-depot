@@ -4,6 +4,7 @@ export type Body = {
   path: FlightPath;
   stage: Stage;
   radius: number;
+  mass: number;
   offsetX: number;
   offsetY: number;
   held: boolean;
@@ -52,16 +53,32 @@ export function assistFlight(body: Body, peers: Iterable<Body>, dt: number) {
   if (!turn) return;
   const c = Math.cos(turn);
   const s = Math.sin(turn);
-  const vx = p.vx;
-  p.vx = vx * c - p.vy * s;
-  p.vy = vx * s + p.vy * c;
+  steer(p, p.vx * (c - 1) - p.vy * s, p.vx * s + p.vy * (c - 1));
+}
+
+// Keep physical steering out of the pose, including when it crosses vertical.
+function steer(path: FlightPath, dx: number, dy: number) {
+  path.vx += dx;
+  path.vy += dy;
+  path.assistX += dx;
+  path.assistY += dy;
+}
+
+// Bound the shared impulse, so limiting the speed of a tiny cat still
+// removes exactly the same momentum from its heavier partner.
+function impulseLimit(vx: number, vy: number, nx: number, ny: number, share: number) {
+  if (!share) return Infinity;
+  const along = vx * nx + vy * ny;
+  const across = vy * nx - vx * ny;
+  const limit = Math.sqrt(Math.max(0, 1800 ** 2 - across ** 2));
+  return Math.max(0, limit - along) / share;
 }
 
 function impact(body: Body, vx: number, vy: number, dx: number, dy: number, duration: number, thrown: boolean) {
   const path = body.path;
   const impulse = Math.hypot(dx, dy);
-  const scale = Math.min(1, 1800 / Math.max(1, Math.hypot(vx + dx, vy + dy)));
-  const to = { x: (vx + dx) * scale, y: (vy + dy) * scale };
+  const to = { x: vx + dx, y: vy + dy };
+  path.assistX = path.assistY = 0;
   path.impact = {
     from: { x: vx, y: vy }, to, duration, elapsed: 0,
     angle: Math.atan2(dy, dx), squash: clamp(impulse / 1700, 0.08, 0.25),
@@ -97,10 +114,8 @@ function avoid(a: Body, b: Body, dx: number, dy: number, dt: number) {
   const gap = a.radius + b.radius + 20;
   if (ahead <= 0 || ahead > gap + speed * 0.6 || Math.abs(side) >= gap) return;
   const turn = (Math.sign(side) || 1) * 110 * dt * (1 - Math.abs(side) / gap) / speed;
-  p.vx += vy * turn;
-  p.vy -= vx * turn;
-  q.vx -= vy * turn;
-  q.vy += vx * turn;
+  steer(p, vy * turn, -vx * turn);
+  steer(q, -vy * turn, vx * turn);
 }
 
 // Transfer only on a new closing contact. Physical momentum can keep
@@ -166,9 +181,9 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   const relative = distance ? 0 : Math.hypot(ax - bx, ay - by);
   const nx = distance ? dx / distance : relative ? (ax - bx) / relative : 1;
   const ny = distance ? dy / distance : relative ? (ay - by) / relative : 0;
-  // Mass scales with size. The grabbed paddle has infinite mass.
-  const invA = a.held ? 0 : 1 / (a.radius * a.radius);
-  const invB = b.held ? 0 : 1 / (b.radius * b.radius);
+  // The grabbed paddle has infinite mass.
+  const invA = a.held ? 0 : 1 / a.mass;
+  const invB = b.held ? 0 : 1 / b.mass;
   const shareA = invA / (invA + invB);
   const shareB = 1 - shareA;
   // A pair can overlap deeply when hit immunity expires. Spread the correction
@@ -189,7 +204,8 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   passBorders(p, q);
   const thrown = Boolean((!a.held && p.yeet) || (!b.held && q.yeet) || Math.hypot(paddleX, paddleY) > 100);
   const damping = thrown ? (!a.held && p.yeet ? p.damping : q.damping) : 1;
-  const impulse = closing * (2 - 0.12 * damping);
+  const impulse = Math.min(closing * (2 - 0.12 * damping),
+    impulseLimit(ax, ay, -nx, -ny, shareA), impulseLimit(bx, by, nx, ny, shareB));
   p.contacts.add(q);
   q.contacts.add(p);
   if (!a.held) impact(a, ax, ay, -impulse * shareA * nx, -impulse * shareA * ny, duration, thrown);
