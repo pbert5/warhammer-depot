@@ -295,6 +295,23 @@
   gap: 7px;
 }
 
+.neon-picker-menu__family {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  gap: 3px;
+}
+.neon-picker-menu__family > button:last-child {
+  min-height: 34px;
+  font-size: .8rem;
+  color: var(--fg-accent);
+}
+.neon-picker-menu__results > small {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--fg-muted);
+}
+
 button.neon-picker-menu__asset {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

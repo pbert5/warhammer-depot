@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, ChevronRight, Music2, X } from 'lucide-react';
+import { spriteIdentity } from '../messages/sprite-identity';
 import { neonChoices, neonLaunchRanges } from '../schema';
 import {
   hasBackdrop,
@@ -79,6 +80,7 @@ function Gallery({
   const headingId = useId();
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
+  const [family, setFamily] = useState<{ id: string; page: number }>();
   const [onlyEnabled, setOnlyEnabled] = useState(false);
   const [showBackgrounds, setShowBackgrounds] = useState(false);
   const [selectedIds, setSelectedIds] = useState(initialIds);
@@ -97,10 +99,24 @@ function Gallery({
     const words = `${asset.name} ${asset.id} ${assetKind(asset)} ${detail}`.toLowerCase();
     return terms.every((term) => words.includes(term));
   });
-  const results = !searching && !onlyEnabled && initialSelection.size > 0
+  const ordered = !searching && !onlyEnabled && initialSelection.size > 0
     ? [...matches.filter((asset) => initialSelection.has(asset.id)),
       ...matches.filter((asset) => !initialSelection.has(asset.id))]
     : matches;
+  // Keep selections at asset granularity. A search or "enabled only" always
+  // exposes the actual files, including stills and saved alternate costumes.
+  const grouped = ['cat', 'balloon', 'winky', 'misc', 'model'].includes(layer.group);
+  const families = new Map<string, Asset[]>();
+  if (grouped && !searching && !onlyEnabled) {
+    for (const asset of ordered) {
+      const id = spriteIdentity(asset.id);
+      const versions = families.get(id);
+      if (versions) versions.push(asset);
+      else families.set(id, [asset]);
+    }
+  }
+  const results = family ? families.get(family.id) ?? []
+    : families.size ? [...families.values()].map(([first]) => first) : ordered;
   const activePage = Math.min(page, Math.max(0, Math.ceil(results.length / pageSize) - 1));
   const start = activePage * pageSize;
   const visible = results.slice(start, start + pageSize);
@@ -119,7 +135,7 @@ function Gallery({
 
   useLayoutEffect(() => {
     if (resultsScroller.current) resultsScroller.current.scrollTop = 0;
-  }, [activePage, onlyEnabled, showBackgrounds, query]);
+  }, [activePage, onlyEnabled, showBackgrounds, query, family]);
 
   function toggle(id: string) {
     if (single) {
@@ -170,6 +186,7 @@ function Gallery({
             value={query}
             onChange={(event) => {
               setPage(0);
+              setFamily(undefined);
               setQuery(event.target.value);
             }}
           />
@@ -181,6 +198,7 @@ function Gallery({
                 type="checkbox"
                 checked={onlyEnabled}
                 onChange={(event) => {
+                  setFamily(undefined);
                   setOnlyEnabled(event.target.checked);
                   setPage(0);
                 }}
@@ -210,7 +228,13 @@ function Gallery({
             {single ? 'Use uploaded recording' : 'Clear selection'}
           </button>
         </div>
+        {family && (
+          <button type="button" onClick={() => { setPage(family.page); setFamily(undefined); }}>
+            Show all sprites
+          </button>
+        )}
         <div className="neon-picker-menu__results" ref={resultsScroller}>
+          {!!families.size && !family && <small>Animated and still versions of a sprite share its tap messages.</small>}
           {visible.length === 0 ? (
             <p role="status">{onlyEnabled && !selected.size && !searching ? 'No enabled assets' : 'No matching assets'}</p>
           ) : (
@@ -219,7 +243,9 @@ function Gallery({
                 const src = thumbnail(asset);
                 const enabled = selected.has(asset.id);
                 const formatId = `${headingId}-${asset.id}`;
-                return (
+                const id = spriteIdentity(asset.id);
+                const versions = families.get(id);
+                const card = (
                   <button
                     className="neon-picker-menu__asset"
                     type="button"
@@ -244,6 +270,17 @@ function Gallery({
                     <span className="neon-picker-menu__name">{asset.name}</span>
                     <small id={formatId}>{assetKind(asset)}</small>
                   </button>
+                );
+                if (family || !versions || versions.length === 1) return card;
+                const count = versions.filter((version) => selected.has(version.id)).length;
+                return (
+                  <div className="neon-picker-menu__family" key={id}>
+                    {card}
+                    <button type="button" aria-label={`Show ${versions.length} versions of ${asset.name}`}
+                      onClick={() => { setFamily({ id, page: activePage }); setPage(0); }}>
+                      {versions.length} versions{count ? ` · ${count} on` : ''}
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -485,7 +522,7 @@ export function NeonPicker({
           <section aria-label="Flying cats">
             <h3>Flying cats</h3>
             {renderLayers('cat')}
-            <p>Max on screen includes Roamers, scheduled cats and all floating props. Drag any cat and flick to throw it.</p>
+            <p>Max on screen includes Roamers, scheduled cats and all floating props. Tap a sprite for a banner. Hold to grab it, drag to move it or flick to throw it.</p>
             <div className="neon-picker__launch">
               {flightControls.map(renderSlider)}
             </div>
@@ -532,7 +569,7 @@ export function NeonPicker({
           <section aria-label="Scheduled launches">
             <h3>Scheduled launches</h3>
             <p id={launchHelpId}>
-              Scheduled cats share the same limit. Banners carry messages, with up to two at once.
+              Banner chance controls scheduled flights only. Up to two can carry a banner at once.
               Roamers return from the edge using the same interval, jitter and batch size.
               Set the interval to 0 to stop launches and returns.
             </p>

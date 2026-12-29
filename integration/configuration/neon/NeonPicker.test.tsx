@@ -353,3 +353,21 @@ it('sets the floating prop limit from zero through ten', () => {
     expect(limit).toHaveAttribute('aria-valuetext', value);
   }
 });
+
+it('groups costumes under one sprite and keeps animation and still selections independent', () => {
+  render(<SceneDraft />);
+  fireEvent.click(screen.getByRole('button', { name: 'Flying cat' }));
+  const cards = within(screen.getByRole('dialog', { name: 'Choose flying cat' }));
+  const still = { name: 'Neon Cat · Short trail' };
+  expect(cards.queryByRole('button', still)).toBeNull();
+  fireEvent.click(cards.getByRole('button', { name: /^Show 2 versions of Neon Cat/ }));
+  fireEvent.click(cards.getByRole('button', still));
+  expect(cards.getByRole('button', still)).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(cards.getByRole('button', { name: 'Show all sprites' }));
+  expect(cards.getByText('2 versions · 2 on')).toBeVisible();
+  fireEvent.change(cards.getByRole('searchbox'), { target: { value: 'Neon Cat' } });
+  expect(cards.getByRole('button', still)).toHaveAttribute('aria-pressed', 'true');
+  expect(cards.getByRole('button', { name: /Transparent animation/ })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(cards.getByRole('button', { name: 'Done' }));
+  expect(screen.getByRole('button', { name: 'Flying cat' })).toHaveAccessibleDescription('2 enabled');
+});
