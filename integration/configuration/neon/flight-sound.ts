@@ -2,22 +2,22 @@ import { flightClips } from './flight-clips';
 import type { FlightContact } from './flight-collisions';
 import { clamp, type WallContact } from './flight-motion';
 
-export type Gesture = 'pet' | 'grab' | 'throw' | 'drop' | 'split';
+export type Gesture = 'pet' | 'grab' | 'throw' | 'drop' | 'split' | 'merge';
+type Actor = { assetId?: string; action?: object; radius: number; pan: number };
 export type FlightCue =
   | ({ kind: 'bump' } & FlightContact)
-  | ({ kind: 'wall'; radius: number; pan: number } & WallContact)
-  | { kind: Gesture; radius: number; pan: number; heat: number; speed: number; vx: number };
+  | ({ kind: 'wall' } & Actor & WallContact)
+  | ({ kind: Gesture; heat: number; speed: number; vx: number } & Actor);
 
-type Bank = keyof typeof flightClips;
+export type Bank = keyof typeof flightClips;
 
 // Draw every take before reusing one, including across the shuffle boundary.
-export function clipPicker() {
-  const bags = new Map<Bank, { remaining: number[]; last: number }>();
-  return (bank: Bank) => {
-    const times = flightClips[bank];
+export function takePicker() {
+  const bags = new Map<string, { remaining: number[]; last: number }>();
+  return (bank: string, count: number) => {
     const bag = bags.get(bank) ?? { remaining: [], last: -1 };
     if (!bag.remaining.length) {
-      bag.remaining = Array.from({ length: times.length - 1 }, (_, i) => i);
+      bag.remaining = Array.from({ length: count }, (_, i) => i);
       if (bag.last >= 0) {
         bag.remaining[bag.last] = 0;
         bag.remaining[0] = bag.last;
@@ -27,7 +27,22 @@ export function clipPicker() {
     const index = skip + Math.floor(Math.random() * (bag.remaining.length - skip));
     bag.last = bag.remaining.splice(index, 1)[0];
     bags.set(bank, bag);
-    return { offset: times[bag.last] / 1000, duration: (times[bag.last + 1] - times[bag.last]) / 1000 };
+    return bag.last;
+  };
+}
+
+// An action lasts from pickup through its last ricochet. Weak keys also let
+// split siblings share the selection without retaining retired actors.
+export function clipPicker() {
+  const draw = takePicker();
+  const choices = new WeakMap<object, Map<Bank, number>>();
+  return (bank: Bank, action: object = {}) => {
+    const times = flightClips[bank];
+    const takes = choices.get(action) ?? new Map<Bank, number>();
+    const index = takes.get(bank) ?? draw(bank, times.length - 1);
+    takes.set(bank, index);
+    choices.set(action, takes);
+    return { offset: times[index] / 1000, duration: (times[index + 1] - times[index]) / 1000 };
   };
 }
 
@@ -64,15 +79,16 @@ export function flightMix(cue: FlightCue) {
     spark = (0.23 * heat + 0.37 * Math.abs(difference)) * (0.35 + 0.65 * force);
   } else if (cue.kind === 'wall') {
     const force = unit(Math.sqrt(cue.speed / 1500));
-    rate = pitch(cue.radius) * (0.9 + 0.17 * force + 0.12 * cue.heat);
-    bend = 1 + (cue.axis === 'x' ? 0.32 : -0.29) * force;
-    gain = 0.07 + 0.7 * force;
-    cutoff = 1200 + 7200 * force + 1500 * cue.heat;
+    const graze = cue.tangent / Math.max(1, Math.hypot(cue.speed, cue.tangent));
+    rate = pitch(cue.radius) * (0.9 + 0.17 * force + 0.12 * cue.heat + 0.1 * graze);
+    bend = 1 + (cue.axis === 'x' ? 0.32 : -0.29) * force * (1 - 0.5 * graze);
+    gain = (0.07 + 0.7 * force) * (1 - 0.22 * graze);
+    cutoff = 1200 + 7200 * force + 1500 * cue.heat + 900 * graze;
     spark = 0.32 * cue.heat * force;
   } else {
     const force = unit(cue.speed / 1500);
     rate = pitch(cue.radius) * (1 + 0.1 * cue.heat);
-    gain = { pet: 0.44, grab: 0.32, drop: 0.28, split: 0.38, throw: 0.3 + 0.44 * force }[cue.kind];
+    gain = { pet: 0.44, grab: 0.32, drop: 0.28, split: 0.38, merge: 0.57, throw: 0.3 + 0.44 * force }[cue.kind];
     if (cue.kind === 'throw') {
       rate *= 0.83 + 0.42 * force;
       bend = 1 - 0.32 * force;

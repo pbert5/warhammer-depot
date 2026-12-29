@@ -14,7 +14,7 @@ export type Impact = {
   elapsed: number;
   dizzy: number;
 };
-export type WallContact = { speed: number; heat: number; axis: 'x' | 'y' };
+export type WallContact = { speed: number; tangent: number; heat: number; axis: 'x' | 'y' };
 export type BorderSettings = {
   borders: (typeof neonChoices.neonBorders)[number];
   borderSeconds: number;
@@ -175,6 +175,7 @@ function bounceAtEdges(path: FlightPath, stage: Stage, onWall?: (contact: WallCo
     onWall?.({
       speed: reflectX && reflectY ? Math.hypot(path.vx, path.vy)
         : reflectX ? Math.abs(path.vx) : Math.abs(path.vy),
+      tangent: reflectX && reflectY ? 0 : Math.abs(reflectX ? path.vy : path.vx),
       heat: path.heat,
       axis
     });

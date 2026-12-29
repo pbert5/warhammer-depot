@@ -1,9 +1,19 @@
 import { createContext, useCallback, useLayoutEffect, useRef } from 'react';
 import { clamp } from './flight-motion';
-import { clipPicker, flightMix, type FlightCue } from './flight-sound';
+import { clipPicker, flightMix, type Bank, type FlightCue } from './flight-sound';
 
 export const FlightSound = createContext<((cue: FlightCue) => void) | undefined>(undefined);
-const soundBank = new URL('./flight-effects.wav', import.meta.url).href;
+const banks: Record<Bank, string> = {
+  bump: new URL('./flight-effects/bump.wav', import.meta.url).href,
+  wall: new URL('./flight-effects/wall.wav', import.meta.url).href,
+  throw: new URL('./flight-effects/throw.wav', import.meta.url).href,
+  grab: new URL('./flight-effects/grab.wav', import.meta.url).href,
+  drop: new URL('./flight-effects/drop.wav', import.meta.url).href,
+  pet: new URL('./flight-effects/pet.wav', import.meta.url).href,
+  spark: new URL('./flight-effects/spark.wav', import.meta.url).href,
+  split: new URL('./flight-effects/split.wav', import.meta.url).href,
+  merge: new URL('./flight-effects/merge.wav', import.meta.url).href,
+};
 
 function createPlayer(context: AudioContext, level: number) {
   const pick = clipPicker();
@@ -12,55 +22,73 @@ function createPlayer(context: AudioContext, level: number) {
   const volume = (value: number) => { output.gain.value = value * 0.032; };
   volume(level);
 
-  // One request and one decode per scene. Don't replay a backlog of collisions
-  // if the first gesture has to wait for the samples to arrive.
-  const ready = fetch(soundBank)
-    .then(response => response.arrayBuffer())
-    .then(bytes => context.decodeAudioData(bytes))
-    .catch(() => undefined);
+  // Share each in-flight decode, and never fetch a bank the scene doesn't use.
+  const pending = new Map<Bank, Promise<AudioBuffer | undefined>>();
+  function load(kind: Bank) {
+    let ready = pending.get(kind);
+    if (!ready) {
+      ready = fetch(banks[kind])
+        .then(response => response.arrayBuffer())
+        .then(bytes => context.decodeAudioData(bytes))
+        .catch(() => undefined);
+      pending.set(kind, ready);
+    }
+    return ready;
+  }
+  const gestures = new WeakMap<object, number>();
+  let serial = 0;
+  function actors(cue: FlightCue) {
+    if (cue.kind !== 'bump') return [cue];
+    // Prefer the latest grab even when the solver reports the target first.
+    const rank = (body: typeof cue.a) => body.action && gestures.get(body.action) || 0;
+    return rank(cue.b) > rank(cue.a) ? [cue.b, cue.a] : [cue.a, cue.b];
+  }
   const active = new Set<AudioBufferSourceNode>();
   const next = new Map<FlightCue['kind'], number>();
 
   async function play(cue: FlightCue) {
     const at = performance.now();
+    if (cue.kind === 'grab' && cue.action) gestures.set(cue.action, ++serial);
     const ambient = cue.kind === 'wall' || cue.kind === 'bump' || cue.kind === 'split';
     if (document.hidden || at < (next.get(cue.kind) ?? 0)) return;
     next.set(cue.kind, at + (ambient ? 45 : 25));
-    const bank = await ready;
+    const mix = flightMix(cue);
+    const [bank, spark] = await Promise.all([
+      load(cue.kind), mix.spark > 0.025 ? load('spark') : undefined
+    ]);
     if (!bank || document.hidden || context.state !== 'running'
       || performance.now() - at > (ambient ? 100 : 400)) return;
     // Leave room for the player's grab and release even during a chain reaction.
     if (active.size >= (ambient ? 7 : 10)) return;
-    const mix = flightMix(cue);
+    const [actor] = actors(cue);
     const now = context.currentTime;
-    const jitter = 0.94 + Math.random() * 0.12;
     const gain = mix.gain / Math.sqrt(1 + active.size * 0.35);
 
-    function voice(spark: boolean) {
-      const clip = pick(spark ? 'spark' : cue.kind);
-      const start = now + (spark ? 0.016 : 0);
-      const rate = clamp(mix.rate * jitter * (spark ? 1.16 : 1), 0.62, 1.85);
+    function voice(buffer: AudioBuffer, clip: { offset: number; duration: number },
+      volume: number, delay = 0, hot = false) {
+      const start = now + delay;
+      const rate = clamp(mix.rate * (hot ? 1.16 : 1), 0.62, 1.85);
       const end = start + Math.min(0.16, clip.duration * 0.65 / rate);
       const source = context.createBufferSource();
-      source.buffer = bank!;
+      source.buffer = buffer;
       source.playbackRate.setValueAtTime(rate, start);
       source.playbackRate.exponentialRampToValueAtTime(clamp(rate * mix.bend, 0.5, 2.2), end);
       const filter = context.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = spark ? 10500 : mix.cutoff;
+      filter.frequency.value = hot ? 10500 : mix.cutoff;
       const pan = context.createStereoPanner();
       pan.pan.setValueAtTime(mix.pan * 0.68, start);
       pan.pan.linearRampToValueAtTime(clamp(mix.pan * 0.68 + mix.travel * 0.6, -1, 1), end);
       const level = context.createGain();
-      level.gain.value = gain * (spark ? mix.spark : 1);
+      level.gain.value = gain * volume;
       source.connect(filter).connect(pan).connect(level).connect(output);
       source.onended = () => active.delete(source);
       source.start(start, clip.offset, clip.duration);
       active.add(source);
     }
 
-    voice(false);
-    if (mix.spark > 0.025) voice(true);
+    voice(bank, pick(cue.kind, actor.action), 1);
+    if (spark) voice(spark, pick('spark', actor.action), mix.spark, 0.016, true);
   }
 
   function stop() {

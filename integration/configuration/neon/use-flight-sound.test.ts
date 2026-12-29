@@ -2,7 +2,7 @@ import { act, fireEvent, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useFlightSound } from './use-flight-sound';
 
-const wall = { kind: 'wall', axis: 'x', speed: 800, heat: 1, radius: 40, pan: 1 } as const;
+const wall = { kind: 'wall', axis: 'x', speed: 800, tangent: 0, heat: 1, radius: 40, pan: 1 } as const;
 const grab = { kind: 'grab', vx: 0, speed: 0, heat: 0, radius: 40, pan: 0 } as const;
 
 function audio() {
@@ -58,7 +58,7 @@ it('unlocks on a gesture, shares a decode, throttles a wall pileup and silences 
   });
   // One grab, the wall and its heat accent.
   expect(starts).toHaveBeenCalledTimes(3);
-  expect(decode).toHaveBeenCalledOnce();
+  expect(decode).toHaveBeenCalledTimes(3);
   rerender(0);
   expect(stop).toHaveBeenCalledTimes(3);
   expect(close).toHaveBeenCalledOnce();
@@ -67,7 +67,7 @@ it('unlocks on a gesture, shares a decode, throttles a wall pileup and silences 
     result.current(grab);
   });
   expect(starts).toHaveBeenCalledTimes(3);
-  expect(fetch).toHaveBeenCalledOnce();
+  expect(fetch).toHaveBeenCalledTimes(3);
 });
 
 it('lets the simulation run without audio if the sound bank cannot be loaded', async () => {

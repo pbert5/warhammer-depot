@@ -282,7 +282,7 @@ it('reports the incoming wall speed and heat before a hot rebound attenuates it'
   const wallContact = vi.fn();
   stepFlight(path, wall, 0.1, undefined, undefined, 0.1, undefined, wallContact);
   expect(wallContact).toHaveBeenCalledOnce();
-  expect(wallContact).toHaveBeenCalledWith({ speed: 500, heat: 0.25, axis: 'x' });
+  expect(wallContact).toHaveBeenCalledWith({ speed: 500, tangent: 0, heat: 0.25, axis: 'x' });
   expect(path.vx).toBeCloseTo(-125);
 });
 
@@ -297,7 +297,7 @@ it('plays one combined corner hit, with no repeat as the cat moves back inside',
     stepFlight(path, wall, 1 / 240, undefined, undefined, 1 / 240, undefined, hit);
   }
   expect(hit).toHaveBeenCalledOnce();
-  expect(hit).toHaveBeenCalledWith({ speed: 500, heat: 0, axis: 'x' });
+  expect(hit).toHaveBeenCalledWith({ speed: 500, tangent: 0, heat: 0, axis: 'x' });
 });
 
 it.each([-1, 1])('fans both halves inward at a grazing horizontal wall (%s)', (sign) => {

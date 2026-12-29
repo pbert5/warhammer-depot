@@ -225,7 +225,6 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
     </div>
   );
   const settings = {
-    onMerge: () => puppySound('merge', level),
     scrollScale: scene ? Number(scene.neonScrollPercent) / 100 : 0.5,
     response: scene ? soupResponse(Number(scene.neonSoup)) : 1,
     limitBoost: scene?.neonLimitBoost === 'true',

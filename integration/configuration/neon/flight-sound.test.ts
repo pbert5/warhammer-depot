@@ -33,12 +33,15 @@ it('hears relative momentum and the delivered impulse even at identical closing 
 });
 
 it('distinguishes a grazing wall tap from a hard hit and follows a throw across the stage', () => {
-  const wall = { kind: 'wall', speed: 1500, axis: 'x', heat: 0.8, radius: 30, pan: 1 } as const;
+  const wall = { kind: 'wall', speed: 1500, tangent: 0, axis: 'x', heat: 0.8, radius: 30, pan: 1 } as const;
   const hard = flightMix(wall);
   const graze = flightMix({ ...wall, speed: 60 });
   expect(hard.gain).toBeGreaterThan(graze.gain);
   expect(hard.cutoff).toBeGreaterThan(graze.cutoff);
   expect(hard.bend).toBeGreaterThan(graze.bend);
+  const oblique = flightMix({ ...wall, tangent: 900 });
+  expect(oblique.gain).toBeLessThan(hard.gain);
+  expect(oblique.rate).toBeGreaterThan(hard.rate);
   expect(hard.rate).toBeLessThan(flightMix({ ...wall, radius: 12 }).rate);
   expect(flightMix({ ...wall, axis: 'y' }).bend).toBeLessThan(1);
   const left = flightMix({ ...wall, kind: 'throw', vx: -1400 });
@@ -50,10 +53,11 @@ it('distinguishes a grazing wall tap from a hard hit and follows a throw across 
 
 it('plays each take once per round without immediate repeats between rounds', () => {
   const pick = clipPicker();
-  expect(flightClips.bump).toHaveLength(21);
-  expect(flightClips.wall).toHaveLength(11);
+  expect(Object.keys(flightClips)).toHaveLength(9);
   for (const kind of Object.keys(flightClips) as (keyof typeof flightClips)[]) {
     const times = flightClips[kind];
+    expect(times).toHaveLength(101);
+    expect(times[0]).toBe(0);
     let previous = -1;
     for (let round = 0; round < 3; round++) {
       const takes = new Set<number>();
@@ -66,5 +70,18 @@ it('plays each take once per round without immediate repeats between rounds', ()
       }
       expect(takes).toEqual(new Set(times.slice(0, -1).map(ms => ms / 1000)));
     }
+  }
+});
+
+it('pins each layer to its flight across interleaved collisions and rerolls on a new grab', () => {
+  const pick = clipPicker();
+  const first = {};
+  const second = {};
+  for (const kind of ['bump', 'spark', 'wall', 'split'] as const) {
+    const a = pick(kind, first);
+    const b = pick(kind, second);
+    expect(a.offset).not.toBe(b.offset);
+    expect(pick(kind, first)).toEqual(a);
+    expect(pick(kind, second)).toEqual(b);
   }
 });

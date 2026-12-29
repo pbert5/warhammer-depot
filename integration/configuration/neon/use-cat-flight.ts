@@ -6,11 +6,12 @@ import type { Gesture } from './flight-sound';
 import { clamp, flightPath, openBorders, release, scrollFlight, splitAtWall, stepFlight, trailAngle, type FlightKind, type FlightPath, type Point, type WallContact } from './flight-motion';
 
 export const FlightSettings = createContext({
-  scrollScale: 0.5, damping: 1, response: 1, limitBoost: false, ...openBorders, onMerge: () => {}
+  scrollScale: 0.5, damping: 1, response: 1, limitBoost: false, ...openBorders
 });
 
 export type FragmentFlight = {
   path: FlightPath;
+  action?: object;
   src: string;
   assetId?: string;
   artKind: 'cat' | 'prop' | 'balloon';
@@ -85,6 +86,7 @@ export function useCatFlight(options: FlightOptions) {
   const { fragment, kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId } = options;
   const [arrival, setArrival] = useState<'initial' | 'waiting' | 'edge'>('initial');
   const pathRef = useRef<ReturnType<typeof flightPath> | null>(null);
+  const actionRef = useRef<object | null>(null);
   useLayoutEffect(() => { latest.current = { ...options, settings }; });
 
   useLayoutEffect(() => {
@@ -172,6 +174,14 @@ export function useCatFlight(options: FlightOptions) {
       return flight;
     }
     let path = pathRef.current ?? fragment?.path ?? launch();
+    // Preserve a live flight through route/rerender cleanup, while every new
+    // arrival gets a fresh identity. Split fragments explicitly inherit theirs.
+    let action = (pathRef.current ? actionRef.current : null) ?? fragment?.action ?? {};
+    actionRef.current = action;
+    function startAction() {
+      action = {};
+      actionRef.current = action;
+    }
     // Fragment seeds use body coordinates until the first paint orients the art.
     advanced = Boolean(fragment && !pathRef.current);
 
@@ -179,13 +189,16 @@ export function useCatFlight(options: FlightOptions) {
     function gesture(kind: Gesture) {
       sound?.({
         kind, radius: local.radius, pan: pan(), heat: path.heat,
-        speed: Math.hypot(path.vx, path.vy), vx: path.vx
+        speed: Math.hypot(path.vx, path.vy), vx: path.vx, assetId, action
       });
     }
-    petSound.current = () => gesture('pet');
+    petSound.current = () => {
+      startAction();
+      gesture('pet');
+    };
 
     function wall(contact: WallContact) {
-      sound?.({ kind: 'wall', ...contact, radius: local.radius, pan: pan() });
+      sound?.({ kind: 'wall', ...contact, radius: local.radius, pan: pan(), assetId, action });
     }
 
     function rebound(axis: 'x' | 'y', split: boolean) {
@@ -195,7 +208,7 @@ export function useCatFlight(options: FlightOptions) {
       if (!parts || !image) return loop?.rebound();
       const scale = Number.parseFloat(getComputedStyle(button).scale) || 1;
       if (!splits.spawn({
-        path: parts.twin, src: image.currentSrc || image.src, assetId, artKind, trail,
+        path: parts.twin, action, src: image.currentSrc || image.src, assetId, artKind, trail,
         sourceWidth: Number(image.getAttribute('width')) || image.naturalWidth,
         sourceHeight: Number(image.getAttribute('height')) || image.naturalHeight,
         width: artWidth / scale, height: artHeight / scale, scale: scale * Math.SQRT1_2
@@ -337,7 +350,9 @@ export function useCatFlight(options: FlightOptions) {
       measure();
       advanced = true;
       paint();
-      latest.current.settings.onMerge();
+      // The merge changes the painted size and blended heat. Use the same
+      // gesture path as split so pitch, gain and pan follow the survivor.
+      gesture('merge');
     }
 
     function syncSettings() {
@@ -382,6 +397,7 @@ export function useCatFlight(options: FlightOptions) {
     function down(event: PointerEvent) {
       if (drag || event.button !== 0) return;
       event.preventDefault();
+      startAction();
       measure();
       const rect = button.getBoundingClientRect();
       const start = { x: rect.left + rect.width / 2 - bounds.left, y: rect.top + rect.height / 2 - bounds.top };
@@ -443,6 +459,7 @@ export function useCatFlight(options: FlightOptions) {
       if (drag) return;
       if (event.key === 'Home') {
         event.preventDefault();
+        startAction();
         if (storageKey) remember(storageKey);
         placed = undefined;
         button.dataset.placed = 'false';
@@ -454,7 +471,10 @@ export function useCatFlight(options: FlightOptions) {
       const direction = nudges[event.key];
       if (!direction) return;
       event.preventDefault();
-      if (!event.repeat) gesture('grab');
+      if (!event.repeat) {
+        startAction();
+        gesture('grab');
+      }
       const rect = button.getBoundingClientRect();
       keyboard = true;
       position({
@@ -482,6 +502,8 @@ export function useCatFlight(options: FlightOptions) {
     if (moving) {
       loop = joinFlights(button.closest('.puppynet') ?? scene, {
         catSprite: artKind === 'prop' ? undefined : assetId,
+        assetId,
+        get action() { return action; },
         onContact: sound && (contact => sound({ kind: 'bump', ...contact })),
         get path() { return path; },
         get stage() { return stage; },

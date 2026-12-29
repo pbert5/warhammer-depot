@@ -37,6 +37,12 @@ it('exchanges momentum on a direct hit and keeps tangential motion', () => {
 it('reports one accepted contact with heat, mass, force and stereo position', () => {
   const a = cat(500, 350);
   const b = cat(535, -50, 15);
+  const actionA = {};
+  const actionB = {};
+  a.assetId = 'big-cat';
+  b.assetId = 'small-cat';
+  a.action = actionA;
+  b.action = actionB;
   a.path.heat = 0.6;
   a.path.rules = b.path.rules = { borders: 'hot', borderSeconds: 0, hitImmunity: false };
   a.path.hotFrom = Symbol();
@@ -47,8 +53,8 @@ it('reports one accepted contact with heat, mass, force and stereo position', ()
   collide(a, b);
   expect(contact).toHaveBeenCalledOnce();
   expect(contact.mock.calls[0][0]).toMatchObject({
-    a: { mass: a.mass, radius: a.radius, heat: 0.6, normalSpeed: 350 },
-    b: { mass: b.mass, radius: b.radius, heat: 0, normalSpeed: 50 },
+    a: { assetId: 'big-cat', action: actionA, mass: a.mass, radius: a.radius, heat: 0.6, normalSpeed: 350 },
+    b: { assetId: 'small-cat', action: actionB, mass: b.mass, radius: b.radius, heat: 0, normalSpeed: 50 },
     closing: 400,
     pan: expect.any(Number)
   });

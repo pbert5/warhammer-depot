@@ -4,6 +4,8 @@ import { clamp, speedLimit, throwSpeed, type FlightPath, type Point, type Stage 
 
 export type Body = {
   catSprite?: string;
+  assetId?: string;
+  action?: object;
   canSplit?: boolean;
   path: FlightPath;
   stage: Stage;
@@ -18,6 +20,8 @@ export type Body = {
 };
 
 export type FlightContactBody = {
+  assetId?: string;
+  action?: object;
   mass: number;
   radius: number;
   heat: number;
@@ -338,8 +342,8 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   if (!impulse) return;
   // Capture both sides before heat changes hands, once for the pair.
   (a.onContact ?? b.onContact)?.({
-    a: { mass: a.mass, radius: a.radius, heat: p.heat, normalSpeed: ax * nx + (ay + scrollA) * ny },
-    b: { mass: b.mass, radius: b.radius, heat: q.heat, normalSpeed: -(bx * nx + (by + scrollB) * ny) },
+    a: { assetId: a.assetId, action: a.action, mass: a.mass, radius: a.radius, heat: p.heat, normalSpeed: ax * nx + (ay + scrollA) * ny },
+    b: { assetId: b.assetId, action: b.action, mass: b.mass, radius: b.radius, heat: q.heat, normalSpeed: -(bx * nx + (by + scrollB) * ny) },
     closing,
     impulse,
     pan: clamp((p.x + a.offsetX + q.x + b.offsetX) / Math.max(1, a.stage.width) - 1, -1, 1)
