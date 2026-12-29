@@ -2,7 +2,12 @@ import { expect, test, type Page } from './fixtures';
 import { readFileSync } from 'node:fs';
 import { flightClips } from '../src/configuration/neon/flight-clips';
 
-type SoundWindow = Window & { playedCues?: string[]; wallTakes?: number[]; accents?: AudioBuffer[] };
+type SoundWindow = Window & {
+  playedCues?: string[];
+  wallTakes?: number[];
+  petRates?: number[];
+  signatureIds?: Array<{ kind: string; id: number }>;
+};
 
 test('Extreme Nyan sounds have 900 distinct cuts inside their PCM banks', () => {
   const recordings = new Set<string>();
@@ -58,9 +63,20 @@ async function openScene(page: Page, count: number) {
     const played: string[] = [];
     (window as SoundWindow).playedCues = played;
     const walls: number[] = [];
-    const accents: AudioBuffer[] = [];
+    const petRates: number[] = [];
+    (window as SoundWindow).petRates = petRates;
+    const rates = new WeakMap<AudioParam, number>();
+    const setValue = AudioParam.prototype.setValueAtTime;
+    AudioParam.prototype.setValueAtTime = function (value, when) {
+      rates.set(this, value);
+      return setValue.call(this, value, when);
+    };
+    const signatureIds: Array<{ kind: string; id: number }> = [];
+    const signatures = new WeakMap<AudioBuffer, number>();
+    let nextSignature = 1;
+    let lastKind = '';
     (window as SoundWindow).wallTakes = walls;
-    (window as SoundWindow).accents = accents;
+    (window as SoundWindow).signatureIds = signatureIds;
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (when, offset, duration) {
       start.call(this, when, offset, duration);
@@ -70,11 +86,18 @@ async function openScene(page: Page, count: number) {
       const bank = Object.entries(clips).find(([, times]) =>
         times.at(-1) === length && times.slice(0, -1).includes(ms));
       if (bank) {
+        lastKind = bank[0];
         played.push(bank[0]);
+        if (bank[0] === 'pet') petRates.push(rates.get(this.playbackRate) ?? 0);
         if (bank[0] === 'wall') walls.push(ms);
       } else if (length < 350) {
+        let id = signatures.get(this.buffer);
+        if (!id) {
+          id = nextSignature++;
+          signatures.set(this.buffer, id);
+        }
         played.push('signature');
-        accents.push(this.buffer);
+        signatureIds.push({ kind: lastKind || 'signature', id });
       }
     };
   }, flightClips);
@@ -82,7 +105,9 @@ async function openScene(page: Page, count: number) {
 
   await cat.press('Enter');
   await expect.poll(sounds).toEqual(expect.arrayContaining(['pet', 'signature']));
-  expect((await sounds()).filter(kind => kind === 'signature')).toHaveLength(1);
+  await expect.poll(() => page.evaluate(() =>
+    (window as SoundWindow).signatureIds?.filter(({ kind }) => kind === 'pet').length ?? 0
+  )).toBe(1);
   const rect = (await cat.boundingBox())!;
   await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
   await page.mouse.down();
@@ -120,16 +145,31 @@ test('Extreme Nyan plays a hot throw, rebounds and split, and respects mute', as
   await expect.poll(sounds).toEqual(expect.arrayContaining(['grab', 'throw', 'wall', 'spark', 'split']));
   await expect.poll(() => page.evaluate(() => (window as SoundWindow).wallTakes?.length)).toBeGreaterThanOrEqual(2);
   const sequence = await page.evaluate(() => {
-    const { accents = [], wallTakes } = window as SoundWindow;
+    const { signatureIds = [], wallTakes = [] } = window as SoundWindow;
+    const ids = (kind: string) => signatureIds.filter(item => item.kind === kind).map(item => item.id);
     return {
-      freshAfterPet: accents[0] !== accents[1],
-      flightAccents: new Set(accents.slice(1)).size,
-      wallTakes: new Set(wallTakes).size
+      classes: new Set(signatureIds.map(({ kind }) => kind)).size,
+      accents: new Set(signatureIds.map(({ id }) => id)).size,
+      wallAccents: ids('wall').length,
+      sparkAccents: ids('spark').length,
+      wallStarts: wallTakes.length,
+      wallClips: new Set(wallTakes).size
     };
   });
-  expect(sequence).toEqual({ freshAfterPet: true, flightAccents: 1, wallTakes: 1 });
+  expect(sequence.classes).toBe(6);
+  expect(sequence.accents).toBe(6);
+  expect(sequence.wallAccents).toBe(sequence.wallStarts);
+  expect(sequence.sparkAccents).toBe(sequence.wallStarts);
+  expect(sequence.wallClips).toBe(1);
+  // The first cat is still the original actor, now at half the painted area.
+  await cat.press('Enter');
+  const rates = () => page.evaluate(() => (window as SoundWindow).petRates ?? []);
+  await expect.poll(rates).toHaveLength(2);
+  const [before, after] = await rates();
+  expect(before).toBeGreaterThan(0);
+  expect(after).toBeGreaterThan(before * 1.12);
   const played = await sounds();
-  expect(played.filter(kind => kind === 'pet')).toHaveLength(1);
+  expect(played.filter(kind => kind === 'pet')).toHaveLength(2);
   await page.getByRole('slider', { name: 'Sound intensity' }).press('Home');
   await page.clock.runFor(100);
   await cat.press('Enter');
