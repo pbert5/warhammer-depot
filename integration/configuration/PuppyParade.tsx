@@ -3,6 +3,8 @@ import { nyanVariants, type NyanVariant } from './nyan-cat/variants';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { catWidth, launchDelay } from './neon/flight-motion';
 import { useCatFlight } from './neon/use-cat-flight';
+import banners from './messages/banners.json';
+import { shuffleMessages } from './messages/shuffle';
 import './puppy-parade.css';
 
 const captions = [
@@ -90,17 +92,6 @@ function PixelPuppy({ coat }: { coat: string }) {
   );
 }
 
-const catCaptions = [
-  'i can haz gender euphoria??',
-  'trans rights! meow or never!',
-  'nyaa.exe downloaded a new gender',
-  'hiss-terical levels of estrogen',
-  'is dis a tactical blep?',
-  'ur pronouns are safe wif me!',
-  'i eated teh movement phase',
-  'local cat girl achieves orbit',
-  'i brought u a tiny sword :3'
-];
 const speeds = [1, 1.85, 0.55];
 const reactions = ['wink', 'surprise', 'love'] as const;
 const motionQuery = '(prefers-reduced-motion: reduce)';
@@ -124,7 +115,7 @@ type Flight = {
   variant: NyanVariant;
   lane: number;
   lanes: number;
-  banner: boolean;
+  banner?: string;
   width: number;
 };
 
@@ -219,7 +210,7 @@ function Runner({ style, flight, onPet, onFlightEnd }: {
       {flight.banner && (
         <span>
           {speed === 1 ? 'ZOOMIES! ×1.85' : speed === 2 ? 'eepy mode ×0.55'
-            : catCaptions[flight.id % catCaptions.length]}
+            : flight.banner}
         </span>
       )}
     </button>
@@ -243,7 +234,8 @@ function NyanFlights({ plan, style, onPet, onNyanCrossing }: {
   onPet: () => void;
   onNyanCrossing?: (crossing: boolean) => void;
 }) {
-  const [flights, setFlights] = useState<Flight[]>([]);
+  const [captions] = useState(() => shuffleMessages(banners));
+  const [{ flights }, setQueue] = useState({ flights: [] as Flight[], nextCaption: 0 });
   const nextFlight = useRef(0);
   const variants = useRef(plan.variants);
   const variantIds = plan.variants.map(({ id }) => id).join(',');
@@ -261,7 +253,10 @@ function NyanFlights({ plan, style, onPet, onNyanCrossing }: {
   }, [crossing, onNyanCrossing]);
 
   const endFlight = useCallback((id: number) => {
-    setFlights((current) => current.filter((flight) => flight.id !== id));
+    setQueue((queue) => ({
+      ...queue,
+      flights: queue.flights.filter((flight) => flight.id !== id)
+    }));
   }, []);
 
   useEffect(() => {
@@ -287,15 +282,21 @@ function NyanFlights({ plan, style, onPet, onNyanCrossing }: {
           const distance = Math.floor(slot / 2);
           return slot % 2 === 0 ? distance : limit - 1 - distance;
         });
-        setFlights((current) => {
-          const filled = new Set(current.map((flight) => flight.lane));
+        setQueue(({ flights, nextCaption }) => {
+          const filled = new Set(flights.map((flight) => flight.lane));
           const free = laneOrder.filter((lane) => !filled.has(lane));
-          let banners = current.filter((flight) => flight.banner).length;
-          return [...current, ...starters.slice(0, free.length).map((flight, index) => {
-            const banner = flight.banner && banners < 2;
-            if (banner) banners++;
+          // Only consume a caption when a banner actually gets a lane.
+          let available = 2 - flights.filter((flight) => flight.banner).length;
+          const arrivals = starters.slice(0, free.length).map((flight, index) => {
+            let banner: string | undefined;
+            if (flight.banner && available > 0) {
+              banner = captions[nextCaption];
+              nextCaption = (nextCaption + 1) % captions.length;
+              available--;
+            }
             return { ...flight, banner, lane: free[index], lanes: limit };
-          })];
+          });
+          return { flights: [...flights, ...arrivals], nextCaption };
         });
       }
       timeout = window.setTimeout(launch, launchDelay(every, jitter));
@@ -303,7 +304,7 @@ function NyanFlights({ plan, style, onPet, onNyanCrossing }: {
 
     function reset() {
       clearTimeout(timeout);
-      setFlights((current) => current.length ? [] : current);
+      setQueue((queue) => queue.flights.length ? { ...queue, flights: [] } : queue);
       if (limit > 0 && variantIds && every > 0 && chance > 0 && !motion.matches && !document.hidden) {
         timeout = window.setTimeout(launch, firstCrossingDelay);
       }
@@ -317,7 +318,7 @@ function NyanFlights({ plan, style, onPet, onNyanCrossing }: {
       motion.removeEventListener('change', reset);
       document.removeEventListener('visibilitychange', reset);
     };
-  }, [batch, chance, every, jitter, limit, variantIds, bannerChance, mean, sd]);
+  }, [batch, chance, every, jitter, limit, variantIds, bannerChance, mean, sd, captions]);
 
   return flights.map((flight) => (
     <Runner

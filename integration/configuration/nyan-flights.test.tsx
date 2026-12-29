@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
+import banners from './messages/banners.json';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { findNyanVariant, PuppyParade, type NyanFlightPlan } from './PuppyParade';
 
@@ -87,6 +88,24 @@ it('assigns distinct lanes, caps concurrent flights, and reports one aggregate c
   rerender(parade({ ...plan, every: 0 }, crossing, pet));
   expect(cats()).toHaveLength(0);
   expect(crossing.mock.calls).toEqual([[true], [false]]);
+});
+
+it('gives each launched banner its own message and restores it after cycling speeds', () => {
+  const { rerender } = render(parade());
+  advance(450);
+  const [first, second] = cats();
+  const caption = first.querySelector('span')!.textContent;
+  expect(banners).toContain(caption);
+  expect(banners).toContain(second.textContent);
+  expect(second.textContent).not.toBe(caption);
+  rerender(parade());
+  expect(first).toHaveTextContent(caption!);
+  fireEvent.click(first);
+  expect(first).toHaveTextContent('ZOOMIES! ×1.85');
+  fireEvent.click(first);
+  expect(first).toHaveTextContent('eepy mode ×0.55');
+  fireEvent.click(first);
+  expect(first).toHaveTextContent(caption!);
 });
 
 it('rolls probability and shifts the interval by the configured jitter', () => {
