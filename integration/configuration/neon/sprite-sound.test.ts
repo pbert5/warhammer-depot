@@ -13,15 +13,20 @@ it('covers all draggable artwork and collapses stills, animations and model revi
     expect(spriteVoice(stillNeonArt(item).id)).toBe(family);
     families.add(family);
   }
-  for (const item of neonModels) families.add(spriteVoice(item.id));
+  for (const item of neonModels) {
+    families.add(spriteVoice(item.id));
+    if (item.id.startsWith('glb-misc-x')) {
+      expect(spriteVoice(item.id)).toBe(spriteVoice(item.id.replace('glb-misc-', 'misc--')));
+    }
+  }
   expect(families).toEqual(new Set(Object.keys(voices)));
   expect(spriteVoice('angel--gif')).toBe(spriteVoice('angel--short'));
   expect(spriteVoice('a2d20df9e710fd2e8b9179264169146a')).toBe(spriteVoice('glitch-nyan-cat--gif'));
   expect(spriteVoice('honey-bee-nyan-balloon--gif')).toBe(spriteVoice('glb-honeybeeballoon-anim'));
 });
 
-it('draws 30 different accents per family and class, with quiet edges', () => {
-  expect(signatureCount).toBe(30);
+it('draws 20 different accents per family and class, with quiet edges', () => {
+  expect(signatureCount).toBe(20);
   const draw = takePicker();
   for (const [key, voice] of Object.entries(voices)) {
     for (const bank of Object.keys(flightClips)) {
@@ -50,4 +55,14 @@ it('gives one character distinct articulations for all nine actions', () => {
   const take = renderSignature(voices.biker, 'grab', 5);
   expect(take).toEqual(renderSignature(voices.biker, 'grab', 5));
   expect(take).not.toEqual(renderSignature(voices.angel, 'grab', 5));
+});
+
+it('routes props and their costumes to the matching recorded material', () => {
+  for (const [id, material] of Object.entries({
+    'fancy--gif': 'clink', 'birthday-nyan-balloon--gif': 'frosting', 'glb-misc-x67': 'frosting',
+    'disco--short': 'disco', 'misc--x37': 'disco', 'glb-misc-x19': 'heartbeat',
+    'floppy--gif': 'save', 'misc--x62': 'save'
+  })) {
+    expect(voices[spriteVoice(id)].material).toBe(material);
+  }
 });

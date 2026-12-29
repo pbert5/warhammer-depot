@@ -1,32 +1,55 @@
 import { expect, it } from 'vitest';
 import { flightClips } from './flight-clips';
-import { clipPicker, flightMix, sizePitch } from './flight-sound';
+import { clipPicker, flightMix, sizeVolume } from './flight-sound';
 
 const big = { mass: 400, radius: 40, heat: 1, normalSpeed: 500 };
 const small = { mass: 100, radius: 20, heat: 0, normalSpeed: 200 };
 const hit = { kind: 'bump', a: big, b: small, closing: 700, impulse: 1400, pan: -0.3 } as const;
 
-it('gives size the strongest influence on meows, including after a merge or split', () => {
+it('uses size as a softly bounded volume factor', () => {
   const pet = { kind: 'pet', radius: 25, heat: 0, speed: 0, pan: 0, vx: 0 } as const;
   const normal = flightMix(pet);
   const tiny = flightMix({ ...pet, radius: 25 * Math.SQRT1_2 });
   const big = flightMix({ ...pet, radius: 25 * Math.SQRT2, speed: 1600, heat: 1 });
   expect(normal.rate).toBe(1);
-  expect(tiny.rate).toBeGreaterThan(1.15);
-  expect(big.rate).toBeLessThan(0.9);
-  expect(tiny.rate).toBeGreaterThan(sizePitch(25 * Math.SQRT1_2));
-  expect(sizePitch(5, true)).toBeGreaterThan(sizePitch(8, true));
-  expect(sizePitch(140, true)).toBeLessThan(sizePitch(100, true));
-  expect(sizePitch(0, true)).toBe(1);
+  expect(tiny.gain).toBeLessThan(normal.gain);
+  expect(big.gain).toBeGreaterThan(normal.gain);
+  expect(sizeVolume(12.5)).toBeGreaterThanOrEqual(0.5);
+  expect(sizeVolume(12.5)).toBeLessThan(0.65);
+  expect(sizeVolume(50)).toBeGreaterThan(1.3);
+  expect(sizeVolume(50)).toBeLessThan(1.55);
+  expect(sizeVolume(0)).toBe(1);
 });
 
-it('sweeps up from large to small, down from small to large, regardless of solver order', () => {
+it('keeps size and mass out of initial pitch and bend at fixed motion', () => {
+  const smallPet = flightMix({ kind: 'pet', radius: 12, heat: 0, speed: 900, pan: 0, vx: 0 });
+  const bigPet = flightMix({ kind: 'pet', radius: 50, heat: 0, speed: 900, pan: 0, vx: 0 });
+  expect(bigPet.rate).toBe(smallPet.rate);
+  const a = { ...big, radius: 20, mass: 100 };
+  const b = { ...small, radius: 40, mass: 400 };
+  const first = flightMix({ ...hit, a, b });
+  const second = flightMix(hit);
+  expect(second.rate).toBe(first.rate);
+  expect(second.bend).toBe(first.bend);
+  expect(second.cutoff).toBeGreaterThan(first.cutoff);
+  expect(flightMix({ ...hit, closing: 0, impulse: 0 }).rate).toBe(1);
+});
+
+it('uses nonzero speed to vary pitch across every gesture family', () => {
+  for (const kind of ['pet', 'grab', 'drop', 'split', 'merge', 'throw'] as const) {
+    const slow = flightMix({ kind, radius: 25, heat: 0, speed: 1, pan: 0, vx: 1 });
+    const fast = flightMix({ kind, radius: 25, heat: 0, speed: 1400, pan: 0, vx: 1400 });
+    expect(fast.rate).not.toBe(slow.rate);
+  }
+});
+
+it('bends up when the faster sprite carries the heat, regardless of solver order', () => {
   const outgoing = flightMix(hit);
   expect(flightMix({ ...hit, a: small, b: big })).toEqual(outgoing);
   const incoming = flightMix({ ...hit, a: { ...big, heat: 0 }, b: { ...small, heat: 1 } });
   expect(outgoing.bend).toBeGreaterThan(1);
   expect(incoming.bend).toBeLessThan(1);
-  expect(outgoing.rate).toBeLessThan(incoming.rate);
+  expect(outgoing.rate).toBe(incoming.rate);
   const partial = flightMix({ ...hit, a: { ...big, heat: 0.4 } });
   expect(partial.spark).toBeLessThan(outgoing.spark);
   expect(partial.spark).toBeGreaterThan(0);
@@ -42,8 +65,9 @@ it('hears relative momentum and the delivered impulse even at identical closing 
   const otherStriker = flightMix({
     ...hit, a: { ...big, normalSpeed: 0 }, b: { ...small, normalSpeed: 700 }
   });
-  expect(otherStriker.rate).toBeGreaterThan(full.rate);
+  expect(otherStriker.rate).toBe(full.rate);
   expect(otherStriker.bend).toBeLessThan(full.bend);
+  expect(otherStriker.gain).toBeGreaterThan(full.gain);
 });
 
 it('distinguishes a grazing wall tap from a hard hit and follows a throw across the stage', () => {
@@ -56,7 +80,7 @@ it('distinguishes a grazing wall tap from a hard hit and follows a throw across 
   const oblique = flightMix({ ...wall, tangent: 900 });
   expect(oblique.gain).toBeLessThan(hard.gain);
   expect(oblique.rate).toBeGreaterThan(hard.rate);
-  expect(hard.rate).toBeLessThan(flightMix({ ...wall, radius: 12 }).rate);
+  expect(hard.rate).toBe(flightMix({ ...wall, radius: 12 }).rate);
   expect(flightMix({ ...wall, axis: 'y' }).bend).toBeLessThan(1);
   const left = flightMix({ ...wall, kind: 'throw', vx: -1400 });
   const right = flightMix({ ...wall, kind: 'throw', speed: 400, vx: 400 });

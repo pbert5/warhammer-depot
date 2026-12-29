@@ -5,7 +5,8 @@ import { flightClips } from '../src/configuration/neon/flight-clips';
 type SoundWindow = Window & {
   playedCues?: string[];
   wallTakes?: number[];
-  petRates?: number[];
+  petGains?: number[];
+  activeFlightSounds?: number;
   signatureIds?: Array<{ kind: string; id: number }>;
 };
 
@@ -63,14 +64,18 @@ async function openScene(page: Page, count: number) {
     const played: string[] = [];
     (window as SoundWindow).playedCues = played;
     const walls: number[] = [];
-    const petRates: number[] = [];
-    (window as SoundWindow).petRates = petRates;
-    const rates = new WeakMap<AudioParam, number>();
-    const setValue = AudioParam.prototype.setValueAtTime;
-    AudioParam.prototype.setValueAtTime = function (value, when) {
-      rates.set(this, value);
-      return setValue.call(this, value, when);
+    const petGains: number[] = [];
+    (window as SoundWindow).petGains = petGains;
+    // Each voice creates its gain just before it starts. Read the real node
+    // without replacing the AudioParam or modifying its automation.
+    let latestGain: GainNode | undefined;
+    const createGain = AudioContext.prototype.createGain;
+    AudioContext.prototype.createGain = function () {
+      latestGain = createGain.call(this);
+      return latestGain;
     };
+    const meter = window as SoundWindow;
+    meter.activeFlightSounds = 0;
     const signatureIds: Array<{ kind: string; id: number }> = [];
     const signatures = new WeakMap<AudioBuffer, number>();
     let nextSignature = 1;
@@ -81,6 +86,10 @@ async function openScene(page: Page, count: number) {
     AudioBufferSourceNode.prototype.start = function (when, offset, duration) {
       start.call(this, when, offset, duration);
       if (!this.buffer || this.context.state !== 'running' || !duration) return;
+      meter.activeFlightSounds = (meter.activeFlightSounds ?? 0) + 1;
+      this.addEventListener('ended', () => {
+        meter.activeFlightSounds = (meter.activeFlightSounds ?? 1) - 1;
+      }, { once: true });
       const ms = Math.round((offset ?? 0) * 1000);
       const length = Math.round(this.buffer.duration * 1000);
       const bank = Object.entries(clips).find(([, times]) =>
@@ -88,7 +97,7 @@ async function openScene(page: Page, count: number) {
       if (bank) {
         lastKind = bank[0];
         played.push(bank[0]);
-        if (bank[0] === 'pet') petRates.push(rates.get(this.playbackRate) ?? 0);
+        if (bank[0] === 'pet' && latestGain) petGains.push(latestGain.gain.value);
         if (bank[0] === 'wall') walls.push(ms);
       } else if (length < 350) {
         let id = signatures.get(this.buffer);
@@ -150,24 +159,30 @@ test('Extreme Nyan plays a hot throw, rebounds and split, and respects mute', as
     return {
       classes: new Set(signatureIds.map(({ kind }) => kind)).size,
       accents: new Set(signatureIds.map(({ id }) => id)).size,
-      wallAccents: ids('wall').length,
-      sparkAccents: ids('spark').length,
+      wallAccents: new Set(ids('wall')).size,
+      sparkAccents: new Set(ids('spark')).size,
       wallStarts: wallTakes.length,
+      wallCount: ids('wall').length,
+      sparkCount: ids('spark').length,
       wallClips: new Set(wallTakes).size
     };
   });
   expect(sequence.classes).toBe(6);
   expect(sequence.accents).toBe(6);
-  expect(sequence.wallAccents).toBe(sequence.wallStarts);
-  expect(sequence.sparkAccents).toBe(sequence.wallStarts);
+  expect(sequence.wallAccents).toBe(1);
+  expect(sequence.sparkAccents).toBe(1);
   expect(sequence.wallClips).toBe(1);
+  expect(sequence.wallCount).toBe(sequence.wallStarts);
+  expect(sequence.sparkCount).toBe(sequence.wallStarts);
   // The first cat is still the original actor, now at half the painted area.
+  // Wait for the previous voices so crowd attenuation cannot explain the drop.
+  await expect.poll(() => page.evaluate(() => (window as SoundWindow).activeFlightSounds)).toBe(0);
   await cat.press('Enter');
-  const rates = () => page.evaluate(() => (window as SoundWindow).petRates ?? []);
-  await expect.poll(rates).toHaveLength(2);
-  const [before, after] = await rates();
+  const gainsAfterPet = () => page.evaluate(() => (window as SoundWindow).petGains ?? []);
+  await expect.poll(gainsAfterPet).toHaveLength(2);
+  const [before, after] = await gainsAfterPet();
   expect(before).toBeGreaterThan(0);
-  expect(after).toBeGreaterThan(before * 1.12);
+  expect(after).toBeLessThan(before * 0.94);
   const played = await sounds();
   expect(played.filter(kind => kind === 'pet')).toHaveLength(2);
   await page.getByRole('slider', { name: 'Sound intensity' }).press('Home');

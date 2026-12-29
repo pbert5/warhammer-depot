@@ -6,6 +6,7 @@ const wall = { kind: 'wall', axis: 'x', speed: 800, tangent: 0, heat: 1, radius:
 const grab = { kind: 'grab', vx: 0, speed: 0, heat: 0, radius: 40, pan: 0 } as const;
 
 function audio() {
+  const gains: Array<ReturnType<typeof node>> = [];
   const starts = vi.fn();
   const stop = vi.fn();
   const close = vi.fn(async () => {});
@@ -19,12 +20,16 @@ function audio() {
   const node = () => ({
     connect: (output: unknown) => output, gain: parameter(), pan: parameter(), frequency: parameter()
   });
-  const sources: Array<{ onended?: () => void; playbackRate: ReturnType<typeof parameter> }> = [];
+  const sources: Array<{ buffer?: object; onended?: () => void; playbackRate: ReturnType<typeof parameter> }> = [];
   vi.stubGlobal('AudioContext', class {
     state = 'running';
     currentTime = 2;
     createBuffer = createBuffer;
-    createGain = node;
+    createGain = () => {
+      const gain = node();
+      gains.push(gain);
+      return gain;
+    };
     createStereoPanner = node;
     createBiquadFilter = node;
     decodeAudioData = decode;
@@ -37,7 +42,7 @@ function audio() {
   });
   vi.stubGlobal('fetch', vi.fn(async () => new Response(new ArrayBuffer(10))));
   vi.stubGlobal('navigator', { ...navigator, userActivation: { hasBeenActive: false } });
-  return { starts, stop, close, decode, createBuffer, sources };
+  return { starts, stop, close, decode, createBuffer, sources, gains };
 }
 
 afterEach(() => {
@@ -103,8 +108,44 @@ it('separates grab, throw, wall and spark accents and pins each until the next g
   expect(decode).toHaveBeenCalledTimes(4);
 });
 
+it('remembers each sprite pairing through a throw, including aliases and a reversed contact', async () => {
+  const { sources, starts, decode } = audio();
+  const time = vi.spyOn(performance, 'now').mockReturnValue(0);
+  const { result } = renderHook(useFlightSound, { initialProps: 5 });
+  fireEvent.pointerDown(document);
+  const a = { assetId: 'biker--gif', action: {}, radius: 42, mass: 400, heat: 1, normalSpeed: 420 };
+  await act(async () => result.current({ ...grab, ...a }));
+  let at = 0;
+  async function hit(assetId: string, reverse = false) {
+    const b = { ...a, assetId, action: {}, heat: 0 };
+    time.mockReturnValue(at += 150);
+    const index = sources.length;
+    await act(async () => result.current({
+      kind: 'bump', a: reverse ? b : a, b: reverse ? a : b, closing: 490, impulse: 810, pan: 0
+    }));
+    const layers = sources.slice(index);
+    expect(layers).toHaveLength(5);
+    layers.forEach(source => source.onended?.());
+    return {
+      bump: starts.mock.calls[index][1], spark: starts.mock.calls[index + 2][1],
+      accents: [layers[1].buffer, layers[3].buffer, layers[4].buffer]
+    };
+  }
+  const angel = await hit('angel--short');
+  const fish = await hit('misc--x82');
+  expect(fish.bump).not.toBe(angel.bump);
+  expect(fish.spark).not.toBe(angel.spark);
+  fish.accents.forEach((buffer, i) => expect(buffer).not.toBe(angel.accents[i]));
+  const again = await hit('angel--gif', true);
+  expect(again.bump).toBe(angel.bump);
+  expect(again.spark).toBe(angel.spark);
+  again.accents.forEach((buffer, i) => expect(buffer).toBe(angel.accents[i]));
+  // The WAV banks are shared. Only the selected cuts and generated voices change.
+  expect(decode).toHaveBeenCalledTimes(3);
+});
+
 it('lets each collision accent follow its own size and gives the spark to the hotter sprite', async () => {
-  const { sources, createBuffer } = audio();
+  const { sources, createBuffer, gains } = audio();
   const { result } = renderHook(useFlightSound, { initialProps: 5 });
   fireEvent.pointerDown(document);
   const a = { assetId: 'biker--gif', action: {}, radius: 42, mass: 400, heat: 0, normalSpeed: 420 };
@@ -112,12 +153,15 @@ it('lets each collision accent follow its own size and gives the spark to the ho
   await act(async () => result.current({ kind: 'bump', a, b, closing: 490, impulse: 810, pan: 0 }));
   const rates = sources.map(source => source.playbackRate.setValueAtTime.mock.calls[0][0]);
   expect(rates).toHaveLength(5);
-  expect(rates[1]).toBeLessThan(rates[0]);
-  expect(rates[4]).toBeGreaterThan(rates[0]);
-  expect(rates[3]).toBeGreaterThan(rates[2]);
+  expect(rates[1]).toBe(rates[0]);
+  expect(rates[4]).toBe(rates[0]);
+  expect(rates[3]).toBe(rates[2]);
+  // First gain is the overall output. The two voices follow their own radii.
+  expect(gains[2].gain.value).toBeGreaterThan(gains[5].gain.value);
+  expect(gains[4].gain.value).toBeCloseTo(gains[3].gain.value * 0.42);
   await act(async () => result.current({ ...wall, ...b }));
-  // Bump for each participant, the hot sprite's spark, and one new wall accent.
-  expect(createBuffer).toHaveBeenCalledTimes(4);
+  // A wall is a new contact type with its own spark and wall accent.
+  expect(createBuffer).toHaveBeenCalledTimes(5);
 });
 
 it('lets the simulation run without audio if the sound bank cannot be loaded', async () => {
@@ -131,4 +175,22 @@ it('lets the simulation run without audio if the sound bank cannot be loaded', a
   expect(starts).not.toHaveBeenCalled();
   unmount();
   expect(close).toHaveBeenCalledOnce();
+});
+
+it('loads each material on first use and keeps wall takes separate within a shared flight', async () => {
+  const { starts, createBuffer } = audio();
+  const time = vi.spyOn(performance, 'now').mockReturnValue(0);
+  const { result } = renderHook(useFlightSound, { initialProps: 5 });
+  fireEvent.pointerDown(document);
+  const action = {};
+  for (const [index, assetId] of ['misc--x37', 'fancy--short', 'glb-misc-x37'].entries()) {
+    time.mockReturnValue(160 * index);
+    await act(async () => result.current({ ...wall, action, assetId, heat: 0 }));
+  }
+  expect(starts.mock.calls[0][1]).not.toBe(starts.mock.calls[2][1]);
+  expect(starts.mock.calls[0][1]).toBe(starts.mock.calls[4][1]);
+  expect(createBuffer).toHaveBeenCalledTimes(2);
+  expect(fetch).toHaveBeenCalledTimes(3);
+  expect(fetch).toHaveBeenCalledWith(expect.stringContaining('disco.wav'));
+  expect(fetch).toHaveBeenCalledWith(expect.stringContaining('clink.wav'));
 });

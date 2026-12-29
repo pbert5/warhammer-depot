@@ -1,7 +1,8 @@
 import { createContext, useCallback, useLayoutEffect, useRef } from 'react';
 import { clamp } from './flight-motion';
-import { clipPicker, flightMix, sizePitch, takePicker, type Bank, type FlightCue } from './flight-sound';
-import { renderSignature, signatureCount, signatureRate } from './sprite-sound';
+import { clipPicker, flightMix, sizeVolume, takePicker, type Bank, type FlightCue } from './flight-sound';
+import { materialFrames, renderSignature, signatureCount, signatureRate } from './sprite-sound';
+import type { Material } from './sound-palette';
 import { spriteVoice, voices } from './sprite-voices';
 
 export const FlightSound = createContext<((cue: FlightCue) => void) | undefined>(undefined);
@@ -17,25 +18,67 @@ const banks: Record<Bank, string> = {
   merge: new URL('./flight-effects/merge.wav', import.meta.url).href,
 };
 
+const materials: Record<Material, string> = {
+  bee: new URL('./flight-materials/bee.wav', import.meta.url).href,
+  steel: new URL('./flight-materials/steel.wav', import.meta.url).href,
+  engine: new URL('./flight-materials/engine.wav', import.meta.url).href,
+  water: new URL('./flight-materials/water.wav', import.meta.url).href,
+  growl: new URL('./flight-materials/growl.wav', import.meta.url).href,
+  crunch: new URL('./flight-materials/crunch.wav', import.meta.url).href,
+  clink: new URL('./flight-materials/clink.wav', import.meta.url).href,
+  frosting: new URL('./flight-materials/frosting.wav', import.meta.url).href,
+  disco: new URL('./flight-materials/disco.wav', import.meta.url).href,
+  heartbeat: new URL('./flight-materials/heartbeat.wav', import.meta.url).href,
+  save: new URL('./flight-materials/save.wav', import.meta.url).href,
+};
+
+type Selection = { family: string; accents: Map<Bank, AudioBuffer> };
+
 function createPlayer(context: AudioContext, level: number) {
   const pick = clipPicker();
   const draw = takePicker();
-  const signatures = new WeakMap<object, Map<string, AudioBuffer>>();
-  function signature(id: string, bank: Bank, action: object = {}) {
-    const family = spriteVoice(id);
+  const flights = new WeakMap<object, Map<string, Selection>>();
+
+  // Both the base cut and the two voices belong to this throw and pairing.
+  // A different instance of the same class can answer with the same voice.
+  function select(action: object, key: string, family: string) {
+    const choices = flights.get(action) ?? new Map<string, Selection>();
+    let selection = choices.get(key);
+    if (!selection) {
+      selection = { family, accents: new Map() };
+      choices.set(key, selection);
+      flights.set(action, choices);
+    }
+    return selection;
+  }
+
+  const details = new Map<Material, Promise<Int16Array | undefined>>();
+  function loadDetail(family: string) {
+    const name = voices[family]?.material;
+    if (!name) return;
+    let ready = details.get(name);
+    if (!ready) {
+      ready = fetch(materials[name]).then(async response => {
+        if (!response.ok) return;
+        const bytes = await response.arrayBuffer();
+        if ((bytes.byteLength - 44) % (materialFrames * 2) === 0) return new Int16Array(bytes, 44);
+      }).catch(() => undefined);
+      details.set(name, ready);
+    }
+    return ready;
+  }
+
+  function signature(selection: Selection, bank: Bank, detail?: Int16Array) {
+    const { family, accents } = selection;
     const voice = voices[family];
     if (!voice) return;
-    // One shuffle bag per character and class. A flight retains only the
-    // takes it used, so a rebound never draws a new wall or spark sound.
-    const key = family + '/' + bank;
-    const takes = signatures.get(action) ?? new Map<string, AudioBuffer>();
-    const existing = takes.get(key);
+    const existing = accents.get(bank);
     if (existing) return existing;
-    const samples = renderSignature(voice, bank, draw(key, signatureCount));
+    const take = draw(family + '/' + bank, signatureCount);
+    const samples = renderSignature(voice, bank, take, detail);
     const buffer = context.createBuffer(1, samples.length, signatureRate);
     buffer.getChannelData(0).set(samples);
-    takes.set(key, buffer);
-    signatures.set(action, takes);
+    accents.set(bank, buffer);
     return buffer;
   }
   const output = context.createGain();
@@ -58,11 +101,16 @@ function createPlayer(context: AudioContext, level: number) {
   }
   const gestures = new WeakMap<object, number>();
   let serial = 0;
+  let ungrabbed = 0;
   function actors(cue: FlightCue) {
     if (cue.kind !== 'bump') return [cue];
     // Prefer the latest grab even when the solver reports the target first.
-    const rank = (body: typeof cue.a) => body.action ? gestures.get(body.action) ?? 0 : 0;
-    return rank(cue.b) > rank(cue.a) ? [cue.b, cue.a] : [cue.a, cue.b];
+    function rank(action?: object) {
+      if (!action) return -Infinity;
+      if (!gestures.has(action)) gestures.set(action, --ungrabbed);
+      return gestures.get(action)!;
+    }
+    return rank(cue.a.action) >= rank(cue.b.action) ? [cue.a, cue.b] : [cue.b, cue.a];
   }
   const active = new Set<AudioBufferSourceNode>();
   const next = new Map<FlightCue['kind'], number>();
@@ -76,21 +124,29 @@ function createPlayer(context: AudioContext, level: number) {
     if (document.hidden || at < (next.get(cue.kind) ?? 0)) return;
     next.set(cue.kind, at + (ambient ? 45 : 25));
     const mix = flightMix(cue);
-    const [bank, spark] = await Promise.all([
-      load(cue.kind), mix.spark > 0.025 ? load('spark') : undefined
+    const [actor, partner] = actors(cue);
+    const family = spriteVoice(actor.assetId ?? '');
+    const other = spriteVoice(partner?.assetId ?? '');
+    const [bank, spark, detail, otherDetail] = await Promise.all([
+      load(cue.kind), mix.spark > 0.025 ? load('spark') : undefined,
+      loadDetail(family), loadDetail(other)
     ]);
     if (!bank || current !== generation || document.hidden || context.state !== 'running'
       || performance.now() - at > (ambient ? 100 : 400)) return;
     // Leave room for the player's grab and release even during a chain reaction.
     if (active.size >= (ambient ? 14 : 20)) return;
-    const [actor, partner] = actors(cue);
+    const action = actor.action ?? {};
+    const key = partner ? family + '/' + other : family;
+    const lead = select(action, key, family);
+    const reply = partner && (partner.action !== actor.action || family !== other)
+      ? select(action, key + '/reply', other) : undefined;
     const now = context.currentTime;
     const gain = mix.gain / Math.sqrt(1 + active.size * 0.19);
 
     function voice(buffer: AudioBuffer, clip: { offset: number; duration: number },
-      volume: number, delay = 0, hot = false, pitch = mix.rate) {
+      volume: number, delay = 0, hot = false) {
       const start = now + delay;
-      const rate = clamp(pitch * (hot ? 1.16 : 1), 0.55, 1.85);
+      const rate = clamp(mix.rate * (hot ? 1.16 : 1), 0.55, 1.85);
       const end = start + Math.min(0.16, clip.duration * 0.65 / rate);
       const source = context.createBufferSource();
       source.buffer = buffer;
@@ -110,25 +166,29 @@ function createPlayer(context: AudioContext, level: number) {
       active.add(source);
     }
 
-    function accent(body: typeof actor, kind: Bank, volume: number, delay: number) {
-      const buffer = body.assetId && signature(body.assetId, kind, body.action);
+    // Give material sounds the foreground on impacts. The generic hit adds
+    // weight underneath, and meows retain the lead on a click.
+    const impact = cue.kind === 'bump' || cue.kind === 'wall' || cue.kind === 'drop';
+    const bodyVolume = (radius: number) => cue.kind === 'bump'
+      ? sizeVolume(radius) / sizeVolume((cue.a.radius + cue.b.radius) / 2) : 1;
+    function accent(selection: Selection, kind: Bank, volume: number, delay: number) {
+      const answering = selection === reply;
+      const buffer = signature(selection, kind, answering ? otherDetail : detail);
       if (!buffer) return;
-      // Both actors share impact energy, but each keeps its own size.
-      const pitch = cue.kind === 'bump'
-        ? mix.rate * sizePitch(body.radius) / sizePitch((cue.a.radius + cue.b.radius) / 2)
-        : mix.rate;
-      voice(buffer, { offset: 0, duration: buffer.duration }, volume, delay, kind === 'spark', pitch);
+      const size = bodyVolume(answering && partner ? partner.radius : actor.radius);
+      voice(buffer, { offset: 0, duration: buffer.duration }, volume * size, delay, kind === 'spark');
     }
 
-    voice(bank, pick(cue.kind, actor.action), 1);
-    accent(actor, cue.kind, partner ? 0.36 : 0.48, 0.008);
+    const hasVoice = voices[family] || voices[other];
+    voice(bank, pick(cue.kind, lead), impact && hasVoice ? 0.48 : 1);
+    accent(lead, cue.kind, impact ? 0.8 : 0.48, 0.005);
     if (spark) {
-      const carrier = partner && partner.heat > actor.heat ? partner : actor;
-      voice(spark, pick('spark', carrier.action), mix.spark, 0.016, true);
-      accent(carrier, 'spark', mix.spark * 0.42, 0.02);
+      const hot = reply && partner && partner.heat > actor.heat ? reply : lead;
+      const volume = bodyVolume(hot === reply && partner ? partner.radius : actor.radius);
+      voice(spark, pick('spark', hot), mix.spark * volume, 0.016, true);
+      accent(hot, 'spark', mix.spark * 0.42, 0.02);
     }
-    // Let the other sprite answer, but don't double the same split family's voice.
-    if (partner && partner.action !== actor.action) accent(partner, 'bump', 0.28, 0.03);
+    if (reply) accent(reply, 'bump', 0.8, 0.026);
   }
 
   function stop() {

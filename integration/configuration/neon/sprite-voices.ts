@@ -1,207 +1,24 @@
 import { spriteIdentity } from '../messages/sprite-identity';
+import { balloonSounds } from './balloon-sounds';
+import { catSounds } from './cat-sounds';
+import { modelSounds } from './model-sounds';
+import { propSounds } from './prop-sounds';
+import { materials, textures, type Material, type Recipe } from './sound-palette';
 
-type Texture =
-  | 'pixel' | 'glass' | 'crunch' | 'aurora' | 'motor' | 'rubber' | 'thump'
-  | 'wood' | 'growl' | 'laser' | 'yip' | 'drive' | 'glitch' | 'bells'
-  | 'heart' | 'cloth' | 'fizz' | 'bubble' | 'shaker' | 'surf' | 'static' | 'whistle';
-export type Voice = readonly [texture: Texture, frequency: number, endRatio: number, pulses: number];
+export type Voice = { family: string; recipe: Recipe; material?: Material };
+export const voices: Record<string, Voice> = {};
+for (const group of [catSounds, balloonSounds, propSounds, modelSounds]) {
+  for (const [family, recipe] of Object.entries(group)) voices[family] = { family, recipe };
+}
+for (const material of Object.keys(materials) as (keyof typeof materials)[]) {
+  for (const [family, recipe] of Object.entries(materials[material])) {
+    voices[family] = { family, recipe, material };
+  }
+}
 
-// Art direction for the short accent that travels with the actor. Frequencies
-// are in Hz, with the end ratio relative to each pulse's starting frequency.
-export const voices: Readonly<Record<string, Voice>> = {
-  // Cats and pals
-  'nyan-cat': ['pixel', 670, 1.65, 3],
-  'angel': ['glass', 1340, 1.09, 2],
-  'apple': ['crunch', 465, 0.67, 4],
-  'aqua': ['aurora', 590, 1.72, 2],
-  'biker': ['motor', 104, 2.28, 3],
-  'gameboy': ['pixel', 350, 0.62, 2],
-  'bunny-nyan-cat': ['rubber', 670, 1.84, 2],
-  'burger': ['thump', 176, 0.57, 2],
-  'candy-corn-nyan-cat': ['crunch', 925, 1.12, 3],
-  'cowboy': ['wood', 331, 0.84, 3],
-  'demonic': ['growl', 158, 0.52, 1],
-  'disco': ['laser', 1280, 0.38, 3],
-  'fancy': ['glass', 1022, 0.98, 1],
-  'fiesta-dog': ['yip', 412, 1.35, 2],
-  'floppy': ['drive', 340, 0.75, 3],
-  'french-fry': ['crunch', 940, 0.7, 5],
-  'microwave': ['pixel', 548, 1.42, 2],
-  'gingerbread-nyan-cat': ['crunch', 404, 0.94, 2],
-  'glitch-nyan-cat': ['glitch', 640, 0.6, 5],
-  'butter': ['glass', 845, 1.12, 3],
-  'holiday-nyan-cat': ['bells', 920, 0.96, 4],
-  'jolly-elf-nyan-cat': ['bells', 1190, 1.08, 3],
-  'ice': ['glass', 580, 0.95, 2],
-  'love': ['heart', 223, 0.78, 2],
-  'lucky': ['bells', 1460, 1.16, 2],
-  'moon': ['aurora', 346, 0.63, 1],
-  'magical': ['glass', 950, 1.6, 4],
-  'mummy': ['cloth', 372, 0.52, 3],
-  'lime': ['laser', 560, 2.3, 2],
-  'easter': ['fizz', 704, 1.96, 5],
-  'ninja': ['cloth', 755, 0.43, 1],
-  'orange': ['bubble', 625, 1.85, 3],
-  'pirate': ['wood', 238, 0.66, 2],
-  'puerto-rico': ['shaker', 383, 1.23, 4],
-  'pumpkin': ['wood', 163, 0.86, 1],
-  'shiny-nyan-cat': ['glass', 1690, 0.99, 3],
-  'vampire': ['wood', 755, 0.92, 4],
-  'skrillnyan-cat': ['growl', 220, 1.6, 3],
-  'snowy-nyan-cat': ['cloth', 1380, 0.78, 2],
-  'sombrero': ['shaker', 670, 0.89, 3],
-  'star-sheep': ['yip', 268, 1.13, 3],
-  'america': ['fizz', 708, 0.64, 4],
-  'surfer': ['surf', 485, 0.46, 1],
-  'taco': ['crunch', 560, 0.8, 3],
-  'earth': ['thump', 139, 0.64, 2],
-  'tv-nyan-cat': ['static', 510, 0.75, 3],
-  'pastel': ['aurora', 476, 0.73, 2],
-  'watermelon-bird': ['whistle', 1124, 1.61, 2],
-  'zombie': ['growl', 113, 0.73, 2],
-
-  // Balloons
-  'birthday-nyan-balloon': ['fizz', 950, 0.66, 4],
-  'blue-nyan-balloon': ['bubble', 457, 1.54, 2],
-  'burger-nyan-balloon': ['rubber', 204, 0.68, 2],
-  'blossom-nyan-balloon': ['glass', 1430, 0.88, 4],
-  'clover-nyan-balloon': ['bells', 1050, 1.22, 3],
-  'vampire-nyan-balloon': ['cloth', 241, 0.67, 4],
-  'cupid-nyan-balloon': ['whistle', 780, 1.85, 2],
-  'diamond-nyan-balloon': ['glass', 1662, 1.06, 2],
-  'disco-nyan-balloon': ['laser', 793, 1.96, 3],
-  'fiesta-dog-balloon': ['yip', 630, 0.84, 2],
-  'fishbowl-nyan-balloon': ['bubble', 560, 2.4, 4],
-  'floppy-nyan-balloon': ['drive', 518, 1.36, 3],
-  'green-nyan-balloon': ['rubber', 386, 1.8, 2],
-  'heart-nyan-balloon': ['heart', 342, 0.86, 2],
-  'honey-bee-nyan-balloon': ['motor', 275, 1.28, 2],
-  'lumberjack-nyan-balloon': ['wood', 306, 0.73, 2],
-  'mighty-nyan-balloon': ['thump', 206, 0.55, 1],
-  'multi-nyan-balloon': ['rubber', 713, 1.38, 5],
-  'orange-nyan-balloon': ['bubble', 675, 0.55, 2],
-  'pizza-nyan-balloon': ['rubber', 295, 1.37, 3],
-  'purple-nyan-balloon': ['aurora', 514, 0.66, 2],
-  'red-nyan-balloon': ['rubber', 463, 0.72, 1],
-  'snowflake-nyan-balloon': ['glass', 1720, 1.03, 4],
-  'spicy-nyan-balloon': ['fizz', 1240, 1.65, 3],
-  'spoopy-nyan-balloon': ['whistle', 493, 0.55, 1],
-  'starry-nyan-balloon': ['bells', 1179, 1.08, 4],
-  'super-nyan-balloon': ['pixel', 570, 1.94, 3],
-  'ufo-nyan-balloon': ['laser', 441, 2.36, 4],
-  'vaporwave-nyan-balloon': ['aurora', 770, 0.58, 2],
-  'yellow-nyan-balloon': ['rubber', 733, 1.31, 2],
-  'zombie-nyan-balloon': ['growl', 190, 0.56, 2],
-
-  // Props
-  'winky': ['yip', 655, 1.36, 1],
-  'misc-alien': ['laser', 624, 1.69, 3],
-  'misc-alien-wave': ['whistle', 759, 1.84, 3],
-  'misc-art-window-aqua': ['bubble', 744, 1.37, 3],
-  'misc-art-window-classic': ['pixel', 588, 1.22, 3],
-  'fish': ['bubble', 484, 2.1, 3],
-  'bat': ['cloth', 549, 1.3, 4],
-  'bee': ['motor', 352, 1.19, 1],
-  'misc-birthday-cake': ['fizz', 1010, 0.53, 5],
-  'misc-bloop': ['bubble', 338, 1.97, 1],
-  'misc-blossom': ['glass', 1450, 0.92, 2],
-  'misc-blossom-branch': ['wood', 641, 1.12, 3],
-  'misc-blossom-branch-2': ['wood', 690, 1.24, 2],
-  'misc-blossom-branch-3': ['wood', 743, 1.21, 4],
-  'misc-blossom-branch-4': ['wood', 850, 1.07, 3],
-  'misc-blue-diamond': ['glass', 1440, 1.01, 1],
-  'misc-burger': ['thump', 242, 0.76, 2],
-  'misc-candy-cane': ['crunch', 913, 0.86, 2],
-  'walking-cat': ['thump', 312, 0.64, 4],
-  'misc-chili': ['fizz', 945, 1.83, 3],
-  'misc-clover': ['bells', 1323, 1.14, 3],
-  'misc-cowboy-hat': ['cloth', 260, 0.84, 1],
-  'misc-crescent-moon': ['aurora', 608, 0.68, 1],
-  'misc-daisy': ['glass', 1295, 0.84, 3],
-  'misc-disco-ball': ['laser', 1286, 0.59, 4],
-  'misc-earth': ['thump', 124, 0.83, 1],
-  'misc-eyeball': ['bubble', 402, 0.63, 1],
-  'misc-floppy-blue': ['drive', 431, 0.72, 3],
-  'misc-floppy-green': ['drive', 564, 0.77, 2],
-  'misc-floppy-orange': ['drive', 733, 1.36, 3],
-  'misc-floppy-purple': ['drive', 356, 0.94, 4],
-  'misc-floppy-red': ['drive', 486, 1.27, 2],
-  'misc-floppy-yellow': ['drive', 837, 0.6, 4],
-  'misc-flying-saucer': ['laser', 338, 2.4, 2],
-  'misc-full-moon': ['aurora', 386, 0.76, 2],
-  'misc-grubb': ['yip', 236, 1.21, 2],
-  'misc-heart': ['heart', 226, 0.67, 2],
-  'misc-holiday-tree': ['bells', 1024, 1.06, 5],
-  'misc-lion': ['growl', 123, 1.36, 1],
-  'misc-little-flowers': ['glass', 1286, 1.13, 5],
-  'misc-little-hearts': ['heart', 366, 1.08, 4],
-  'misc-logo-aqua': ['aurora', 750, 1.2, 3],
-  'misc-logo-mini': ['pixel', 1010, 0.81, 2],
-  'misc-logo-rainbow': ['pixel', 723, 1.37, 4],
-  'misc-lovebot-flavor-chooser': ['glitch', 836, 1.24, 2],
-  'misc-meat': ['thump', 176, 0.48, 1],
-  'misc-mini-cake': ['fizz', 1372, 0.65, 3],
-  'misc-mini-ufo': ['laser', 750, 2.1, 3],
-  'misc-moon': ['aurora', 430, 0.79, 1],
-  'misc-mosaic-tower': ['pixel', 589, 1.12, 5],
-  'misc-parrot': ['whistle', 961, 1.62, 3],
-  'misc-petals': ['cloth', 1111, 0.84, 4],
-  'misc-pink-heart': ['heart', 322, 0.72, 2],
-  'misc-pizza': ['rubber', 360, 0.66, 2],
-  'misc-planet': ['aurora', 303, 1.28, 2],
-  'jack-o-lantern': ['wood', 196, 0.61, 3],
-  'misc-pup': ['yip', 357, 1.44, 2],
-  'misc-shades': ['drive', 723, 0.73, 2],
-  'misc-shimmer-diamond': ['glass', 1559, 1.2, 4],
-  'skull': ['wood', 656, 0.76, 3],
-  'misc-skyline': ['static', 394, 1.46, 3],
-  'misc-sparkle-strip': ['bells', 1430, 1.07, 5],
-  'misc-sparkles': ['glass', 1649, 1.18, 3],
-  'misc-star': ['glass', 1361, 1.03, 1],
-  'misc-stripe-tower': ['pixel', 644, 0.89, 4],
-  'sunflower': ['glass', 1145, 1.18, 2],
-  'misc-sunset-tower': ['aurora', 362, 0.81, 3],
-  'misc-surfer-sparkle': ['surf', 817, 0.92, 2],
-  'misc-sushi': ['bubble', 331, 1.63, 2],
-  'misc-sword': ['glass', 1126, 0.73, 1],
-  'misc-taco': ['crunch', 657, 0.91, 2],
-  'misc-tang': ['bubble', 517, 1.87, 2],
-  'misc-tiny-flowers': ['glass', 1527, 0.93, 4],
-  'misc-tower': ['thump', 256, 0.66, 1],
-  'misc-twinkles': ['bells', 1550, 0.97, 4],
-  'construction': ['drive', 207, 0.73, 4],
-  'balloon-collection': ['rubber', 504, 1.26, 5],
-  'collection': ['pixel', 571, 1.43, 4],
-
-  // Additional draggable models
-  'bg-alien-saucer': ['laser', 421, 1.45, 3],
-  'bg-aquarium': ['bubble', 524, 1.38, 5],
-  'bg-backyard': ['whistle', 823, 1.34, 3],
-  'bg-sunset': ['aurora', 246, 0.74, 1],
-  'bg-cherry-blossoms': ['glass', 1310, 1.16, 4],
-  'bg-circuit-board': ['glitch', 821, 0.88, 4],
-  'bg-confetti': ['fizz', 871, 1.24, 5],
-  'bg-desert': ['shaker', 353, 0.87, 1],
-  'bg-desert-night': ['shaker', 441, 0.74, 2],
-  'bg-diagonal-rainbow': ['pixel', 625, 1.62, 4],
-  'bg-digital-rain': ['glitch', 624, 0.78, 5],
-  'bg-disco-aquarium': ['laser', 810, 0.64, 4],
-  'bg-flower-garden': ['glass', 1041, 0.99, 5],
-  'bg-heart-pattern': ['heart', 265, 0.74, 4],
-  'bg-ufo-night': ['laser', 476, 1.77, 2],
-  'bg-mushroom-magic': ['rubber', 578, 1.86, 3],
-  'bg-neon-ripple': ['laser', 650, 1.65, 3],
-  'bg-pyramid': ['wood', 238, 0.85, 3],
-  'bg-rainbow-heart': ['heart', 406, 1.32, 2],
-  'bg-rainbow-riptide': ['surf', 624, 0.78, 1],
-  'bg-rainbow-scroll': ['pixel', 540, 1.86, 4],
-  'bg-rainbow-stripes': ['pixel', 593, 0.79, 5],
-  'bg-red-waves': ['surf', 340, 0.64, 2],
-  'bg-squiggle': ['rubber', 638, 1.47, 3],
-  'bg-star-pattern': ['bells', 1291, 0.98, 4],
-  'bg-sunset-grid': ['aurora', 421, 1.27, 2],
-  'misc-x': ['drive', 402, 0.67, 3],
-};
+for (const material of Object.keys(textures) as (keyof typeof textures)[]) {
+  for (const family of textures[material]) voices[family].material = material;
+}
 
 // Match numbered props to their named counterparts in the model catalogue.
 const props: Record<string, string> = {
@@ -277,6 +94,6 @@ const props: Record<string, string> = {
 };
 
 export function spriteVoice(assetId: string) {
-  const id = spriteIdentity(assetId);
+  const id = spriteIdentity(assetId.replace(/^glb-misc-x(\d+)$/, 'misc--x$1'));
   return props[id] ?? id;
 }
