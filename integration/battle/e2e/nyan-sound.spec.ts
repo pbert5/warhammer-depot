@@ -10,10 +10,14 @@ type SoundWindow = Window & {
   signatureIds?: Array<{ kind: string; id: number }>;
 };
 
-test('Extreme Nyan sounds have 900 distinct cuts inside their PCM banks', () => {
+test('Extreme Nyan keeps 180 distinct cuts in at most 2.15 MB of PCM banks', () => {
   const recordings = new Set<string>();
+  let bytes = 0;
   for (const [name, times] of Object.entries(flightClips)) {
     const wav = readFileSync(new URL(`../src/configuration/neon/flight-effects/${name}.wav`, import.meta.url));
+    bytes += wav.length;
+    expect(times).toHaveLength(21);
+    expect(times[0]).toBe(0);
     expect(wav.toString('ascii', 36, 40)).toBe('data');
     expect(wav.readUInt16LE(22)).toBe(1);
     expect(wav.readUInt32LE(24)).toBe(24000);
@@ -25,10 +29,11 @@ test('Extreme Nyan sounds have 900 distinct cuts inside their PCM banks', () => 
       recordings.add(pcm.toString('base64'));
     }
   }
-  expect(recordings.size).toBe(900);
+  expect(recordings.size).toBe(180);
+  expect(bytes).toBeLessThanOrEqual(2_150_000);
 });
 
-async function openScene(page: Page, count: number) {
+async function openScene(page: Page, count: number, pool = ['aqua--gif', 'lime--gif']) {
   await page.route('**/api/profile-configuration', async route => {
     const response = await route.fetch();
     const personal = await response.json();
@@ -36,7 +41,7 @@ async function openScene(page: Page, count: number) {
       ...personal, values: {
         ...personal.values, visualTheme: 'Nyan', neonExtreme: 'true', neonMusic: 'off',
         neonBorders: 'hot', neonYeetDamping: '0', neonRoamerCount: String(count), neonLaunchInterval: '0',
-        neonPropLimit: '0', puppyCompanion: 'none', neonCatPool: '["aqua--gif","lime--gif"]',
+        neonPropLimit: '0', puppyCompanion: 'none', neonCatPool: JSON.stringify(pool),
         neonCatSize: '128', neonCatSizeSD: '0'
       }
     } });
@@ -99,6 +104,10 @@ async function openScene(page: Page, count: number) {
         played.push(bank[0]);
         if (bank[0] === 'pet' && latestGain) petGains.push(latestGain.gain.value);
         if (bank[0] === 'wall') walls.push(ms);
+      } else if (length === 1120) {
+        // Four motorcycle slots. The short wheel cut plays between impacts.
+        if (ms === 0 && Math.round(duration * 1000) === 100) played.push('wheel');
+        if ([280, 560, 840].includes(ms)) played.push('clank');
       } else if (length < 350) {
         let id = signatures.get(this.buffer);
         if (!id) {
@@ -135,6 +144,36 @@ test('Extreme Nyan sounds one bump when a grabbed cat sweeps into another', asyn
   await page.mouse.up();
   await expect.poll(async () => (await sounds()).filter(kind => kind !== 'signature').sort())
     .toEqual(['bump', 'drop', 'grab', 'pet']);
+});
+
+test('Extreme Nyan Biker ticks in flight and layers a rev and metal hit at the wall', async ({ page }) => {
+  const { cat, sounds } = await openScene(page, 1, ['biker--gif']);
+  // Throw down the long axis so there is room for multiple ticks before impact.
+  await page.mouse.move(190, 100);
+  await page.clock.runFor(112);
+  await expect.poll(sounds).toContain('grab');
+  expect(await sounds()).not.toContain('wheel');
+  await page.mouse.move(190, 145);
+  await page.mouse.move(190, 200);
+  await page.mouse.up();
+  await expect.poll(sounds).toContain('throw');
+  await page.clock.runFor(80);
+  await expect.poll(sounds).toContain('wheel');
+  await page.clock.runFor(160);
+  await expect.poll(async () => (await sounds()).filter(kind => kind === 'wheel').length).toBeGreaterThanOrEqual(2);
+  expect(await sounds()).not.toContain('clank');
+  // Pause at the rebound while the first wall cut decodes in real time.
+  let y = (await cat.boundingBox())!.y;
+  for (let frame = 0; frame < 60; frame++) {
+    await page.clock.runFor(16);
+    const next = (await cat.boundingBox())!.y;
+    if (next < y) break;
+    y = next;
+  }
+  await expect.poll(sounds).toEqual(expect.arrayContaining(['wall', 'clank']));
+  await expect.poll(() => page.evaluate(() =>
+    (window as SoundWindow).signatureIds?.some(({ kind }) => kind === 'wall')
+  )).toBe(true);
 });
 
 test('Extreme Nyan plays a hot throw, rebounds and split, and respects mute', async ({ page }) => {

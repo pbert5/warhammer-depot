@@ -61,8 +61,26 @@ it('routes props and their costumes to the matching recorded material', () => {
   for (const [id, material] of Object.entries({
     'fancy--gif': 'clink', 'birthday-nyan-balloon--gif': 'frosting', 'glb-misc-x67': 'frosting',
     'disco--short': 'disco', 'misc--x37': 'disco', 'glb-misc-x19': 'heartbeat',
-    'floppy--gif': 'save', 'misc--x62': 'save'
+    'floppy--gif': 'save', 'misc--x62': 'save',
+    'glb-biker2-anim': 'engine', 'biker--gif--2': 'engine', 'vrm-biker-2-v1-still': 'engine',
+    'zombie--short': 'zombie', 'glb-zombieballoon': 'zombie', 'glb-pirate2-anim': 'pirate',
+    'fiesta-dog--gif': 'fiesta', 'fiesta-dog-balloon--still': 'fiesta', 'glb-fiestadog': 'fiesta',
+    'taco--gif': 'crunch', 'misc--x22': 'crunch',
+    'blue-nyan-balloon--gif': 'helium', 'multi-nyan-balloon--still': 'helium'
   })) {
     expect(voices[spriteVoice(id)].material).toBe(material);
+  }
+});
+
+it('uses the vocal cuts for gestures and the material cuts on impact', () => {
+  const recording = new Int16Array(4 * 6720);
+  recording.fill(16000, 50, 350);
+  recording.fill(-16000, 2 * 6720 + 50, 2 * 6720 + 350);
+  for (const key of ['zombie', 'pirate', 'fiesta-dog']) {
+    for (const bank of ['pet', 'grab', 'throw', 'wall', 'bump', 'drop'] as const) {
+      const samples = renderSignature(voices[key], bank, 0, recording);
+      const direction = ['wall', 'bump', 'drop'].includes(bank) ? -1 : 1;
+      expect(samples[120] * direction).toBeGreaterThan(0);
+    }
   }
 });

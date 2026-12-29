@@ -1,10 +1,24 @@
 import { expect, it } from 'vitest';
 import { flightClips } from './flight-clips';
-import { clipPicker, flightMix, sizeVolume } from './flight-sound';
+import { clipPicker, flightMix, metalImpact, sizeVolume, wheelInterval } from './flight-sound';
 
 const big = { mass: 400, radius: 40, heat: 1, normalSpeed: 500 };
 const small = { mass: 100, radius: 20, heat: 0, normalSpeed: 200 };
 const hit = { kind: 'bump', a: big, b: small, closing: 700, impulse: 1400, pan: -0.3 } as const;
+
+it('accelerates the motorcycle clicks above cruising speed and caps their frequency', () => {
+  expect(wheelInterval(459)).toBe(Infinity);
+  expect(wheelInterval(460)).toBe(150);
+  expect(wheelInterval(850)).toBeLessThan(wheelInterval(540));
+  expect(wheelInterval(3000)).toBe(60);
+  const bike = { kind: 'wheel', speed: 500, radius: 25, pan: 0.4, heat: 0 } as const;
+  const fast = flightMix({ ...bike, speed: 1300 });
+  expect(fast.rate).toBeGreaterThan(flightMix(bike).rate);
+  expect(fast.gain).toBeGreaterThan(flightMix(bike).gain);
+  expect(flightMix({ ...bike, radius: 9 }).rate).toBe(flightMix(bike).rate);
+  expect(flightMix({ ...bike, radius: 9 }).gain).toBeLessThan(flightMix(bike).gain);
+  expect(metalImpact(1100).volume).toBeGreaterThan(metalImpact(230).volume);
+});
 
 it('uses size as a softly bounded volume factor', () => {
   const pet = { kind: 'pet', radius: 25, heat: 0, speed: 0, pan: 0, vx: 0 } as const;
@@ -94,7 +108,7 @@ it('plays each take once per round without immediate repeats between rounds', ()
   expect(Object.keys(flightClips)).toHaveLength(9);
   for (const kind of Object.keys(flightClips) as (keyof typeof flightClips)[]) {
     const times = flightClips[kind];
-    expect(times).toHaveLength(101);
+    expect(times).toHaveLength(21);
     expect(times[0]).toBe(0);
     let previous = -1;
     for (let round = 0; round < 3; round++) {

@@ -3,7 +3,8 @@ import { createContext, useContext, useLayoutEffect, useRef, useState, type Mous
 import { flightCircle, flightMass, flightShape, orientCenter, orientShape, type FlightShape } from './flight-shape';
 import { joinFlights } from './flight-loop';
 import { FlightSound } from './use-flight-sound';
-import type { Gesture } from './flight-sound';
+import { wheelInterval, type Gesture } from './flight-sound';
+import { spriteVoice } from './sprite-voices';
 import { clamp, flightPath, openBorders, release, scrollFlight, splitAtWall, stepFlight, trailAngle, type FlightKind, type FlightPath, type Point, type WallContact } from './flight-motion';
 
 export const FlightSettings = createContext({
@@ -328,6 +329,8 @@ export function useCatFlight(options: FlightOptions) {
     }
 
     const rate = () => path.yeet || path.settle || path.immunity || path.dizzy ? 1 : latest.current.speed ?? 1;
+    const bike = sound && assetId && spriteVoice(assetId) === 'biker';
+    let nextClick = 0;
 
     function advance(now: number, dt: number) {
       if (!stage.width || !stage.height) return false;
@@ -337,7 +340,17 @@ export function useCatFlight(options: FlightOptions) {
       }
       syncSettings();
       advanced = true;
-      return stepFlight(path, stage, dt * rate(), cursor, control, dt, rebound, sound && wall);
+      const scale = rate();
+      const leaving = stepFlight(path, stage, dt * scale, cursor, control, dt, rebound, sound && wall);
+      if (bike && !leaving && path.entered && !path.impact && now >= nextClick) {
+        const speed = Math.hypot(path.vx, path.vy) * scale;
+        const interval = wheelInterval(speed);
+        if (Number.isFinite(interval)) {
+          sound({ kind: 'wheel', speed, assetId, action, heat: path.heat, radius: local.radius, pan: pan() });
+          nextClick = now + interval;
+        }
+      }
+      return leaving;
     }
 
     function exit() {

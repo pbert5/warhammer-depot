@@ -85,9 +85,14 @@ export const textures = {
   bee: ['bee', 'honey-bee-nyan-balloon'],
   steel: ['misc-sword', 'construction'],
   engine: ['biker'],
+  helium: ['blue-nyan-balloon', 'green-nyan-balloon', 'orange-nyan-balloon', 'purple-nyan-balloon',
+    'red-nyan-balloon', 'yellow-nyan-balloon', 'multi-nyan-balloon'],
+  fiesta: ['fiesta-dog', 'fiesta-dog-balloon'],
+  pirate: ['pirate'],
+  zombie: ['zombie', 'zombie-nyan-balloon'],
   water: ['fish', 'misc-tang', 'aqua', 'misc-art-window-aqua', 'bg-aquarium',
     'fishbowl-nyan-balloon', 'surfer', 'misc-surfer-sparkle', 'bg-rainbow-riptide'],
-  growl: ['misc-lion', 'demonic', 'zombie', 'zombie-nyan-balloon'],
+  growl: ['misc-lion', 'demonic'],
   crunch: ['apple', 'misc-candy-cane', 'candy-corn-nyan-cat', 'french-fry', 'taco', 'misc-taco', 'gingerbread-nyan-cat']
 };
 

@@ -5,6 +5,7 @@ import { clamp, type WallContact } from './flight-motion';
 export type Gesture = 'pet' | 'grab' | 'throw' | 'drop' | 'split' | 'merge';
 type Actor = { assetId?: string; action?: object; radius: number; pan: number };
 export type FlightCue =
+  | ({ kind: 'wheel'; speed: number; heat: number } & Actor)
   | ({ kind: 'bump' } & FlightContact)
   | ({ kind: 'wall' } & Actor & WallContact)
   | ({ kind: Gesture; heat: number; speed: number; vx: number } & Actor);
@@ -48,6 +49,21 @@ export function clipPicker() {
 
 const unit = (value: number) => clamp(value, 0, 1);
 
+// Use the simulation clock for the chain clicks so pauses and grabs silence them.
+export function wheelInterval(speed: number) {
+  return speed < 460 ? Infinity : clamp(70000 / speed, 60, 150);
+}
+
+// Slot zero is a pair of chain clicks. The other three are increasingly
+// heavy metal impacts. Use normal speed so a fast graze still sounds light.
+export function metalImpact(speed: number) {
+  return {
+    offset: speed < 500 ? 0.28 : speed < 1100 ? 0.56 : 0.84,
+    duration: 0.28,
+    volume: 0.24 + 0.5 * unit(speed / 1500)
+  };
+}
+
 // The default cat has a body radius close to 25 px. Size changes loudness,
 // with a soft bound so extreme sprites remain comfortable in the mix.
 export function sizeVolume(radius: number) {
@@ -63,7 +79,12 @@ export function flightMix(cue: FlightCue) {
   let cutoff = 10000;
   let spark = 0;
   let travel = 0;
-  if (cue.kind === 'bump') {
+  if (cue.kind === 'wheel') {
+    const rpm = unit((cue.speed - 460) / 1100);
+    rate = 0.86 + 0.42 * rpm;
+    gain = sizeVolume(cue.radius) * (0.075 + 0.12 * rpm);
+    cutoff = 5100 + 4000 * rpm;
+  } else if (cue.kind === 'bump') {
     const { a, b, closing, impulse } = cue;
     const heat = Math.max(a.heat, b.heat);
     const difference = a.heat - b.heat;

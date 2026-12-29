@@ -1,12 +1,13 @@
 import { createContext, useCallback, useLayoutEffect, useRef } from 'react';
 import { clamp } from './flight-motion';
-import { clipPicker, flightMix, sizeVolume, takePicker, type Bank, type FlightCue } from './flight-sound';
-import { materialFrames, renderSignature, signatureCount, signatureRate } from './sprite-sound';
+import { clipPicker, flightMix, metalImpact, sizeVolume, takePicker, type Bank, type FlightCue } from './flight-sound';
+import { hasVocal, materialFrames, renderSignature, signatureCount, signatureRate } from './sprite-sound';
 import type { Material } from './sound-palette';
 import { spriteVoice, voices } from './sprite-voices';
 
 export const FlightSound = createContext<((cue: FlightCue) => void) | undefined>(undefined);
-const banks: Record<Bank, string> = {
+const banks: Record<Bank | 'motorcycle', string> = {
+  motorcycle: new URL('./flight-materials/motorcycle.wav', import.meta.url).href,
   bump: new URL('./flight-effects/bump.wav', import.meta.url).href,
   wall: new URL('./flight-effects/wall.wav', import.meta.url).href,
   throw: new URL('./flight-effects/throw.wav', import.meta.url).href,
@@ -22,6 +23,10 @@ const materials: Record<Material, string> = {
   bee: new URL('./flight-materials/bee.wav', import.meta.url).href,
   steel: new URL('./flight-materials/steel.wav', import.meta.url).href,
   engine: new URL('./flight-materials/engine.wav', import.meta.url).href,
+  helium: new URL('./flight-materials/helium.wav', import.meta.url).href,
+  fiesta: new URL('./flight-materials/fiesta.wav', import.meta.url).href,
+  pirate: new URL('./flight-materials/pirate.wav', import.meta.url).href,
+  zombie: new URL('./flight-materials/zombie.wav', import.meta.url).href,
   water: new URL('./flight-materials/water.wav', import.meta.url).href,
   growl: new URL('./flight-materials/growl.wav', import.meta.url).href,
   crunch: new URL('./flight-materials/crunch.wav', import.meta.url).href,
@@ -87,8 +92,8 @@ function createPlayer(context: AudioContext, level: number) {
   volume(level);
 
   // Share each in-flight decode, and never fetch a bank the scene doesn't use.
-  const pending = new Map<Bank, Promise<AudioBuffer | undefined>>();
-  function load(kind: Bank) {
+  const pending = new Map<keyof typeof banks, Promise<AudioBuffer | undefined>>();
+  function load(kind: keyof typeof banks) {
     let ready = pending.get(kind);
     if (!ready) {
       ready = fetch(banks[kind])
@@ -120,26 +125,25 @@ function createPlayer(context: AudioContext, level: number) {
     const at = performance.now();
     const current = generation;
     if (cue.kind === 'grab' && cue.action) gestures.set(cue.action, ++serial);
-    const ambient = cue.kind === 'wall' || cue.kind === 'bump' || cue.kind === 'split';
+    const ambient = cue.kind === 'wall' || cue.kind === 'bump' || cue.kind === 'split' || cue.kind === 'wheel';
     if (document.hidden || at < (next.get(cue.kind) ?? 0)) return;
     next.set(cue.kind, at + (ambient ? 45 : 25));
     const mix = flightMix(cue);
     const [actor, partner] = actors(cue);
     const family = spriteVoice(actor.assetId ?? '');
     const other = spriteVoice(partner?.assetId ?? '');
-    const [bank, spark, detail, otherDetail] = await Promise.all([
-      load(cue.kind), mix.spark > 0.025 ? load('spark') : undefined,
-      loadDetail(family), loadDetail(other)
+    const bike = family === 'biker' ? actor : other === 'biker' ? partner : undefined;
+    const metal = bike && (cue.kind === 'wall' || cue.kind === 'bump')
+      ? metalImpact(cue.kind === 'wall' ? cue.speed : Math.min(cue.closing, cue.impulse / 2)) : undefined;
+    const [bank, spark, detail, otherDetail, hardware] = await Promise.all([
+      load(cue.kind === 'wheel' ? 'motorcycle' : cue.kind), mix.spark > 0.025 ? load('spark') : undefined,
+      cue.kind === 'wheel' ? undefined : loadDetail(family), loadDetail(other),
+      metal ? load('motorcycle') : undefined
     ]);
     if (!bank || current !== generation || document.hidden || context.state !== 'running'
       || performance.now() - at > (ambient ? 100 : 400)) return;
     // Leave room for the player's grab and release even during a chain reaction.
     if (active.size >= (ambient ? 14 : 20)) return;
-    const action = actor.action ?? {};
-    const key = partner ? family + '/' + other : family;
-    const lead = select(action, key, family);
-    const reply = partner && (partner.action !== actor.action || family !== other)
-      ? select(action, key + '/reply', other) : undefined;
     const now = context.currentTime;
     const gain = mix.gain / Math.sqrt(1 + active.size * 0.19);
 
@@ -166,8 +170,16 @@ function createPlayer(context: AudioContext, level: number) {
       active.add(source);
     }
 
-    // Give material sounds the foreground on impacts. The generic hit adds
-    // weight underneath, and meows retain the lead on a click.
+    if (cue.kind === 'wheel') {
+      voice(bank, { offset: 0, duration: 0.1 }, 1);
+      return;
+    }
+
+    const action = actor.action ?? {};
+    const key = partner ? family + '/' + other : family;
+    const lead = select(action, key, family);
+    const reply = partner && (partner.action !== actor.action || family !== other)
+      ? select(action, key + '/reply', other) : undefined;
     const impact = cue.kind === 'bump' || cue.kind === 'wall' || cue.kind === 'drop';
     const bodyVolume = (radius: number) => cue.kind === 'bump'
       ? sizeVolume(radius) / sizeVolume((cue.a.radius + cue.b.radius) / 2) : 1;
@@ -179,9 +191,12 @@ function createPlayer(context: AudioContext, level: number) {
       voice(buffer, { offset: 0, duration: buffer.duration }, volume * size, delay, kind === 'spark');
     }
 
-    const hasVoice = voices[family] || voices[other];
-    voice(bank, pick(cue.kind, lead), impact && hasVoice ? 0.48 : 1);
-    accent(lead, cue.kind, impact ? 0.8 : 0.48, 0.005);
+    // Leave the meow up front on normal clicks. A bark, groan or pirate
+    // call takes its place, with a little of the gesture left underneath.
+    const vocal = !impact && hasVocal(voices[family]);
+    const foreground = impact && (voices[family] || voices[other]);
+    voice(bank, pick(cue.kind, lead), vocal ? 0.24 : foreground ? 0.48 : 1);
+    accent(lead, cue.kind, vocal ? 1 : impact ? 0.8 : 0.48, 0.005);
     if (spark) {
       const hot = reply && partner && partner.heat > actor.heat ? reply : lead;
       const volume = bodyVolume(hot === reply && partner ? partner.radius : actor.radius);
@@ -189,6 +204,9 @@ function createPlayer(context: AudioContext, level: number) {
       accent(hot, 'spark', mix.spark * 0.42, 0.02);
     }
     if (reply) accent(reply, 'bump', 0.8, 0.026);
+    if (hardware && metal && bike) {
+      voice(hardware, metal, metal.volume * bodyVolume(bike.radius), 0.009);
+    }
   }
 
   function stop() {

@@ -77,8 +77,19 @@ const make =
     if (shape % 3 === v % 3) p(132 + (take % 3) * 4, 40, 1.8, 0.72, 0.11, 11, 1);
   };
 
+// The hollow tap recoils into a short latex squeak. The bunch rebounds
+// against itself a second time, with a slightly different tension.
+const helium = (hz: number, bunch = false): Recipe => ({ tone, noise, take, random }) => {
+  const tension = hz * (0.92 + 0.16 * random());
+  const release = 23 + (take % 5) * 5;
+  tone(0, 104, tension * 1.28, tension * 0.64, 0.26, 5, 7);
+  noise(0, 39, 220, 2500, 0.17, 5);
+  tone(release, 97 + random() * 61, tension * 1.64, tension * 3.1, 0.105, 3.3, 37);
+  if (bunch) tone(release + 61, 110, tension * 1.7, tension * 0.9, 0.18, 4, 18);
+};
+
 export const balloonSounds: Record<string, Recipe> = {
-  'blue-nyan-balloon': make(457, 1.54, 'bubble', 1),
+  'blue-nyan-balloon': helium(267),
   'burger-nyan-balloon': make(204, 0.68, 'rubber', 2),
   'blossom-nyan-balloon': make(1430, 0.88, 'glass', 3),
   'clover-nyan-balloon': make(1050, 1.22, 'bells', 4),
@@ -86,15 +97,15 @@ export const balloonSounds: Record<string, Recipe> = {
   'diamond-nyan-balloon': make(1662, 1.06, 'glass', 6),
   'fiesta-dog-balloon': make(630, 0.84, 'yip', 7),
   'fishbowl-nyan-balloon': make(560, 2.4, 'bubble', 8),
-  'green-nyan-balloon': make(386, 1.8, 'rubber', 9),
+  'green-nyan-balloon': helium(242),
   'honey-bee-nyan-balloon': make(275, 1.28, 'motor', 10),
   'lumberjack-nyan-balloon': make(306, 0.73, 'wood', 11),
   'mighty-nyan-balloon': make(206, 0.55, 'thump', 12),
-  'multi-nyan-balloon': make(713, 1.38, 'rubber', 13),
-  'orange-nyan-balloon': make(675, 0.55, 'bubble', 14),
+  'multi-nyan-balloon': helium(289, true),
+  'orange-nyan-balloon': helium(313),
   'pizza-nyan-balloon': make(295, 1.37, 'rubber', 15),
-  'purple-nyan-balloon': make(514, 0.66, 'aurora', 16),
-  'red-nyan-balloon': make(463, 0.72, 'rubber', 17),
+  'purple-nyan-balloon': helium(220),
+  'red-nyan-balloon': helium(283),
   'snowflake-nyan-balloon': make(1720, 1.03, 'glass', 18),
   'spicy-nyan-balloon': make(1240, 1.65, 'fizz', 19),
   'spoopy-nyan-balloon': make(493, 0.55, 'whistle', 20),
@@ -102,6 +113,6 @@ export const balloonSounds: Record<string, Recipe> = {
   'super-nyan-balloon': make(570, 1.94, 'pixel', 22),
   'ufo-nyan-balloon': make(441, 2.36, 'laser', 23),
   'vaporwave-nyan-balloon': make(770, 0.58, 'aurora', 24),
-  'yellow-nyan-balloon': make(733, 1.31, 'rubber', 25),
+  'yellow-nyan-balloon': helium(334),
   'zombie-nyan-balloon': make(190, 0.56, 'growl', 26)
 };

@@ -8,6 +8,10 @@ const tau = Math.PI * 2;
 const frames = (ms: number) => Math.round(ms * signatureRate / 1000);
 export const materialFrames = frames(280);
 
+export function hasVocal(voice?: Voice) {
+  return voice?.material === 'pirate' || voice?.material === 'fiesta' || voice?.material === 'zombie';
+}
+
 // Preserve the character's material while changing its attack and movement.
 const articulation: Record<Bank, { seed: number; length: number; pitch: number; sweep: number }> = {
   pet:   { seed: 1, length: 1.08, pitch: 1,    sweep: 1.06 },
@@ -74,7 +78,11 @@ export function renderSignature(voice: Voice, bank: Bank, take: number, recordin
 
   const cut = materialFrames;
   if (recording && recording.length >= cut) {
-    const start = take % Math.floor(recording.length / cut) * cut;
+    // These four-cut sets put the vocal up front on gestures, then let the
+    // wood, shell or slime lead the two impact takes.
+    const hit = bank === 'bump' || bank === 'wall' || bank === 'drop' || bank === 'spark';
+    const index = hasVocal(voice) ? (hit ? 2 : 0) + take % 2 : take;
+    const start = index % Math.floor(recording.length / cut) * cut;
     const level = voice.material === 'save' ? 0.57 : 1.35;
     // Vary the recorded texture independently of the synthesized resonances.
     const step = (0.93 + 0.14 * random()) / stretch;

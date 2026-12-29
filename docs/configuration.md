@@ -48,7 +48,9 @@ Cats steer around one another, squash on impact and bounce apart. Hold one still
 
 In **Extreme Nyan**, tap a cat for a meow, drag for a grab sound or flick for a whoosh that follows the throw. Smaller sprites sound quieter and larger ones sound louder. Speed controls pitch. Try tapping a cat again after it splits or merges.
 
-Each of the nine sound classes has 100 base sounds. Each sprite family has 20 variations per class. Stills, animations and matching 3D models share a voice. Listen for Fancy's wine glass, the birthday cupcake's frosting splat, the disco ball's guitar and bass, the heart's double beat and the floppy disk's save chime. Biker revs, the sword rings and the fish bubbles.
+Each of the nine sound classes has 20 base sounds. Each sprite family adds 20 custom variations per class. Stills, animations and matching 3D models share a voice. Listen for Fancy's wine glass, the birthday cupcake's frosting splat, the disco ball's guitar and bass, the heart's double beat and the floppy disk's save chime.
+
+Tap Pirate for an “Arrr!”, Zombie for a groan and Fiesta Dog for a bark. On impact you'll hear wooden knocks, wet splats and a taco shell cracking. The plain balloons give a hollow rubbery bounce. Throw Biker fast to hear the wheels click faster as the bike picks up speed. The engine revs on rebounds, with a metal clink on a graze and a crash on a hard hit.
 
 Each tap or grab starts a fresh selection. During a throw, each pair of sprite families gets its own impact and spark sounds. Hit a fish, then a heart, then another fish to hear the original fish sound again. Wall rebounds keep their own sounds through a split. Speed, angle, momentum and heat shape each impact. Choose **Hard borders** or **Hot potato** under **Screen borders** to try it. Set **Sound intensity** to zero to mute everything, or turn off **Music playback** to keep just the effects.
 

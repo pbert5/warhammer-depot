@@ -93,19 +93,21 @@ it('separates grab, throw, wall and spark accents and pins each until the next g
   await act(async () => result.current({ ...wall, ...cat }));
   time.mockReturnValue(200);
   await act(async () => result.current({ ...wall, ...cat, speed: 650, tangent: 470, axis: 'y' }));
-  // Grab and throw have one accent each. Each hot wall plays two pairs.
-  expect(starts).toHaveBeenCalledTimes(12);
-  expect(starts.mock.calls.slice(4, 8)).toEqual(starts.mock.calls.slice(8, 12));
+  // Grab and throw have one accent each. Each hot wall plays two pairs and a clank.
+  expect(starts).toHaveBeenCalledTimes(14);
+  expect(starts.mock.calls.slice(4, 9)).toEqual(starts.mock.calls.slice(9, 14));
+  expect(sources[5].buffer).toBe(sources[10].buffer);
+  expect(starts.mock.calls[8].slice(1)).toEqual([0.56, 0.28]);
   expect(createBuffer).toHaveBeenCalledTimes(4);
-  expect(decode).toHaveBeenCalledTimes(4);
+  expect(decode).toHaveBeenCalledTimes(5);
   sources.forEach(source => source.onended?.());
   const next = { ...cat, action: {} };
   await act(async () => result.current({ ...grab, ...next }));
   time.mockReturnValue(400);
   await act(async () => result.current({ ...wall, ...next }));
   expect(createBuffer).toHaveBeenCalledTimes(7);
-  expect(starts.mock.calls[14][1]).not.toBe(starts.mock.calls[4][1]);
-  expect(decode).toHaveBeenCalledTimes(4);
+  expect(starts.mock.calls[16][1]).not.toBe(starts.mock.calls[4][1]);
+  expect(decode).toHaveBeenCalledTimes(5);
 });
 
 it('remembers each sprite pairing through a throw, including aliases and a reversed contact', async () => {
@@ -124,7 +126,8 @@ it('remembers each sprite pairing through a throw, including aliases and a rever
       kind: 'bump', a: reverse ? b : a, b: reverse ? a : b, closing: 490, impulse: 810, pan: 0
     }));
     const layers = sources.slice(index);
-    expect(layers).toHaveLength(5);
+    expect(layers).toHaveLength(6);
+    expect(starts.mock.calls[index + 5].slice(1)).toEqual([0.28, 0.28]);
     layers.forEach(source => source.onended?.());
     return {
       bump: starts.mock.calls[index][1], spark: starts.mock.calls[index + 2][1],
@@ -141,7 +144,7 @@ it('remembers each sprite pairing through a throw, including aliases and a rever
   expect(again.spark).toBe(angel.spark);
   again.accents.forEach((buffer, i) => expect(buffer).toBe(angel.accents[i]));
   // The WAV banks are shared. Only the selected cuts and generated voices change.
-  expect(decode).toHaveBeenCalledTimes(3);
+  expect(decode).toHaveBeenCalledTimes(4);
 });
 
 it('lets each collision accent follow its own size and gives the spark to the hotter sprite', async () => {
@@ -152,7 +155,7 @@ it('lets each collision accent follow its own size and gives the spark to the ho
   const b = { assetId: 'angel--short', action: {}, radius: 14, mass: 50, heat: 1, normalSpeed: 70 };
   await act(async () => result.current({ kind: 'bump', a, b, closing: 490, impulse: 810, pan: 0 }));
   const rates = sources.map(source => source.playbackRate.setValueAtTime.mock.calls[0][0]);
-  expect(rates).toHaveLength(5);
+  expect(rates).toHaveLength(6);
   expect(rates[1]).toBe(rates[0]);
   expect(rates[4]).toBe(rates[0]);
   expect(rates[3]).toBe(rates[2]);
@@ -162,6 +165,26 @@ it('lets each collision accent follow its own size and gives the spark to the ho
   await act(async () => result.current({ ...wall, ...b }));
   // A wall is a new contact type with its own spark and wall accent.
   expect(createBuffer).toHaveBeenCalledTimes(5);
+});
+
+it('plays only the wheel cut in flight and reuses its bank when another sprite hits the bike', async () => {
+  const { sources, starts, createBuffer, stop } = audio();
+  const { result, rerender } = renderHook(useFlightSound, { initialProps: 5 });
+  fireEvent.pointerDown(document);
+  const bike = { ...grab, assetId: 'glb-biker2-anim', action: {}, mass: 100, normalSpeed: 400 };
+  await act(async () => result.current({ ...bike, kind: 'wheel', speed: 800 }));
+  expect(starts.mock.calls).toEqual([[2, 0, 0.1]]);
+  expect(createBuffer).not.toHaveBeenCalled();
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(fetch).toHaveBeenCalledWith(expect.stringContaining('motorcycle.wav'));
+  const cat = { ...bike, assetId: 'angel--gif', action: {}, normalSpeed: 1000 };
+  await act(async () => result.current(cat));
+  await act(async () => result.current({ kind: 'bump', a: cat, b: bike, closing: 1400, impulse: 2800, pan: 0 }));
+  expect(starts.mock.calls.at(-1)?.slice(1)).toEqual([0.84, 0.28]);
+  expect(sources.at(-1)?.buffer).toBe(sources[0].buffer);
+  expect(fetch).toHaveBeenCalledWith(expect.stringContaining('engine.wav'));
+  rerender(0);
+  expect(stop).toHaveBeenCalledTimes(sources.length);
 });
 
 it('lets the simulation run without audio if the sound bank cannot be loaded', async () => {

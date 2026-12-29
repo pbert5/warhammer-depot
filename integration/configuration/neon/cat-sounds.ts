@@ -24,11 +24,14 @@ export const catSounds: Record<string, Recipe> = {
     tone(0, 88, 490, 840, 0.5, 3, 13);
     tone(94, 92, 710, 1180, 0.4, 4, 15);
   },
-  biker: ({ tone, noise, random }) => {
-    noise(0, 130, 90, 260, 0.22, 3);
-    tone(0, 108, 118, 208, 0.52, 5, 4);
-    tone(109, 73, 190, 290, 0.28, 5, 4);
-    if (random() > 0.4) noise(185, 48, 240, 740, 0.12, 8);
+  biker: ({ tone, noise, random, take }) => {
+    const top = 139 + random() * 56;
+    const throttle = 84 + (take % 6) * 11;
+    for (const harmonic of [1, 2, 3]) {
+      tone(0, throttle + 14, 74 * harmonic, top * harmonic, 0.21 / harmonic, 0.6, 8);
+      tone(throttle, 142, top * harmonic, 61 * harmonic, 0.18 / harmonic, 2.5, 9);
+    }
+    for (let i = 0; i < 8; i++) noise(i * (22 - i), 32, 125, 930, 0.23, 3);
   },
   gameboy: ({ tone, random }) => {
     tone(0, 38, 340, 520, 0.52, 5, 12);
@@ -62,10 +65,11 @@ export const catSounds: Record<string, Recipe> = {
     noise(6, 172, 90, 420, 0.17, 4);
     tone(144, 72, 120, 82, 0.31, 5, 4);
   },
-  'fiesta-dog': ({ tone }) => {
-    tone(0, 52, 360, 740, 0.52, 5, 14);
-    tone(58, 60, 650, 420, 0.44, 5, 12);
-    tone(124, 48, 480, 820, 0.28, 6, 12);
+  'fiesta-dog': ({ tone, noise, random, take }) => {
+    for (let i = 0; i < 5 + take % 6; i++) {
+      noise(i * 8 + random() * 7, 8 + random() * 14, 950, 8400, 0.28, 4);
+    }
+    tone(21, 96, 560, 278, 0.13, 3, 24);
   },
   'french-fry': ({ tone, noise }) => {
     noise(0, 24, 1800, 6000, 0.22, 9);
@@ -143,10 +147,13 @@ export const catSounds: Record<string, Recipe> = {
     tone(0, 78, 540, 920, 0.49, 4, 16);
     tone(84, 82, 880, 1380, 0.37, 5, 13);
   },
-  pirate: ({ tone, noise }) => {
-    tone(0, 116, 230, 165, 0.53, 4, 4);
-    noise(4, 82, 250, 1200, 0.13, 5);
-    tone(124, 68, 170, 118, 0.29, 5, 3);
+  pirate: ({ tone, noise, random, take }) => {
+    for (const at of [0, 90 + (take % 5) * 15]) {
+      const plank = 290 + 180 * random();
+      tone(at, 80, plank, plank * 0.94, at ? 0.14 : 0.22, 6);
+      tone(at, 32, plank * 2.66, plank * 2.56, 0.1, 4);
+      noise(at, 36, 120, 1800, 0.33, 6);
+    }
   },
   'puerto-rico': ({ tone, noise }) => {
     tone(0, 48, 330, 500, 0.4, 5, 9);
@@ -221,9 +228,12 @@ export const catSounds: Record<string, Recipe> = {
     tone(74, 75, 1460, 1020, 0.33, 5, 16);
     noise(5, 170, 3600, 8500, 0.045, 8);
   },
-  zombie: ({ tone, noise }) => {
-    noise(0, 190, 80, 620, 0.2, 3);
-    tone(2, 124, 130, 90, 0.5, 4, 2);
-    tone(130, 64, 95, 130, 0.25, 6, 2);
+  zombie: ({ tone, noise, random, take }) => {
+    tone(0, 210, 151, 59, 0.21, 2, 16);
+    noise(0, 119, 98, 1250, 0.35, 3);
+    for (let i = 0; i < 4 + take % 5; i++) {
+      const f = 135 + 235 * random();
+      tone(43 + random() * 163, 39, f, f * 2.7, 0.1, 2.6, 8);
+    }
   }
 };
