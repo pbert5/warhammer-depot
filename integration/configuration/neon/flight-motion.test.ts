@@ -327,3 +327,21 @@ it('counts two real wall hits per split and restarts both halves at zero', () =>
     expect(bounce).toHaveBeenLastCalledWith('x', false);
   }
 });
+
+it('drops heat at exactly the throw cutoff, but ignores a mid-impact reversal', () => {
+  const path = flightPath(stage, 'roamer', center);
+  path.rules = { borders: 'hot', hitImmunity: false, borderSeconds: 0 };
+  path.damping = 0;
+  release(path, { x: 900, y: 0 });
+  path.impact = {
+    from: { x: 900, y: 0 }, to: { x: -100, y: 0 },
+    duration: 0.1, elapsed: 0, angle: 0, squash: 0.2, dizzy: 1
+  };
+  stepFlight(path, stage, 0.08);
+  expect(Math.abs(path.vx)).toBeLessThan(100);
+  expect(path.hotFrom).toBe(path.id);
+  stepFlight(path, stage, 0.02);
+  expect(path.vx).toBe(-100);
+  expect(path.hotFrom).toBeNull();
+  expect(path.yeet).toBe(0);
+});

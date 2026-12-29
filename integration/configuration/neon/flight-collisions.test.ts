@@ -276,11 +276,16 @@ it('passes undamped momentum through a chain and reflects it off a held cat', ()
   release(first.path, { x: 1100, y: 0 });
   collide(next, first);
   finishImpact(first, next);
+  expect(first.path.yeet).toBe(0);
   expect(next.path.vx).toBeCloseTo(1100);
   const held = cat(next.path.x + 49, 0);
   held.held = true;
   collide(next, held);
-  finishImpact(next);
+  const halfImpact = next.path.impact!.duration / 2;
+  stepFlight(next.path, stage, halfImpact);
+  expect(next.path.vx).toBeCloseTo(0);
+  expect(next.path.yeet).toBeGreaterThan(0);
+  stepFlight(next.path, stage, halfImpact);
   expect(next.path.vx).toBeCloseTo(-1100);
   for (let i = 0; i < 240; i++) stepFlight(next.path, stage, 1 / 60);
   expect(next.path.dizzy).toBe(0);
@@ -297,7 +302,9 @@ it('passes the flag once, rejects a return to the sender and carries the origina
   }
   release(a.path, { x: 900, y: 0 });
   a.path.borderAge = 3;
+  a.path.wallHits = 1;
   collide(b, a);
+  expect(b.path.wallHits).toBe(0);
   expect(a.path.borderAge).toBeNull();
   expect(b.path.hotFrom).toBe(a.path.id);
   expect(b.path.borderAge).toBe(3);
