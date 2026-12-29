@@ -23,6 +23,12 @@ function inPlay({ path, stage, offsetX, offsetY, radius, held }: Body) {
 
 const chainSpeed = 220;
 
+function blockedPass(p: FlightPath, q: FlightPath) {
+  // Split siblings can collide, but can't cancel the heat they just inherited.
+  return p.hotFrom === q.id || q.hotFrom === p.id
+    || (p.hotFrom !== null && q.hotFrom !== null && p.splitFamily === q.splitFamily);
+}
+
 // Aim at one approaching body, using relative motion to predict a near miss.
 // Turn gradually without adding speed or changing the physical hit area.
 export function assistFlight(body: Body, peers: Iterable<Body>, dt: number, wall = false) {
@@ -36,7 +42,7 @@ export function assistFlight(body: Body, peers: Iterable<Body>, dt: number, wall
   for (const other of peers) {
     if (other === body || !other.radius || !inPlay(other)) continue;
     const q = other.path;
-    if (p.hotFrom === q.id || q.hotFrom === p.id) continue;
+    if (blockedPass(p, q)) continue;
     const dx = q.x + other.offsetX - p.x - body.offsetX;
     const dy = q.y + other.offsetY - p.y - body.offsetY;
     if (dx * p.vx + dy * p.vy <= 0) continue;
@@ -156,7 +162,7 @@ function passBorders(a: Body, b: Body) {
   if (p.rules.borders !== 'hot') return;
   // Don't count another contact with the same recipient while they still
   // carry this cat's heat, or let the recipient send it straight back.
-  if (p.hotFrom === q.id || q.hotFrom === p.id) return;
+  if (blockedPass(p, q)) return;
   const fromP = p.hotFrom !== null;
   const fromQ = q.hotFrom !== null;
   if (!fromP && !fromQ) return;
@@ -173,6 +179,7 @@ function passBorders(a: Body, b: Body) {
     const gain = fromP ? shareQ : shareP;
     receiver.heat = Math.min(1, receiver.heat + gain * Math.min(1, sender.heat / cost));
     receiver.hotFrom = sender.id;
+    receiver.splitFamily = Symbol();
     receiver.borderAge = sender.borderAge;
     cool(sender, cost);
   }

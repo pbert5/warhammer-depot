@@ -81,6 +81,7 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     target: banner ? lane : 0.12 + Math.random() * 0.76,
     damping: 1, yeet: 0, airborne: 0, scrollRemaining: 0, scrollVy: 0, settle: 0, dizzy: 0, immunity: 0,
     rules: openBorders, id: Symbol(), borderAge: null as number | null, hotFrom: null as symbol | null, heat: 0,
+    splitFamily: Symbol(),
     // Subtract helper steering when orienting the sprite.
     assistX: 0, assistY: 0,
     contacts: new WeakSet<Point>(),
@@ -113,6 +114,7 @@ export function release(path: FlightPath, velocity: Point) {
   // The original throw has no previous player, so any first hit qualifies.
   path.hotFrom = path.yeet && path.rules.borders === 'hot' ? path.id : null;
   path.heat = path.hotFrom ? 1 : 0;
+  path.splitFamily = Symbol();
   path.settle = 1;
 }
 
@@ -185,6 +187,8 @@ export function splitAtWall(path: FlightPath, stage: Stage, axis: 'x' | 'y') {
   if (!path.hotFrom || radius < 6 || extent < 4 * gap) return;
   const offset = (axis === 'x' ? stage.offsetY : stage.offsetX) ?? 0;
   const mid = clamp(path[tangent] + offset, 2 * gap, extent - 2 * gap);
+  // Both halves keep the same heat percentage, sender, family and deadline.
+  // Only their mass is halved. Each can pass its own heat independently.
   const twin = { ...path, id: Symbol(), contacts: new WeakSet<Point>(),
     x: path.x + (stage.offsetX ?? 0), y: path.y + (stage.offsetY ?? 0) };
   twin[tangent] = mid + gap;

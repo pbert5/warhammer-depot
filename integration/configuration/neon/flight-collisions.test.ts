@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { assistFlight, collide, hasActiveThrow, sweepGrab, type Body } from './flight-collisions';
-import { flightPath, release, scrollFlight, stepFlight } from './flight-motion';
+import { flightPath, release, scrollFlight, splitAtWall, stepFlight } from './flight-motion';
 
 const stage = { width: 1500, height: 850, halfWidth: 60, halfHeight: 25 };
 
@@ -409,4 +409,35 @@ it('gives a heavy recipient partial heat and preserves that fraction of rebound 
   stepFlight(big.path, { ...stage, radius: 25 }, 0.01);
   expect(big.path.vx).toBeCloseTo(-incoming / 3);
   expect(big.path.hotFrom).toBe(small.path.id);
+});
+
+it('keeps both split siblings hot through contact and lets each pass separately', () => {
+  const a = cat(500, 0);
+  a.path.rules = { borders: 'hot', borderSeconds: 10, hitImmunity: false };
+  a.path.damping = 0;
+  release(a.path, { x: 600, y: 0 });
+  a.path.heat = 2 / 3;
+  a.path.borderAge = 2;
+  const { twin } = splitAtWall(a.path, { ...stage, radius: 35 }, 'y')!;
+  const b = { ...a, path: twin };
+  b.path.x = 549;
+  b.path.vx = -600;
+  collide(a, b);
+  finishImpact(a, b);
+  for (const { path } of [a, b]) {
+    expect(path.hotFrom).toBe(a.path.id);
+    expect(path.heat).toBeCloseTo(2 / 3);
+    expect(path.borderAge).toBeGreaterThan(2);
+  }
+  const left = cat(a.path.x - 49, 0);
+  const right = cat(b.path.x + 49, 0);
+  left.path.rules = right.path.rules = a.path.rules;
+  collide(a, left);
+  expect(a.path.heat).toBe(0);
+  expect(left.path.hotFrom).toBe(a.path.id);
+  expect(b.path.heat).toBeCloseTo(2 / 3);
+  collide(b, right);
+  expect(b.path.heat).toBe(0);
+  expect(right.path.hotFrom).toBe(b.path.id);
+  expect(right.path.heat).toBeCloseTo(2 / 3);
 });
