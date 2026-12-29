@@ -48,10 +48,16 @@
   color: #aaf2ff;
   padding: 5px 0;
 }
-.puppynet-news span {
+.puppynet-news > span {
+  position: relative;
   flex: none;
   padding-inline-start: 1em;
-  animation: puppy-news 62s linear infinite;
+  animation: puppy-news linear forwards;
+}
+.puppynet-news span > span {
+  position: absolute;
+  left: 100%;
+  padding-inline-start: 1em;
 }
 @keyframes puppy-news {
   to {
@@ -166,7 +172,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .puppynet-news span {
+  .puppynet-news {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .puppynet-news > span {
     animation: none;
   }
   .puppynet-bar .puppynet-pause {

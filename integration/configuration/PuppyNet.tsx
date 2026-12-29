@@ -16,20 +16,11 @@ import { PuppyPanel, puppyOptions } from './PuppyPanel';
 import { PuppyCompanion } from './PuppyCompanion';
 import { PuppyTransition } from './PuppyTransition';
 import { attachBursts } from './puppy-bursts';
+import { NewsCrawl } from './NewsCrawl';
 import pats from './messages/pats.json';
 import { shuffleMessages } from './messages/shuffle';
 
 const NeonScene = lazy(() => import('./neon/NeonScene').then((module) => ({ default: module.NeonScene })));
-
-const headlines = [
-  'BREAKING NEWS ☆ local puppy promoted to branch manager after fetching one stick',
-  'trans rights are non-negotiabark!!',
-  'i eated teh rulebook. now i am the law. ฅ^•ﻌ•^ฅ',
-  'lost & found ✧ 40,000 tiny hats • no one has claimed them',
-  'owo? ur dice have been placed in rice for emotional support',
-  'weather report ♡ raining trans cats and very small dogs',
-  'please sign my guestbook with ur paw or a legally equivalent bean'
-];
 
 export function PuppyNet({ neon = false }: { neon?: boolean }) {
   const { profileId, personal } = useConfiguration();
@@ -132,8 +123,7 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
           {neon ? 'Nyan' : 'PuppyNet'}<span> ’98</span>
         </strong>
         <div className="puppynet-news" aria-hidden="true">
-          {options.puppyNews === 'true' &&
-            [0, 1].map((copy) => <span key={copy}>{headlines.join('　 ✦　 ')}　♡　</span>)}
+          {options.puppyNews === 'true' && <NewsCrawl key={String(neon)} neon={neon} />}
         </div>
         <button
           type="button"

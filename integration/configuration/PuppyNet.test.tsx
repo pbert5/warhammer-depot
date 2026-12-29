@@ -243,3 +243,19 @@ it('mixes short replies into click confetti without popping them on the pets or 
   tap(document.body);
   expect(document.querySelector('.puppy-burst')).toBeNull();
 });
+
+it('keeps the current news during pats and pause and removes it when switched off', () => {
+  const { container, rerender } = render(<PuppyNet />);
+  const news = container.querySelector('.puppynet-news')!;
+  const first = news.firstElementChild;
+  expect(first).not.toBeNull();
+  fireEvent.click(counter());
+  fireEvent.click(button(/Pause puppy animations/));
+  expect(news.firstElementChild).toBe(first);
+  expect(document.documentElement).toHaveAttribute('data-puppy-paused');
+  fireEvent.click(button(/Resume puppy animations/));
+  expect(news.firstElementChild).toBe(first);
+  personal.values.puppyNews = 'false';
+  rerender(<PuppyNet />);
+  expect(news).toBeEmptyDOMElement();
+});
