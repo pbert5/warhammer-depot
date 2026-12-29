@@ -70,7 +70,7 @@ function remember(key: string, point?: Point) {
 }
 
 type Sample = Point & { time: number };
-type Grab = { id: number; origin: Point; start: Point; samples: Sample[]; moved: boolean };
+type Grab = { id: number; origin: Sample; start: Point; samples: Sample[]; moved: boolean; merged?: boolean };
 
 function sample(event: PointerEvent): Sample {
   return { x: event.clientX, y: event.clientY, time: event.timeStamp };
@@ -344,6 +344,11 @@ export function useCatFlight(options: FlightOptions) {
     }
 
     function merge(scaleBy: number) {
+      if (drag) {
+        // A fresh flick starts at the collision. Don't count the approach twice.
+        drag.merged = true;
+        drag.samples = drag.samples.slice(-1);
+      }
       const scale = Number.parseFloat(getComputedStyle(button).scale) || 1;
       button.style.scale = String(scale * scaleBy);
       // Re-anchor the larger sprite and update its mass and outline before
@@ -429,11 +434,11 @@ export function useCatFlight(options: FlightOptions) {
 
     function end(event: PointerEvent) {
       if (!drag || event.pointerId !== drag.id) return;
-      const { moved, samples, origin } = drag;
+      const { moved, merged, samples, origin } = drag;
       drag = undefined;
       button.dataset.dragging = 'false';
       // A stationary grab or cancelled capture can still dispatch a click.
-      suppressClick.current = moved || event.type !== 'pointerup' ||
+      suppressClick.current = moved || merged || event.type !== 'pointerup' ||
         event.timeStamp - origin.time >= 500 ||
         Math.hypot(event.clientX - origin.x, event.clientY - origin.y) >= 4;
       if (!moved) return;
@@ -444,11 +449,13 @@ export function useCatFlight(options: FlightOptions) {
       const first = samples[0];
       const last = samples[samples.length - 1];
       const fresh = event.type === 'pointerup' && event.timeStamp - last.time < 90;
+      // Releasing at contact lets the combined momentum carry the cat.
+      if (merged && fresh && samples.length === 1) return;
       const dt = Math.max(16, event.timeStamp - first.time) / 1000;
       syncSettings();
       release(path, fresh
         ? { x: (last.x - first.x) / dt, y: (last.y - first.y) / dt }
-        : { x: 0, y: 0 });
+        : { x: 0, y: 0 }, merged);
       if (event.type === 'pointerup') gesture(path.yeet ? 'throw' : 'drop');
     }
 
@@ -505,7 +512,7 @@ export function useCatFlight(options: FlightOptions) {
     button.addEventListener('keydown', keyDown);
     if (moving) {
       loop = joinFlights(button.closest('.puppynet') ?? scene, {
-        catSprite: artKind === 'prop' ? undefined : assetId,
+        get catSprite() { return keyboard || artKind === 'prop' ? undefined : assetId; },
         assetId,
         get action() { return action; },
         onContact: sound && (contact => sound({ kind: 'bump', ...contact })),

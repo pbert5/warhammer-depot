@@ -104,7 +104,7 @@ export function trailAngle(vx: number, vy: number, left: boolean, upright: boole
   return left ? Math.atan2(-vy, -vx) : Math.atan2(vy, vx);
 }
 
-export function release(path: FlightPath, velocity: Point) {
+export function release(path: FlightPath, velocity: Point, mergedDuringDrag = false) {
   const speed = Math.hypot(velocity.x, velocity.y);
   const scale = path.response * Math.min(1, 1500 / Math.max(1, speed));
   path.vx = velocity.x * scale;
@@ -117,6 +117,9 @@ export function release(path: FlightPath, velocity: Point) {
   path.scrollRemaining = path.scrollVy = 0;
   path.airborne = speed * scale > throwSpeed ? 0.46 : 0;
   path.yeet = path.airborne;
+  path.settle = 1;
+  // A follow-through can redirect a merge without refilling its heat or timer.
+  if (mergedDuringDrag && path.yeet && path.hotFrom) return;
   path.borderAge = path.yeet && path.rules.borders !== 'none' ? 0 : null;
   // The original throw has no previous player, so any first hit qualifies.
   path.hotFrom = path.yeet && path.rules.borders === 'hot' ? path.id : null;
@@ -125,7 +128,6 @@ export function release(path: FlightPath, velocity: Point) {
   path.splitFamily = Symbol();
   path.splitSpeed = Infinity;
   path.splitPair = null;
-  path.settle = 1;
 }
 
 // Scroll moves the scene beneath the camera. Bound the outstanding distance

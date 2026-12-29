@@ -287,7 +287,7 @@ it('exposes banner chance and roamer size controls with accessible values', () =
   expect(timer).toHaveAttribute('aria-valuetext', 'Off');
   fireEvent.change(timer, { target: { value: '12' } });
   fireEvent.click(borders.getByRole('button', { name: 'Hot potato' }));
-  expect(screen.getByText(/Matching cats merge on impact/)).toHaveTextContent(/both are cool, they get dizzy/);
+  expect(screen.getByText(/Matching cats merge on impact/)).toHaveTextContent(/while you drag one.*both are cool, they get dizzy/);
   expect(timer).toHaveValue('12');
   const immunity = screen.getByRole('checkbox', { name: 'Collision immunity during throws' });
   expect(immunity).not.toBeChecked();

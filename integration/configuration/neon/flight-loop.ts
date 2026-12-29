@@ -1,4 +1,4 @@
-import { assistFlight, assistFlights, collide, hasActiveThrow, sweepGrab, type Body } from './flight-collisions';
+import { assistFlight, assistFlights, collide, hasActiveThrow, sweepGrab, type Body, type Merge } from './flight-collisions';
 import { clamp, type Point } from './flight-motion';
 
 type Flight = Body & {
@@ -14,6 +14,12 @@ function createLoop() {
   const flights = new Set<Flight>();
   let previous = 0;
   let frame = 0;
+
+  function finishMerge({ absorbed, survivor, scaleBy }: Merge<Flight>) {
+    flights.delete(absorbed);
+    absorbed.exit();
+    survivor.merge(scaleBy);
+  }
 
   function tick(now: number) {
     const elapsed = clamp((now - previous) / 1000, 0, 0.05);
@@ -37,10 +43,8 @@ function createLoop() {
           if (!flights.has(other)) continue;
           const merge = collide(active[i], other, elapsed / steps, 0, 0, activeThrow);
           if (merge) {
-            // Retire it synchronously, before another pair or substep can hit it.
-            flights.delete(other);
-            other.exit();
-            active[i].merge(merge.scaleBy);
+            finishMerge(merge);
+            if (merge.absorbed === active[i]) break;
           }
         }
       }
@@ -57,7 +61,7 @@ function createLoop() {
     flights.add(flight);
     return {
       rebound: () => assistFlight(flight, flights, 0, true),
-      move: (to: Point, seconds: number) => sweepGrab(flight, flights, to, seconds),
+      move: (to: Point, seconds: number) => sweepGrab(flight, flights, to, seconds, finishMerge),
       leave() {
         flights.delete(flight);
         if (!flights.size) cancelAnimationFrame(frame);

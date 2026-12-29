@@ -228,16 +228,20 @@ function hot(path: FlightPath) {
   return path.rules.borders === 'hot' && path.hotFrom !== null && path.heat > 0;
 }
 
-// The first flight keeps its slot. Average in body coordinates and real
-// seconds, before either the overlap correction or the rebound impulse.
-function mergeCats(a: Body, b: Body, ax: number, ay: number, bx: number, by: number) {
+export type Merge<T extends Body> = { survivor: T; absorbed: T; scaleBy: number };
+
+// Average in body coordinates and real seconds, before overlap correction.
+// A grabbed survivor stays anchored to the pointer as its mass changes.
+function mergeCats<T extends Body>(a: T, b: T, ax: number, ay: number, bx: number, by: number): Merge<T> {
   const p = a.path;
   const q = b.path;
   const total = a.mass + b.mass;
   const mix = (x: number, y: number) => (x * a.mass + y * b.mass) / total;
   const carrier = hot(q) && (!hot(p) || (q.borderAge ?? 0) > (p.borderAge ?? 0)) ? q : p;
-  p.x = mix(p.x + a.offsetX, q.x + b.offsetX) - a.offsetX;
-  p.y = mix(p.y + a.offsetY, q.y + b.offsetY) - a.offsetY;
+  if (!a.held) {
+    p.x = mix(p.x + a.offsetX, q.x + b.offsetX) - a.offsetX;
+    p.y = mix(p.y + a.offsetY, q.y + b.offsetY) - a.offsetY;
+  }
   p.stepX = p.x;
   p.stepY = p.y;
   p.vx = mix(ax, bx);
@@ -261,10 +265,10 @@ function mergeCats(a: Body, b: Body, ax: number, ay: number, bx: number, by: num
   p.borderAge = carrier.borderAge;
   p.wallHits = carrier.wallHits;
   p.splitFamily = carrier.splitFamily;
-  return { scaleBy: Math.sqrt(total / a.mass) };
+  return { survivor: a, absorbed: b, scaleBy: Math.sqrt(total / a.mass) };
 }
 
-export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
+export function collide<T extends Body>(a: T, b: T, dt = 0, paddleX = 0, paddleY = 0,
   activeThrow = hasActiveThrow([a, b])) {
   const p = a.path;
   const q = b.path;
@@ -302,14 +306,14 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   const relative = distance ? 0 : Math.hypot(ax - bx, ay - by);
   const nx = hit?.nx ?? (distance ? dx / distance : relative ? (ax - bx) / relative : 1);
   const ny = hit?.ny ?? (distance ? dy / distance : relative ? (ay - by) / relative : 0);
-  const matching = Boolean(a.catSprite && a.catSprite === b.catSprite && !a.held && !b.held);
+  const matching = Boolean(a.catSprite && a.catSprite === b.catSprite);
   const approach = (ax - bx) * nx + (ay - by) * ny;
   // Camera motion can push a cat into a paddle, but cannot cause a merge.
   const scrollA = a.held ? 0 : p.scrollVy;
   const scrollB = b.held ? 0 : q.scrollVy;
   const closing = approach + (scrollA - scrollB) * ny;
   if (matching && approach > 0 && closing > 0 && (hot(p) || hot(q))) {
-    return mergeCats(a, b, ax, ay, bx, by);
+    return b.held ? mergeCats(b, a, bx, by, ax, ay) : mergeCats(a, b, ax, ay, bx, by);
   }
   // The grabbed paddle has infinite mass.
   const invA = a.held ? 0 : 1 / a.mass;
@@ -357,7 +361,8 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
 
 // A single coalesced pointer event can cross the whole viewport between frames.
 // Sweep the actual clamped drag, including the final motion before pointerup.
-export function sweepGrab(body: Body, peers: Iterable<Body>, to: Point, seconds: number) {
+export function sweepGrab<T extends Body>(body: T, peers: Iterable<T>, to: Point, seconds: number,
+  onMerge?: (merge: Merge<T>) => void) {
   const p = body.path;
   const x = p.x;
   const y = p.y;
@@ -367,13 +372,19 @@ export function sweepGrab(body: Body, peers: Iterable<Body>, to: Point, seconds:
   const steps = Math.max(1, Math.ceil(distance / 8));
   // Keep the drag pinned to the pointer. Only its push is softened.
   const duration = Math.max(distance / 950, clamp(seconds, 0.008, 0.08)) / p.response;
-  const activeThrow = hasActiveThrow(peers) || distance / duration > throwSpeed;
+  const targets = new Set(peers);
+  targets.delete(body);
+  const activeThrow = hasActiveThrow(targets) || distance / duration > throwSpeed;
   p.entered = true;
   for (let i = 1; i <= steps; i++) {
     p.x = x + dx * i / steps;
     p.y = y + dy * i / steps;
-    for (const other of peers) {
-      if (body !== other) collide(body, other, 0, dx / duration, dy / duration, activeThrow);
+    for (const other of targets) {
+      const merge = collide(body, other, 0, dx / duration, dy / duration, activeThrow);
+      if (merge) {
+        targets.delete(other);
+        onMerge?.(merge);
+      }
     }
   }
 }

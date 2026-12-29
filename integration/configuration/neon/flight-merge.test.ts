@@ -97,7 +97,7 @@ it('keeps a gentle cold match separate and leaves both cats briefly confused', (
   }
 });
 
-it('skips stationary and separating overlap, held cats, immunity and unrelated artwork', () => {
+it('skips stationary and separating overlap, simultaneous grabs, immunity and unrelated artwork', () => {
   const a = cat(500, 600, 1);
   const b = cat(549, 600);
   expect(collide(a, b)).toBeUndefined();
@@ -113,7 +113,7 @@ it('skips stationary and separating overlap, held cats, immunity and unrelated a
   for (const mode of ['held', 'immune', 'other', 'unidentified']) {
     const p = cat(500, 600, 1);
     const q = cat(549, -100);
-    if (mode === 'held') q.held = true;
+    if (mode === 'held') p.held = q.held = true;
     if (mode === 'immune') {
       p.path.rules.hitImmunity = true;
       q.path.immunity = 1;
@@ -121,16 +121,76 @@ it('skips stationary and separating overlap, held cats, immunity and unrelated a
     if (mode === 'other') q.catSprite = 'aqua--still';
     if (mode === 'unidentified') p.catSprite = q.catSprite = undefined;
     expect(collide(p, q)).toBeUndefined();
-    if (mode === 'immune') expect(p.path.impact).toBeNull();
+    if (mode === 'immune' || mode === 'held') expect(p.path.impact).toBeNull();
     else expect(p.path.impact).not.toBeNull();
   }
 });
 
+const flight = (body: Body) => ({
+  ...body, advance: vi.fn(() => false), paint: vi.fn(), exit: vi.fn(), merge: vi.fn()
+});
+
+it.each([false, true])('keeps the grabbed cat under the pointer when struck (held first=%s)', heldFirst => {
+  const overlay = document.createElement('div');
+  const held = flight(cat(549, -800));
+  held.held = true;
+  held.mass = 300;
+  const incoming = flight(cat(500, 900, 1));
+  incoming.path.vy = 120;
+  const tick = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+  const pair = heldFirst ? [held, incoming] : [incoming, held];
+  const handles = pair.map(body => joinFlights(overlay, body));
+  try {
+    tick.mock.calls[0][0](performance.now() + 32);
+    expect(held.merge).toHaveBeenCalledExactlyOnceWith(Math.sqrt(4 / 3));
+    expect(held.exit).not.toHaveBeenCalled();
+    expect(held.path).toMatchObject({ x: 549, y: 300, vx: 225, vy: 30, heat: 0.25, impact: null });
+    expect(incoming.exit).toHaveBeenCalledOnce();
+    expect(incoming.paint).not.toHaveBeenCalled();
+  } finally {
+    handles.forEach(handle => handle.leave());
+    tick.mockRestore();
+  }
+});
+
+it.each([false, true])('merges once during a long swipe and keeps dragging (held hot=%s)', heldHot => {
+  const overlay = document.createElement('div');
+  const held = flight(cat(100, -600, heldHot ? 1 : 0));
+  held.held = true;
+  const other = flight(cat(300, -350, heldHot ? 0 : 1));
+  const bump = vi.fn();
+  const handle = joinFlights(overlay, { ...held, onContact: bump });
+  const peer = joinFlights(overlay, other);
+  try {
+    handle.move({ x: 500, y: 300 }, 0.016);
+    expect(held.path).toMatchObject({ x: 500, y: 300, heat: 0.5, vx: 300, vy: 0 });
+    handle.move({ x: 100, y: 300 }, 0.016);
+    expect(held.path.x).toBe(100);
+    expect(held.merge).toHaveBeenCalledExactlyOnceWith(Math.SQRT2);
+    expect(other.exit).toHaveBeenCalledOnce();
+    expect(bump).not.toHaveBeenCalled();
+  } finally {
+    handle.leave();
+    peer.leave();
+  }
+});
+
+it('redirects a merged cat on a follow-through without reheating it or restarting the timer', () => {
+  const held = cat(500, 0);
+  held.held = true;
+  const hot = cat(549, -650, 1);
+  hot.path.borderAge = 7;
+  collide(held, hot);
+  release(held.path, { x: 0, y: 500 }, true);
+  expect(held.path).toMatchObject({ heat: 0.5, borderAge: 7, vx: 0, vy: 500 });
+  stepFlight(held.path, stage, 0.01);
+  expect(held.path.borderAge).toBeCloseTo(7.01);
+  release(held.path, { x: 0, y: 0 }, true);
+  expect(held.path).toMatchObject({ heat: 0, hotFrom: null, borderAge: null, yeet: 0 });
+});
+
 it('retires the absorbed flight before the next pair and emits one merge cue', () => {
   const overlay = document.createElement('div');
-  const flight = (body: Body) => ({
-    ...body, advance: vi.fn(() => false), paint: vi.fn(), exit: vi.fn(), merge: vi.fn()
-  });
   const a = flight(cat(500, 900, 1));
   const b = flight(cat(549, 200));
   const c = flight(cat(598, 0));
