@@ -45,6 +45,7 @@ function createLoop() {
     }
     flights.add(flight);
     return {
+      rebound: () => assistFlight(flight, flights, 0, true),
       move: (to: Point, seconds: number) => sweepGrab(flight, flights, to, seconds),
       leave() {
         flights.delete(flight);

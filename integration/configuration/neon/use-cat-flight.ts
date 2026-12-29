@@ -1,5 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { flightCircle, flightMass, orientCenter } from './flight-shape';
+import { flightCircle, flightMass, flightShape, orientCenter, orientShape, type FlightShape } from './flight-shape';
 import { joinFlights } from './flight-loop';
 import { clamp, flightPath, openBorders, release, scrollFlight, splitAtWall, stepFlight, trailAngle, type FlightKind, type FlightPath, type Point } from './flight-motion';
 
@@ -106,6 +106,7 @@ export function useCatFlight(options: FlightOptions) {
     const artKind = fragment?.artKind ?? (button.classList.contains('neon-scene__balloon') ? 'balloon'
       : kind === 'prop' ? 'prop' : 'cat');
     let mass = 1;
+    let shape: FlightShape | undefined;
     let artWidth = 0;
     let artHeight = 0;
     let local = { x: 0, y: 0, radius: 1 };
@@ -137,6 +138,8 @@ export function useCatFlight(options: FlightOptions) {
       artHeight = height;
       local = flightCircle(artKind, assetId ?? '', Number(image?.getAttribute('width')),
         Number(image?.getAttribute('height')), width, height);
+      shape = flightShape(image, artKind, assetId ?? '', width, height);
+      orientShape(shape, angle, button.dataset.facing === 'left');
       mass = flightMass(image, width, height, local.radius);
       origin = { x: button.offsetLeft + button.offsetWidth / 2, y: button.offsetTop + button.offsetHeight / 2 };
       stage = {
@@ -163,8 +166,9 @@ export function useCatFlight(options: FlightOptions) {
     // Fragment seeds use body coordinates until the first paint orients the art.
     advanced = Boolean(fragment && !pathRef.current);
 
-    function split(axis: 'x' | 'y') {
-      if (!image) return;
+    function rebound(axis: 'x' | 'y') {
+      loop?.rebound();
+      if (!path.hotFrom || !image) return;
       const parts = splitAtWall(path, stage, axis);
       if (!parts) return;
       const scale = Number.parseFloat(getComputedStyle(button).scale) || 1;
@@ -182,6 +186,12 @@ export function useCatFlight(options: FlightOptions) {
     function paint() {
       const hot = Boolean(moving && path.hotFrom);
       if (hot !== button.hasAttribute('data-hot')) button.toggleAttribute('data-hot', hot);
+      const heat = hot ? String(Math.round(path.heat * 100)) : undefined;
+      if (button.dataset.heat !== heat) {
+        if (heat) button.dataset.heat = heat;
+        else delete button.dataset.heat;
+        button.style.setProperty('--cat-heat', String(path.heat));
+      }
       const dizzy = moving && !drag && !keyboard && path.dizzy > 0;
       if (dizzy !== (button.dataset.dizzy === 'true')) {
         if (dizzy) button.dataset.dizzy = 'true';
@@ -206,6 +216,7 @@ export function useCatFlight(options: FlightOptions) {
           stage.halfHeight = halfHeight * c + halfWidth * s;
         }
       }
+      orientShape(shape, angle, button.dataset.facing === 'left');
       const center = orientCenter(local, angle, button.dataset.facing === 'left');
       // Turn about the body, so a long tail swinging around after a bounce
       // cannot teleport the cat into another one.
@@ -286,12 +297,13 @@ export function useCatFlight(options: FlightOptions) {
       const rules = latest.current.settings;
       if (rules.borders !== path.rules.borders) {
         path.hotFrom = null;
+        path.heat = 0;
         path.borderAge = null;
       }
       path.rules = rules;
       path.damping = rules.damping;
       advanced = true;
-      if (!stepFlight(path, stage, dt * rate(), cursor, control, dt, split)) return false;
+      if (!stepFlight(path, stage, dt * rate(), cursor, control, dt, rebound)) return false;
       exited = true;
       if (repeat) setArrival('waiting');
       latest.current.onExit?.();
@@ -422,6 +434,7 @@ export function useCatFlight(options: FlightOptions) {
       loop = joinFlights(button.closest('.puppynet') ?? scene, {
         get path() { return path; },
         get stage() { return stage; },
+        get shape() { return shape; },
         get mass() { return mass; },
         get radius() { return local.radius; },
         get offsetY() { return offsetY; },

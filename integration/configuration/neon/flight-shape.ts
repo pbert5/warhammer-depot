@@ -55,29 +55,44 @@ export function orientCenter(local: Circle, angle: number, flipped: boolean) {
 
 // Sample a single frame per asset. An animated trail or a blinking eye
 // shouldn't change the mass mid-flight. Transparent padding weighs nothing.
-const coloredPixels = new Map<string, number>();
+type Run = Point & { half: number };
+type Pixels = { area: number; runs: Run[] };
+const coloredPixels = new Map<string, Pixels>();
 
-function pixelArea(image: HTMLImageElement) {
+function samplePixels(image: HTMLImageElement) {
   const key = image.currentSrc || image.src;
   const cached = coloredPixels.get(key);
-  if (cached !== undefined) return cached;
+  if (cached) return cached;
   const canvas = document.createElement('canvas');
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
+  const { naturalWidth: w, naturalHeight: h } = image;
+  canvas.width = w;
+  canvas.height = h;
+  const runs: Run[] = [];
   let alpha = 0;
   try {
     const context = canvas.getContext('2d');
     if (context) {
       context.drawImage(image, 0, 0);
-      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-      for (let i = 3; i < data.length; i += 4) alpha += data[i];
+      const { data } = context.getImageData(0, 0, w, h);
+      for (let y = 0; y < h; y++) {
+        let start = -1;
+        for (let x = 0; x <= w; x++) {
+          const opacity = x < w ? data[(y * w + x) * 4 + 3] : 0;
+          alpha += opacity;
+          if (opacity && start === -1) start = x;
+          if (!opacity && start !== -1) {
+            runs.push({ x: (start + x) / 2, y: y + 0.5, half: (x - start) / 2 });
+            start = -1;
+          }
+        }
+      }
     }
   } catch {
     // A restricted canvas can still display the image.
   }
-  const area = alpha / 255;
-  coloredPixels.set(key, area);
-  return area;
+  const pixels = { area: alpha / 255, runs };
+  coloredPixels.set(key, pixels);
+  return pixels;
 }
 
 export function flightMass(image: HTMLImageElement | null, width: number, height: number, radius: number) {
@@ -85,5 +100,113 @@ export function flightMass(image: HTMLImageElement | null, width: number, height
   const disk = Math.PI * radius * radius;
   if (!image?.naturalWidth || !image.naturalHeight) return disk;
   const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
-  return pixelArea(image) * scale * scale || disk;
+  return samplePixels(image).area * scale * scale || disk;
+}
+
+export type FlightShape = {
+  runs: Run[];
+  scale: number;
+  size: number;
+  reach: number;
+  c: number;
+  s: number;
+  flip: number;
+};
+
+export function flightShape(image: HTMLImageElement | null, kind: ArtKind, id: string,
+  width: number, height: number): FlightShape | undefined {
+  if (!image?.naturalWidth || !image.naturalHeight) return;
+  const { naturalWidth: w, naturalHeight: h } = image;
+  const body = anchor(kind, id, w, h);
+  if (!body.radius) return;
+  // Cut the body out of the source frame before any rotation or mirroring.
+  const rx = kind === 'prop' ? w / 2 : kind === 'balloon' ? 10 : Math.round(body.radius * 13 / 11);
+  const ry = kind === 'prop' ? h / 2 : Math.min(10, body.radius);
+  const runs: Run[] = [];
+  let reach = 0;
+  for (const row of samplePixels(image).runs) {
+    const y = row.y - body.y;
+    if (Math.abs(y) >= ry) continue;
+    const left = Math.max(-rx, row.x - body.x - row.half);
+    const right = Math.min(rx, row.x - body.x + row.half);
+    if (right <= left) continue;
+    runs.push({ x: (left + right) / 2, y, half: (right - left) / 2 });
+    reach = Math.max(reach, Math.hypot(Math.max(-left, right), Math.abs(y) + 0.5));
+  }
+  if (!runs.length) return;
+  const scale = Math.min(width / w, height / h);
+  return { runs, scale, size: scale, reach, c: 1, s: 0, flip: 1 };
+}
+
+export function orientShape(shape: FlightShape | undefined, angle: number, flipped: boolean, factor = 1) {
+  if (!shape) return;
+  shape.c = Math.cos(angle);
+  shape.s = Math.sin(angle);
+  shape.flip = flipped ? -1 : 1;
+  shape.size = shape.scale * factor;
+}
+
+// Furthest painted edge along a world-space axis, relative to the cat's anchor.
+function support(shape: FlightShape, x: number, y: number) {
+  const u = (x * shape.c + y * shape.s) * shape.flip;
+  const v = y * shape.c - x * shape.s;
+  let edge = -Infinity;
+  for (const row of shape.runs) edge = Math.max(edge, row.x * u + row.y * v + row.half * Math.abs(u));
+  return (edge + Math.abs(v) * 0.5) * shape.size;
+}
+
+// Test the four edge normals of each pair of painted strips in A's frame.
+// This rejects empty space between ears or legs, even on rotated sprites.
+function paintedOverlap(a: FlightShape, b: FlightShape, dx: number, dy: number) {
+  const c = a.c * b.c + a.s * b.s;
+  const s = a.c * b.s - a.s * b.c;
+  const x = dx * a.c + dy * a.s;
+  const y = dy * a.c - dx * a.s;
+  const ac = Math.abs(c);
+  const as = Math.abs(s);
+  const ah = a.size / 2;
+  const bh = b.size / 2;
+  for (const row of b.runs) {
+    const bx = x + (row.x * b.flip * c - row.y * s) * b.size;
+    const by = y + (row.x * b.flip * s + row.y * c) * b.size;
+    const bw = row.half * b.size;
+    for (const other of a.runs) {
+      const vy = by - other.y * a.size;
+      if (Math.abs(vy) >= ah + bw * as + bh * ac) continue;
+      const vx = bx - other.x * a.flip * a.size;
+      const aw = other.half * a.size;
+      if (Math.abs(vx) < aw + bw * ac + bh * as
+        && Math.abs(vx * c + vy * s) < bw + aw * ac + ah * as
+        && Math.abs(vy * c - vx * s) < bh + aw * as + ah * ac) return true;
+    }
+  }
+  return false;
+}
+
+export function shapeContact(a: FlightShape | undefined, b: FlightShape | undefined, dx: number, dy: number) {
+  if (!a || !b) return;
+  const gap = Math.hypot(dx, dy) - a.reach * a.size - b.reach * b.size;
+  if (gap > 0) return { overlap: -gap, nx: 0, ny: 0 };
+  // Use the least penetration of the two oriented outlines for the impulse.
+  // Individual pixel edges would turn every glancing hit into a square hit.
+  let overlap = Infinity;
+  let nx = 0;
+  let ny = 0;
+  for (const shape of [a, b]) {
+    let x = shape.c;
+    let y = shape.s;
+    for (let i = 0; i < 8; i++) {
+      const depth = support(a, x, y) + support(b, -x, -y) - dx * x - dy * y;
+      if (depth <= 0) return { overlap: depth, nx: x, ny: y };
+      if (depth < overlap) {
+        overlap = depth;
+        nx = x;
+        ny = y;
+      }
+      const next = (x - y) * Math.SQRT1_2;
+      y = (x + y) * Math.SQRT1_2;
+      x = next;
+    }
+  }
+  return { overlap: paintedOverlap(a, b, dx, dy) ? overlap : 0, nx, ny };
 }

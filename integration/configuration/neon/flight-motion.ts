@@ -80,7 +80,7 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     sway: banner ? 12 : 35 + Math.random() * 85,
     target: banner ? lane : 0.12 + Math.random() * 0.76,
     damping: 1, yeet: 0, airborne: 0, scrollRemaining: 0, scrollVy: 0, settle: 0, dizzy: 0, immunity: 0,
-    rules: openBorders, id: Symbol(), borderAge: null as number | null, hotFrom: null as symbol | null,
+    rules: openBorders, id: Symbol(), borderAge: null as number | null, hotFrom: null as symbol | null, heat: 0,
     // Subtract helper steering when orienting the sprite.
     assistX: 0, assistY: 0,
     contacts: new WeakSet<Point>(),
@@ -112,6 +112,7 @@ export function release(path: FlightPath, velocity: Point) {
   path.borderAge = path.yeet && path.rules.borders !== 'none' ? 0 : null;
   // The original throw has no previous player, so any first hit qualifies.
   path.hotFrom = path.yeet && path.rules.borders === 'hot' ? path.id : null;
+  path.heat = path.hotFrom ? 1 : 0;
   path.settle = 1;
 }
 
@@ -156,7 +157,13 @@ function bounceAtEdges(path: FlightPath, stage: Stage) {
   path.y = clamp(y, r, height - r) - offsetY;
   const reflectX = (left && path.vx < 0) || (right && path.vx > 0);
   const reflectY = (top && path.vy < 0) || (bottom && path.vy > 0);
-  if (reflectX || reflectY) path.assistX = path.assistY = 0;
+  if (reflectX || reflectY) {
+    path.assistX = path.assistY = 0;
+    if (path.hotFrom) {
+      path.vx *= path.heat;
+      path.vy *= path.heat;
+    }
+  }
   if (reflectX) path.vx *= -1;
   if (reflectY) path.vy *= -1;
   // A cat that has resumed cruising must also steer away from the wall.
@@ -249,11 +256,12 @@ export function stepFlight(
       || (!path.impact && Math.hypot(path.vx, path.vy) <= 100));
     if (borders !== 'none' && !expired && !cooled) {
       const axis = bounceAtEdges(path, stage);
-      if (axis && path.hotFrom) onBounce?.(axis);
+      if (axis) onBounce?.(axis);
       return false;
     }
     path.borderAge = null;
     path.hotFrom = null;
+    path.heat = 0;
   }
   // New arrivals start just beyond an edge. Once visible, leaving by any
   // edge ends the flight, even when a scroll pushes against its velocity.

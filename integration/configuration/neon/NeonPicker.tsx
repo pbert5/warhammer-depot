@@ -498,7 +498,7 @@ export function NeonPicker({
               <small>Thrown cats and the cats they hit bounce until the timer ends. Other cats can wander off.</small>
             )}
             {values.neonBorders === 'hot' && (
-              <small>Glowing cats split into two at a wall until they’re too small. Both carry the flag. Hit a different cat to pass it, or slow down to clear it.</small>
+              <small>Glowing cats split at walls and share their heat. Heavier cats need more hits on smaller cats to cool off. Less heat means a softer bounce.</small>
             )}
             {values.neonBorders !== 'none' && (
               <>

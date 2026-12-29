@@ -1,3 +1,4 @@
+import { shapeContact, type FlightShape } from './flight-shape';
 import { clamp, type FlightPath, type Point, type Stage } from './flight-motion';
 
 export type Body = {
@@ -5,6 +6,7 @@ export type Body = {
   stage: Stage;
   radius: number;
   mass: number;
+  shape?: FlightShape;
   offsetX: number;
   offsetY: number;
   held: boolean;
@@ -23,37 +25,59 @@ const chainSpeed = 220;
 
 // Aim at one approaching body, using relative motion to predict a near miss.
 // Turn gradually without adding speed or changing the physical hit area.
-export function assistFlight(body: Body, peers: Iterable<Body>, dt: number) {
+export function assistFlight(body: Body, peers: Iterable<Body>, dt: number, wall = false) {
   const p = body.path;
-  if (body.held || !body.radius || p.impact || !(p.yeet || p.airborne || p.dizzy) || Math.hypot(p.vx, p.vy) < chainSpeed) return;
+  if (body.held || !body.radius || p.impact || !(p.yeet || p.airborne || p.dizzy) || Math.hypot(p.vx, p.vy) < (wall ? 100 : chainSpeed)) return;
   const bounce = p.dizzy > 0 || (p.yeet > 0 && !p.airborne);
-  let soonest = bounce ? 0.32 : 0.24;
+  const maxTurn = Math.PI / 90;
+  const speed = Math.hypot(p.vx, p.vy);
+  let soonest = wall ? Infinity : bounce ? 0.32 : 0.24;
   let turn = 0;
   for (const other of peers) {
     if (other === body || !other.radius || !inPlay(other)) continue;
     const q = other.path;
-    if (p.hotFrom === q.id) continue;
+    if (p.hotFrom === q.id || q.hotFrom === p.id) continue;
     const dx = q.x + other.offsetX - p.x - body.offsetX;
     const dy = q.y + other.offsetY - p.y - body.offsetY;
     if (dx * p.vx + dy * p.vy <= 0) continue;
     const vx = p.vx - (other.held ? 0 : q.vx * other.rate);
     const vy = p.vy - (other.held ? 0 : q.vy * other.rate);
-    const speed = Math.hypot(vx, vy);
-    if (!speed) continue;
-    const ahead = (dx * vx + dy * vy) / speed;
-    const time = ahead / speed;
+    const relativeSpeed = Math.hypot(vx, vy);
+    if (!relativeSpeed) continue;
+    const ahead = (dx * vx + dy * vy) / relativeSpeed;
+    const time = ahead / relativeSpeed;
     if (time <= 0 || time >= soonest) continue;
-    const side = (dy * vx - dx * vy) / speed;
+    const side = (dy * vx - dx * vy) / relativeSpeed;
     const reach = body.radius + other.radius;
-    if (Math.abs(side) > reach + (bounce ? 44 : 22)) continue;
+    const travel = speed * time;
+    if (wall) {
+      // Only target near misses on this leg, before another wall intervenes.
+      const x = p.x + body.offsetX + time * p.vx;
+      const y = p.y + body.offsetY + time * p.vy;
+      if (x < 0 || x > body.stage.width || y < 0 || y > body.stage.height
+        || Math.abs(side) > reach + travel * Math.sin(maxTurn)) continue;
+    } else if (Math.abs(side) > reach + (bounce ? 44 : 22)) continue;
     soonest = time;
     const miss = Math.max(0, Math.abs(side) - reach * 0.65);
-    turn = Math.sign(side) * Math.min(Math.atan2(miss, ahead), dt * (bounce ? 3 : 1.6));
+    turn = Math.sign(side) * Math.min(Math.atan2(miss, wall ? travel : ahead), wall ? maxTurn : dt * (bounce ? 3 : 1.6));
+  }
+  if (wall && soonest === Infinity) {
+    // No plausible target. Break parallel loops without changing speed.
+    const jitter = Math.random() - 0.5;
+    turn = (jitter < 0 ? -1 : 1) * maxTurn * (0.25 + 1.5 * Math.abs(jitter));
   }
   if (!turn) return;
   const c = Math.cos(turn);
   const s = Math.sin(turn);
-  steer(p, p.vx * (c - 1) - p.vy * s, p.vx * s + p.vy * (c - 1));
+  let vx = p.vx * c - p.vy * s;
+  let vy = p.vx * s + p.vy * c;
+  if (wall) {
+    const x = p.x + body.offsetX;
+    const y = p.y + body.offsetY;
+    if (x <= body.radius || x >= body.stage.width - body.radius) vx = Math.sign(p.vx) * Math.abs(vx);
+    if (y <= body.radius || y >= body.stage.height - body.radius) vy = Math.sign(p.vy) * Math.abs(vy);
+  }
+  steer(p, vx - p.vx, vy - p.vy);
 }
 
 // Keep physical steering out of the pose, including when it crosses vertical.
@@ -120,7 +144,9 @@ function avoid(a: Body, b: Body, dx: number, dy: number, dt: number) {
 
 // Transfer only on a new closing contact. Physical momentum can keep
 // travelling after a handoff, but it cannot create another flag by itself.
-function passBorders(p: FlightPath, q: FlightPath) {
+function passBorders(a: Body, b: Body) {
+  const p = a.path;
+  const q = b.path;
   if (p.rules.borders === 'hard') {
     const age = p.borderAge ?? q.borderAge;
     p.borderAge ??= age;
@@ -128,18 +154,36 @@ function passBorders(p: FlightPath, q: FlightPath) {
     return;
   }
   if (p.rules.borders !== 'hot') return;
-  const fromP = p.hotFrom !== null && p.hotFrom !== q.id;
-  const fromQ = q.hotFrom !== null && q.hotFrom !== p.id;
+  // Don't count another contact with the same recipient while they still
+  // carry this cat's heat, or let the recipient send it straight back.
+  if (p.hotFrom === q.id || q.hotFrom === p.id) return;
+  const fromP = p.hotFrom !== null;
+  const fromQ = q.hotFrom !== null;
+  if (!fromP && !fromQ) return;
+  // Count whole smaller cats per larger cat. A 10:3 pairing trades thirds.
+  const parts = Math.floor(Math.max(a.mass, b.mass) / Math.min(a.mass, b.mass));
+  const shareP = a.mass > b.mass ? 1 / parts : 1;
+  const shareQ = b.mass > a.mass ? 1 / parts : 1;
   if (fromP && fromQ) {
-    // Two independent carriers have each made their qualifying hit.
-    p.hotFrom = q.hotFrom = null;
-    p.borderAge = q.borderAge = null;
+    cool(p, shareP);
+    cool(q, shareQ);
   } else if (fromP || fromQ) {
     const [sender, receiver] = fromP ? [p, q] : [q, p];
+    const cost = fromP ? shareP : shareQ;
+    const gain = fromP ? shareQ : shareP;
+    receiver.heat = Math.min(1, receiver.heat + gain * Math.min(1, sender.heat / cost));
     receiver.hotFrom = sender.id;
     receiver.borderAge = sender.borderAge;
-    sender.hotFrom = null;
-    sender.borderAge = null;
+    cool(sender, cost);
+  }
+}
+
+function cool(path: FlightPath, amount: number) {
+  path.heat -= amount;
+  if (path.heat < 1e-9) {
+    path.heat = 0;
+    path.hotFrom = null;
+    path.borderAge = null;
   }
 }
 
@@ -158,7 +202,8 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   const dx = q.x + b.offsetX - p.x - a.offsetX;
   const dy = q.y + b.offsetY - p.y - a.offsetY;
   const distance = Math.hypot(dx, dy);
-  const overlap = a.radius + b.radius - distance;
+  const hit = shapeContact(a.shape, b.shape, dx, dy);
+  const overlap = hit?.overlap ?? a.radius + b.radius - distance;
   if (overlap <= 0) {
     if (dt && overlap < -2) {
       p.contacts.delete(q);
@@ -179,8 +224,8 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
     if (activeThrow ? p.rules.hitImmunity : Math.max(Math.hypot(ax, ay), Math.hypot(bx, by)) < chainSpeed) return;
   }
   const relative = distance ? 0 : Math.hypot(ax - bx, ay - by);
-  const nx = distance ? dx / distance : relative ? (ax - bx) / relative : 1;
-  const ny = distance ? dy / distance : relative ? (ay - by) / relative : 0;
+  const nx = hit?.nx ?? (distance ? dx / distance : relative ? (ax - bx) / relative : 1);
+  const ny = hit?.ny ?? (distance ? dy / distance : relative ? (ay - by) / relative : 0);
   // The grabbed paddle has infinite mass.
   const invA = a.held ? 0 : 1 / a.mass;
   const invB = b.held ? 0 : 1 / b.mass;
@@ -201,11 +246,12 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   if (closing <= 0) return;
   // Spend a few frames compressing and releasing, less time for fast hits.
   const duration = clamp(Math.min(a.radius, b.radius) * 0.95 / closing, 0.035, 0.105);
-  passBorders(p, q);
   const thrown = Boolean((!a.held && p.yeet) || (!b.held && q.yeet) || Math.hypot(paddleX, paddleY) > 100);
   const damping = thrown ? (!a.held && p.yeet ? p.damping : q.damping) : 1;
   const impulse = Math.min(closing * (2 - 0.12 * damping),
     impulseLimit(ax, ay, -nx, -ny, shareA), impulseLimit(bx, by, nx, ny, shareB));
+  if (!impulse) return;
+  passBorders(a, b);
   p.contacts.add(q);
   q.contacts.add(p);
   if (!a.held) impact(a, ax, ay, -impulse * shareA * nx, -impulse * shareA * ny, duration, thrown);

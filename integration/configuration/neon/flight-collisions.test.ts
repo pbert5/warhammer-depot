@@ -345,3 +345,68 @@ it.each([500, 1500])('conserves momentum for equal radii with different pixel we
   expect(sparse.path.vx).toBeCloseTo(Math.min(1800, speed * 1.5));
   expect(dense.mass * dense.path.vx + sparse.mass * sparse.path.vx).toBeCloseTo(dense.mass * speed);
 });
+
+it('aims a wall rebound within two degrees, with a small fallback when there is no target', () => {
+  const shot = cat(25, 0);
+  release(shot.path, { x: 1000, y: 0 });
+  shot.path.airborne = 0;
+  const target = cat(1025, 0);
+  target.path.y += 80;
+  assistFlight(shot, [shot, target], 0, true);
+  expect(Math.atan2(shot.path.vy, shot.path.vx)).toBeCloseTo(Math.PI / 90);
+  expect(shot.path.vy - shot.path.assistY).toBeCloseTo(0);
+  expect(Math.hypot(shot.path.vx, shot.path.vy)).toBeCloseTo(1000);
+  release(shot.path, { x: 1000, y: 0 });
+  assistFlight(shot, [shot], 0, true);
+  expect(Math.abs(shot.path.vy)).toBeGreaterThan(8);
+  expect(Math.abs(shot.path.vy)).toBeLessThan(35);
+  expect(Math.hypot(shot.path.vx, shot.path.vy)).toBeCloseTo(1000);
+});
+
+it('discharges a weight-ten carrier in three weight-three hits without a fourth remainder', () => {
+  const big = cat(500, 0);
+  big.mass = 10;
+  big.path.rules = { borders: 'hot', borderSeconds: 10, hitImmunity: false };
+  big.path.damping = 0;
+  release(big.path, { x: 1200, y: 0 });
+  for (const remaining of [2, 1, 0]) {
+    const small = cat(big.path.x + 49, 0);
+    small.mass = 3;
+    small.path.rules = big.path.rules;
+    collide(small, big);
+    expect(big.path.heat).toBeCloseTo(remaining / 3);
+    expect(small.path.heat).toBe(1);
+    expect(small.path.hotFrom).toBe(big.path.id);
+    finishImpact(big, small);
+    if (remaining === 2) {
+      small.path.x = big.path.x + 120;
+      collide(big, small, 1 / 240);
+      small.path.x = big.path.x + 49;
+      small.path.vx = 0;
+      collide(big, small);
+      expect(big.path.heat).toBeCloseTo(2 / 3);
+      finishImpact(big, small);
+    }
+  }
+  expect(big.path.hotFrom).toBeNull();
+  expect(big.path.borderAge).toBeNull();
+});
+
+it('gives a heavy recipient partial heat and preserves that fraction of rebound speed', () => {
+  const small = cat(500, 0);
+  const big = cat(549, 0);
+  small.mass = 3;
+  big.mass = 10;
+  small.path.rules = big.path.rules = { borders: 'hot', borderSeconds: 10, hitImmunity: false };
+  small.path.damping = big.path.damping = 0;
+  release(small.path, { x: 1300, y: 0 });
+  collide(small, big);
+  finishImpact(small, big);
+  expect(small.path.hotFrom).toBeNull();
+  expect(big.path.heat).toBeCloseTo(1 / 3);
+  big.path.x = stage.width - 25;
+  const incoming = big.path.vx;
+  stepFlight(big.path, { ...stage, radius: 25 }, 0.01);
+  expect(big.path.vx).toBeCloseTo(-incoming / 3);
+  expect(big.path.hotFrom).toBe(small.path.id);
+});
