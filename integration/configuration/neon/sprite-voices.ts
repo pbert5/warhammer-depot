@@ -273,15 +273,10 @@ const props: Record<string, string> = {
   'misc--x55': 'misc-tower',
   'misc--x16': 'misc-twinkles',
   '345f45345cb1ee6584bc1e364900f97e': 'balloon-collection',
-  decdf6f05cc5cd3f7c294c3148d39fd3: 'collection',
-  'misc-fish': 'fish',
-  'misc-bats': 'bat',
-  'misc-mini-nyan': 'nyan-cat',
-  'misc-nyan-head': 'nyan-cat'
+  decdf6f05cc5cd3f7c294c3148d39fd3: 'collection'
 };
 
 export function spriteVoice(assetId: string) {
   const id = spriteIdentity(assetId);
-  if (id.startsWith('winky-')) return 'winky';
   return props[id] ?? id;
 }

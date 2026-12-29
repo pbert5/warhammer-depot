@@ -19,6 +19,7 @@ function audio() {
   const node = () => ({
     connect: (output: unknown) => output, gain: parameter(), pan: parameter(), frequency: parameter()
   });
+  const sources: Array<{ onended?: () => void; playbackRate: ReturnType<typeof parameter> }> = [];
   vi.stubGlobal('AudioContext', class {
     state = 'running';
     currentTime = 2;
@@ -29,12 +30,14 @@ function audio() {
     decodeAudioData = decode;
     close = close;
     createBufferSource() {
-      return { ...node(), start: starts, playbackRate: parameter(), stop };
+      const source = { ...node(), start: starts, playbackRate: parameter(), stop };
+      sources.push(source);
+      return source;
     }
   });
   vi.stubGlobal('fetch', vi.fn(async () => new Response(new ArrayBuffer(10))));
   vi.stubGlobal('navigator', { ...navigator, userActivation: { hasBeenActive: false } });
-  return { starts, stop, close, decode, createBuffer };
+  return { starts, stop, close, decode, createBuffer, sources };
 }
 
 afterEach(() => {
@@ -74,8 +77,8 @@ it('unlocks on a gesture, loads only requested banks, throttles a pileup and sil
   expect(fetch).toHaveBeenCalledTimes(3);
 });
 
-it('shares the accent from grab to flight and pins wall and spark takes until the next grab', async () => {
-  const { starts, decode, createBuffer } = audio();
+it('separates grab, throw, wall and spark accents and pins each until the next grab', async () => {
+  const { starts, decode, createBuffer, sources } = audio();
   const time = vi.spyOn(performance, 'now').mockReturnValue(0);
   const { result } = renderHook(useFlightSound, { initialProps: 5 });
   fireEvent.pointerDown(document);
@@ -85,18 +88,36 @@ it('shares the accent from grab to flight and pins wall and spark takes until th
   await act(async () => result.current({ ...wall, ...cat }));
   time.mockReturnValue(200);
   await act(async () => result.current({ ...wall, ...cat, speed: 650, tangent: 470, axis: 'y' }));
-  // Two sources each for grab and throw, three each for both hot rebounds.
-  expect(starts).toHaveBeenCalledTimes(10);
-  expect(starts.mock.calls.slice(4, 7)).toEqual(starts.mock.calls.slice(7, 10));
-  expect(createBuffer).toHaveBeenCalledOnce();
+  // Grab and throw have one accent each. Each hot wall plays two pairs.
+  expect(starts).toHaveBeenCalledTimes(12);
+  expect(starts.mock.calls.slice(4, 8)).toEqual(starts.mock.calls.slice(8, 12));
+  expect(createBuffer).toHaveBeenCalledTimes(4);
   expect(decode).toHaveBeenCalledTimes(4);
+  sources.forEach(source => source.onended?.());
   const next = { ...cat, action: {} };
   await act(async () => result.current({ ...grab, ...next }));
   time.mockReturnValue(400);
   await act(async () => result.current({ ...wall, ...next }));
-  expect(createBuffer).toHaveBeenCalledTimes(2);
-  expect(starts.mock.calls[12][1]).not.toBe(starts.mock.calls[4][1]);
+  expect(createBuffer).toHaveBeenCalledTimes(7);
+  expect(starts.mock.calls[14][1]).not.toBe(starts.mock.calls[4][1]);
   expect(decode).toHaveBeenCalledTimes(4);
+});
+
+it('lets each collision accent follow its own size and gives the spark to the hotter sprite', async () => {
+  const { sources, createBuffer } = audio();
+  const { result } = renderHook(useFlightSound, { initialProps: 5 });
+  fireEvent.pointerDown(document);
+  const a = { assetId: 'biker--gif', action: {}, radius: 42, mass: 400, heat: 0, normalSpeed: 420 };
+  const b = { assetId: 'angel--short', action: {}, radius: 14, mass: 50, heat: 1, normalSpeed: 70 };
+  await act(async () => result.current({ kind: 'bump', a, b, closing: 490, impulse: 810, pan: 0 }));
+  const rates = sources.map(source => source.playbackRate.setValueAtTime.mock.calls[0][0]);
+  expect(rates).toHaveLength(5);
+  expect(rates[1]).toBeLessThan(rates[0]);
+  expect(rates[4]).toBeGreaterThan(rates[0]);
+  expect(rates[3]).toBeGreaterThan(rates[2]);
+  await act(async () => result.current({ ...wall, ...b }));
+  // Bump for each participant, the hot sprite's spark, and one new wall accent.
+  expect(createBuffer).toHaveBeenCalledTimes(4);
 });
 
 it('lets the simulation run without audio if the sound bank cannot be loaded', async () => {

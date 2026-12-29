@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { neonArt, neonModels, stillNeonArt } from './neon-catalogue';
-import { takePicker } from './flight-sound';
+import { takePicker, type Bank } from './flight-sound';
+import { flightClips } from './flight-clips';
 import { spriteVoice, voices } from './sprite-voices';
 import { renderSignature, signatureCount, signatureRate } from './sprite-sound';
 
@@ -19,21 +20,34 @@ it('covers all draggable artwork and collapses stills, animations and model revi
   expect(spriteVoice('honey-bee-nyan-balloon--gif')).toBe(spriteVoice('glb-honeybeeballoon-anim'));
 });
 
-it('draws 30 different accents per family, with reproducible one-shots and quiet edges', () => {
+it('draws 30 different accents per family and class, with quiet edges', () => {
   expect(signatureCount).toBe(30);
   const draw = takePicker();
   for (const [key, voice] of Object.entries(voices)) {
-    const selections = Array.from({ length: signatureCount }, () => draw(key, signatureCount));
-    expect(new Set(selections).size).toBe(signatureCount);
-    expect(draw(key, signatureCount)).not.toBe(selections.at(-1));
-    const first = renderSignature(voice, selections[0]);
+    for (const bank of Object.keys(flightClips)) {
+      const name = key + '/' + bank;
+      const selections = Array.from({ length: signatureCount }, () => draw(name, signatureCount));
+      expect(new Set(selections).size).toBe(signatureCount);
+      expect(draw(name, signatureCount)).not.toBe(selections.at(-1));
+    }
+    const first = renderSignature(voice, 'pet', 0);
     expect(first.length / signatureRate).toBeLessThan(0.35);
     expect(Math.max(...first.map(Math.abs))).toBeGreaterThan(0.05);
     expect(Math.max(...first.map(Math.abs))).toBeLessThan(0.801);
     expect(Math.abs(first[0]) + Math.abs(first[first.length - 1])).toBe(0);
   }
-  const take = renderSignature(voices.biker, 5);
-  expect(take).toEqual(renderSignature(voices.biker, 5));
-  expect(take).not.toEqual(renderSignature(voices.biker, 6));
-  expect(take).not.toEqual(renderSignature(voices.angel, 5));
+});
+
+it('gives one character distinct articulations for all nine actions', () => {
+  const fingerprints = new Set<string>();
+  for (const bank of Object.keys(flightClips) as Bank[]) {
+    for (let take = 0; take < signatureCount; take++) {
+      const wave = renderSignature(voices.biker, bank, take);
+      fingerprints.add(wave.slice(0, 64).join(','));
+    }
+  }
+  expect(fingerprints.size).toBe(9 * signatureCount);
+  const take = renderSignature(voices.biker, 'grab', 5);
+  expect(take).toEqual(renderSignature(voices.biker, 'grab', 5));
+  expect(take).not.toEqual(renderSignature(voices.angel, 'grab', 5));
 });

@@ -47,7 +47,13 @@ export function clipPicker() {
 }
 
 const unit = (value: number) => clamp(value, 0, 1);
-const pitch = (radius: number) => clamp((25 / Math.max(1, radius)) ** 0.29, 0.67, 1.55);
+
+// The default 120 px cat has a body radius close to 25 px. Roll off gently
+// at extreme sizes so even a very large cat can still change pitch on split.
+export function sizePitch(radius: number, vocal = false) {
+  const size = Number.isFinite(radius) && radius > 0 ? radius : 25;
+  return Math.exp(0.56 * Math.tanh(Math.log(25 / size) * (vocal ? 1 : 0.5)));
+}
 
 // Rates are pitch ratios. A bend above one rises toward the end of the hit.
 export function flightMix(cue: FlightCue) {
@@ -72,7 +78,7 @@ export function flightMix(cue: FlightCue) {
     // A big hot cat hitting a small one sweeps up, the reverse sweeps down.
     const contrast = 0.6 * size + 0.4 * mass;
     const handoff = contrast * difference;
-    rate = pitch((a.radius + b.radius) / 2) * (1 - 0.23 * handoff - 0.12 * contrast * momentum);
+    rate = sizePitch((a.radius + b.radius) / 2) * (1 - 0.23 * handoff - 0.12 * contrast * momentum);
     bend = 1 + 0.56 * handoff + 0.14 * contrast * momentum - 0.08 * force;
     gain = (0.09 + 0.74 * force) * (0.88 + 0.12 * Math.abs(momentum));
     cutoff = 950 + 6500 * force + 2400 * heat;
@@ -80,14 +86,16 @@ export function flightMix(cue: FlightCue) {
   } else if (cue.kind === 'wall') {
     const force = unit(Math.sqrt(cue.speed / 1500));
     const graze = cue.tangent / Math.max(1, Math.hypot(cue.speed, cue.tangent));
-    rate = pitch(cue.radius) * (0.9 + 0.17 * force + 0.12 * cue.heat + 0.1 * graze);
+    rate = sizePitch(cue.radius) * (0.9 + 0.17 * force + 0.12 * cue.heat + 0.1 * graze);
     bend = 1 + (cue.axis === 'x' ? 0.32 : -0.29) * force * (1 - 0.5 * graze);
     gain = (0.07 + 0.7 * force) * (1 - 0.22 * graze);
     cutoff = 1200 + 7200 * force + 1500 * cue.heat + 900 * graze;
     spark = 0.32 * cue.heat * force;
   } else {
     const force = unit(cue.speed / 1500);
-    rate = pitch(cue.radius) * (1 + 0.1 * cue.heat);
+    rate = cue.kind === 'pet'
+      ? sizePitch(cue.radius, true) * (1 + 0.018 * cue.heat + 0.012 * force)
+      : sizePitch(cue.radius) * (1 + 0.1 * cue.heat);
     gain = { pet: 0.44, grab: 0.32, drop: 0.28, split: 0.38, merge: 0.57, throw: 0.3 + 0.44 * force }[cue.kind];
     if (cue.kind === 'throw') {
       rate *= 0.83 + 0.42 * force;

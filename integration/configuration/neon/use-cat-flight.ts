@@ -188,6 +188,9 @@ export function useCatFlight(options: FlightOptions) {
 
     const pan = () => clamp(2 * (path.x + offsetX) / Math.max(1, stage.width) - 1, -1, 1);
     function gesture(kind: Gesture) {
+      // A cue can arrive from a click or key event before ResizeObserver has
+      // delivered its update. Read the current painted size at the event.
+      if (kind === 'pet' && sound) measure();
       sound?.({
         kind, radius: local.radius, pan: pan(), heat: path.heat,
         speed: Math.hypot(path.vx, path.vy), vx: path.vx, assetId, action
@@ -214,10 +217,10 @@ export function useCatFlight(options: FlightOptions) {
         sourceHeight: Number(image.getAttribute('height')) || image.naturalHeight,
         width: artWidth / scale, height: artHeight / scale, scale: scale * Math.SQRT1_2
       })) return loop?.rebound();
-      gesture('split');
       Object.assign(path, parts.first);
       button.style.scale = String(scale * Math.SQRT1_2);
       measure();
+      gesture('split');
     }
 
     function paint() {

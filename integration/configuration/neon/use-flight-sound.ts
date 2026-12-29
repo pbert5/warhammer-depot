@@ -1,6 +1,6 @@
 import { createContext, useCallback, useLayoutEffect, useRef } from 'react';
 import { clamp } from './flight-motion';
-import { clipPicker, flightMix, takePicker, type Bank, type FlightCue } from './flight-sound';
+import { clipPicker, flightMix, sizePitch, takePicker, type Bank, type FlightCue } from './flight-sound';
 import { renderSignature, signatureCount, signatureRate } from './sprite-sound';
 import { spriteVoice, voices } from './sprite-voices';
 
@@ -20,17 +20,22 @@ const banks: Record<Bank, string> = {
 function createPlayer(context: AudioContext, level: number) {
   const pick = clipPicker();
   const draw = takePicker();
-  const signatures = new WeakMap<object, AudioBuffer>();
-  function signature(id: string, action: object = {}) {
-    const existing = signatures.get(action);
-    if (existing) return existing;
+  const signatures = new WeakMap<object, Map<string, AudioBuffer>>();
+  function signature(id: string, bank: Bank, action: object = {}) {
     const family = spriteVoice(id);
     const voice = voices[family];
     if (!voice) return;
-    const samples = renderSignature(voice, draw(family, signatureCount));
+    // One shuffle bag per character and class. A flight retains only the
+    // takes it used, so a rebound never draws a new wall or spark sound.
+    const key = family + '/' + bank;
+    const takes = signatures.get(action) ?? new Map<string, AudioBuffer>();
+    const existing = takes.get(key);
+    if (existing) return existing;
+    const samples = renderSignature(voice, bank, draw(key, signatureCount));
     const buffer = context.createBuffer(1, samples.length, signatureRate);
     buffer.getChannelData(0).set(samples);
-    signatures.set(action, buffer);
+    takes.set(key, buffer);
+    signatures.set(action, takes);
     return buffer;
   }
   const output = context.createGain();
@@ -83,9 +88,9 @@ function createPlayer(context: AudioContext, level: number) {
     const gain = mix.gain / Math.sqrt(1 + active.size * 0.19);
 
     function voice(buffer: AudioBuffer, clip: { offset: number; duration: number },
-      volume: number, delay = 0, hot = false) {
+      volume: number, delay = 0, hot = false, pitch = mix.rate) {
       const start = now + delay;
-      const rate = clamp(mix.rate * (hot ? 1.16 : 1), 0.62, 1.85);
+      const rate = clamp(pitch * (hot ? 1.16 : 1), 0.55, 1.85);
       const end = start + Math.min(0.16, clip.duration * 0.65 / rate);
       const source = context.createBufferSource();
       source.buffer = buffer;
@@ -105,17 +110,25 @@ function createPlayer(context: AudioContext, level: number) {
       active.add(source);
     }
 
+    function accent(body: typeof actor, kind: Bank, volume: number, delay: number) {
+      const buffer = body.assetId && signature(body.assetId, kind, body.action);
+      if (!buffer) return;
+      // Both actors share impact energy, but each keeps its own size.
+      const pitch = cue.kind === 'bump'
+        ? mix.rate * sizePitch(body.radius) / sizePitch((cue.a.radius + cue.b.radius) / 2)
+        : mix.rate;
+      voice(buffer, { offset: 0, duration: buffer.duration }, volume, delay, kind === 'spark', pitch);
+    }
+
     voice(bank, pick(cue.kind, actor.action), 1);
-    if (spark) voice(spark, pick('spark', actor.action), mix.spark, 0.016, true);
-    const accent = actor.assetId && signature(actor.assetId, actor.action);
-    if (accent) {
-      voice(accent, { offset: 0, duration: accent.duration }, partner ? 0.36 : 0.48, 0.008);
+    accent(actor, cue.kind, partner ? 0.36 : 0.48, 0.008);
+    if (spark) {
+      const carrier = partner && partner.heat > actor.heat ? partner : actor;
+      voice(spark, pick('spark', carrier.action), mix.spark, 0.016, true);
+      accent(carrier, 'spark', mix.spark * 0.42, 0.02);
     }
     // Let the other sprite answer, but don't double the same split family's voice.
-    if (partner?.assetId && partner.action !== actor.action) {
-      const reply = signature(partner.assetId, partner.action);
-      if (reply) voice(reply, { offset: 0, duration: reply.duration }, 0.28, 0.03);
-    }
+    if (partner && partner.action !== actor.action) accent(partner, 'bump', 0.28, 0.03);
   }
 
   function stop() {

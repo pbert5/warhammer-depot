@@ -1,10 +1,24 @@
 import { expect, it } from 'vitest';
 import { flightClips } from './flight-clips';
-import { clipPicker, flightMix } from './flight-sound';
+import { clipPicker, flightMix, sizePitch } from './flight-sound';
 
 const big = { mass: 400, radius: 40, heat: 1, normalSpeed: 500 };
 const small = { mass: 100, radius: 20, heat: 0, normalSpeed: 200 };
 const hit = { kind: 'bump', a: big, b: small, closing: 700, impulse: 1400, pan: -0.3 } as const;
+
+it('gives size the strongest influence on meows, including after a merge or split', () => {
+  const pet = { kind: 'pet', radius: 25, heat: 0, speed: 0, pan: 0, vx: 0 } as const;
+  const normal = flightMix(pet);
+  const tiny = flightMix({ ...pet, radius: 25 * Math.SQRT1_2 });
+  const big = flightMix({ ...pet, radius: 25 * Math.SQRT2, speed: 1600, heat: 1 });
+  expect(normal.rate).toBe(1);
+  expect(tiny.rate).toBeGreaterThan(1.15);
+  expect(big.rate).toBeLessThan(0.9);
+  expect(tiny.rate).toBeGreaterThan(sizePitch(25 * Math.SQRT1_2));
+  expect(sizePitch(5, true)).toBeGreaterThan(sizePitch(8, true));
+  expect(sizePitch(140, true)).toBeLessThan(sizePitch(100, true));
+  expect(sizePitch(0, true)).toBe(1);
+});
 
 it('sweeps up from large to small, down from small to large, regardless of solver order', () => {
   const outgoing = flightMix(hit);
