@@ -511,7 +511,7 @@ export function NeonPicker({
               <small>Thrown cats and the cats they hit bounce until the timer ends. Other cats can wander off.</small>
             )}
             {values.neonBorders === 'hot' && (
-              <small>Glowing cats split on every second wall bounce. Both halves stay hot and can pass the potato independently. Heavier cats need more hits on smaller cats to cool off. Less heat means a softer bounce.</small>
+              <small>Matching cats merge on impact if either is glowing. If both are cool, they get dizzy instead. Glowing cats split on every second wall bounce. Both halves stay hot and can pass the potato independently. Heavier cats need more hits on smaller cats to cool off. Less heat means a softer bounce.</small>
             )}
             {values.neonBorders !== 'none' && (
               <>

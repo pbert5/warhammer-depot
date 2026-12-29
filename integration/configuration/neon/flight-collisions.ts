@@ -2,6 +2,7 @@ import { shapeContact, type FlightShape } from './flight-shape';
 import { clamp, speedLimit, stepFlight, throwSpeed, type FlightPath, type Point, type Stage } from './flight-motion';
 
 export type Body = {
+  catSprite?: string;
   path: FlightPath;
   stage: Stage;
   radius: number;
@@ -233,7 +234,8 @@ function impulseLimit(vx: number, vy: number, nx: number, ny: number, share: num
   return Math.max(0, limit - along) / share;
 }
 
-function impact(body: Body, vx: number, vy: number, dx: number, dy: number, duration: number, thrown: boolean) {
+function impact(body: Body, vx: number, vy: number, dx: number, dy: number, duration: number,
+  thrown: boolean, matching: boolean) {
   const path = body.path;
   const impulse = Math.hypot(dx, dy);
   const to = { x: vx + dx, y: vy + dy };
@@ -242,7 +244,7 @@ function impact(body: Body, vx: number, vy: number, dx: number, dy: number, dura
     from: { x: vx, y: vy }, to, duration, elapsed: 0,
     angle: Math.atan2(dy, dx), squash: clamp(impulse / 1700, 0.08, 0.25),
     // A heavier cat receives less change in velocity from the same hit.
-    dizzy: impulse < 80 ? 0 : clamp(0.55 + impulse / 1500, 0.55, 1.2)
+    dizzy: !matching && impulse < 80 ? 0 : clamp(0.55 + impulse / 1500, 0.55, 1.2)
   };
   path.immunity = duration + 0.48;
   path.airborne = thrown && !path.damping ? 0 : Math.min(path.airborne, 0.18);
@@ -345,6 +347,46 @@ function separate(path: FlightPath, dx: number, dy: number, dt: number) {
   }
 }
 
+function hot(path: FlightPath) {
+  return path.rules.borders === 'hot' && path.hotFrom !== null && path.heat > 0;
+}
+
+// The first flight keeps its slot. Average in body coordinates and real
+// seconds, before either the overlap correction or the rebound impulse.
+function mergeCats(a: Body, b: Body, ax: number, ay: number, bx: number, by: number) {
+  const p = a.path;
+  const q = b.path;
+  const total = a.mass + b.mass;
+  const mix = (x: number, y: number) => (x * a.mass + y * b.mass) / total;
+  const carrier = hot(q) && (!hot(p) || (q.borderAge ?? 0) > (p.borderAge ?? 0)) ? q : p;
+  p.x = mix(p.x + a.offsetX, q.x + b.offsetX) - a.offsetX;
+  p.y = mix(p.y + a.offsetY, q.y + b.offsetY) - a.offsetY;
+  p.stepX = p.x;
+  p.stepY = p.y;
+  p.vx = mix(ax, bx);
+  p.vy = mix(ay, by);
+  p.vertical = Math.abs(p.vy) > Math.abs(p.vx);
+  p.sign = Math.sign(p.vertical ? p.vy : p.vx) || p.sign;
+  p.assistX = p.assistY = 0;
+  p.impact = null;
+  p.dizzy = 0;
+  p.scrollRemaining = mix(p.scrollRemaining, q.scrollRemaining);
+  p.scrollVy = mix(p.scrollVy, q.scrollVy);
+  p.yeet = Math.max(p.yeet, q.yeet);
+  p.airborne = Math.max(p.airborne, q.airborne);
+  p.settle = 1;
+  p.splitSpeed = Math.max(p.splitSpeed, q.splitSpeed);
+  p.splitPair = null;
+  // Heat is a fraction of painted mass. Keep the older throw's clock and
+  // provenance so recombining fragments cannot renew the potato.
+  p.heat = mix(hot(p) ? p.heat : 0, hot(q) ? q.heat : 0);
+  p.hotFrom = carrier.hotFrom === q.id ? p.id : carrier.hotFrom;
+  p.borderAge = carrier.borderAge;
+  p.wallHits = carrier.wallHits;
+  p.splitFamily = carrier.splitFamily;
+  return { scaleBy: Math.sqrt(total / a.mass) };
+}
+
 export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   activeThrow = hasActiveThrow([a, b])) {
   const p = a.path;
@@ -383,6 +425,15 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   const relative = distance ? 0 : Math.hypot(ax - bx, ay - by);
   const nx = hit?.nx ?? (distance ? dx / distance : relative ? (ax - bx) / relative : 1);
   const ny = hit?.ny ?? (distance ? dy / distance : relative ? (ay - by) / relative : 0);
+  const matching = Boolean(a.catSprite && a.catSprite === b.catSprite && !a.held && !b.held);
+  const approach = (ax - bx) * nx + (ay - by) * ny;
+  // Camera motion can push a cat into a paddle, but cannot cause a merge.
+  const scrollA = a.held ? 0 : p.scrollVy;
+  const scrollB = b.held ? 0 : q.scrollVy;
+  const closing = approach + (scrollA - scrollB) * ny;
+  if (matching && approach > 0 && closing > 0 && (hot(p) || hot(q))) {
+    return mergeCats(a, b, ax, ay, bx, by);
+  }
   // The grabbed paddle has infinite mass.
   const invA = a.held ? 0 : 1 / a.mass;
   const invB = b.held ? 0 : 1 / b.mass;
@@ -394,12 +445,6 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   if (!a.held) separate(p, -nx * correction * shareA, -ny * correction * shareA, dt);
   if (!b.held) separate(q, nx * correction * shareB, ny * correction * shareB, dt);
 
-  // Common camera movement cancels out. It can still carry a cat into
-  // a stationary one held by the player.
-  const scrollA = a.held ? 0 : p.scrollVy;
-  const scrollB = b.held ? 0 : q.scrollVy;
-  const relativeScroll = scrollA - scrollB;
-  const closing = (ax - bx) * nx + (ay - by + relativeScroll) * ny;
   if (closing <= 0) return;
   // Spend a few frames compressing and releasing, less time for fast hits.
   const duration = clamp(Math.min(a.radius, b.radius) * 0.95 / closing, 0.035, 0.105);
@@ -429,8 +474,8 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   passBorders(a, b, p.limitBoost ? impulse / fullImpulse : 1);
   p.contacts.add(q);
   q.contacts.add(p);
-  if (!a.held) impact(a, ax, ay, -impulse * shareA * nx, -impulse * shareA * ny, duration, thrown);
-  if (!b.held) impact(b, bx, by, impulse * shareB * nx, impulse * shareB * ny, duration, thrown);
+  if (!a.held) impact(a, ax, ay, -impulse * shareA * nx, -impulse * shareA * ny, duration, thrown, matching);
+  if (!b.held) impact(b, bx, by, impulse * shareB * nx, impulse * shareB * ny, duration, thrown, matching);
 }
 
 // A single coalesced pointer event can cross the whole viewport between frames.

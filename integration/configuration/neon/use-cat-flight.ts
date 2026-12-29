@@ -3,7 +3,9 @@ import { flightCircle, flightMass, flightShape, orientCenter, orientShape, type 
 import { joinFlights } from './flight-loop';
 import { clamp, flightPath, openBorders, release, scrollFlight, splitAtWall, stepFlight, trailAngle, type FlightKind, type FlightPath, type Point } from './flight-motion';
 
-export const FlightSettings = createContext({ scrollScale: 0.5, damping: 1, response: 1, limitBoost: false, ...openBorders });
+export const FlightSettings = createContext({
+  scrollScale: 0.5, damping: 1, response: 1, limitBoost: false, ...openBorders, onMerge: () => {}
+});
 
 export type FragmentFlight = {
   path: FlightPath;
@@ -297,11 +299,24 @@ export function useCatFlight(options: FlightOptions) {
       }
       syncSettings();
       advanced = true;
-      if (!stepFlight(path, stage, dt * rate(), cursor, control, dt, rebound)) return false;
+      return stepFlight(path, stage, dt * rate(), cursor, control, dt, rebound);
+    }
+
+    function exit() {
       exited = true;
       if (repeat) setArrival('waiting');
       latest.current.onExit?.();
-      return true;
+    }
+
+    function merge(scaleBy: number) {
+      const scale = Number.parseFloat(getComputedStyle(button).scale) || 1;
+      button.style.scale = String(scale * scaleBy);
+      // Re-anchor the larger sprite and update its mass and outline before
+      // the next collision in this frame, even if its facing changed.
+      measure();
+      advanced = true;
+      paint();
+      latest.current.settings.onMerge();
     }
 
     function syncSettings() {
@@ -439,6 +454,7 @@ export function useCatFlight(options: FlightOptions) {
     button.addEventListener('keydown', keyDown);
     if (moving) {
       loop = joinFlights(button.closest('.puppynet') ?? scene, {
+        catSprite: artKind === 'prop' ? undefined : assetId,
         get path() { return path; },
         get stage() { return stage; },
         get shape() { return shape; },
@@ -448,7 +464,7 @@ export function useCatFlight(options: FlightOptions) {
         get offsetX() { return offsetX; },
         get held() { return Boolean(drag || keyboard); },
         get rate() { return rate(); },
-        advance, paint
+        advance, exit, merge, paint
       });
       document.addEventListener('scroll', scroll, true);
       if (kind === 'roamer') {

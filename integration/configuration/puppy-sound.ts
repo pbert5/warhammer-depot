@@ -7,6 +7,7 @@ const clips = {
   zap: [new URL('./zap.wav', import.meta.url).href, 0.35],
   squeak: [new URL('./squeak.wav', import.meta.url).href, 0.11],
   woof: [new URL('./woof.wav', import.meta.url).href, 0.4],
+  merge: [new URL('./neon/merge.wav', import.meta.url).href, 0.65],
   cat: [new URL('./neon.wav', import.meta.url).href, 0.19]
 } as const;
 type Cue = keyof typeof clips;
@@ -44,7 +45,7 @@ export function savePuppyLevel(profileId: string, level: number) {
 export function puppySound(cue: Cue, level: number) {
   if (!level) return;
   const now = performance.now();
-  if (cue !== 'cat' && now < nextCue) return;
+  if (cue !== 'cat' && cue !== 'merge' && now < nextCue) return;
   if (cue === 'woof' && now < nextWoof) {
     if (level < 7) return;
     cue = 'click';

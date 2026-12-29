@@ -3,6 +3,8 @@ import { clamp, type Point } from './flight-motion';
 
 type Flight = Body & {
   advance: (now: number, seconds: number) => boolean;
+  exit: () => void;
+  merge: (scaleBy: number) => void;
   paint: () => void;
 };
 
@@ -23,6 +25,7 @@ function createLoop() {
       for (const flight of active) {
         if (flights.has(flight) && !flight.held && flight.advance(now, elapsed / steps)) {
           flights.delete(flight);
+          flight.exit();
         }
       }
       if (step === 0 && flights.size > 1) assistFlights(flights, elapsed);
@@ -30,7 +33,15 @@ function createLoop() {
       for (let i = 0; i < active.length; i++) {
         if (!flights.has(active[i])) continue;
         for (let j = i + 1; j < active.length; j++) {
-          if (flights.has(active[j])) collide(active[i], active[j], elapsed / steps, 0, 0, activeThrow);
+          const other = active[j];
+          if (!flights.has(other)) continue;
+          const merge = collide(active[i], other, elapsed / steps, 0, 0, activeThrow);
+          if (merge) {
+            // Retire it synchronously, before another pair or substep can hit it.
+            flights.delete(other);
+            other.exit();
+            active[i].merge(merge.scaleBy);
+          }
         }
       }
     }
