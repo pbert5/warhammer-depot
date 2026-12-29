@@ -34,7 +34,7 @@ The sound slider remembers this profile on this browser. Zero is silent. At 10 n
 
 **Nyan** starts with a quiet background on new profiles. Open **Nyan backgrounds** under the theme picker to choose the wallpaper, stars and font, or turn off background motion. Quiet mode has no floating pets, ticker, sound or wording changes. Turn on **Extreme Nyan** for the full scene. Existing custom scenes keep their effects until you switch them off. Switching modes keeps your selections.
 
-In **Nyan effects**, **Roamers** fly freely and **Banners** carry messages. Drag a cat or its message, then release gently or flick it to throw. It coasts before returning to its usual pace. Scroll to send cats flying with the page, even offscreen. Cats over the fixed sidebar ignore scrolling.
+In **Nyan effects**, **Roamers** fly freely and **Banners** carry messages. Drag a cat or its message, then release gently or flick it to throw. Fast throws make tiny course corrections early in flight to catch nearby cats, including on wall rebounds. The cat coasts before returning to its usual pace. Scroll to send cats flying with the page, even offscreen. Cats over the fixed sidebar ignore scrolling.
 
 Cats steer around one another, squash on impact and bounce apart. Hold one still to block a throw, or swipe it into another cat to bat it away. A quick hit can daze a larger cat that would shrug off a gentle bump. Cats get a brief break from further hits while recovering. Trails follow the flight path, and 3D models spin. Once fully offscreen, a cat disappears. A fresh Roamer or floating prop enters from an edge after a short gap. Use Tab to focus a cat, the arrow keys to nudge it and Home to reset it. With motion paused or reduced, dropped props stay where you put them.
 

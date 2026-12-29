@@ -1,5 +1,5 @@
 import { shapeContact, type FlightShape } from './flight-shape';
-import { clamp, speedLimit, throwSpeed, type FlightPath, type Point, type Stage } from './flight-motion';
+import { clamp, speedLimit, stepFlight, throwSpeed, type FlightPath, type Point, type Stage } from './flight-motion';
 
 export type Body = {
   path: FlightPath;
@@ -13,12 +13,14 @@ export type Body = {
   rate: number;
 };
 
+function onStage({ stage, radius }: Body, x: number, y: number) {
+  return x > -radius && x < stage.width + radius && y > -radius && y < stage.height + radius;
+}
+
 // A spawning cat is fair game as soon as its body (not just its trail) appears.
-function inPlay({ path, stage, offsetX, offsetY, radius, held }: Body) {
-  const x = path.x + offsetX;
-  const y = path.y + offsetY;
-  return held || (path.entered && x > -radius && x < stage.width + radius
-    && y > -radius && y < stage.height + radius);
+function inPlay(body: Body) {
+  const { path, offsetX, offsetY } = body;
+  return body.held || (path.entered && onStage(body, path.x + offsetX, path.y + offsetY));
 }
 
 const chainSpeed = 220;
@@ -29,48 +31,157 @@ function blockedPass(p: FlightPath, q: FlightPath) {
     || (p.hotFrom !== null && q.hotFrom !== null && p.splitFamily === q.splitFamily);
 }
 
-// Aim at one approaching body, using relative motion to predict a near miss.
-// Turn gradually without adding speed or changing the physical hit area.
-export function assistFlight(body: Body, peers: Iterable<Body>, dt: number, wall = false) {
-  const p = body.path;
-  if (body.held || !body.radius || p.impact || !(p.yeet || p.airborne || p.dizzy) || Math.hypot(p.vx, p.vy) < (wall ? throwSpeed : chainSpeed)) return;
-  const bounce = p.dizzy > 0 || (p.yeet > 0 && !p.airborne);
-  const maxTurn = Math.PI / 90;
-  const speed = Math.hypot(p.vx, p.vy);
-  let soonest = wall ? Infinity : bounce ? 0.32 : 0.24;
-  let turn = 0;
-  for (const other of peers) {
-    if (other === body || !other.radius || !inPlay(other)) continue;
-    const q = other.path;
-    if (blockedPass(p, q)) continue;
-    const dx = q.x + other.offsetX - p.x - body.offsetX;
-    const dy = q.y + other.offsetY - p.y - body.offsetY;
-    if (dx * p.vx + dy * p.vy <= 0) continue;
-    const vx = p.vx - (other.held ? 0 : q.vx * other.rate);
-    const vy = p.vy - (other.held ? 0 : q.vy * other.rate);
-    const relativeSpeed = Math.hypot(vx, vy);
-    if (!relativeSpeed) continue;
-    const ahead = (dx * vx + dy * vy) / relativeSpeed;
-    const time = ahead / relativeSpeed;
-    if (time <= 0 || time >= soonest) continue;
-    const side = (dy * vx - dx * vy) / relativeSpeed;
-    const reach = body.radius + other.radius;
-    const travel = speed * time;
-    if (wall) {
-      // Only target near misses on this leg, before another wall intervenes.
-      const x = p.x + body.offsetX + time * p.vx;
-      const y = p.y + body.offsetY + time * p.vy;
-      if (x < 0 || x > body.stage.width || y < 0 || y > body.stage.height
-        || Math.abs(side) > reach + travel * Math.sin(maxTurn)) continue;
-    } else if (Math.abs(side) > reach + (bounce ? 44 : 22)) continue;
-    soonest = time;
-    const miss = Math.max(0, Math.abs(side) - reach * 0.65);
-    turn = Math.sign(side) * Math.min(Math.atan2(miss, wall ? travel : ahead), wall ? maxTurn : dt * (bounce ? 3 : 1.6));
+const lookAhead = 2.5;
+const bankTurn = Math.PI / 144; // 1.25 degrees at reflection
+const turnRate = 0.24; // radians per second, about 0.23 degrees per frame at 60 Hz
+
+type Leg = {
+  start: number; end: number; x: number; y: number; vx: number; vy: number;
+  travelled: number; orientation: number;
+};
+
+function cruising(path: FlightPath) {
+  return !path.yeet && !path.airborne && !path.dizzy && !path.impact;
+}
+
+// Reuse the flight integrator so gravity, heat and border expiry determine
+// which banks are possible. An undamped throw needs just one step per leg.
+function forecast(body: Body): Leg[] {
+  const { path, offsetX, offsetY, held, rate } = body;
+  if (held || (cruising(path) && path.borderAge === null)) {
+    // Cruising cats can dodge the cursor at any time. Lead their current drift.
+    return [{
+      start: 0, end: lookAhead, x: path.x + offsetX, y: path.y + offsetY,
+      vx: held ? 0 : path.vx * rate, vy: held ? 0 : path.vy * rate,
+      travelled: 0, orientation: 1
+    }];
   }
-  if (wall && soonest === Infinity) {
-    // No plausible target. Break parallel loops without changing speed.
+  const p = { ...path, impact: path.impact && { ...path.impact } };
+  const stage = { ...body.stage, radius: body.radius, offsetX, offsetY };
+  const r = Math.min(body.radius, stage.width / 2, stage.height / 2);
+  const legs: Leg[] = [];
+  let start = 0;
+  let travelled = 0;
+  let reflections = 0;
+  let split = false;
+  let orientation = 1;
+  function rebound(_axis: 'x' | 'y', splits: boolean) {
+    reflections++;
+    split = splits;
+  }
+
+  while (start < lookAhead && reflections <= 2 && !split) {
+    const x = p.x + offsetX;
+    const y = p.y + offsetY;
+    const { vx, vy } = p;
+    let seconds = lookAhead - start;
+    // Sample faster when drag and gravity bend the path more sharply.
+    if (cruising(p)) seconds = Math.min(seconds, 1 / 20);
+    else if (p.impact || !p.yeet) seconds = Math.min(seconds, 1 / 120);
+    else if (p.damping || p.scrollRemaining) {
+      seconds = Math.min(seconds, 1 / Math.max(20, 120 * p.damping * p.response));
+    }
+    if (p.borderAge !== null) {
+      // Step just across the edge so the integrator reflects at the body radius.
+      const tx = vx ? ((vx > 0 ? stage.width - r : r) - x) / (vx * rate) : Infinity;
+      const ty = vy ? ((vy > 0 ? stage.height - r : r) - y) / (vy * rate) : Infinity;
+      seconds = Math.min(seconds, Math.max(1 / 240, Math.min(tx, ty) + 1e-6));
+    }
+    const previous = reflections;
+    const exited = stepFlight(p, stage, seconds * rate, undefined, undefined, seconds, rebound);
+    const dx = p.x + offsetX - x;
+    const dy = p.y + offsetY - y;
+    legs.push({ start, end: start + seconds, x, y, vx: dx / seconds, vy: dy / seconds, travelled, orientation });
+    if (exited || (cruising(p) && !cruising(path))) break;
+    // One reflected axis reverses the steering direction. At a corner
+    // both axes flip, so the incoming and outgoing turns have the same sign.
+    if (reflections !== previous && (vx * p.vx < 0) !== (vy * p.vy < 0)) orientation *= -1;
+    travelled += Math.hypot(dx, dy);
+    start += seconds;
+  }
+  return legs;
+}
+
+type Forecasts = Map<Body, Leg[]>;
+
+function predictContact(body: Body, peers: Iterable<Body>, wall: boolean, paths: Forecasts) {
+  function legs(flight: Body) {
+    if (!paths.has(flight)) paths.set(flight, forecast(flight));
+    return paths.get(flight)!;
+  }
+
+  let best;
+  for (const other of peers) {
+    if (other === body || !other.radius || !inPlay(other) || blockedPass(body.path, other.path)) continue;
+    const shot = legs(body);
+    const target = legs(other);
+    const immuneUntil = body.path.rules.hitImmunity ? Math.max(body.path.immunity, other.held ? 0 : other.path.immunity) : 0;
+    // Walk the two timelines together, including any bounce by the target.
+    let i = 0;
+    let j = 0;
+    let closing = false;
+    while (i < shot.length && j < target.length) {
+      const a = shot[i];
+      const b = target[j];
+      const start = Math.max(a.start, b.start);
+      if (best && start >= best.time) break;
+      if (a.end <= b.end) i++;
+      if (b.end <= a.end) j++;
+      const dx = b.x + b.vx * (start - b.start) - a.x - a.vx * (start - a.start);
+      const dy = b.y + b.vy * (start - b.start) - a.y - a.vy * (start - a.start);
+      const rx = a.vx - b.vx;
+      const ry = a.vy - b.vy;
+      const wasClosing = closing;
+      closing = false;
+      if (rx * a.vx + ry * a.vy <= 0) continue;
+      const along = (dx * rx + dy * ry) / (rx * rx + ry * ry);
+      if (start + along > Math.min(a.end, b.end)) {
+        closing = true;
+        continue;
+      }
+      // A bend or reflection can put closest approach exactly at the join.
+      if (along <= 0 && !wasClosing) continue;
+      const time = start + Math.max(0, along);
+      if (time < immuneUntil || (best && time >= best.time)) continue;
+      if (!onStage(body, a.x + a.vx * (time - a.start), a.y + a.vy * (time - a.start))
+        || !onStage(other, b.x + b.vx * (time - b.start), b.y + b.vy * (time - b.start))) continue;
+      const side = dy * rx - dx * ry;
+      const gap = along <= 0 ? Math.hypot(dx, dy) : Math.abs(side) / Math.hypot(rx, ry);
+      const reach = body.radius + other.radius;
+      const travel = a.travelled + Math.hypot(a.vx, a.vy) * (time - a.start);
+      // Only consider misses a gradual arc can cover. A wall offers a
+      // little extra steering, even when the outgoing leg is short.
+      const budget = Math.min(0.085, time * turnRate / 2) + (wall ? bankTurn : 0);
+      if (gap > reach + travel * budget) continue;
+      const miss = Math.max(0, gap - reach * 0.75);
+      best = { time, angle: a.orientation * Math.sign(side) * Math.atan2(miss, travel) };
+      break;
+    }
+  }
+  return best;
+}
+
+// Share one forecast per body across all the throws in this animation frame.
+export function assistFlights(flights: Set<Body>, elapsed: number) {
+  const paths: Forecasts = new Map();
+  for (const flight of flights) assistFlight(flight, flights, elapsed, false, paths);
+}
+
+export function assistFlight(body: Body, peers: Iterable<Body>, dt: number, wall = false, paths: Forecasts = new Map()) {
+  const p = body.path;
+  if (body.held || !body.radius || p.impact || !(p.yeet || p.airborne || p.dizzy)
+    || Math.hypot(p.vx, p.vy) < (wall ? throwSpeed : chainSpeed)) return;
+  const aim = predictContact(body, peers, wall, paths);
+  let turn = 0;
+  if (aim) {
+    // Ease out before contact. Never try to rescue a miss with a late hook.
+    const fade = clamp((aim.time - 0.1) / 0.25, 0, 1);
+    turn = wall ? clamp(aim.angle * 0.65, -bankTurn, bankTurn)
+      : clamp(3 * aim.angle / aim.time, -turnRate, turnRate) * dt * fade;
+  } else if (wall) {
+    // Break parallel loops with less than half a degree of variation.
     const jitter = Math.random() - 0.5;
-    turn = (jitter < 0 ? -1 : 1) * maxTurn * (0.25 + 1.5 * Math.abs(jitter));
+    turn = (jitter < 0 ? -1 : 1) * (0.002 + 0.012 * Math.abs(jitter));
   }
   if (!turn) return;
   const c = Math.cos(turn);
@@ -80,8 +191,10 @@ export function assistFlight(body: Body, peers: Iterable<Body>, dt: number, wall
   if (wall) {
     const x = p.x + body.offsetX;
     const y = p.y + body.offsetY;
-    if (x <= body.radius || x >= body.stage.width - body.radius) vx = Math.sign(p.vx) * Math.abs(vx);
-    if (y <= body.radius || y >= body.stage.height - body.radius) vy = Math.sign(p.vy) * Math.abs(vy);
+    if (x <= body.radius) vx = Math.abs(vx);
+    else if (x >= body.stage.width - body.radius) vx = -Math.abs(vx);
+    if (y <= body.radius) vy = Math.abs(vy);
+    else if (y >= body.stage.height - body.radius) vy = -Math.abs(vy);
   }
   steer(p, vx - p.vx, vy - p.vy);
 }

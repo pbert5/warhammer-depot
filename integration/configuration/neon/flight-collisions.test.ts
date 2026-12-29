@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { assistFlight, collide, hasActiveThrow, sweepGrab, type Body } from './flight-collisions';
+import { assistFlight, assistFlights, collide, hasActiveThrow, sweepGrab, type Body } from './flight-collisions';
 import { flightPath, release, scrollFlight, splitAtWall, stepFlight } from './flight-motion';
 
 const stage = { width: 1500, height: 850, halfWidth: 60, halfHeight: 25 };
@@ -217,44 +217,158 @@ it('can pass a hit on during compression without striking the first cat twice', 
   expect(first.path.impact).toBe(firstHit);
 });
 
-it('gently bends close misses, with more help on a rebound and none behind or at low speed', () => {
-  const shot = cat(500, 0);
-  const target = cat(680, 0);
-  target.path.y += 62;
-  release(shot.path, { x: 950, y: 0 });
+it.each([60, 240])('leads a crossing cat early and eases off before impact at %i Hz', hz => {
+  const shot = cat(250, 0);
+  const target = cat(1050, 0);
+  // The target crosses the original line, but by arrival it would miss by 70px.
+  target.path.y -= 90;
+  target.path.vy = 80;
+  target.rate = 2;
+  shot.path.damping = 0;
+  release(shot.path, { x: 800, y: 0 });
+  const dt = 1 / hz;
+  let largestTurn = 0;
+  let lastTurn = 0;
+  for (let i = 0; i < hz && !shot.path.impact; i++) {
+    stepFlight(shot.path, stage, dt);
+    target.path.y += target.path.vy * target.rate * dt;
+    const before = Math.atan2(shot.path.vy, shot.path.vx);
+    assistFlight(shot, [shot, target], dt);
+    const after = Math.atan2(shot.path.vy, shot.path.vx);
+    if (i === 0) expect(after).toBeGreaterThan(0);
+    lastTurn = Math.abs(after - before);
+    largestTurn = Math.max(largestTurn, lastTurn);
+    collide(shot, target, dt);
+  }
+  expect(target.path.impact).not.toBeNull();
+  expect(largestTurn * hz).toBeLessThan(Math.PI / 10);
+  expect(lastTurn).toBe(0);
+  expect(Math.hypot(shot.path.vx, shot.path.vy)).toBeCloseTo(800);
+});
+
+it('leads a target that will bounce back from the top of the stage', () => {
+  const shot = cat(250, 0);
+  const target = cat(1050, 0);
+  const flights = new Set([shot, target]);
+  shot.path.damping = target.path.damping = 0;
+  target.stage = { ...stage, radius: target.radius };
+  target.path.rules = { borders: 'hard', borderSeconds: 0, hitImmunity: false };
+  target.path.y = 125;
+  release(shot.path, { x: 800, y: 0 });
+  release(target.path, { x: 0, y: -450 });
+  const dt = 1 / 240;
+  for (let i = 0; i < 240 && !shot.path.impact; i++) {
+    stepFlight(shot.path, stage, dt);
+    stepFlight(target.path, target.stage, dt, undefined, undefined, dt, () => {
+      assistFlight(target, flights, 0, true);
+    });
+    if (i % 4 === 0) assistFlights(flights, 4 * dt);
+    if (i === 0) expect(shot.path.vy).toBeGreaterThan(0);
+    collide(shot, target, dt);
+  }
+  expect(target.path.vy).toBeGreaterThan(0);
+  expect(shot.path.impact).not.toBeNull();
+});
+
+it('allows for gravity from the start of a damped throw', () => {
+  const shot = cat(250, 0);
+  const target = cat(570, 0);
+  target.path.y += 4;
+  release(shot.path, { x: 1150, y: 0 });
   assistFlight(shot, [shot, target], 1 / 60);
-  const initial = shot.path.vy;
-  expect(initial).toBeGreaterThan(0);
-  expect(shot.path.vx - shot.path.assistX).toBeCloseTo(950);
+  expect(shot.path.vy).toBeLessThan(0);
   expect(shot.path.vy - shot.path.assistY).toBeCloseTo(0);
-  expect(Math.hypot(shot.path.vx, initial)).toBeCloseTo(950);
-  Object.assign(shot.path, { vx: 950, vy: 0, airborne: 0, dizzy: 1 });
-  assistFlight(shot, [shot, target], 1 / 60);
-  expect(shot.path.vy).toBeGreaterThan(initial);
-  expect(shot.path.vy).toBeLessThan(50);
-  for (const vx of [100, -950]) {
-    Object.assign(shot.path, { vx, vy: 0 });
+  expect(shot.path.airborne).toBe(0.46);
+});
+
+it('bends a long rebound off a held cat into a second contact', () => {
+  const thrown = cat(1000, 0);
+  const wall = cat(1049, 0);
+  wall.held = true;
+  thrown.path.damping = 0;
+  release(thrown.path, { x: 1400, y: 0 });
+  collide(thrown, wall);
+  finishImpact(thrown);
+  const next = cat(200, 0);
+  next.path.y -= 65;
+  for (let i = 0; i < 160 && !next.path.impact; i++) {
+    stepFlight(thrown.path, stage, 1 / 240);
+    assistFlight(thrown, [wall, next], 1 / 240);
+    if (i === 0) expect(thrown.path.vy).toBeLessThan(0);
+    collide(thrown, next, 1 / 240);
+  }
+  expect(next.path.impact?.to.y).toBeLessThan(-150);
+});
+
+it.each([
+  { banks: 1, x: 350, vx: -800, vy: 0, targetX: 850, targetY: 380 },
+  { banks: 2, x: 1100, vx: 800, vy: -500, targetX: 735, targetY: 532 }
+])('sets up a $banks-wall bank before the first bounce', ({ banks, x, vx, vy, targetX, targetY }) => {
+  const shot = cat(x, 0);
+  shot.stage = { ...stage, radius: shot.radius };
+  shot.path.damping = 0;
+  shot.path.rules = { borders: 'hard', borderSeconds: 0, hitImmunity: false };
+  release(shot.path, { x: vx, y: vy });
+  const target = cat(targetX, 0);
+  target.path.y = targetY;
+  let bounces = 0;
+  const dt = 1 / 240;
+  for (let i = 0; i < 480 && !shot.path.impact; i++) {
+    stepFlight(shot.path, shot.stage, dt, undefined, undefined, dt, () => {
+      bounces++;
+      const before = Math.atan2(shot.path.vy, shot.path.vx);
+      assistFlight(shot, [shot, target], 0, true);
+      expect(Math.abs(Math.atan2(shot.path.vy, shot.path.vx) - before)).toBeLessThan(Math.PI / 120);
+    });
+    assistFlight(shot, [shot, target], dt);
+    if (i === 0) {
+      expect(shot.path.assistY).not.toBe(0);
+      expect(shot.path.vx - shot.path.assistX).toBeCloseTo(vx);
+      expect(shot.path.vy - shot.path.assistY).toBeCloseTo(vy);
+    }
+    collide(shot, target, dt);
+  }
+  expect(bounces).toBe(banks);
+  expect(shot.path.impact).not.toBeNull();
+  expect(Math.hypot(shot.path.vx, shot.path.vy)).toBeCloseTo(Math.hypot(vx, vy));
+});
+
+it('skips banks when borders are open or will expire before the wall', () => {
+  const shot = cat(350, 0);
+  const target = cat(850, 0);
+  target.path.y += 80;
+  shot.path.damping = 0;
+  for (const borders of ['none', 'hard'] as const) {
+    shot.path.rules = { borders, borderSeconds: 1, hitImmunity: false };
+    release(shot.path, { x: -800, y: 0 });
+    if (borders === 'hard') shot.path.borderAge = 0.8;
     assistFlight(shot, [shot, target], 1 / 60);
     expect(shot.path.vy).toBe(0);
   }
 });
 
-it('turns a near miss into a real second contact after bouncing off a held cat', () => {
-  const thrown = cat(500, 0);
-  const wall = cat(549, 0);
-  wall.held = true;
-  release(thrown.path, { x: 1400, y: 0 });
-  collide(thrown, wall);
-  finishImpact(thrown);
-  const next = cat(320, 0);
-  next.path.y -= 65;
-  for (let i = 0; i < 70 && !next.path.impact; i++) {
-    stepFlight(thrown.path, stage, 1 / 240);
-    assistFlight(thrown, [wall, next], 1 / 240);
-    collide(thrown, next, 1 / 240);
+it('leaves clean hits, late misses, slow throws and blocked passes alone', () => {
+  const shot = cat(250, 0);
+  const target = cat(1050, 0);
+  shot.path.damping = 0;
+  release(shot.path, { x: 800, y: 0 });
+  function straight() {
+    assistFlight(shot, [shot, target], 1 / 60);
+    expect(shot.path.vy).toBe(0);
   }
-  // A glancing hit transfers momentum along the contact normal.
-  expect(next.path.impact?.to.y).toBeLessThan(-150);
+  straight();
+  target.path.y += 65;
+  target.path.x = 370;
+  straight();
+  target.path.x = 1050;
+  shot.held = true;
+  straight();
+  shot.held = false;
+  shot.path.hotFrom = target.path.id;
+  straight();
+  release(shot.path, { x: 200, y: 0 });
+  target.path.x = 450;
+  straight();
 });
 
 it('keeps slow bumps from chaining once the shot loses speed', () => {
@@ -353,20 +467,22 @@ it.each([500, 1500])('conserves momentum for equal radii with different pixel we
   expect(dense.mass * dense.path.vx + sparse.mass * sparse.path.vx).toBeCloseTo(dense.mass * speed);
 });
 
-it('aims a wall rebound within two degrees, with a small fallback when there is no target', () => {
+it('uses a small wall correction and even less variation without a target', () => {
   const shot = cat(25, 0);
+  shot.path.damping = 0;
   release(shot.path, { x: 1000, y: 0 });
   shot.path.airborne = 0;
   const target = cat(1025, 0);
   target.path.y += 80;
   assistFlight(shot, [shot, target], 0, true);
-  expect(Math.atan2(shot.path.vy, shot.path.vx)).toBeCloseTo(Math.PI / 90);
+  expect(shot.path.vy).toBeGreaterThan(0);
+  expect(Math.atan2(shot.path.vy, shot.path.vx)).toBeLessThan(Math.PI / 120);
   expect(shot.path.vy - shot.path.assistY).toBeCloseTo(0);
   expect(Math.hypot(shot.path.vx, shot.path.vy)).toBeCloseTo(1000);
   release(shot.path, { x: 1000, y: 0 });
   assistFlight(shot, [shot], 0, true);
-  expect(Math.abs(shot.path.vy)).toBeGreaterThan(8);
-  expect(Math.abs(shot.path.vy)).toBeLessThan(35);
+  expect(Math.abs(shot.path.vy)).toBeGreaterThan(0);
+  expect(Math.abs(shot.path.vy)).toBeLessThan(8.73);
   expect(Math.hypot(shot.path.vx, shot.path.vy)).toBeCloseTo(1000);
 });
 
