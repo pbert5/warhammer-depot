@@ -1,3 +1,4 @@
+// Original Sound effects, trimmed, layered and level-matched in one mono 24 kHz PCM file.
 // Cue boundaries in milliseconds in flight-effects.wav. Each adjacent pair is one sound.
 export const flightClips = {
   bump: [0, 144, 261, 434, 552, 696, 817, 964, 1146, 1310, 1524, 1682, 1936, 2145, 2404, 2673, 2889, 3117, 3326, 3630, 3904],

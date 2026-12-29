@@ -286,6 +286,20 @@ it('reports the incoming wall speed and heat before a hot rebound attenuates it'
   expect(path.vx).toBeCloseTo(-125);
 });
 
+it('plays one combined corner hit, with no repeat as the cat moves back inside', () => {
+  const wall = { ...stage, radius: 25 };
+  const path = flightPath(wall, 'roamer', { x: 874, y: 624 });
+  path.rules = { borders: 'hard', borderSeconds: 0, hitImmunity: false };
+  path.damping = 0;
+  release(path, { x: 300, y: 400 });
+  const hit = vi.fn();
+  for (let step = 0; step < 12; step++) {
+    stepFlight(path, wall, 1 / 240, undefined, undefined, 1 / 240, undefined, hit);
+  }
+  expect(hit).toHaveBeenCalledOnce();
+  expect(hit).toHaveBeenCalledWith({ speed: 500, heat: 0, axis: 'x' });
+});
+
 it.each([-1, 1])('fans both halves inward at a grazing horizontal wall (%s)', (sign) => {
   const path = flightPath(stage, 'roamer', center);
   path.rules = { borders: 'hot', hitImmunity: false, borderSeconds: 0 };
