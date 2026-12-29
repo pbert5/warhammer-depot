@@ -38,6 +38,8 @@ The sound slider remembers this profile on this browser. Zero is silent. At 10 n
 
 In **Nyan effects**, **Roamers** fly freely and **Banners** carry messages. Drag a cat or its message, then release gently or flick it to throw. Fast throws make tiny course corrections early in flight to catch nearby cats, including on wall rebounds. The cat coasts before returning to its usual pace. Scroll to send cats flying with the page, even offscreen. Cats over the fixed sidebar ignore scrolling.
 
+In **Hot potato**, two freely flying cats with the same sprite merge with a pop when they collide if at least one is glowing. If both are cool, they bounce apart and look dizzy. The bigger cat keeps their combined momentum and the earlier heat deadline. Size determines how much each cat contributes to the new heat level. For example, a fully hot cat and an equally sized cold cat merge at 50% heat.
+
 Cats steer around one another, squash on impact and bounce apart. Hold one still to block a throw, or swipe it into another cat to bat it away. A quick hit can daze a larger cat that would shrug off a gentle bump. Cats get a brief break from further hits while recovering. Trails follow the flight path, and 3D models spin. Once fully offscreen, a cat disappears. A fresh Roamer or floating prop enters from an edge after a short gap. Use Tab to focus a cat, the arrow keys to nudge it and Home to reset it. With motion paused or reduced, dropped props stay where you put them.
 
 Search hides artwork with built-in scenery by default. Check **Show backgrounds** to include it. Your current selections remain visible. The dedicated **Background** and **Starry sky** pickers still show their backdrops. Sprite sheets and walk sheets stay out of the scene and search results.

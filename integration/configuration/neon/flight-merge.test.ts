@@ -52,6 +52,24 @@ it('merges two hot cats without extending the earlier deadline or inventing spee
   expect(a.path.hotFrom).toBeNull();
 });
 
+it('uses the outgoing momentum of a hit still animating and does not play a second bump', () => {
+  const sender = cat(450, 1000, 1);
+  sender.catSprite = 'lime--gif';
+  const carrier = cat(499, 0);
+  const target = cat(548, 0);
+  const bump = vi.fn();
+  carrier.onContact = bump;
+  collide(sender, carrier);
+  expect(carrier.path.impact?.to.x).toBeCloseTo(1000);
+  expect(carrier.path.vx).toBe(0);
+  expect(collide(carrier, target)?.scaleBy).toBeCloseTo(Math.SQRT2);
+  expect(carrier.path).toMatchObject({ hotFrom: sender.path.id, heat: 0.5, vx: 500, impact: null });
+  expect(bump).toHaveBeenCalledOnce();
+  stepFlight(carrier.path, stage, 1.1);
+  expect(carrier.path.vx).toBeCloseTo(500);
+  expect(carrier.path.heat).toBe(0.5);
+});
+
 it('lets split siblings reunite only after separating and approaching again', () => {
   const a = cat(500, 600, 1);
   const { first, twin } = splitAtWall(a.path, stage, 'x')!;
@@ -87,6 +105,11 @@ it('skips stationary and separating overlap, held cats, immunity and unrelated a
   b.path.vx = 700;
   expect(collide(a, b)).toBeUndefined();
   expect(a.path.impact).toBeNull();
+  a.path.vx = b.path.vx = 0;
+  b.path.x = a.path.x;
+  b.path.y += 49;
+  a.path.scrollVy = 500;
+  expect(collide(a, b)).toBeUndefined();
   for (const mode of ['held', 'immune', 'other', 'unidentified']) {
     const p = cat(500, 600, 1);
     const q = cat(549, -100);
