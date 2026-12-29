@@ -1199,6 +1199,9 @@ test('Nyan splits a hot cat into two half-mass carriers at a mobile wall', async
   await expect(page.locator('[data-hot]')).toHaveCount(2);
   await page.clock.runFor(1250);
   await expect(page.locator('[data-hot]')).toHaveCount(0);
+  // The timer opens the walls. Angled shots can still be crossing the long
+  // side of the viewport, especially after exchanging speed with a sibling.
+  for (let i = 0; i < 20 && await cats.count(); i++) await page.clock.runFor(500);
   await expect(cats).toHaveCount(0);
 });
 
