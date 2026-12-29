@@ -359,7 +359,7 @@ export const neonLaunchRanges = {
   neonLaunchJitter: [0, 100],
   neonLaunchBatch: [1, 8],
   neonLaunchLimit: [1, 12],
-  neonPropLimit: [0, 4]
+  neonPropLimit: [0, 10]
 } as const;
 
 // New profiles start quiet. Preserve previously configured Nyan scenes until

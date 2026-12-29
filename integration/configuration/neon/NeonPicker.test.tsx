@@ -274,3 +274,16 @@ it('shows background variants on request without clearing the search or selected
   expect(reopened).not.toBeChecked();
   expect(screen.getByRole('button', variant)).toHaveAttribute('aria-pressed', 'true');
 });
+
+it('sets the floating prop limit from zero through ten', () => {
+  render(<SceneDraft />);
+  const limit = screen.getByRole('slider', { name: 'Max floating props' });
+  expect(limit).toHaveAttribute('min', '0');
+  expect(limit).toHaveAttribute('max', '10');
+  expect(limit).toHaveAttribute('step', '1');
+
+  for (const value of ['10', '0']) {
+    fireEvent.change(limit, { target: { value } });
+    expect(limit).toHaveAttribute('aria-valuetext', value);
+  }
+});
