@@ -41,7 +41,7 @@ function run(flights: Body[], assist: boolean) {
         collide(a, b, dt, 0, 0, true);
       }
     }
-    if (events.includes('a hits b') || events.includes('b hits twin')) break;
+    if (events.includes('a hits b') || events.includes('shot hits b') || events.includes('b hits twin')) break;
   }
   return events;
 }
@@ -72,6 +72,23 @@ it('uses the angled edge of the painted body to line up a diagonal follow-up', (
     flight.shape = { runs, scale: 25 / 11, size: 25 / 11, reach: 18, c: 1, s: 0, flip: 1 };
   }
   expect(run(flights, true)).toEqual(['shot hits a', 'a hits b']);
+});
+
+it('reaches the corner of a held cat before coasting and deflects into the next cat', () => {
+  const shot = body('shot', 217, 494, 1050);
+  const a = body('a', 1038, 494);
+  const b = body('b', 984, 178);
+  a.held = b.held = true;
+  shot.path.rules = a.path.rules = b.path.rules = { borders: 'hard', borderSeconds: 0, hitImmunity: false };
+  shot.path.borderAge = 0;
+  const runs = Array.from({ length: 20 }, (_, i) => ({
+    x: 0, y: i - 9.5, half: Math.min(13, 20 - Math.abs(i - 9.5))
+  }));
+  for (const flight of [shot, a, b]) {
+    flight.radius = 22;
+    flight.shape = { runs, scale: 2, size: 2, reach: 17, c: 1, s: 0, flip: 1 };
+  }
+  expect(run([shot, a, b], true)).toEqual(['shot hits a', 'shot hits b']);
 });
 
 it('lines up a second contact behind the first target via a wall bank', () => {

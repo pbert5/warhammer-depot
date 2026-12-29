@@ -1,5 +1,5 @@
 import { shapeContact, type FlightShape } from './flight-shape';
-import { bankTurn, predictContact, turnRate, type Forecasts } from './flight-forecast';
+import { bankTurn, predictContact, steeringFade, turnRate, type Forecasts } from './flight-forecast';
 import { clamp, speedLimit, throwSpeed, type FlightPath, type Point, type Stage } from './flight-motion';
 
 export type Body = {
@@ -66,9 +66,8 @@ export function assistFlight(body: Body, peers: Iterable<Body>, dt: number, wall
   let turn = 0;
   if (aim) {
     // Ease out before contact. Never try to rescue a miss with a late hook.
-    const fade = clamp((aim.time - 0.1) / 0.25, 0, 1);
     turn = wall ? clamp(aim.angle * 0.65, -bankTurn, bankTurn)
-      : clamp(3 * aim.angle / aim.time, -turnRate, turnRate) * dt * fade;
+      : clamp(3 * aim.angle / aim.time, -turnRate, turnRate) * dt * steeringFade(aim.time);
   } else if (wall) {
     // Break parallel loops with less than half a degree of variation.
     const jitter = Math.random() - 0.5;

@@ -5,6 +5,12 @@ import { contactDistance } from './flight-shape';
 const lookAhead = 2.5;
 export const bankTurn = Math.PI / 144; // 1.25 degrees at reflection
 export const turnRate = 0.24; // radians per second, about 0.23 degrees per frame at 60 Hz
+const coast = 0.1;
+const fadeDuration = 0.25;
+
+export function steeringFade(time: number) {
+  return clamp((time - coast) / fadeDuration, 0, 1);
+}
 
 type Leg = {
   start: number; end: number; x: number; y: number; vx: number; vy: number;
@@ -178,7 +184,11 @@ function lineUpNext(body: Body, aim: Aim, targets: Target[], resolve: ResolveHit
   }
   if (plan.side === undefined) return;
   const shift = offset - plan.side * reach;
-  if (Math.abs(shift) <= travel * budget) aim.angle = a.orientation * Math.atan2(shift, travel);
+  if (Math.abs(shift) > travel * budget) return;
+  // Allow for the unsteered end of the throw and half of the linear fade.
+  // Otherwise a planned glancing hit can land on the flat face of the cat.
+  const active = wall ? 1 : Math.max(0.55, 1 - (coast + fadeDuration / 2) / time);
+  aim.angle = a.orientation * Math.atan2(shift, travel * active);
 }
 
 // Moving the point of impact by a few pixels can send either cat toward
