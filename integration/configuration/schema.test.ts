@@ -48,10 +48,11 @@ it('defaults long wound tracks to a compact life bar and allows a personal heart
   })).toThrow();
 });
 it('keeps visual themes independent of light and dark mode and inherits until overridden', () => {
-  expect(resolve(initialBook, initialPersonal).visualTheme).toBe('Machine God');
+  expect(resolve(initialBook, initialPersonal).visualTheme).toBe('Material 3');
   const book = validateBook({ ...initialBook, base: { visualTheme: 'Classic Depot' } });
   expect(resolve(book, initialPersonal).visualTheme).toBe('Classic Depot');
   for (const visualTheme of [
+    'Material 3',
     'Machine God',
     'Matrix',
     'WAAAGH!',

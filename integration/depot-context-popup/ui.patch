@@ -8,17 +8,17 @@ index 4cfc546..681e6e6 100644
  
 +export type ContextPopupPlacement = 'near-click' | 'center' | 'top' | 'bottom' | 'left' | 'right';
 +
- export interface Settings {
-   showForgeWorld?: boolean;
-   showLegends?: boolean;
+ export interface Appearance {
+   accent: string;
+   tint: number;
 @@ -209,6 +211,7 @@ export interface Settings {
    attackDiceFirst?: boolean;
    useNativeShare?: boolean;
    weaponRange?: 'bars' | 'inches';
 +  contextPopupPlacement?: ContextPopupPlacement;
    theme?: Theme;
- }
- 
+   appearance?: Appearance;
+   savedThemes?: ThemePreset[];
 diff --git a/packages/web/src/components/shared/ability-sheet.tsx b/packages/web/src/components/shared/ability-sheet.tsx
 index 08042f3..b3fe08b 100644
 --- a/packages/web/src/components/shared/ability-sheet.tsx
@@ -368,9 +368,9 @@ index 7bc2291..82a5b93 100644
    useNativeShare: true,
    weaponRange: 'bars',
 +  contextPopupPlacement: 'near-click',
-   theme: 'system'
- };
- 
+   theme: 'system',
+   appearance: MATERIAL,
+   savedThemes: []
 diff --git a/packages/web/src/routes/settings/index.tsx b/packages/web/src/routes/settings/index.tsx
 index 0f270b2..bfc0125 100644
 --- a/packages/web/src/routes/settings/index.tsx
@@ -411,4 +411,4 @@ index 0f270b2..bfc0125 100644
 +          </div>
          </section>
  
-         {installable && (
+         <ProfileSelector />

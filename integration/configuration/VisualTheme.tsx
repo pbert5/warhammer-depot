@@ -1,6 +1,6 @@
 import { orkLevel, orkSound } from './ork-sound';
 import { useLayoutEffect, useState } from 'react';
-import { FlaskConical, Cog, PawPrint, Shield, Sparkles, Terminal } from 'lucide-react';
+import { FlaskConical, Cog, Palette, PawPrint, Shield, Sparkles, Terminal } from 'lucide-react';
 import { useConfiguration } from './Provider';
 import { TestSettings, TestStyle } from './TestSettings';
 import { MatrixSignal } from './MatrixSignal';
@@ -17,6 +17,7 @@ import './test-fitted.css';
 import './test-forms.css';
 
 const icons = {
+  material: Palette,
   'machine-god': Cog,
   matrix: Terminal,
   ork: null,

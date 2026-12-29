@@ -470,7 +470,7 @@
    useNativeShare?: boolean;
 +  weaponRange?: 'bars' | 'inches';
    theme?: Theme;
- }
+   appearance?: Appearance;
 --- a/packages/web/src/constants/settings.ts
 +++ b/packages/web/src/constants/settings.ts
 @@ -9,3 +9,6 @@
@@ -478,19 +478,19 @@
 +  attackDiceFirst: false,
    useNativeShare: true,
 +  weaponRange: 'bars',
-   theme: 'system'
- };
+   theme: 'system',
+   appearance: MATERIAL,
 --- a/packages/web/src/routes/settings/index.tsx
 +++ b/packages/web/src/routes/settings/index.tsx
 @@ -12,3 +12,4 @@
- import ThemePicker from './_components/theme-picker';
+ import { useThemeStudio } from '@/components/theme-studio/context';
 +import { WeaponRangePicker } from '@/battle/attack-summary';
  import BackupPanel from './_components/backup-panel';
  import ProfileSelector from './_components/profile-selector';
 @@ -73,6 +74,19 @@
-             value={settings.theme ?? 'system'}
-             onChange={(theme) => handleSettingsChange('theme', theme)}
-           />
+           <Button variant="secondary" onClick={() => studio.setOpen(!studio.open)}>
+             <Palette size={18} /> {studio.open ? 'Hide' : 'Open'} theme studio
+           </Button>
 +          <SettingToggleItem
 +            title="Hide W1 labels"
 +            description="Show wound labels on roster cards only for models with two or more wounds."
@@ -506,4 +506,4 @@
 +          <WeaponRangePicker />
          </section>
 
-         {installable && (
+         <ProfileSelector />

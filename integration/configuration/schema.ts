@@ -39,6 +39,7 @@ const size = (label: string, initial: number, min = 10, max = 64, unit = 'px'): 
   group: 'Sizes'
 });
 export const visualThemes = {
+  'Material 3': 'material',
   'Machine God': 'machine-god',
   Matrix: 'matrix',
   'WAAAGH!': 'ork',
@@ -67,7 +68,7 @@ export const fields: Record<string, Field> = {
   visualTheme: {
     label: 'Visual theme',
     group: 'Colours',
-    initial: 'Machine God',
+    initial: 'Material 3',
     options: Object.keys(visualThemes)
   },
   theme: {

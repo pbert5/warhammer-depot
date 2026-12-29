@@ -6,14 +6,16 @@
 +import { Presentation } from '@/configuration/Settings';
  import { FactionsProvider } from './factions/context';
  import { ProfileProvider } from './profile/context';
-@@ -9,9 +11,12 @@
+@@ -9,11 +11,14 @@
    return (
      <ProfileProvider>
 +      <ConfigurationProvider>
 +      <Presentation />
        <FactionsProvider>
          <SettingsProvider>
-           <ToastProvider>{children}</ToastProvider>
+           <ThemeStudioProvider>
+             <ToastProvider>{children}</ToastProvider>
+           </ThemeStudioProvider>
          </SettingsProvider>
        </FactionsProvider>
 +      </ConfigurationProvider>
@@ -21,36 +23,71 @@
    );
 --- a/packages/web/src/contexts/settings/context.tsx
 +++ b/packages/web/src/contexts/settings/context.tsx
-@@ -1,3 +1,5 @@
- import type { FC, ReactNode } from 'react';
+@@ -1,2 +1,4 @@
 +import { useConfiguration } from '@/configuration/Provider';
 +import { preferences, fromProfile, preferenceDelta } from '@/configuration/preferences';
- import { createContext, useCallback, useContext, useEffect, useState } from 'react';
- import type { depot } from '@depot/core';
-@@ -20,1 +22,4 @@
+ import type { FC, ReactNode } from 'react';
+ import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+@@ -19,5 +21,9 @@
+
+ export const SettingsProvider: FC<SettingsProviderProps> = ({ children }) => {
 -  const [settings, setSettings] = useState<depot.Settings>(DEFAULT_SETTINGS);
 +  const [local, setSettings] = useState<depot.Settings>(DEFAULT_SETTINGS);
 +  const config = useConfiguration();
 +  const scoped = Boolean(config.profileId || config.loading || config.error);
 +  const settings = scoped ? fromProfile(local, config.values) : local;
-@@ -50,4 +55,14 @@
++  const material = config.values.visualTheme === 'Material 3';
+   const [saveFailed, setSaveFailed] = useState(false);
+   const changed = useRef(false);
+@@ -35,11 +41,19 @@
+
+   useEffect(() => {
+-    applyAppearance(settings.appearance ?? DEFAULT_SETTINGS.appearance);
+-  }, [settings.appearance]);
++    if (!material) return;
++    const appearance = settings.appearance ?? DEFAULT_SETTINGS.appearance;
++    applyAppearance(appearance);
++    return () => {
++      const root = document.documentElement;
++      for (const name of ['--seed', '--tint', '--corner', 'font-size']) root.style.removeProperty(name);
++      for (const key of Object.keys(DEFAULT_SETTINGS.appearance)) delete root.dataset[key];
++    };
++  }, [material, settings.appearance]);
+
+   // Lets CSS hide fluff baked into rich-text HTML (e.g. `.ShowFluff` sub-ability legends).
+   useEffect(() => {
+     document.documentElement.classList.toggle('hide-fluff', settings.showFluff === false);
+-  }, [settings.showFluff]);
++    document.documentElement.classList.toggle('color-symbols', !!settings.colorSymbols);
++  }, [settings.showFluff, settings.colorSymbols]);
+
+   // `.dark` class strategy — follows the OS while the setting is 'system'.
+@@ -58,4 +72,18 @@
    const updateSettings = useCallback(async (next: depot.Settings) => {
      const merged = mergeSettingsWithDefaults(next);
 +    if (scoped) {
 +      const edits = preferenceDelta(settings, next);
 +      if (Object.keys(edits).length) {
-+        await config.savePersonal({ ...config.personal, values: { ...config.personal.values, ...edits } });
-+        return;
++        try {
++          await config.savePersonal({ ...config.personal, values: { ...config.personal.values, ...edits } });
++        } catch {
++          setSaveFailed(true);
++          return;
++        }
 +      }
-+      // Device-only changes must never copy profile fields into legacy browser settings.
++      // A preset can change the profile mode and the device appearance together.
++      // Keep profile fields out of the browser's legacy settings.
 +      for (const key of preferences) Object.assign(merged, { [key]: local[key] });
 +    }
-+
-     try {
-       await offlineStorage.setSettings(merged);
-@@ -59,1 +74,1 @@
+     changed.current = true;
+     // Apply immediately while IndexedDB commits the change (including slider input).
+@@ -68,5 +96,5 @@
+       console.error('Failed to save settings to IndexedDB:', error);
+     }
 -  }, []);
 +  }, [scoped, settings, config, local]);
+
+   return (
 --- a/packages/web/src/routes.tsx
 +++ b/packages/web/src/routes.tsx
 @@ -11,3 +11,7 @@
@@ -72,15 +109,15 @@
 @@ -15,3 +15,4 @@
  import ProfileSelector from './_components/profile-selector';
 +import { ConfigurationLink } from '@/configuration/Settings';
- 
+
  // Hooks and Context
 @@ -70,4 +71,6 @@
          <ProfileSelector />
- 
+
 +        <ConfigurationLink />
 +
-         <section className="flex flex-col gap-2">
-           <SectionHeader title="Appearance" />
+         {installable && (
+           <section className="flex flex-col gap-2">
 --- a/packages/web/tsconfig.json
 +++ b/packages/web/tsconfig.json
 @@ -26,3 +26,3 @@
@@ -90,29 +127,47 @@
    "exclude": ["dist", "node_modules"],
 --- a/packages/web/src/components/layout/index.tsx
 +++ b/packages/web/src/components/layout/index.tsx
-@@ -1,3 +1,4 @@
+@@ -1,2 +1,4 @@
 +import { NavigationSymbol } from '@/configuration/NavigationSymbol';
++import { useConfiguration } from '@/configuration/Provider';
  import type { ReactNode } from 'react';
  import { Link, NavLink } from '@/lib/navigation';
- import { useLocation } from 'react-router-dom';
-@@ -181,7 +182,7 @@
-                 )
+@@ -157,5 +159,6 @@
+   const canDock = useMediaQuery('(min-width: 1180px)');
+   const studio = useThemeStudio();
+-  const showStudio = studio.open ?? (canDock && pathname === '/');
++  const material = useConfiguration().values.visualTheme === 'Material 3';
++  const showStudio = material && (studio.open ?? (canDock && pathname === '/'));
+
+   useDocumentTitle(title);
+@@ -191,5 +194,5 @@
                }
              >
--              <Icon size={14} />
-+              <NavigationSymbol label={label} size={14}><Icon size={14} /></NavigationSymbol>
+-              <Icon size={21} />
++              <NavigationSymbol label={label} size={21}><Icon size={21} /></NavigationSymbol>
                {label}
              </NavLink>
-           ))}
-@@ -299,7 +300,7 @@
-                   )
-                 }
+@@ -198,5 +201,5 @@
+
+         <div className="mt-auto flex flex-col gap-1">
+-          <button
++          {material && <button
+             type="button"
+             className="app-nav-item studio-trigger focus-ring-primary"
+@@ -205,5 +208,5 @@
+           >
+             <Palette size={21} /> Theme studio
+-          </button>
++          </button>}
+           <Link to="/about" className="app-nav-item focus-ring-primary">
+             <Info size={20} /> About
+@@ -320,5 +323,5 @@
                >
--                <Icon size={18} />
-+                <NavigationSymbol label={label} size={18}><Icon size={18} /></NavigationSymbol>
+                 <span>
+-                  <Icon size={21} />
++                  <NavigationSymbol label={label} size={21}><Icon size={21} /></NavigationSymbol>
+                 </span>
                  {label}
-               </NavLink>
-             ))}
 --- a/packages/core/src/types/depot.ts
 +++ b/packages/core/src/types/depot.ts
 @@ -210,2 +210,3 @@
@@ -125,9 +180,27 @@
    showFluff: true,
 +  colorSymbols: false,
    includeWargearOnExport: true,
---- a/packages/web/src/contexts/settings/context.tsx
-+++ b/packages/web/src/contexts/settings/context.tsx
-@@ -36 +36,2 @@
--  }, [settings.showFluff]);
-+    document.documentElement.classList.toggle('color-symbols', !!settings.colorSymbols);
-+  }, [settings.showFluff, settings.colorSymbols]);
+--- a/packages/web/src/routes/settings/index.tsx
++++ b/packages/web/src/routes/settings/index.tsx
+@@ -11,4 +11,5 @@
+ import SettingToggleItem from './_components/setting-toggle-item';
+ import StorageUsage from './_components/storage-usage';
++import { useConfiguration } from '@/configuration/Provider';
+ import { Palette } from 'lucide-react';
+ import ThemePicker from '@/components/theme-studio/theme-picker';
+@@ -31,4 +32,5 @@
+   const { settings, updateSettings } = useSettingsContext();
+   const studio = useThemeStudio();
++  const material = useConfiguration().values.visualTheme === 'Material 3';
+   const { offlineFactions, clearOfflineData, loading } = useFactionsContext();
+   const pwa = usePwaInstall();
+@@ -79,7 +81,7 @@
+             onChange={(theme) => handleSettingsChange('theme', theme)}
+           />
+-          <Button variant="secondary" onClick={() => studio.setOpen(!studio.open)}>
++          {material && <Button variant="secondary" onClick={() => studio.setOpen(!studio.open)}>
+             <Palette size={18} /> {studio.open ? 'Hide' : 'Open'} theme studio
+-          </Button>
++          </Button>}
+           <SettingToggleItem
+             title="Hide W1 labels"

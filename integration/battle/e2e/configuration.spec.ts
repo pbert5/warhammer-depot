@@ -250,7 +250,15 @@ test('keeps visual themes with their profiles across switches and reloads', asyn
   const gallery = page.locator(".slaanesh-art-gallery");
   await page.context().setExtraHTTPHeaders({});
   await page.goto('/settings');
+  await check('Material 3', 'material');
+  await page.getByRole('button', { name: 'Open theme studio' }).click();
+  await expect(page.getByTestId('theme-studio')).toBeVisible();
+  await option('Machine God').click();
   await check('Machine God', 'machine-god');
+  await expect(page.getByTestId('theme-studio')).not.toBeVisible();
+  await option('Material 3').click();
+  await check('Material 3', 'material');
+  await page.getByRole('button', { name: 'Close theme studio' }).click();
   await option('Slaanesh').click();
   await check('Slaanesh', 'slaanesh');
   await expect(adultArt).not.toBeChecked();
@@ -311,7 +319,7 @@ test('keeps visual themes with their profiles across switches and reloads', asyn
     );
     expect(originalIndex).toBeGreaterThanOrEqual(0);
     await page.getByRole('button', { name: displayName }).click();
-    await check('Machine God', 'machine-god');
+    await check('Material 3', 'material');
     await option("Slaanesh").click();
     await check("Slaanesh", "slaanesh");
     await expect(adultArt).not.toBeChecked();

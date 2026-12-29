@@ -28,16 +28,19 @@ export function Presentation() {
   useEffect(() => {
     const style = document.documentElement.style;
     const variables: Values = {
-      '--font-sans': values.font + ', system-ui, sans-serif',
       '--font-mono': values.monoFont + ', monospace',
-      'font-size': values.textScale + '%',
       '--depot-gap': values.spacing + 'px',
       '--depot-weapon': values.weaponSize + 'em',
       '--depot-portrait': values.portraitSize + 'px',
       '--depot-narrow': values.narrowPortraitSize + 'px',
       '--depot-card': values.cardPortraitSize + 'px'
     };
-    if (values.visualTheme !== 'Test' && values.accent !== defaults.accent) {
+    // The studio owns its font, scale and accent while Material 3 is selected.
+    if (values.visualTheme !== 'Material 3') {
+      variables['--font-sans'] = values.font + ', system-ui, sans-serif';
+      variables['font-size'] = values.textScale + '%';
+    }
+    if (values.visualTheme !== 'Material 3' && values.visualTheme !== 'Test' && values.accent !== defaults.accent) {
       variables['--color-accent-500'] = values.accent;
       variables['--fg-accent'] = 'color-mix(in srgb, ' + values.accent + ' 68%, var(--fg))';
       variables['--line-accent'] = values.accent;

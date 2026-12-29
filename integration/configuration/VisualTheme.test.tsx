@@ -60,7 +60,8 @@ it('saves just the visual choice to the active profile and restores it after swi
   const view = render(app());
   expect(radio('Machine God')).toBeDisabled();
   await waitFor(() => expect(radio('Machine God')).toBeEnabled());
-  expect(root).toHaveAttribute('data-depot-theme', 'machine-god');
+  expect(radio('Material 3')).toBeChecked();
+  expect(root).toHaveAttribute('data-depot-theme', 'material');
   expect(radio('Matrix')).toBeInTheDocument();
   fireEvent.click(radio('WAAAGH!'));
   await waitFor(() => expect(radio('WAAAGH!')).toBeChecked());

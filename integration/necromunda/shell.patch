@@ -1,16 +1,13 @@
 --- a/packages/web/src/components/layout/index.tsx
 +++ b/packages/web/src/components/layout/index.tsx
-@@ -1,7 +1,7 @@
- import type { ReactNode } from 'react';
- import { Link, NavLink } from '@/lib/navigation';
- import { useLocation } from 'react-router-dom';
--import { ArrowLeft, ChevronRight, Home, BookOpen, Settings, Swords, WifiOff } from 'lucide-react';
-+import { ArrowLeft, ChevronRight, Home, BookOpen, Settings, Swords, WifiOff, Map, Boxes } from 'lucide-react';
-
- import Logo from '@/components/logo';
- import AppVersion from '@/components/shared/app-version';
-@@ -15,11 +15,12 @@
- import useDataVersionToast from '@/hooks/use-data-version-toast';
+@@ -12,4 +12,6 @@
+   Swords,
+   WifiOff,
++  Map,
++  Boxes,
+   Palette,
+   Info,
+@@ -32,9 +34,10 @@
  import { cx } from '@/utils/cx';
  import { resolveAncestors, type AppCrumb } from './crumbs';
 +import GameSwitcher, { gameForPath, games } from '@/necromunda/game-switcher';
@@ -22,11 +19,9 @@
 +const DEPOT_NAV_ITEMS: {
    to: string;
    icon: typeof Home;
-   label: string;
-@@ -44,13 +45,30 @@
-   },
-   { to: '/settings', icon: Settings, label: 'Settings' }
+@@ -62,4 +65,22 @@
  ];
+
 +const NECROMUNDA_NAV_ITEMS: typeof DEPOT_NAV_ITEMS = [
 +  { to: '/necromunda', icon: Home, label: 'Gangs', end: true },
 +  { to: '/necromunda/collection', icon: Boxes, label: 'Collection' },
@@ -44,79 +39,75 @@
 +  { to: '/age-of-sigmar/reference', icon: BookOpen, label: 'Reference' },
 +  { to: '/age-of-sigmar/settings', icon: Settings, label: 'Settings' }
 +];
-
--const Brand = () => (
--  <Link to="/" className="flex items-center gap-2 min-w-0">
-+const Brand = ({ game }: { game: ReturnType<typeof gameForPath> }) => (
-+  <Link to={games[game].path} className="flex items-center gap-2 min-w-0">
-     <span className="grid place-items-center size-6 rounded-xs bg-accent-600 dark:bg-accent-500 text-white">
-       <Logo />
-     </span>
-     <span className="text-base font-bold text-foreground">depot</span>
-   </Link>
- );
-
-@@ -148,10 +158,13 @@
-   const { dataVersion } = useFactionsContext();
++
+ interface Props {
+   children: ReactNode;
+@@ -156,4 +177,7 @@
    const online = useOnlineStatus();
    const { pathname } = useLocation();
 +  const game = gameForPath(pathname);
 +  const is40k = game === '40k';
 +  const navItems = { '40k': DEPOT_NAV_ITEMS, epic: EPIC_NAV_ITEMS, necromunda: NECROMUNDA_NAV_ITEMS, aos: AOS_NAV_ITEMS }[game];
    const isDesktop = useMediaQuery('(min-width: 1024px)');
+   const canDock = useMediaQuery('(min-width: 1180px)');
+@@ -163,5 +187,5 @@
 
    useDocumentTitle(title);
 -  useDataVersionToast(dataVersion);
 +  useDataVersionToast(is40k ? dataVersion : null);
 
    const ancestors = resolveAncestors({ crumbs, back, heading, title });
-   const hasActions = Boolean(actions && actions.length > 0);
-@@ -164,10 +177,11 @@
+@@ -178,7 +202,10 @@
        {/* Desktop nav rail */}
-       <aside className="hidden lg:flex w-[220px] flex-none flex-col gap-0.5 border-r border-border-subtle bg-surface-muted px-2 py-4">
-         <div className="px-2.5 pb-3.5">
--          <Brand />
-+          <Brand game={game} />
+       <aside className="app-sidebar hidden lg:flex flex-none flex-col">
+-        <Brand />
++        <div>
++          <Brand to={games[game].path} />
 +          {isDesktop ? <GameSwitcher /> : null}
-         </div>
-         <nav aria-label="Primary" className="flex flex-col gap-0.5">
++        </div>
+         <nav aria-label="Primary" className="flex flex-col gap-1">
 -          {NAV_ITEMS.map(({ to, icon: Icon, label, end, match }) => (
 +          {navItems.map(({ to, icon: Icon, label, end, match }) => (
              <NavLink
                key={to}
-               to={to}
-@@ -195,12 +209,12 @@
-             Privacy
-           </Link>
-           <AppVersion className="pt-1" />
--          <DataVersion />
-+          {is40k ? <DataVersion /> : null}
+@@ -217,5 +244,5 @@
+           <div className="app-versions">
+             <AppVersion />
+-            <DataVersion />
++            {is40k ? <DataVersion /> : null}
+           </div>
          </div>
-       </aside>
+@@ -223,5 +250,5 @@
 
        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
 -        {!online && (
 +        {!online && is40k && (
            <div
              className="flex flex-none items-center gap-2 border-b border-warning-border bg-warning-surface px-4 py-2"
-             data-testid="offline-banner"
-@@ -261,6 +275,7 @@
-
+@@ -284,4 +311,5 @@
          <main id="app-content" className="min-h-0 flex-1 overflow-y-auto">
-           <div className="mx-auto w-full max-w-[960px] px-4 py-4">
+           <div className="page-content mx-auto w-full max-w-[1080px] px-4 py-4">
 +            {!back && !isDesktop ? <GameSwitcher mobile /> : null}
              {showMobileRootRow && (
                <div
-                 className={cx(
-@@ -287,7 +302,7 @@
-             aria-label="Primary"
-             className="flex flex-none border-t border-border-subtle bg-surface-muted pt-1.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:hidden"
+@@ -310,5 +338,5 @@
+             className="app-bottom-nav flex flex-none border-t border-border-subtle bg-surface-muted pt-1.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:hidden"
            >
 -            {NAV_ITEMS.map(({ to, icon: Icon, label, end, match }) => (
 +            {navItems.map(({ to, icon: Icon, label, end, match }) => (
                <NavLink
                  key={to}
-                 to={to}
+--- a/packages/web/src/components/logo/brand.tsx
++++ b/packages/web/src/components/logo/brand.tsx
+@@ -1,6 +1,6 @@
+ import { Link } from '@/lib/navigation';
+ import Logo from './index';
+-export const Brand = () => (
+-  <Link to="/" className="depot-brand focus-ring-primary">
++export const Brand = ({ to = '/' }: { to?: string }) => (
++  <Link to={to} className="depot-brand focus-ring-primary">
+     <span aria-hidden="true">
+       <Logo />
 --- a/packages/web/src/routes.tsx
 +++ b/packages/web/src/routes.tsx
 @@ -1,3 +1,4 @@
