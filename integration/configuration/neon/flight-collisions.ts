@@ -11,6 +11,22 @@ export type Body = {
   offsetY: number;
   held: boolean;
   rate: number;
+  onContact?: (contact: FlightContact) => void;
+};
+
+export type FlightContactBody = {
+  mass: number;
+  radius: number;
+  heat: number;
+  normalSpeed: number;
+};
+
+export type FlightContact = {
+  a: FlightContactBody;
+  b: FlightContactBody;
+  closing: number;
+  impulse: number;
+  pan: number;
 };
 
 function onStage({ stage, radius }: Body, x: number, y: number) {
@@ -380,7 +396,9 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
 
   // Common camera movement cancels out. It can still carry a cat into
   // a stationary one held by the player.
-  const relativeScroll = (a.held ? 0 : p.scrollVy) - (b.held ? 0 : q.scrollVy);
+  const scrollA = a.held ? 0 : p.scrollVy;
+  const scrollB = b.held ? 0 : q.scrollVy;
+  const relativeScroll = scrollA - scrollB;
   const closing = (ax - bx) * nx + (ay - by + relativeScroll) * ny;
   if (closing <= 0) return;
   // Spend a few frames compressing and releasing, less time for fast hits.
@@ -400,6 +418,14 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   const impulse = Math.min(fullImpulse,
     impulseLimit(ax, ay, -nx, -ny, shareA, limitA), impulseLimit(bx, by, nx, ny, shareB, limitB));
   if (!impulse) return;
+  // Capture both sides before heat changes hands, once for the pair.
+  (a.onContact ?? b.onContact)?.({
+    a: { mass: a.mass, radius: a.radius, heat: p.heat, normalSpeed: ax * nx + (ay + scrollA) * ny },
+    b: { mass: b.mass, radius: b.radius, heat: q.heat, normalSpeed: -(bx * nx + (by + scrollB) * ny) },
+    closing,
+    impulse,
+    pan: clamp((p.x + a.offsetX + q.x + b.offsetX) / Math.max(1, a.stage.width) - 1, -1, 1)
+  });
   passBorders(a, b, p.limitBoost ? impulse / fullImpulse : 1);
   p.contacts.add(q);
   q.contacts.add(p);

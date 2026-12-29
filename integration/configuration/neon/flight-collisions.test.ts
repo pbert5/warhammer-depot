@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { assistFlight, assistFlights, collide, hasActiveThrow, sweepGrab, type Body } from './flight-collisions';
 import { flightPath, release, scrollFlight, splitAtWall, stepFlight } from './flight-motion';
 
@@ -32,6 +32,44 @@ it('exchanges momentum on a direct hit and keeps tangential motion', () => {
   collide(a, b);
   expect(a.path.vx).toBeCloseTo(-26);
   expect(b.path.vx).toBeCloseTo(326);
+});
+
+it('reports one accepted contact with heat, mass, force and stereo position', () => {
+  const a = cat(500, 350);
+  const b = cat(535, -50, 15);
+  a.path.heat = 0.6;
+  a.path.rules = b.path.rules = { borders: 'hot', borderSeconds: 0, hitImmunity: false };
+  a.path.hotFrom = Symbol();
+  const contact = vi.fn();
+  const secondContact = vi.fn();
+  a.onContact = contact;
+  b.onContact = secondContact;
+  collide(a, b);
+  expect(contact).toHaveBeenCalledOnce();
+  expect(contact.mock.calls[0][0]).toMatchObject({
+    a: { mass: a.mass, radius: a.radius, heat: 0.6, normalSpeed: 350 },
+    b: { mass: b.mass, radius: b.radius, heat: 0, normalSpeed: 50 },
+    closing: 400,
+    pan: expect.any(Number)
+  });
+  expect(contact.mock.calls[0][0].impulse).toBeCloseTo(400 * (2 - 0.12), 3);
+  expect(contact.mock.calls[0][0].pan).toBeGreaterThan(-1);
+  expect(contact.mock.calls[0][0].pan).toBeLessThan(1);
+  expect(secondContact).not.toHaveBeenCalled();
+  expect(b.path.heat).toBeGreaterThan(0);
+  collide(a, b);
+  expect(contact).toHaveBeenCalledOnce();
+});
+
+it('reports a swept held-cat hit exactly once at the solved impulse', () => {
+  const held = cat(300, 0);
+  held.held = true;
+  const puck = cat(375, 0);
+  const contact = vi.fn();
+  held.onContact = contact;
+  sweepGrab(held, [held, puck], { x: 440, y: 300 }, 0.016);
+  expect(contact).toHaveBeenCalledOnce();
+  expect(contact.mock.calls[0][0].impulse).toBeGreaterThan(0);
 });
 
 it('deflects a glancing throw and sends the lighter cat farther', () => {

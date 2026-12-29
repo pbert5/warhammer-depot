@@ -14,6 +14,7 @@ export type Impact = {
   elapsed: number;
   dizzy: number;
 };
+export type WallContact = { speed: number; heat: number; axis: 'x' | 'y' };
 export type BorderSettings = {
   borders: (typeof neonChoices.neonBorders)[number];
   borderSeconds: number;
@@ -147,7 +148,7 @@ function dodge(path: FlightPath, obstacle?: Point) {
 
 // Reflect the cat's body, independently of the rotating trail or caption.
 // If a collision is still animating, use its outgoing velocity at the wall.
-function bounceAtEdges(path: FlightPath, stage: Stage) {
+function bounceAtEdges(path: FlightPath, stage: Stage, onWall?: (contact: WallContact) => void) {
   const { width, height, offsetX = 0, offsetY = 0, radius = 0 } = stage;
   const r = Math.min(radius, width / 2, height / 2);
   const x = path.x + offsetX;
@@ -170,6 +171,13 @@ function bounceAtEdges(path: FlightPath, stage: Stage) {
   const reflectY = (top && path.vy < 0) || (bottom && path.vy > 0);
   if (reflectX || reflectY) {
     path.assistX = path.assistY = 0;
+    const axis = reflectX ? 'x' : 'y';
+    onWall?.({
+      speed: reflectX && reflectY ? Math.hypot(path.vx, path.vy)
+        : reflectX ? Math.abs(path.vx) : Math.abs(path.vy),
+      heat: path.heat,
+      axis
+    });
     if (path.hotFrom) {
       path.vx *= path.heat;
       path.vy *= path.heat;
@@ -240,7 +248,8 @@ function finishSlowThrow(path: FlightPath) {
 
 export function stepFlight(
   path: FlightPath, stage: Stage, seconds: number, cursor?: Point, control?: Point, realSeconds = seconds,
-  onBounce?: (axis: 'x' | 'y', split: boolean) => void
+  onBounce?: (axis: 'x' | 'y', split: boolean) => void,
+  onWall?: (contact: WallContact) => void
 ) {
   const { width, height, halfWidth, halfHeight } = stage;
   path.immunity = Math.max(0, path.immunity - seconds);
@@ -322,7 +331,7 @@ export function stepFlight(
     const expired = borderSeconds > 0 && path.borderAge >= borderSeconds;
     const hot = borders === 'hot';
     if (borders !== 'none' && !expired && (!hot || (path.hotFrom && path.yeet))) {
-      const axis = bounceAtEdges(path, stage);
+      const axis = bounceAtEdges(path, stage, onWall);
       if (!axis) return false;
       // A partial-heat reflection can take a fast incoming throw below
       // the cutoff. Check the outgoing speed before copying its state.

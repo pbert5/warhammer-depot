@@ -270,6 +270,22 @@ it('splits only on a hot reflection, preserving the sender, timer and speed', ()
   expect(splitAtWall(path, wall, 'x')).toBeUndefined();
 });
 
+it('reports the incoming wall speed and heat before a hot rebound attenuates it', () => {
+  const wall = { width: 100, height: 100, halfWidth: 10, halfHeight: 10, radius: 10 };
+  const path = flightPath(wall, 'roamer', { x: 80, y: 50 });
+  path.rules = { borders: 'hot', borderSeconds: 0, hitImmunity: false };
+  release(path, { x: 500, y: 0 });
+  path.x = 80;
+  path.damping = 0;
+  path.heat = 0.25;
+  path.hotFrom = Symbol();
+  const wallContact = vi.fn();
+  stepFlight(path, wall, 0.1, undefined, undefined, 0.1, undefined, wallContact);
+  expect(wallContact).toHaveBeenCalledOnce();
+  expect(wallContact).toHaveBeenCalledWith({ speed: 500, heat: 0.25, axis: 'x' });
+  expect(path.vx).toBeCloseTo(-125);
+});
+
 it.each([-1, 1])('fans both halves inward at a grazing horizontal wall (%s)', (sign) => {
   const path = flightPath(stage, 'roamer', center);
   path.rules = { borders: 'hot', hitImmunity: false, borderSeconds: 0 };
