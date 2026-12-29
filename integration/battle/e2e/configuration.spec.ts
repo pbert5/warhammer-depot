@@ -1156,13 +1156,16 @@ const flyingCatCenter = (cat: Locator) => cat.evaluate((button) => {
   };
 });
 
-for (const { borders, width, muted } of [
+for (const { borders, width, muted, drag } of [
   { borders: 'none', width: 1440, muted: false },
   { borders: 'hot', width: 1440, muted: false },
   { borders: 'hot', width: 390, muted: true },
-  { borders: 'hot', width: 360, muted: false }
+  { borders: 'hot', width: 360, muted: false },
+  { borders: 'hot', width: 1440, muted: false, drag: 'catch' },
+  { borders: 'hot', width: 390, muted: false, drag: 'swipe' }
 ]) {
-  const outcome = borders === 'none' ? 'get dizzy when cold' : muted ? 'merge silently' : 'merge with one pop';
+  const outcome = drag ? `merge during a ${drag}` :
+    borders === 'none' ? 'get dizzy when cold' : muted ? 'merge silently' : 'merge with one pop';
   test(`Nyan matching cats ${outcome} at ${width}px`, async ({
     page, request, e2eProfileId
   }) => {
@@ -1209,7 +1212,32 @@ for (const { borders, width, muted } of [
     await page.mouse.move(target.x + 175, target.y);
     await page.mouse.move(target.x + 110, target.y);
     await page.mouse.up();
-    await page.clock.runFor(144);
+    if (drag) {
+      // Grab the cold cat before the shot reaches it. Test both the animation
+      // loop and a single pointer event that sweeps across the incoming cat.
+      await page.mouse.move(target.x, target.y);
+      await page.mouse.down();
+      await expect(cats.first()).toHaveAttribute('data-dragging', 'true');
+      const before = (await cats.first().boundingBox())!;
+      const dx = drag === 'swipe' ? 130 : 0;
+      if (dx) await page.mouse.move(target.x + dx, target.y);
+      else await page.clock.runFor(112);
+      await expect(cats).toHaveCount(2);
+      await expect(cats.first()).toHaveAttribute('data-dragging', 'true');
+      await expect(cats.first()).toHaveAttribute('data-heat', '50');
+      const merged = (await cats.first().boundingBox())!;
+      expect(merged.x + merged.width / 2).toBeCloseTo(before.x + before.width / 2 + dx, 0);
+      if (drag === 'swipe') {
+        await page.mouse.move(target.x + dx, target.y + 44);
+        const moved = (await cats.first().boundingBox())!;
+        expect(moved.y - merged.y).toBeCloseTo(44, 0);
+      }
+      await page.mouse.up();
+      await page.clock.runFor(16);
+      await expect(cats.first()).toHaveAttribute('data-dragging', 'false');
+    } else {
+      await page.clock.runFor(144);
+    }
     if (borders === 'hot') {
       await expect(cats).toHaveCount(2);
       await expect(cats.first()).toHaveAttribute('data-heat', '50');

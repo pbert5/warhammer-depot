@@ -404,6 +404,9 @@ export function useCatFlight(options: FlightOptions) {
       if (drag || event.button !== 0) return;
       event.preventDefault();
       startAction();
+      // A grab can precede the first frame after launch or Home. Held cats
+      // skip advance(), so apply the border rules before an incoming catch.
+      syncSettings();
       measure();
       const rect = button.getBoundingClientRect();
       const start = { x: rect.left + rect.width / 2 - bounds.left, y: rect.top + rect.height / 2 - bounds.top };
