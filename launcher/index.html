@@ -13,6 +13,9 @@
       a { color: inherit; text-underline-offset: 4px }
       nav a { display: block; padding: 1.25rem; border: 1px solid #374151; border-radius: 8px; background: #1a2330; text-decoration: none }
       nav a:hover, a:focus-visible { border-color: #f9b64c; outline-color: #f9b64c }
+      #sump { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 1.5rem; background: linear-gradient(110deg,#14343c,#151d2a 70%) }
+      #sump img { width: min(175px, 100%); }
+      #sump strong { margin-left: auto; white-space: nowrap }
       h2 { margin: 0 0 .5rem; font-size: 1.125rem }
       p { margin: 0; font-size: .9rem; line-height: 1.5; color: #b8c5d6 }
       strong { color: #f9b64c; text-transform: uppercase; letter-spacing: .16em; font: bold .8rem monospace }
@@ -27,11 +30,16 @@
         <a id="depot" href="/"><h2>Warhammer 40,000</h2><p>Army lists, datasheets and collections</p></a>
         <a id="necromunda" href="/necromunda"><h2>Necromunda</h2><p>Gangs, fighters and equipment</p></a>
         <a id="aos" href="/age-of-sigmar"><h2>Age of Sigmar</h2><p>Armies, regiments and battle profiles</p></a>
+        <a id="sump" href="/sump-run.html">
+          <img src="/sump-title.svg" alt="Sump Run">
+          <div><h2>Necromunda platformer</h2><p>Collect scrap and escape the underhive.</p></div>
+          <strong>Play ▶</strong>
+        </a>
       </nav>
       <footer>Also available separately · <a id="munda" href="/">Munda Manager ↗</a></footer>
     </main>
     <script>
-      for (const link of document.querySelectorAll('a')) {
+      for (const link of document.querySelectorAll('#depot, #necromunda, #aos, #munda')) {
         link.port = link.id === 'munda' ? '19097' : '19096';
       }
     </script>

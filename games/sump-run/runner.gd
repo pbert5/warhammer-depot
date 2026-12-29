@@ -89,7 +89,12 @@ func _draw() -> void:
 		draw_line(Vector2(leg*3,-10+bob), Vector2(x,-4-lift), PALETTE["#"], 7)
 		draw_line(Vector2(leg*3,-10+bob), Vector2(x,-4-lift), PALETTE["t"], 4)
 		draw_texture(boot, Vector2(x-3,-4-lift))
-	draw_texture(glove, Vector2(6+stride,-16+bob))
+	_arm(Vector2(4,-17+bob), Vector2(8+stride,-14+bob))
 	draw_texture(coat, Vector2(-9,-21+bob))
-	draw_texture(glove, Vector2(-9-stride,-16+bob))
+	_arm(Vector2(-5,-16+bob), Vector2(-7-stride,-13+bob))
 	draw_texture(head, Vector2(-9,-36+bob))
+
+func _arm(shoulder: Vector2, hand: Vector2) -> void:
+	draw_line(shoulder, hand, PALETTE["#"], 6)
+	draw_line(shoulder, hand, PALETTE["t"], 3)
+	draw_texture(glove, hand - Vector2(2,2))

@@ -2,15 +2,13 @@
 set -eu
 umask 0002
 
-rm -rf /tmp/sump-run-project
-mkdir -p /tmp/sump-run-project
+# Keep Godot's generated imports and script UIDs off the shared source tree.
+mkdir /tmp/sump-run-project
 cp -a /project/. /tmp/sump-run-project/
-if /usr/local/bin/godot "$@"; then
-	status=0
-else
-	status=$?
-fi
+cd /tmp/sump-run-project
+rm -rf .godot
+/usr/local/bin/godot "$@"
 if [ -d /output ]; then
-	chmod -R g+rwX /output
+    gzip -k -n /output/game.wasm /output/game.js
+    chmod -R g+rwX /output
 fi
-exit "$status"

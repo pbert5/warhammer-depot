@@ -250,6 +250,38 @@ Supabase network guard and its local Supabase data. The launcher serves port
 their named volumes. The integrated `./tools/up.sh` uses the same host ports
 and is for development in a separate environment.
 
+### Sump Run browser game
+
+[Sump Run](http://127.0.0.1:19095/sump-run.html) is a standalone Necromunda
+platformer on the launcher. Reach the lift and collect up to 28 pieces of
+scrap. Use A/D or the arrow keys to move, and Space, W or ↑ to jump. Press
+again in the air to double jump. P or Esc pauses and R restarts. Phones have
+touch controls. Best times stay in the browser. No Depot APIs or roster data
+are involved.
+
+The [Godot project](games/sump-run/) uses the [single-threaded Web
+export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
+with WebAssembly and WebGL 2. The [browser shell](launcher/sump-run.html)
+handles input, HUD and sound. The launcher serves the generated files from
+the ignored `launcher/sump-run/` directory, including precompressed WebAssembly.
+
+Run `./tools/live-munda.sh game` to build, test and publish the game without
+restarting Munda Manager. A full `./tools/live-munda.sh deploy` includes
+the same steps. The `start` command reuses an existing export. The Compose
+builder pins Godot 4.5.1 for Linux x86_64. Its first build downloads the
+official editor and templates (about 1.4 GB).
+
+To run the steps individually from the parent checkout, use
+
+```sh
+./tools/sump-run.sh build
+./tools/sump-run.sh test
+./tools/sump-run.sh export
+```
+
+The test suite replays a complete run at 60 Hz. Exporting replaces the live
+game files on this host. A failed export leaves the last working game in place.
+
 ### Binding and access
 
 Compose publishes the same container port three times: explicitly on

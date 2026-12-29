@@ -139,7 +139,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) onBlu
 window.addEventListener('keydown', event => {
   if (help.open || event.altKey || event.metaKey || event.ctrlKey) return;
   const code = event.code;
-  if ((code === 'Enter' || code === 'Space') && event.target.closest('button,a')) return;
+  if ((code === 'Enter' || code === 'Space') && event.target.closest?.('button,a')) return;
   if (!(code in keys) && !['KeyP', 'Escape', 'KeyR', 'Enter'].includes(code)) return;
   event.preventDefault();
   event.stopPropagation();
@@ -158,9 +158,18 @@ for (const button of document.querySelectorAll('[data-input]')) {
     button.classList.add('held');
     press(event.pointerId, Number(button.dataset.input));
   });
-  button.addEventListener('lostpointercapture', event => {
+  function release(event) {
     controls.delete(event.pointerId);
     button.classList.remove('held');
+  }
+  button.addEventListener('lostpointercapture', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('click', event => {
+    // Activation from a keyboard or an accessibility service has no pointer.
+    if (!event.detail && ['ready', 'playing'].includes(state)) {
+      unlock();
+      pending |= Number(button.dataset.input) === 4 ? 8 : Number(button.dataset.input);
+    }
   });
   button.addEventListener('contextmenu', event => event.preventDefault());
 }
@@ -209,7 +218,9 @@ async function boot() {
   const engine = new Engine({
     executable: 'sump-run/game', args: ['--audio-driver', 'Dummy'], canvas, canvasResizePolicy: 0, focusCanvas: false,
     onProgress: (done, total) => {
-      if (total && state === 'loading') start.textContent = 'Loading ' + Math.floor(100 * done / total) + '%';
+      if (state !== 'loading' || !done) return;
+      const progress = total ? Math.floor(100 * done / total) + '%' : (done / 1048576).toFixed(1) + ' MiB';
+      start.textContent = 'Loading ' + progress;
     },
   });
   await engine.startGame();

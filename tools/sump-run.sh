@@ -21,12 +21,12 @@ export_game() {
     log=$(mktemp)
     trap 'rm -f "$log"; rm -rf "$staging"' EXIT
     if ! godot --volume "$ROOT/$staging:/output" sump-run-build \
-        --headless --path /tmp/sump-run-project --export-release Web /output/game.html >"$log" 2>&1 ||
+        --headless --export-release Web /output/game.html >"$log" 2>&1 ||
         grep -q 'ERROR:' "$log"; then
         cat "$log" >&2
         exit 1
     fi
-    for file in game.js game.wasm game.pck; do
+    for file in game.js game.wasm game.pck game.wasm.gz game.js.gz; do
         if [ ! -s "$staging/$file" ]; then
             echo "Missing $file in Godot export" >&2
             exit 1
@@ -46,7 +46,7 @@ export_game() {
 
 case "${1:-}" in
     build) compose build sump-run-build ;;
-    test) godot sump-run-build --headless --path /tmp/sump-run-project --script res://tests/run.gd ;;
+    test) godot sump-run-build --headless --script res://tests/run.gd ;;
     export) export_game ;;
     clean) compose down --remove-orphans ;;
     *) echo "Usage: $0 {build|test|export|clean}" >&2; exit 2 ;;
