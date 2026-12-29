@@ -103,7 +103,7 @@ func test_replay() -> void:
 		1229, 1281, 1335, 1385, 1441, 1475, 1507, 1538, 1575]
 	var game := Course.new()
 	for frame in 1700:
-		game.step(1.0/60, 1, frame in presses, true)
+		game.step(1.0/60, 1, frame in presses, frame + 1 not in presses)
 		if game.state == "won":
 			break
 	check(game.state == "won", "reach the lift using only movement and jump")

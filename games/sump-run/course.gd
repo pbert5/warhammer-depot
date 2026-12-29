@@ -31,7 +31,7 @@ const JUMP := 367.0
 const SUMP := 330.0
 const MAX_HEALTH := 3
 
-var pos := BEACONS[0] as Vector2
+var pos: Vector2 = BEACONS[0]
 var velocity := Vector2.ZERO
 var grounded := true
 var air_jump := true
@@ -89,8 +89,8 @@ func step(dt: float, axis: int, jump: bool, held: bool) -> void:
 		velocity.y = -JUMP
 
 	# Release early for a short hop. Pass up through grating, land from above.
-	if not held and velocity.y < -155:
-		velocity.y = -155
+	if not held and velocity.y < -300:
+		velocity.y = -300
 	velocity.y = minf(velocity.y + GRAVITY * dt, 620)
 	var old_y := pos.y
 	pos += velocity * dt

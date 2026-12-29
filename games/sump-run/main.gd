@@ -12,6 +12,7 @@ var platforms := FOUNDRY.new()
 var effects := MACHINERY.new()
 var web: JavaScriptObject
 var camera := 0
+var catwalks := Node2D.new()
 var span := 640
 var clock := 0.0
 var landing := 0.0
@@ -23,11 +24,12 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		web = JavaScriptBridge.get_interface("Sump")
 		reduced_motion = web.reducedMotion
-	add_child(platforms)
+	add_child(catwalks)
+	catwalks.add_child(platforms)
 	platforms.build(Course.LEDGES)
-	add_child(effects)
+	catwalks.add_child(effects)
 	effects.course = course
-	add_child(player)
+	catwalks.add_child(player)
 	_update_view(0)
 
 func _input(event: InputEvent) -> void:
@@ -87,6 +89,8 @@ func _physics_process(dt: float) -> void:
 func _update_view(dt: float) -> void:
 	span = roundi(get_viewport_rect().size.x)
 	camera = clampi(roundi(course.pos.x - span * 0.32), 0, int(Course.EXIT.x) + 100 - span)
+	# Leave clearance under the HUD for high jumps on the upper catwalks.
+	catwalks.position.y = maxf(0, 92 - roundf(course.pos.y))
 	platforms.position.x = -camera
 	effects.animate(dt, clock, camera, span)
 	player.position = course.pos.round() - Vector2(camera, 2)

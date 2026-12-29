@@ -44,6 +44,7 @@ func _draw_ledge(ledge: Vector3i, index: int) -> void:
 	draw_line(Vector2(left, top + 4.0), Vector2(right, top + 4.0), INK, 1.0)
 
 	# Narrow lower beam and repeating riveted truss work.
+	draw_rect(Rect2(left+4, top+5, width-8, 11), Color("#081423bb"))
 	var beam_y := top + 15.0
 	draw_rect(Rect2(left + 5.0, beam_y, width - 10.0, 4.0), INK)
 	draw_rect(Rect2(left + 7.0, beam_y + 1.0, width - 14.0, 2.0), STEEL)
@@ -58,7 +59,7 @@ func _draw_ledge(ledge: Vector3i, index: int) -> void:
 
 	# Caution stripes and small lamps add a readable industrial rhythm. Keep
 	# the starting platform clear around the runner at x=75.
-	if width > 52.0 and not (index == 0):
+	if width > 52.0 and index != 0:
 		var stripe_x := left + width * 0.68
 		for stripe in 3:
 			var sx := stripe_x + stripe * 6.0
@@ -74,36 +75,55 @@ func _draw_ledge(ledge: Vector3i, index: int) -> void:
 		_draw_pillar(left + 11.0, top + 18.0, false)
 		_draw_pillar(right - 15.0, top + 18.0, true)
 	else:
-		var chain_x := left + width * 0.5
-		draw_line(Vector2(chain_x, top - 1.0), Vector2(chain_x - 3.0, top - 18.0), CABLE, 2.0)
-		draw_line(Vector2(chain_x + 3.0, top - 1.0), Vector2(chain_x + 5.0, top - 18.0), CABLE, 2.0)
-		draw_rect(Rect2(chain_x - 5.0, top - 20.0, 12.0, 3.0), INK)
-		draw_rect(Rect2(chain_x - 3.0, top - 19.0, 8.0, 1.0), RUST)
-
-	# Sign on the first platform is intentionally behind and well beyond the
-	# runner, so it teaches direction without crowding the opening jump.
+		# Slack power leads hang below the walking surface.
+		var cable := PackedVector2Array()
+		for i in range(17):
+			cable.append(Vector2(left+12+(width-24)*i/16, top+19+roundf(sin(PI*i/16)*(12+index%4*4))))
+		draw_polyline(cable, INK, 3)
+		draw_polyline(cable, RUST_DARK, 1)
+		for x in [left+10, right-15]:
+			draw_rect(Rect2(x,top+15,6,8), INK)
+			draw_rect(Rect2(x+1,top+17,4,3), RUST)
 	if index == 0:
-		_draw_sector_sign(left + minf(width - 39.0, 153.0 - left), top)
+		_sign(145, top)
+	if index % 3 == 0:
+		# Steel panels, bolted pipe and hazard paint on the deeper girders.
+		draw_rect(Rect2(left+2, top+5, width-4, 17), INK)
+		for x in range(int(left)+4, int(right)-25, 26):
+			draw_rect(Rect2(x, top+6, 25, 13), IRON)
+			draw_rect(Rect2(x, top+6, 25, 1), STEEL)
+			draw_rect(Rect2(x+2, top+8, 2, 2), STEEL)
+			draw_rect(Rect2(x+21, top+8, 2, 2), STEEL)
+			draw_rect(Rect2(x+5, top+9, 15, 7), ABYSS)
+			draw_rect(Rect2(x+6, top+10, 13, 4), CABLE)
+		draw_rect(Rect2(left+6, top+20, width-12, 5), INK)
+		draw_rect(Rect2(left+7, top+21, width-14, 2), RUST)
+		for i in 4:
+			var x := right - 45 + i * 9
+			draw_line(Vector2(x,top+17),Vector2(x+6,top+7),EDGE,4)
+		for x in [left+11, right-15]:
+			draw_rect(Rect2(x-5,top+18,11,9),INK)
+			draw_rect(Rect2(x-3,top+19,7,6),IRON_LIGHT)
+			draw_rect(Rect2(x-2,top+20,5,2),AMBER)
 
-func _draw_pillar(x: float, y: float, offset: bool) -> void:
-	var lean := 2.0 if offset else 0.0
-	draw_rect(Rect2(x - 5.0, y, 10.0, 360.0 - y), INK)
-	draw_rect(Rect2(x - 2.0 + lean, y + 3.0, 5.0, 360.0 - y), IRON)
-	draw_line(Vector2(x - 3.0, y + 12.0), Vector2(x + 3.0 + lean, 360.0), RUST_DARK, 2.0)
-	draw_line(Vector2(x + 3.0, y + 12.0), Vector2(x - 3.0 + lean, 360.0), IRON_LIGHT, 1.0)
-	for rib in range(int(y + 20.0), 350, 28):
-		draw_rect(Rect2(x - 7.0, rib, 14.0, 3.0), INK)
-		draw_rect(Rect2(x - 4.0, rib + 1.0, 8.0, 1.0), STEEL)
+func _draw_pillar(x: float, y: float, angled: bool) -> void:
+	var dx := -32 if angled else 32
+	draw_line(Vector2(x,y+33), Vector2(x+dx,y), INK, 8)
+	draw_line(Vector2(x,y+33), Vector2(x+dx,y), IRON, 3)
+	draw_rect(Rect2(x-8,y,16,360-y), INK)
+	draw_rect(Rect2(x-5,y,10,360-y), IRON)
+	draw_rect(Rect2(x-4,y,2,360-y), IRON_LIGHT)
+	draw_rect(Rect2(x+2,y,2,360-y), RUST_DARK)
+	for rib in range(int(y+20), 350, 28):
+		draw_rect(Rect2(x-10,rib,20,5), INK)
+		draw_rect(Rect2(x-8,rib+1,16,1), STEEL)
 
-func _draw_sector_sign(x: float, top: float) -> void:
-	draw_rect(Rect2(x - 2.0, top - 20.0, 28.0, 17.0), INK)
-	draw_rect(Rect2(x, top - 18.0, 24.0, 13.0), RUST_DARK)
-	draw_rect(Rect2(x + 2.0, top - 16.0, 2.0, 9.0), EDGE)
-	# Pixel glyph "01" and a directional arrow, built from blocks so this
-	# remains crisp at every viewport scale and does not depend on fonts.
-	for pixel in [Vector2(7, -16), Vector2(8, -16), Vector2(7, -12), Vector2(8, -12), Vector2(6, -14), Vector2(9, -14), Vector2(14, -16), Vector2(14, -12), Vector2(15, -16), Vector2(15, -12), Vector2(16, -16), Vector2(16, -12)]:
-		draw_rect(Rect2(x + pixel.x, top + pixel.y, 2.0, 2.0), EDGE_HI)
-	draw_rect(Rect2(x + 19.0, top - 6.0, 9.0, 2.0), AMBER)
-	draw_colored_polygon(PackedVector2Array([Vector2(x + 26.0, top - 8.0), Vector2(x + 30.0, top - 5.0), Vector2(x + 26.0, top - 2.0)]), AMBER)
-	draw_line(Vector2(x + 5.0, top - 1.0), Vector2(x + 5.0, top + 4.0), CABLE, 1.0)
-	draw_line(Vector2(x + 21.0, top - 1.0), Vector2(x + 21.0, top + 5.0), CABLE, 1.0)
+func _sign(x: int, top: float) -> void:
+	draw_rect(Rect2(x+12, top-22, 6, 22), INK)
+	draw_rect(Rect2(x+14, top-22, 2, 22), STEEL)
+	draw_rect(Rect2(x-2, top-34, 35, 23), INK)
+	draw_rect(Rect2(x, top-32, 31, 19), RUST)
+	draw_rect(Rect2(x+1, top-31, 29, 17), ABYSS)
+	for i in 2:
+		for j in range(-5,6):
+			draw_rect(Rect2(x+6+10*i+5-absi(j), top-23+j, 5, 2), Color("#ffbc46"))

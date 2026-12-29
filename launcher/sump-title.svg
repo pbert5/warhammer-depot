@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 135 30" role="img" aria-label="Sump Run">
+  <defs>
+    <path id="sump" fill-rule="evenodd" d="M3 0H15V5H6V8H13V9H15V19H13V21H0V16H9V13H2V12H0V2H3Z
+      M17 0H23V16H26V0H32V19H30V21H19V19H17Z
+      M34 0H40V3H42V6H44V3H46V0H52V21H46V10H45V13H41V10H40V21H34Z
+      M54 0H67V2H69V13H67V15H60V21H54Z M60 5V10H63V5Z"/>
+    <path id="run" fill-rule="evenodd" d="M77 0H90V2H92V11H90V13H92V21H86V15H83V21H77Z M83 5V10H86V5Z
+      M94 0H100V16H103V0H109V19H107V21H96V19H94Z
+      M111 0H117V4H119V8H121V0H127V21H121V17H119V13H117V21H111Z"/>
+    <g id="logo"><use href="#sump"/><use href="#run"/></g>
+    <linearGradient id="bone" x2="0" y2="1">
+      <stop stop-color="#fffef1"/><stop offset=".52" stop-color="#fff4ce"/><stop offset=".52" stop-color="#f8dfaa"/><stop offset=".91" stop-color="#edc17f"/><stop offset=".91" stop-color="#ae704c"/>
+    </linearGradient>
+    <linearGradient id="rust" x2="0" y2="1">
+      <stop stop-color="#ffce50"/><stop offset=".5" stop-color="#ff9f26"/><stop offset=".5" stop-color="#ff7921"/><stop offset=".91" stop-color="#ff5317"/><stop offset=".91" stop-color="#b22614"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(6 2) skewX(-10)">
+    <use href="#logo" y="4" fill="#07111d" stroke="#07111d" stroke-width="3"/>
+    <use href="#logo" y="2.5" fill="#703223" stroke="#07111d" stroke-width="3"/>
+    <use href="#logo" stroke="#07111d" stroke-width="3"/>
+    <use href="#sump" fill="url(#bone)"/><use href="#run" fill="url(#rust)"/>
+    <path fill="#fff" opacity=".7" d="M4 0H14V1H4ZM18 0H22V1H18ZM35 0H39V1H35ZM55 0H66V1H55ZM78 0H89V1H78ZM95 0H99V1H95ZM112 0H116V1H112Z"/>
+    <path fill="#181622" opacity=".63" d="M10 3H15V4H10ZM17 14H19V15H17ZM39 2H40V4H39ZM43 11H44V12H43ZM55 17H59V18H55ZM88 13H92V14H88ZM99 4H100V5H99ZM114 18H116V19H114ZM123 8H127V9H123Z"/>
+  </g>
+</svg>
