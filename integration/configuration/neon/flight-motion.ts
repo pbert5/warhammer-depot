@@ -24,7 +24,7 @@ export const throwSpeed = 100;
 
 // Soup increases inertia without changing the relative masses of two cats.
 export const soupResponse = (percent: number) => 1 / (1 + percent / 50);
-export const speedLimit = (path: FlightPath) => 1800 * path.response;
+export const speedLimit = (path: FlightPath) => Math.min(1800 * path.response, path.splitSpeed);
 export const openBorders: BorderSettings = { borders: 'none', borderSeconds: 0, hitImmunity: false };
 
 export type FlightKind = 'banner' | 'roamer' | 'prop';
@@ -79,7 +79,7 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
   const pace = banner ? (span + 2 * edge) / 6.8
     : (kind === 'prop' ? 36 : 70) + Math.random() * (kind === 'prop' ? 42 : 95);
   return {
-    ...point, kind, vertical, sign, pace,
+    ...point, stepX: point.x, stepY: point.y, kind, vertical, sign, pace,
     vx: vertical ? 0 : sign * pace, vy: vertical ? sign * pace : 0,
     phase: Math.random() * Math.PI * 2, frequency: 0.8 + Math.random() * 1.65,
     sway: banner ? 12 : 35 + Math.random() * 85,
@@ -87,7 +87,7 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     response: 1, limitBoost: false,
     damping: 1, yeet: 0, airborne: 0, scrollRemaining: 0, scrollVy: 0, settle: 0, dizzy: 0, immunity: 0,
     rules: openBorders, id: Symbol(), borderAge: null as number | null, hotFrom: null as symbol | null, heat: 0, wallHits: 0,
-    splitFamily: Symbol(),
+    splitFamily: Symbol(), splitPair: null as symbol | null, splitSpeed: Infinity,
     // Subtract helper steering when orienting the sprite.
     assistX: 0, assistY: 0,
     contacts: new WeakSet<Point>(),
@@ -122,6 +122,8 @@ export function release(path: FlightPath, velocity: Point) {
   path.heat = path.hotFrom ? 1 : 0;
   path.wallHits = 0;
   path.splitFamily = Symbol();
+  path.splitSpeed = Infinity;
+  path.splitPair = null;
   path.settle = 1;
 }
 
@@ -209,19 +211,15 @@ function splitVelocities(path: FlightPath, axis: 'x' | 'y') {
 // Half the painted area means 1/√2 of each linear dimension.
 export function splitAtWall(path: FlightPath, stage: Stage, axis: 'x' | 'y') {
   const radius = (stage.radius ?? 0) * Math.SQRT1_2;
-  const tangent = axis === 'x' ? 'y' : 'x';
-  const extent = axis === 'x' ? stage.height : stage.width;
-  const gap = radius + 1;
-  if (!path.hotFrom || radius < 6 || extent < 4 * gap) return;
-  const offset = (axis === 'x' ? stage.offsetY : stage.offsetX) ?? 0;
-  const mid = clamp(path[tangent] + offset, 2 * gap, extent - 2 * gap);
-  // Both halves keep the same heat percentage, sender, family and deadline.
-  // Only their mass is halved. Each can pass its own heat independently.
+  if (!path.hotFrom || radius < 6) return;
+  // Both bodies start at the contact point. Their different headings create
+  // the separation, without a one-frame sideways jump or a collision kick.
+  const splitPair = Symbol();
+  const splitSpeed = Math.min(speedLimit(path), Math.hypot(path.vx, path.vy));
   const [first, second] = splitVelocities(path, axis);
-  const twin = { ...path, ...second, id: Symbol(), contacts: new WeakSet<Point>(),
+  const twin = { ...path, ...second, splitPair, splitSpeed, id: Symbol(), contacts: new WeakSet<Point>(),
     x: path.x + (stage.offsetX ?? 0), y: path.y + (stage.offsetY ?? 0) };
-  twin[tangent] = mid + gap;
-  return { first, twin, tangent, position: mid - gap - offset } as const;
+  return { first: { ...first, splitPair, splitSpeed }, twin };
 }
 
 // At zero damping the throw clock never expires. A slow outgoing velocity
@@ -280,6 +278,9 @@ export function stepFlight(
     path.vx += ((vertical ? across : along) - path.vx) * blend;
     path.vy += ((vertical ? along : across) - path.vy) * blend;
   }
+  // Only the current throw inherits the cap. Normal cruising and future
+  // throws use the scene's speed limit.
+  if (!path.yeet) path.splitSpeed = Infinity;
   // Gravity and changing Soup mid-flight must respect the same ceiling as hits.
   const limit = speedLimit(path);
   const speed = Math.hypot(path.vx, path.vy);
@@ -290,12 +291,15 @@ export function stepFlight(
     path.assistX *= scale;
     path.assistY *= scale;
   }
+  path.stepX = path.x;
+  path.stepY = path.y;
   path.x += path.vx * seconds;
   // Shift the lane too, so steering and trail pitch see the same flight
   // as before the scroll. Camera motion is independent of the cat's speed.
   const shift = path.scrollRemaining * (1 - Math.exp(-4.2 * realSeconds));
   path.scrollRemaining -= shift;
   path.scrollVy = realSeconds ? shift / realSeconds : 0;
+  path.stepY += shift;
   path.y += path.vy * seconds + shift;
   if (!path.vertical && height) path.target += shift / height;
   // Resume the original cruise speed from here, without homing back to the

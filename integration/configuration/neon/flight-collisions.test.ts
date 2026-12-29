@@ -425,9 +425,18 @@ it('keeps both split siblings hot through contact and lets each pass separately'
   release(a.path, { x: 600, y: 0 });
   a.path.heat = 2 / 3;
   a.path.borderAge = 2;
-  const { twin } = splitAtWall(a.path, { ...stage, radius: 35 }, 'y')!;
+  const { first, twin } = splitAtWall(a.path, { ...stage, radius: 35 }, 'x')!;
+  Object.assign(a.path, first);
   const b = { ...a, path: twin };
+  collide(a, b, 1 / 240);
+  expect(a.path.x).toBe(b.path.x);
+  expect(a.path.y).toBe(b.path.y);
+  expect(a.path.impact).toBeNull();
+  b.path.x = 560;
+  collide(a, b, 1 / 240);
   b.path.x = 549;
+  a.path.vx = 600;
+  a.path.vy = b.path.vy = 0;
   b.path.vx = -600;
   collide(a, b);
   finishImpact(a, b);
@@ -487,4 +496,38 @@ it('respects the Soup ceiling on a heavy hit even with boost limiting off', () =
   collide(big, small);
   finishImpact(big, small);
   expect(small.path.vx).toBeCloseTo(600);
+});
+
+it.each([true, false])('bounds a split cat through a glancing hit and clears the cap on rethrow (%s)', (reverse) => {
+  const a = cat(500, 0);
+  a.path.damping = 0;
+  a.path.rules = { borders: 'hot', hitImmunity: false, borderSeconds: 0 };
+  release(a.path, { x: 365, y: 0 });
+  const { first, twin } = splitAtWall(a.path, { ...stage, radius: 35 }, 'x')!;
+  Object.assign(a.path, first);
+  const b = { ...a, path: twin };
+  b.path.x = 600;
+  collide(a, b, 1 / 240);
+  Object.assign(a.path, { vx: 365, vy: 0 });
+  Object.assign(b.path, { x: 549, vx: 0, vy: 250 });
+  if (reverse) collide(b, a);
+  else collide(a, b);
+  finishImpact(a, b);
+  expect(Math.hypot(b.path.vx, b.path.vy)).toBeCloseTo(365);
+  expect(a.path.vx + b.path.vx).toBeCloseTo(365);
+  release(b.path, { x: 1100, y: 0 });
+  stepFlight(b.path, stage, 0.016);
+  expect(b.path.vx).toBeCloseTo(1100);
+});
+
+it('does not turn overlap correction into a burst of fragment speed', () => {
+  const a = cat(500, 365);
+  const b = cat(475, 0);
+  a.path.splitSpeed = 365;
+  a.path.damping = 0;
+  a.path.yeet = 1;
+  const dt = 1 / 240;
+  stepFlight(a.path, stage, dt);
+  collide(a, b, dt);
+  expect(a.path.x - 500).toBeCloseTo(365 * dt);
 });

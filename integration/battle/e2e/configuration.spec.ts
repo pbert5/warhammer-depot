@@ -1147,7 +1147,8 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
 const flyingCatCenter = (cat: Locator) => cat.evaluate((button) => {
   const box = button.getBoundingClientRect();
   const radians = parseFloat(getComputedStyle(button).rotate) * Math.PI / 180 || 0;
-  const offset = 12 * (button as HTMLElement).offsetWidth / 52 *
+  const scale = parseFloat(getComputedStyle(button).scale) || 1;
+  const offset = 12 * (button as HTMLElement).offsetWidth * scale / 52 *
     ((button as HTMLElement).dataset.facing === 'left' ? -1 : 1);
   return {
     x: box.x + box.width / 2 + offset * Math.cos(radians),
@@ -1188,8 +1189,12 @@ test('Nyan splits a hot cat into two half-mass carriers at a mobile wall', async
   await expect(cats).toHaveCount(1);
   await expect(cats.first()).toHaveAttribute('data-facing', 'left');
   await expect(cats.first()).toHaveAttribute('data-heat', '100');
-  await page.clock.runFor(224);
+  // Measuring only after the fan has opened misses a one-frame sideways jump.
+  for (let i = 0; i < 16 && await cats.count() === 1; i++) await page.clock.runFor(16);
   await expect(cats).toHaveCount(2);
+  const first = await flyingCatCenter(cats.first());
+  const second = await flyingCatCenter(cats.last());
+  expect(Math.hypot(first.x - second.x, first.y - second.y)).toBeLessThan(14);
   await expect(page.locator('[data-hot]')).toHaveCount(2);
   const halves = await cats.evaluateAll((buttons) => buttons.map((button) => ({
     scale: Number(getComputedStyle(button).scale), left: button.getBoundingClientRect().left,

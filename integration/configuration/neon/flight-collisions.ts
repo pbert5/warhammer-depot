@@ -202,6 +202,22 @@ export function hasActiveThrow(bodies: Iterable<Body>) {
   return false;
 }
 
+// Overlap correction moves the body directly, outside the velocity solver.
+// Keep the total distance travelled by a fragment within its step budget.
+function separate(path: FlightPath, dx: number, dy: number, dt: number) {
+  path.x += dx;
+  path.y += dy;
+  if (!dt || path.splitSpeed === Infinity) return;
+  const x = path.x - path.stepX;
+  const y = path.y - path.stepY;
+  const distance = Math.hypot(x, y);
+  const limit = speedLimit(path) * dt;
+  if (distance > limit) {
+    path.x = path.stepX + x * limit / distance;
+    path.y = path.stepY + y * limit / distance;
+  }
+}
+
 export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   activeThrow = hasActiveThrow([a, b])) {
   const p = a.path;
@@ -212,6 +228,12 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   const distance = Math.hypot(dx, dy);
   const hit = shapeContact(a.shape, b.shape, dx, dy);
   const overlap = hit?.overlap ?? a.radius + b.radius - distance;
+  // New siblings overlap by design. Ignore just this pair until the art
+  // separates, including the positional correction below.
+  if (p.splitPair && p.splitPair === q.splitPair) {
+    if (overlap > 0 && !a.held && !b.held) return;
+    p.splitPair = q.splitPair = null;
+  }
   if (overlap <= 0) {
     if (dt && overlap < -2) {
       p.contacts.delete(q);
@@ -242,10 +264,8 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   // A pair can overlap deeply when hit immunity expires. Spread the correction
   // over simulation steps, keeping pointer sweeps in direct contact.
   const correction = dt ? Math.min(overlap, 360 * dt) : overlap;
-  p.x -= nx * correction * shareA;
-  p.y -= ny * correction * shareA;
-  q.x += nx * correction * shareB;
-  q.y += ny * correction * shareB;
+  if (!a.held) separate(p, -nx * correction * shareA, -ny * correction * shareA, dt);
+  if (!b.held) separate(q, nx * correction * shareB, ny * correction * shareB, dt);
 
   // Common camera movement cancels out. It can still carry a cat into
   // a stationary one held by the player.

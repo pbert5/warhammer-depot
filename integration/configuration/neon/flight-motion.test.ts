@@ -261,7 +261,10 @@ it('splits only on a hot reflection, preserving the sender, timer and speed', ()
   }
   expect(split.twin.id).not.toBe(path.id);
   expect(split.twin.contacts).not.toBe(path.contacts);
-  expect(split.twin.y - (split.position - 4)).toBeGreaterThan(40 * Math.SQRT1_2);
+  expect(split.twin.x).toBeCloseTo(path.x + wall.offsetX);
+  expect(split.twin.y).toBeCloseTo(path.y + wall.offsetY);
+  expect(split.first.splitSpeed).toBeCloseTo(Math.hypot(900, 100));
+  expect(split.twin.splitSpeed).toBe(split.first.splitSpeed);
   expect(splitAtWall(path, { ...wall, radius: 8 }, 'x')).toBeUndefined();
   path.hotFrom = null;
   expect(splitAtWall(path, wall, 'x')).toBeUndefined();
