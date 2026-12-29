@@ -12,7 +12,7 @@ export function SpriteBanner({ actor, message }: { actor: HTMLButtonElement; mes
     actor.dataset.reply = 'true';
     let frame: number;
     function follow() {
-      if (!sprite.isConnected || actor.dataset.dragging === 'true') {
+      if (!sprite.isConnected) {
         banner.hidden = true;
         delete actor.dataset.reply;
         return;

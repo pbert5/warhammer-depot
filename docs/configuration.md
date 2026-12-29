@@ -28,7 +28,11 @@ Adjust sound from the radio bar or open the wrench and watch the **Dakka** needl
 
 Open **PuppyNet effects** at the top right to pick Classic, 8-bit or Low poly art and a draggable desk buddy. **Cat messages** sets the interval between passing cats. Tap a cat to play a short jingle and cycle between fast, slow and normal speed. You can turn off the news, corner puppies, click effects and page transitions individually. Choose **Save effects** to keep these choices with the profile.
 
-**Extreme Puppygirl** and **Extreme Nyan** each have 1,000 fictional headlines in **News crawl**. The two themes share 1,000 flying banner messages and 1,000 replies. Tap the heart, your buddy or a flying cat for a reply. **Click confetti** mixes the shortest replies with little symbols on other taps.
+**Extreme Puppygirl** and **Extreme Nyan** each have 1,000 fictional headlines in **News crawl**. The two themes share 1,000 scheduled banner messages and 1,000 general replies. Tap the heart for a reply in the corner. **Click confetti** mixes the shortest replies with little symbols on other taps.
+
+Tap a flying sprite or press Enter or Space while it has focus. A banner follows the sprite for three seconds, even when **Banner chance** is zero. A new tap replaces the last message. Holding for half a second, dragging or throwing skips the banner. Your desk buddy answers above its head.
+
+In the Nyan picker, open **versions** under a sprite to see its animations and stills together. They share the same set of messages. Search and **Show enabled only** list individual versions so you can turn them on and off separately.
 
 PuppyNet starts in **8-bit** unless you already saved another style. The pixel buddy explores, plays and naps. Hover or focus the buddy to get their attention. Drag them or use the arrow keys to set a new spot to explore around. Tap the buddy for a reply just above their head. Only the heart opens a message in the top right.
 
@@ -42,7 +46,9 @@ In **Hot potato**, cats with the same sprite merge with a pop when they collide 
 
 Cats steer around one another, squash on impact and bounce apart. Hold one still to block a throw, or swipe it into another cat to bat it away. A quick hit can daze a larger cat that would shrug off a gentle bump. Cats get a brief break from further hits while recovering. Trails follow the flight path, and 3D models spin. Once fully offscreen, a cat disappears. A fresh Roamer or floating prop enters from an edge after a short gap. Use Tab to focus a cat, the arrow keys to nudge it and Home to reset it. With motion paused or reduced, dropped props stay where you put them.
 
-In **Extreme Nyan**, tap a cat for a meow, drag for a grab sound or flick for a whoosh that follows the throw. Bumps change with size, momentum and heat. Choose **Hard borders** or **Hot potato** under **Screen borders** to hear wall rebounds. A glancing hit makes a softer sound than a head-on hit. In **Hot potato**, the pitch sweeps up when a big hot cat hits a smaller cold one and down when the smaller cat carries the heat. Splits add a sparkle. Set **Sound intensity** to zero to mute everything, or turn off **Music playback** to keep just the effects.
+In **Extreme Nyan**, tap a cat for a meow, drag for a grab sound or flick for a whoosh that follows the throw. Each tap or new grab picks a fresh accent from 30 sounds for that sprite. Stills and animations share a voice. Listen for the motor on Biker, glassy chimes on Angelic or a buzz on the Honey Bee balloon.
+
+Each action has 100 variations. A throw keeps its accent and the same wall sound through successive rebounds, even when the sprite splits. Choose **Hard borders** or **Hot potato** under **Screen borders** to hear how speed, angle and size change each hit. In **Hot potato**, the pitch sweeps up when a big hot cat hits a smaller cold one and down when the smaller cat carries the heat. Momentum and heat also change the punch and sparkle. Set **Sound intensity** to zero to mute everything, or turn off **Music playback** to keep just the effects.
 
 Search hides artwork with built-in scenery by default. Check **Show backgrounds** to include it. Your current selections remain visible. The dedicated **Background** and **Starry sky** pickers still show their backdrops. Sprite sheets and walk sheets stay out of the scene and search results.
 

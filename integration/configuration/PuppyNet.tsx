@@ -92,8 +92,13 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), notice.source === 'heart' ? 1900 : 3000);
-    return () => window.clearTimeout(timer);
-  }, [notice, pets]);
+    const dismiss = () => setNotice(null);
+    notice.actor?.addEventListener('pointerdown', dismiss);
+    return () => {
+      window.clearTimeout(timer);
+      notice.actor?.removeEventListener('pointerdown', dismiss);
+    };
+  }, [notice]);
 
   useLayoutEffect(() => {
     const root = document.documentElement;
