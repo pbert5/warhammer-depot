@@ -1,0 +1,15 @@
+services:
+  sump-run-build:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile.godot
+      args:
+        GODOT_VERSION: "4.5.1"
+        GODOT_RELEASE: "4.5.1-stable"
+    image: warhammer-sump-run-builder:4.5.1
+    profiles: ["sump-run"]
+    init: true
+    network_mode: none
+    working_dir: /project
+    volumes:
+      - ./games/sump-run:/project:ro
