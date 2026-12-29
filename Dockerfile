@@ -161,7 +161,7 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/multi-state.patch
 
 COPY integration/puppy-copy.patch /tmp/puppy-copy.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/puppy-copy.patch \
-    && sed -i 's|"include": \["src",|"include": ["src", "src/configuration/neon/*.json",|' packages/web/tsconfig.json \
+    && sed -i 's|"include": \["src",|"include": ["src", "src/configuration/neon/*.json", "src/configuration/messages/*.json",|' packages/web/tsconfig.json \
     && pnpm --filter @depot/web add --save-exact --ignore-scripts @google/model-viewer@4.4.0 three@0.183.2
 
 COPY integration/battle/model-guide.patch /tmp/model-guide.patch

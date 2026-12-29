@@ -121,12 +121,14 @@ export function PuppyCompanion({
   style,
   onPet,
   patNumber,
+  message,
   paused
 }: {
   pet: CompanionPet;
   style: CompanionStyle;
   onPet: () => void;
   patNumber: number;
+  message?: string;
   paused: boolean;
 }) {
   const motion = useBuddyMotion(style === 'pixel', paused, patNumber);
@@ -169,7 +171,7 @@ export function PuppyCompanion({
       data-style={style}
     >
       <div className="puppy-companion__speech" aria-live="polite">
-        {motion.message}
+        {message}
       </div>
       {style === 'pixel' && !motion.stopped && (
         <BuddyEffects key={motion.pose + patNumber} pose={motion.pose} />

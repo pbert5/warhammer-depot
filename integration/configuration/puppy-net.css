@@ -84,11 +84,13 @@
 .puppynet-counter svg {
   color: #be206e;
 }
-.puppynet-pet {
+.puppynet-pet,
+.puppynet-cat-reply {
   position: fixed;
   z-index: 20;
   top: 48px;
   right: 8px;
+  overflow-wrap: anywhere;
   max-width: 90vw;
   padding: 6px 12px;
   background: #fff;
@@ -97,6 +99,12 @@
   border: 2px solid #ff69b4;
   font-weight: 700;
   pointer-events: none;
+}
+.puppynet-cat-reply {
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
 }
 .puppynet-volume {
   display: flex;

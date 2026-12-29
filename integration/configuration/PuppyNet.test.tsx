@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PuppyNet } from './PuppyNet';
+import pats from './messages/pats.json';
 import { CatArt, findNyanVariant } from './PuppyParade';
 
 const personal = vi.hoisted(() => ({ values: {} as Record<string, string> }));
@@ -49,18 +50,22 @@ it('counts every pat and gives only the chosen control its message', () => {
   expect(counter()).toHaveTextContent('0000');
   fireEvent.click(buddy(), { detail: 1 });
   expect(counter()).toHaveTextContent('0001');
-  expect(speech()).toBeTruthy();
+  const first = speech();
+  expect(pats).toContain(first);
   expect(popup()).toBeNull();
 
   fireEvent.click(counter());
   expect(counter()).toHaveTextContent('0002');
-  expect(popup()).toHaveTextContent(/\S/);
+  const second = popup()?.textContent;
+  expect(pats).toContain(second);
+  expect(second).not.toBe(first);
   expect(speech()).toBeFalsy();
 
   fireEvent.click(buddy(), { detail: 1 });
   expect(counter()).toHaveTextContent('0003');
   expect(popup()).toBeNull();
-  expect(speech()).toBeTruthy();
+  expect(pats).toContain(speech());
+  expect([first, second]).not.toContain(speech());
   advance(5000);
   expect(speech()).toBeFalsy();
 
@@ -87,7 +92,7 @@ it('flies the selected Nyan Cat variant', () => {
   expect(runner.querySelector('img')).toHaveAttribute('src', expect.stringContaining('lime.gif'));
 });
 
-it.each(['classic', 'pixel', 'poly'])('cycles %s cat speeds with a temporary reaction and no other messages', style => {
+it.each(['classic', 'pixel', 'poly'])('cycles %s cat speeds and replies without using the heart or buddy bubble', style => {
   personal.values.puppyStyle = style;
   personal.values.puppyInterval = '15';
   const { container } = render(<PuppyNet />);
@@ -103,6 +108,7 @@ it.each(['classic', 'pixel', 'poly'])('cycles %s cat speeds with a temporary rea
   }
   fireEvent.click(counter());
   expect(popup()).toHaveTextContent(/\S/);
+  const seen = new Set([popup()?.textContent]);
   for (const [rate, reaction] of [[1.85, 'surprise'], [0.55, 'love'], [1, 'wink']] as const) {
     fireEvent.click(runner);
     expect(runner).toHaveAttribute('data-reaction', reaction);
@@ -110,12 +116,18 @@ it.each(['classic', 'pixel', 'poly'])('cycles %s cat speeds with a temporary rea
     expect(runner).toHaveAttribute('data-speed', String(rate));
     expect(popup()).toBeNull();
     expect(speech()).toBeFalsy();
+    const reply = container.querySelector('.puppynet-cat-reply')?.textContent;
+    expect(pats).toContain(reply);
+    expect(seen.has(reply)).toBe(false);
+    seen.add(reply);
     advance(200);
   }
   expect(counter()).toHaveTextContent('0004');
   advance(1000);
   expect(runner).not.toHaveAttribute('data-reaction');
   expect(runner.querySelector('.cat-reaction')).toBeNull();
+  advance(2000);
+  expect(container.querySelector('.puppynet-cat-reply')).toBeNull();
 });
 
 it('interrupts travel for pixel reactions, then picks up the outing again', () => {
@@ -203,4 +215,31 @@ it('keeps an explicitly selected 8-bit buddy still with reduced motion', () => {
   fireEvent.click(buddy());
   expect(speech()).toBeTruthy();
   expect(popup()).toBeNull();
+});
+
+it('mixes short replies into click confetti without popping them on the pets or while paused', () => {
+  personal.values.puppyBursts = 'true';
+  const { unmount } = render(<PuppyNet />);
+  const tap = (target: HTMLElement) => {
+    advance(150);
+    fireEvent.pointerUp(target, { clientX: 2, clientY: 200 });
+  };
+  const words = () => [...document.querySelectorAll('.puppy-burst--word')].map((node) => node.textContent);
+  tap(buddy());
+  expect(words()).toHaveLength(0);
+  tap(document.body);
+  tap(document.body);
+  tap(document.body);
+  expect(words()).toHaveLength(2);
+  expect(words()[0]).not.toBe(words()[1]);
+  for (const word of words()) {
+    expect(pats).toContain(word);
+    expect(word!.length).toBeLessThanOrEqual(13);
+  }
+  fireEvent.click(button(/Pause puppy animations/));
+  tap(document.body);
+  expect(document.querySelector('.puppy-burst')).toBeNull();
+  unmount();
+  tap(document.body);
+  expect(document.querySelector('.puppy-burst')).toBeNull();
 });

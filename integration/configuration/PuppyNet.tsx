@@ -15,6 +15,8 @@ import { PuppyPanel, puppyOptions } from './PuppyPanel';
 import { PuppyCompanion } from './PuppyCompanion';
 import { PuppyTransition } from './PuppyTransition';
 import { attachBursts } from './puppy-bursts';
+import pats from './messages/pats.json';
+import { shuffleMessages } from './messages/shuffle';
 
 const NeonScene = lazy(() => import('./neon/NeonScene').then((module) => ({ default: module.NeonScene })));
 
@@ -64,7 +66,8 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
   }, [catalogue, scene]);
   const [level, setLevel] = useState(() => puppyLevel(profileId));
   const [panel, setPanel] = useState(false);
-  const [notice, setNotice] = useState<'heart' | 'buddy' | null>(null);
+  const [notice, setNotice] = useState<'heart' | 'buddy' | 'cat' | null>(null);
+  const [replies] = useState(() => shuffleMessages(pats));
   const [paused, setPaused] = useState(false);
   const [pets, setPets] = useState(0);
   const [nyanCrossing, setNyanCrossing] = useState(false);
@@ -111,13 +114,14 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
     if (!paused && options.puppyBursts === 'true') return attachBursts();
   }, [paused, options.puppyBursts]);
 
-  const pat = (source: 'heart' | 'buddy' | null) => {
+  const reply = replies[(pets - 1) % replies.length];
+  const pat = (source: 'heart' | 'buddy' | 'cat') => {
     setPets((count) => count + 1);
     setNotice(source);
   };
   const petCat = () => {
     puppySound('cat', level);
-    pat(null);
+    pat('cat');
   };
   const overlay = (
     <div data-puppy-original="" className="puppynet">
@@ -195,16 +199,13 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
             />
           </Suspense>
         )}
-        {notice === 'heart' && (
-          <div key={pets} className="puppynet-pet" role="status">
-            {
-              [
-                'arf! a new high score!',
-                'omg omg a HEAD PAT',
-                'tail.exe has stopped responding',
-                'bork bork, ur my favowite!'
-              ][(pets - 1) % 4]
-            }
+        {(notice === 'heart' || notice === 'cat') && (
+          <div
+            key={pets}
+            className={notice === 'heart' ? 'puppynet-pet' : 'puppynet-cat-reply'}
+            role="status"
+          >
+            {reply}
           </div>
         )}
         <PuppyParade
@@ -224,6 +225,7 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
           style={options.puppyStyle}
           paused={paused}
           patNumber={notice === 'buddy' ? pets : 0}
+          message={notice === 'buddy' ? reply : undefined}
           onPet={() => pat('buddy')}
         />
       )}

@@ -16,23 +16,9 @@ const outings = [
   ['peek', 'bow', 'roll', 'prance', 'hop', 'pant']
 ] as const;
 
-const pats = [
-  ['love', 'awruff! right behind the ears ♡'],
-  ['peek', 'where did i go? …boo!'],
-  ['wiggle', 'tail speed +10!'],
-  ['kiss', 'a little smooch for u ♡'],
-  ['beg', 'one more? pretty please?'],
-  ['dance', 'happy paws! happy paws!'],
-  ['hop', 'boing! caught a heart!'],
-  ['pant', 'blep. that’s puppy for thanks!'],
-  ['spin', 'a twirl for my favourite human!'],
-  ['howl', 'awoooo! sing it with me!'],
-  ['scratch', 'you found the good spot!'],
-  ['wave', 'high paw!'],
-  ['bow', 'ready for fetch, captain!'],
-  ['shake', 'fluff reset complete!'],
-  ['love', 'tiny fangs, enormous affection!'],
-  ['surprise', 'a critical pat!']
+const patPoses = [
+  'love', 'peek', 'wiggle', 'kiss', 'beg', 'dance', 'hop', 'pant',
+  'spin', 'howl', 'scratch', 'wave', 'bow', 'shake', 'love', 'surprise'
 ] as const;
 
 type Action = (typeof outings)[number][number] | 'idle' | 'held' | 'land';
@@ -213,7 +199,7 @@ export function useBuddyMotion(pixel: boolean, paused: boolean, patNumber: numbe
     };
   }, [pixel, stopped, waiting, held, dropped, patNumber]);
 
-  const reaction = patNumber ? pats[(patNumber - 1) % pats.length] : undefined;
+  const reaction = patNumber ? patPoses[(patNumber - 1) % patPoses.length] : undefined;
   return {
     buddy,
     moveBy,
@@ -222,7 +208,6 @@ export function useBuddyMotion(pixel: boolean, paused: boolean, patNumber: numbe
     setHeld,
     setDropped,
     stopped,
-    message: reaction?.[1],
-    pose: !pixel || stopped ? 'idle' : held ? 'held' : (reaction?.[0] ?? action)
+    pose: !pixel || stopped ? 'idle' : held ? 'held' : (reaction ?? action)
   };
 }
