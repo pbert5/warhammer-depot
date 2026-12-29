@@ -675,3 +675,21 @@ it.each([1, 4])('keeps both independent carriers hot through a %i:1 hit', ratio 
   expect(b.path.hotFrom).toBeNull();
   expect(a.path.heat).toBe(0.5);
 });
+
+it.each([true, false])('limits heat transfer in proportion to the delivered impulse, reversed=%s', (reverse) => {
+  const big = cat(500, 0);
+  const small = cat(549, 0);
+  big.mass = small.mass * 3;
+  big.path.rules = small.path.rules = { borders: 'hot', borderSeconds: 0, hitImmunity: false };
+  big.path.damping = small.path.damping = 0;
+  big.path.limitBoost = small.path.limitBoost = true;
+  release(big.path, { x: 900, y: 0 });
+  if (reverse) collide(small, big);
+  else collide(big, small);
+  finishImpact(big, small);
+  // Without a cap the small cat would have reached 1350 px/s.
+  expect(small.path.vx).toBeCloseTo(900);
+  expect(small.path.heat).toBeCloseTo(2 / 3);
+  expect(big.path.heat).toBeCloseTo(1 - (2 / 3) / 3);
+  expect(big.path.hotFrom).toBe(big.path.id);
+});

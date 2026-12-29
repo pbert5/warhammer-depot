@@ -263,7 +263,7 @@ function avoid(a: Body, b: Body, dx: number, dy: number, dt: number) {
 
 // Transfer only on a new closing contact. Physical momentum can keep
 // travelling after a handoff, but it cannot create another flag by itself.
-function passBorders(a: Body, b: Body) {
+function passBorders(a: Body, b: Body, impulseFraction: number) {
   const p = a.path;
   const q = b.path;
   if (p.rules.borders === 'hard') {
@@ -285,12 +285,16 @@ function passBorders(a: Body, b: Body) {
   const shareQ = b.mass > a.mass ? 1 / parts : 1;
   const cost = fromP ? shareP : shareQ;
   const gain = fromP ? shareQ : shareP;
-  receiver.heat = gain * Math.min(1, sender.heat / cost);
+  // When a lighter target's speed is limited, only the delivered fraction
+  // of the usual impulse carries heat away from the heavier sender.
+  const heavier = fromP ? a.mass > b.mass : b.mass > a.mass;
+  const transferred = Math.min(sender.heat, cost) * (heavier ? impulseFraction : 1);
+  receiver.heat = gain * (transferred / cost);
   receiver.wallHits = 0;
   receiver.hotFrom = sender.id;
   receiver.splitFamily = Symbol();
   receiver.borderAge = sender.borderAge;
-  cool(sender, cost);
+  cool(sender, transferred);
 }
 
 function cool(path: FlightPath, amount: number) {
@@ -392,10 +396,11 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
     if (a.mass > b.mass && ax * nx + ay * ny > 0) limitB = Math.min(limitB, incoming);
     if (b.mass > a.mass && bx * nx + by * ny < 0) limitA = Math.min(limitA, incoming);
   }
-  const impulse = Math.min(closing * (2 - 0.12 * damping),
+  const fullImpulse = closing * (2 - 0.12 * damping);
+  const impulse = Math.min(fullImpulse,
     impulseLimit(ax, ay, -nx, -ny, shareA, limitA), impulseLimit(bx, by, nx, ny, shareB, limitB));
   if (!impulse) return;
-  passBorders(a, b);
+  passBorders(a, b, p.limitBoost ? impulse / fullImpulse : 1);
   p.contacts.add(q);
   q.contacts.add(p);
   if (!a.held) impact(a, ax, ay, -impulse * shareA * nx, -impulse * shareA * ny, duration, thrown);

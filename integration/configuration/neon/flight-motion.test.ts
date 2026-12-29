@@ -399,3 +399,35 @@ it.each(['roamer', 'banner', 'prop'] as const)('slows natural %s movement from l
   expect(soup.vx).toBeCloseTo(plain.vx / 3);
   expect(soup.vy).toBeCloseTo(plain.vy / 3);
 });
+
+it('keeps partial heat past the throw clock and through rebounds until below the speed cutoff', () => {
+  const wall = { ...stage, radius: 25 };
+  const path = flightPath(wall, 'roamer', center);
+  path.rules = { borders: 'hot', borderSeconds: 0, hitImmunity: false };
+  release(path, { x: 900, y: 0 });
+  Object.assign(path, { heat: 0.5, airborne: 0, yeet: 0.01 });
+  stepFlight(path, wall, 0.02);
+  expect(path.hotFrom).toBe(path.id);
+  expect(path.vx).toBeLessThan(900);
+  path.damping = 0;
+  path.vx = 400;
+  for (const speed of [-200, 100, -50]) {
+    path.x = path.vx > 0 ? 874.9 : 25.1;
+    stepFlight(path, wall, 0.01);
+    expect(path.vx).toBeCloseTo(speed);
+    expect(path.heat).toBe(Math.abs(speed) >= 100 ? 0.5 : 0);
+  }
+  expect(path.yeet).toBe(0);
+  expect(path.hotFrom).toBeNull();
+  expect(path.borderAge).toBeNull();
+});
+
+it('still honors the explicit release time on a fast partial carrier', () => {
+  const path = flightPath(stage, 'roamer', center);
+  path.rules = { borders: 'hot', borderSeconds: 1, hitImmunity: false };
+  release(path, { x: 500, y: 0 });
+  Object.assign(path, { heat: 0.5, airborne: 0, borderAge: 0.99 });
+  stepFlight(path, stage, 0.02);
+  expect(path.hotFrom).toBeNull();
+  expect(path.heat).toBe(0);
+});

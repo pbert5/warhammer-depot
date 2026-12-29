@@ -222,11 +222,17 @@ export function splitAtWall(path: FlightPath, stage: Stage, axis: 'x' | 'y') {
   return { first: { ...first, splitPair, splitSpeed }, twin };
 }
 
+function hasPartialHeat(path: FlightPath) {
+  return path.hotFrom !== null && path.heat > 0 && path.heat < 1;
+}
+
 // At zero damping the throw clock never expires. A slow outgoing velocity
 // must still release the cat to its normal cruise, even after a handoff.
 // Ignore transient zero velocity halfway through a reversing impact.
 function finishSlowThrow(path: FlightPath) {
-  if (!path.yeet || path.impact || Math.hypot(path.vx, path.vy) > throwSpeed) return;
+  if (!path.yeet || path.impact) return;
+  const speed = Math.hypot(path.vx, path.vy);
+  if (speed > throwSpeed || (speed === throwSpeed && hasPartialHeat(path))) return;
   path.yeet = path.airborne = 0;
   path.dizzy = Math.min(path.dizzy, 0.15);
   path.settle = 1;
@@ -260,7 +266,9 @@ export function stepFlight(
     path.vx *= drag;
     path.vy *= drag;
     if (path.airborne > 0) path.vy += 1100 * elapsed;
-    path.yeet = Math.max(0, path.yeet - elapsed);
+    // Partial carriers coast until speed or the explicit border timer
+    // releases them. The short impact animation does not set their range.
+    if (!hasPartialHeat(path)) path.yeet = Math.max(0, path.yeet - elapsed);
     path.dizzy = Math.max(0, path.dizzy - seconds);
     path.airborne = Math.max(0, path.airborne - elapsed);
   } else {
