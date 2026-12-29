@@ -152,7 +152,7 @@ I enchant this yarn
 Spell dust on parade
 A familiar with opinions
 Mystic paws at work
-The wand is ticklish
+Quit tickling the wand with my tail
 Potions need patience
 I charm the chilly air
 A spell for good luck
@@ -163,14 +163,14 @@ The stars rearranged themselves
 Bewitchment, but adorable
 A tiny magical boing
 I levitate one crumb
-My spellbook is upside down
+The spell reads better from the rug
 Pawsitive arcana detected
 The familiar stole my ink
 I make rainbows purr
 Potion of extra courage
 The wand glows politely
 Enchantment with ear tufts
-My cauldron says hello
+Cauldron bubbles spell out meow
 Runes are paw-print shaped
 The prophecy says nap
 I sprinkle harmless wonder
@@ -228,7 +228,7 @@ Tiny sorcery, big heart
 My magic needs a nap
 Moon dust on my whiskers
 The rune looks like cheese
-My hat has opinions
+My hat prefers a wider brim
 Familiar delivers good news
 Spell fizz in three, two...
 I bottle a giggle
@@ -435,7 +435,7 @@ My wand wears no shoes
 Potion of rainbow patience
 I bless the wandering cloud
 The crystal ball rolled back
-A rune for bright ideas
+These runes glow near catnip
 My cloak caught stardust
 I enchant the sleepy sky
 Familiar, fetch a moonbeam

@@ -32,7 +32,7 @@ Open **PuppyNet effects** at the top right to pick Classic, 8-bit or Low poly ar
 
 Tap a flying sprite or press Enter or Space while it has focus. A banner follows the sprite for three seconds, even when **Banner chance** is zero. A new tap replaces the last message. Holding for half a second, dragging or throwing skips the banner. Your desk buddy answers above its head.
 
-In the Nyan picker, open **versions** under a sprite to see its animations and stills together. They share the same set of messages. Search and **Show enabled only** list individual versions so you can turn them on and off separately.
+In the Nyan picker, open **versions** under a sprite to see its animations and stills together. Each of the 94 characters has 500 tap messages shared by its animated and still versions. Each character shuffles independently and goes through its full set before repeating. Search and **Show enabled only** list individual versions so you can turn them on and off separately.
 
 PuppyNet starts in **8-bit** unless you already saved another style. The pixel buddy explores, plays and naps. Hover or focus the buddy to get their attention. Drag them or use the arrow keys to set a new spot to explore around. Tap the buddy for a reply just above their head. Only the heart opens a message in the top right.
 

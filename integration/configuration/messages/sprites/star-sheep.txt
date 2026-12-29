@@ -16,7 +16,7 @@ I shepherd stray meteors
 Dreams taste like stardust
 Cloud-hopping is my sport
 The galaxy feels fluffy
-I found a shy little moon
+That shy moon hid in my fleece
 Astral meadow, prime spot
 My horns hold moonbeams
 Woolly wishes incoming
@@ -83,7 +83,7 @@ One little bleat for space
 I brought a pocket moon
 Stardust tickles everywhere
 The stars smell like winter
-I found a sleepy planet
+A sleepy planet followed me home
 My curls are galaxy-shaped
 Night pasture, no fences
 I follow a lavender nebula
@@ -103,7 +103,7 @@ A moonbeam chose my back
 I graze beyond the Milky Way
 Starry silence suits me
 The void feels surprisingly soft
-I found a pocket of dawn
+Dawn peeks through my wool
 My ears catch radio dreams
 A planet rolled past slowly
 I am fluffing the firmament
@@ -147,7 +147,7 @@ A little sun warmed my fleece
 The night has excellent texture
 I shepherd the quiet places
 Twinkles caught in my beard
-I found a star-shaped crumb
+Star crumbs between my hooves
 A comet left me a note
 My hooves tap out lullabies
 I am fluffier than gravity
@@ -188,7 +188,7 @@ A distant planet waved first
 The sky smells of blue
 I tucked my tail under
 Gravity forgot me again
-I found a constellation snack
+The Big Dipper serves midnight oats
 The stars form a woolly trail
 My curls collect horizons
 Dusk follows me like a friend
@@ -203,7 +203,7 @@ A moon mote tickled my chin
 My fleece is comet-soft
 I chart dreams by hoof
 The galaxy has room for all
-I found a wandering glow
+A glowworm wandered into orbit
 A planet hummed a lullaby
 My ears are tuned to twilight
 I graze on cosmic hush
@@ -224,7 +224,7 @@ I keep my wishes nearby
 A comet is passing politely
 I am fluffing the starfield
 The planets look roundly pleased
-I found a velvet shadow
+Velvet shadows make cozy pastures
 Moonlight pools at my feet
 My curls are full of galaxies
 The hush is wonderfully deep
@@ -274,7 +274,7 @@ One star followed me home
 I tucked the dark in gently
 My tail is a tiny flag
 The cosmos is bedtime-ready
-I found a soft blue orbit
+This blue orbit feels like a scarf
 A meteor brought greetings
 My curls shine after sunset
 I wander on silver hooves
@@ -284,7 +284,7 @@ A little galaxy sneezed
 My bell echoes into dawn
 I patrol the sleepy sparkle
 The moonlight needs no reins
-I found a constellation door
+Knock twice on the constellation door
 Space is fluffy today
 A distant sun looks cozy
 I bleat in star language
@@ -300,7 +300,7 @@ I keep the planets company
 I wear the evening like fleece
 A star hummed near my ear
 My hooves know hidden heavens
-I found a moonlit meadow
+Moonlit meadow, last stop for lambs
 Nebula naps are mandatory
 The sky sprinkled me kindly
 I am chasing gentle gravity
@@ -329,7 +329,7 @@ I carried a spark across space
 A star twirled for me
 My ears detect wonder
 Moonlight draped my shoulders
-I found a cloud of glitter
+Cloud of glitter? I just sneezed
 The cosmos is very cuddly
 I lead with a gentle bleat
 A comet curled like a ribbon
@@ -358,7 +358,7 @@ I crossed a river of stars
 Space wool is my specialty
 A planet whispered goodnight
 My hooves tap on stardust
-I found a glowing shortcut
+Follow the glowing hoofprints
 The heavens are fluffing up
 I wear a halo by accident
 I shepherd wishes to shore
@@ -380,7 +380,7 @@ A comet wrote a loop
 I am the fluffiest orbit
 The stars form a cozy fence
 No gate, just endless sky
-I found a moon under moonlight
+The moon says I count as two
 My wool is a tiny universe
 A planet likes my bell
 I drift where blue dreams gather
@@ -403,7 +403,7 @@ A planet nodded slowly
 My tail knows the scenic route
 I wander in cosmic slippers
 The heavens are humming low
-I found a starry windowsill
+Baa from the starry windowsill
 I nap where the constellations curl
 My wool glints with quiet magic
 A moonbeam knows my favorite side
@@ -411,7 +411,7 @@ I herd the stars in slow circles
 The night has a gentle heartbeat
 A comet left a sparkle crumb
 My hooves are cloud-certified
-I found a sleepy blue horizon
+Blue horizons need naps too
 The galaxy is soft around edges
 I bleat at beautiful nonsense
 A planet borrowed my shadow

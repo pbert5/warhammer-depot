@@ -48,3 +48,21 @@ it('pairs the same flying characters in both themes, including costumes and mode
     expect(cats.has(spriteIdentity(id)), id).toBe(true);
   }
 });
+
+it('covers every animated sprite, its stills and the PuppyNet companions', () => {
+  const expected = new Set(['trans-cat', 'pupgoblin', 'goblin', 'snotling', 'mage']);
+  const props = neonArt.filter(({ group }) => group !== 'background' && group !== 'sky');
+  for (const art of props) {
+    if (art.animated) expected.add(spriteIdentity(art.id));
+  }
+  const actual = new Set(Object.keys(voices).map((file) => file.slice('./sprites/'.length, -4)));
+  expect(actual).toEqual(expected);
+  for (const art of props) {
+    if (art.group !== 'misc') expect(actual.has(spriteIdentity(art.id)), art.id).toBe(true);
+  }
+  for (const { id } of neonModels) {
+    if (!id.startsWith('glb-bg-') && !id.startsWith('glb-misc-')) {
+      expect(actual.has(spriteIdentity(id)), id).toBe(true);
+    }
+  }
+});
