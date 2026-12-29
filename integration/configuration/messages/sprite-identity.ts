@@ -26,7 +26,8 @@ const models: Record<string, string> = {
   watermelonbird: 'watermelon-bird', cherryblossom: 'blossom', count: 'vampire',
   honeybee: 'honey-bee', 'misc-art-window-fish': 'fish', 'misc-bat': 'bat',
   'misc-bee': 'bee', 'misc-sunflower': 'sunflower', 'misc-skull': 'skull',
-  'misc-pumpkin': 'jack-o-lantern', 'misc-no-pop-tart': 'winky'
+  'misc-pumpkin': 'jack-o-lantern', 'misc-no-pop-tart': 'winky',
+  'misc-fish': 'fish', 'misc-bats': 'bat', 'misc-mini-nyan': 'nyan-cat', 'misc-nyan-head': 'nyan-cat'
 };
 
 export function spriteIdentity(id: string): string {
@@ -34,6 +35,7 @@ export function spriteIdentity(id: string): string {
   if (id.startsWith('glb-')) {
     const key = id.slice(4).replace(/-anim$/, '').replace(/-?\d+$/, '')
       .replace(/^(jolly-elf|tv)-.*/, '$1');
+    if (key.startsWith('winky-')) return 'winky';
     if (key.startsWith('misc-cat-')) return 'walking-cat';
     if (key.endsWith('balloon')) {
       const design = key.slice(0, -7);

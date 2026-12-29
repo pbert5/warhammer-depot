@@ -12,7 +12,7 @@ test('a tap gives the sprite a local banner, a hold or throw does not', async ({
   const saved = await request.put(url, {
     headers: { ...headers, 'if-match': original.headers().etag },
     data: { ...profile, values: {
-      ...profile.values, visualTheme: 'Nyan', neonExtreme: 'true',
+      ...profile.values, visualTheme: 'Nyan', neonExtreme: 'true', puppyCompanion: 'none',
       neonLaunchInterval: '0', neonBannerChance: '0', neonCatPool: '["apple--gif"]',
       neonRoamerCount: '1', neonPropLimit: '0', neonCatSize: '120', neonCatSizeSD: '0'
     } }

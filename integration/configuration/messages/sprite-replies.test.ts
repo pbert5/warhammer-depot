@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { nyanVariants } from '../nyan-cat/variants';
+import { neonArt, neonModels } from '../neon/neon-catalogue';
 import { spriteIdentity } from './sprite-identity';
 import { createSpriteReplies } from './sprite-replies';
 
@@ -34,4 +36,15 @@ it('keeps visually different props distinct while resolving revisions and altern
   expect(spriteIdentity('misc--x82')).toBe(spriteIdentity('misc--x54'));
   expect(spriteIdentity('misc--x85')).not.toBe(spriteIdentity('misc--x69'));
   expect(spriteIdentity('vampire--short')).not.toBe(spriteIdentity('vampire-nyan-balloon--gif'));
+});
+
+it('pairs the same flying characters in both themes, including costumes and model exports', () => {
+  const cats = new Set(nyanVariants.map(({ id }) => id));
+  expect(cats.size).toEqual(49);
+  const art = neonArt.filter(({ group }) => group === 'cat');
+  expect(new Set(art.map(({ id }) => spriteIdentity(id)))).toEqual(cats);
+  for (const cat of cats) expect(voices).toHaveProperty([`./sprites/${cat}.txt`]);
+  for (const { id } of neonModels.filter(({ format }) => format === 'vrm')) {
+    expect(cats.has(spriteIdentity(id)), id).toBe(true);
+  }
 });
