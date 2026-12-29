@@ -10,12 +10,50 @@ export type Body = {
   rate: number;
 };
 
-// A sliver of trail can show before the actual sprite enters. Don't knock a
-// new arrival straight back off the edge before the user has a chance to see it.
-function inPlay({ path, stage, offsetX, offsetY, held }: Body) {
+// A spawning cat is fair game as soon as its body (not just its trail) appears.
+function inPlay({ path, stage, offsetX, offsetY, radius, held }: Body) {
   const x = path.x + offsetX;
   const y = path.y + offsetY;
-  return held || (path.entered && x >= 0 && x <= stage.width && y >= 0 && y <= stage.height);
+  return held || (path.entered && x > -radius && x < stage.width + radius
+    && y > -radius && y < stage.height + radius);
+}
+
+const chainSpeed = 220;
+
+// Aim at one approaching body, using relative motion to predict a near miss.
+// Turn gradually without adding speed or changing the physical hit area.
+export function assistFlight(body: Body, peers: Iterable<Body>, dt: number) {
+  const p = body.path;
+  if (body.held || !body.radius || p.impact || !(p.airborne || p.dizzy) || Math.hypot(p.vx, p.vy) < chainSpeed) return;
+  const bounce = p.dizzy > 0;
+  let soonest = bounce ? 0.32 : 0.24;
+  let turn = 0;
+  for (const other of peers) {
+    if (other === body || !other.radius || !inPlay(other)) continue;
+    const q = other.path;
+    const dx = q.x + other.offsetX - p.x - body.offsetX;
+    const dy = q.y + other.offsetY - p.y - body.offsetY;
+    if (dx * p.vx + dy * p.vy <= 0) continue;
+    const vx = p.vx - (other.held ? 0 : q.vx * other.rate);
+    const vy = p.vy - (other.held ? 0 : q.vy * other.rate);
+    const speed = Math.hypot(vx, vy);
+    if (!speed) continue;
+    const ahead = (dx * vx + dy * vy) / speed;
+    const time = ahead / speed;
+    if (time <= 0 || time >= soonest) continue;
+    const side = (dy * vx - dx * vy) / speed;
+    const reach = body.radius + other.radius;
+    if (Math.abs(side) > reach + (bounce ? 44 : 22)) continue;
+    soonest = time;
+    const miss = Math.max(0, Math.abs(side) - reach * 0.65);
+    turn = Math.sign(side) * Math.min(Math.atan2(miss, ahead), dt * (bounce ? 3 : 1.6));
+  }
+  if (!turn) return;
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  const vx = p.vx;
+  p.vx = vx * c - p.vy * s;
+  p.vy = vx * s + p.vy * c;
 }
 
 function impact(body: Body, vx: number, vy: number, dx: number, dy: number, duration: number) {
@@ -43,7 +81,7 @@ function impact(body: Body, vx: number, vy: number, dx: number, dy: number, dura
 function avoid(a: Body, b: Body, dx: number, dy: number, dt: number) {
   const p = a.path;
   const q = b.path;
-  if (a.held || b.held || p.settle || q.settle || p.dizzy || q.dizzy) return;
+  if (a.held || b.held || p.impact || q.impact || p.settle || q.settle || p.dizzy || q.dizzy) return;
   const vx = p.vx * a.rate - q.vx * b.rate;
   const vy = p.vy * a.rate - q.vy * b.rate;
   const speed = Math.hypot(vx, vy);
@@ -62,21 +100,30 @@ function avoid(a: Body, b: Body, dx: number, dy: number, dt: number) {
 export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0) {
   const p = a.path;
   const q = b.path;
-  if (!a.radius || !b.radius || (a.held && b.held) || (!a.held && p.immunity) || (!b.held && q.immunity)
-    || !inPlay(a) || !inPlay(b)) return;
+  if (!a.radius || !b.radius || (a.held && b.held) || !inPlay(a) || !inPlay(b)) return;
   const dx = q.x + b.offsetX - p.x - a.offsetX;
   const dy = q.y + b.offsetY - p.y - a.offsetY;
   const distance = Math.hypot(dx, dy);
   const overlap = a.radius + b.radius - distance;
   if (overlap <= 0) {
+    if (dt && overlap < -2) {
+      p.contacts.delete(q);
+      q.contacts.delete(p);
+    }
     if (dt) avoid(a, b, dx, dy, dt);
     return;
   }
 
-  const ax = a.held ? paddleX : p.vx * a.rate;
-  const ay = a.held ? paddleY : p.vy * a.rate;
-  const bx = b.held ? 0 : q.vx * b.rate;
-  const by = b.held ? 0 : q.vy * b.rate;
+  // Only suppress the same continuous contact. Fast shots can hit a new
+  // target even while the first squash animation is still playing.
+  const ax = a.held ? paddleX : p.impact?.to.x ?? p.vx * a.rate;
+  const ay = a.held ? paddleY : p.impact?.to.y ?? p.vy * a.rate;
+  const bx = b.held ? 0 : q.impact?.to.x ?? q.vx * b.rate;
+  const by = b.held ? 0 : q.impact?.to.y ?? q.vy * b.rate;
+  if ((!a.held && p.immunity) || (!b.held && q.immunity)) {
+    if (p.contacts.has(q) && q.contacts.has(p)) return;
+    if (Math.max(Math.hypot(ax, ay), Math.hypot(bx, by)) < chainSpeed) return;
+  }
   const relative = distance ? 0 : Math.hypot(ax - bx, ay - by);
   const nx = distance ? dx / distance : relative ? (ax - bx) / relative : 1;
   const ny = distance ? dy / distance : relative ? (ay - by) / relative : 0;
@@ -98,6 +145,8 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0) {
   // Spend a few frames compressing and releasing, less time for fast hits.
   const duration = clamp(Math.min(a.radius, b.radius) * 0.95 / closing, 0.035, 0.105);
   const impulse = closing * 1.88;
+  p.contacts.add(q);
+  q.contacts.add(p);
   if (!a.held) impact(a, ax, ay, -impulse * shareA * nx, -impulse * shareA * ny, duration);
   if (!b.held) impact(b, bx, by, impulse * shareB * nx, impulse * shareB * ny, duration);
 }

@@ -1,4 +1,4 @@
-import { collide, sweepGrab, type Body } from './flight-collisions';
+import { assistFlight, collide, sweepGrab, type Body } from './flight-collisions';
 import { clamp, type Point } from './flight-motion';
 
 type Flight = Body & {
@@ -25,6 +25,7 @@ function createLoop() {
           flights.delete(flight);
         }
       }
+      for (const flight of flights) assistFlight(flight, flights, elapsed / steps);
       for (let i = 0; i < active.length; i++) {
         if (!flights.has(active[i])) continue;
         for (let j = i + 1; j < active.length; j++) {

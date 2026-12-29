@@ -40,6 +40,7 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     sway: banner ? 12 : 35 + Math.random() * 85,
     target: banner ? lane : 0.12 + Math.random() * 0.76,
     airborne: 0, drift: 0, settle: 0, dizzy: 0, immunity: 0,
+    contacts: new WeakSet<Point>(),
     impact: null as Impact | null, entered: Boolean(start)
   };
 }
@@ -59,6 +60,7 @@ export function release(path: FlightPath, velocity: Point) {
   path.vy = velocity.y * scale;
   path.impact = null;
   path.immunity = 0;
+  path.contacts = new WeakSet<Point>();
   path.dizzy = 0;
   path.drift = 0;
   path.airborne = speed > 100 ? 0.46 : 0;
