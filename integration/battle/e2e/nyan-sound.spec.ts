@@ -1,7 +1,26 @@
 import { expect, test, type Page } from './fixtures';
+import { readFileSync } from 'node:fs';
 import { flightClips } from '../src/configuration/neon/flight-clips';
 
-type SoundWindow = Window & { playedCues?: string[] };
+type SoundWindow = Window & { playedCues?: string[]; wallTakes?: number[]; accents?: AudioBuffer[] };
+
+test('Extreme Nyan sounds have 900 distinct cuts inside their PCM banks', () => {
+  const recordings = new Set<string>();
+  for (const [name, times] of Object.entries(flightClips)) {
+    const wav = readFileSync(new URL(`../src/configuration/neon/flight-effects/${name}.wav`, import.meta.url));
+    expect(wav.toString('ascii', 36, 40)).toBe('data');
+    expect(wav.readUInt16LE(22)).toBe(1);
+    expect(wav.readUInt32LE(24)).toBe(24000);
+    expect(wav.readUInt16LE(34)).toBe(16);
+    expect(wav.length).toBe(44 + times.at(-1)! * 48);
+    for (let i = 1; i < times.length; i++) {
+      const pcm = wav.subarray(44 + times[i - 1] * 48, 44 + times[i] * 48);
+      expect(pcm.some(value => value !== 0)).toBe(true);
+      recordings.add(pcm.toString('base64'));
+    }
+  }
+  expect(recordings.size).toBe(900);
+});
 
 async function openScene(page: Page, count: number) {
   await page.route('**/api/profile-configuration', async route => {
@@ -38,19 +57,32 @@ async function openScene(page: Page, count: number) {
   await page.evaluate(clips => {
     const played: string[] = [];
     (window as SoundWindow).playedCues = played;
+    const walls: number[] = [];
+    const accents: AudioBuffer[] = [];
+    (window as SoundWindow).wallTakes = walls;
+    (window as SoundWindow).accents = accents;
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (when, offset, duration) {
       start.call(this, when, offset, duration);
       if (!this.buffer || this.context.state !== 'running' || !duration) return;
       const ms = Math.round((offset ?? 0) * 1000);
-      const bank = Object.entries(clips).find(([, times]) => times.slice(0, -1).some(time => time === ms));
-      if (bank) played.push(bank[0]);
+      const length = Math.round(this.buffer.duration * 1000);
+      const bank = Object.entries(clips).find(([, times]) =>
+        times.at(-1) === length && times.slice(0, -1).includes(ms));
+      if (bank) {
+        played.push(bank[0]);
+        if (bank[0] === 'wall') walls.push(ms);
+      } else if (length < 350) {
+        played.push('signature');
+        accents.push(this.buffer);
+      }
     };
   }, flightClips);
   const sounds = () => page.evaluate(() => (window as SoundWindow).playedCues ?? []);
 
   await cat.press('Enter');
-  await expect.poll(sounds).toEqual(['pet']);
+  await expect.poll(sounds).toEqual(expect.arrayContaining(['pet', 'signature']));
+  expect((await sounds()).filter(kind => kind === 'signature')).toHaveLength(1);
   const rect = (await cat.boundingBox())!;
   await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
   await page.mouse.down();
@@ -62,20 +94,40 @@ test('Extreme Nyan sounds one bump when a grabbed cat sweeps into another', asyn
   const { cats, sounds } = await openScene(page, 2);
   const target = (await cats.last().boundingBox())!;
   await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
+  // Asset fetch and decode use real time. Don't jump past the 100 ms deadline
+  // for an ambient cue while Chromium is still reading its first bank.
+  await expect.poll(sounds).toContain('bump');
   await page.clock.runFor(120);
   await page.mouse.up();
-  await expect.poll(sounds).toEqual(['pet', 'grab', 'bump', 'drop']);
+  await expect.poll(async () => (await sounds()).filter(kind => kind !== 'signature').sort())
+    .toEqual(['bump', 'drop', 'grab', 'pet']);
 });
 
 test('Extreme Nyan plays a hot throw, rebounds and split, and respects mute', async ({ page }) => {
-  const { cat, sounds } = await openScene(page, 1);
+  const { cat, cats, sounds } = await openScene(page, 1);
   await page.mouse.move(100, 350);
   await page.clock.runFor(112);
   await page.mouse.move(145, 350);
   await page.mouse.move(200, 350);
   await page.mouse.up();
-  await page.clock.runFor(560);
+  await expect.poll(sounds).toContain('throw');
+  // Stop at the first reflection and the split to allow each first-use
+  // decode to finish before advancing the simulation any further.
+  for (let frame = 0; frame < 35 && await cats.count() === 1; frame++) {
+    await page.clock.runFor(16);
+  }
+  await expect(cats).toHaveCount(2);
   await expect.poll(sounds).toEqual(expect.arrayContaining(['grab', 'throw', 'wall', 'spark', 'split']));
+  await expect.poll(() => page.evaluate(() => (window as SoundWindow).wallTakes?.length)).toBeGreaterThanOrEqual(2);
+  const sequence = await page.evaluate(() => {
+    const { accents = [], wallTakes } = window as SoundWindow;
+    return {
+      freshAfterPet: accents[0] !== accents[1],
+      flightAccents: new Set(accents.slice(1)).size,
+      wallTakes: new Set(wallTakes).size
+    };
+  });
+  expect(sequence).toEqual({ freshAfterPet: true, flightAccents: 1, wallTakes: 1 });
   const played = await sounds();
   expect(played.filter(kind => kind === 'pet')).toHaveLength(1);
   await page.getByRole('slider', { name: 'Sound intensity' }).press('Home');

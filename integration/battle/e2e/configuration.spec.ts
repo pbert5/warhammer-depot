@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import type { APIRequestContext, Locator } from '@playwright/test';
+import { flightClips } from '../src/configuration/neon/flight-clips';
 
 type Personal = {
   version: 1;
@@ -1188,15 +1189,21 @@ for (const { borders, width, muted, drag } of [
     if (muted) await page.getByRole('slider', { name: 'Sound intensity' }).press('Home');
     await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 500));
     const played: string[] = [];
-    await page.exposeFunction('recordSound', (src: string) => played.push(src));
-    await page.evaluate(() => {
+    await page.exposeFunction('recordSound', (kind: string) => played.push(kind));
+    await page.evaluate(clips => {
       Math.random = () => 0.75;
-      const play = HTMLMediaElement.prototype.play;
-      HTMLMediaElement.prototype.play = async function () {
-        await play.call(this);
-        await (window as unknown as { recordSound: (src: string) => Promise<void> }).recordSound(this.src);
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (when, offset, duration) {
+        start.call(this, when, offset, duration);
+        if (!this.buffer || !duration) return;
+        const length = Math.round(this.buffer.duration * 1000);
+        const ms = Math.round((offset ?? 0) * 1000);
+        const bank = Object.entries(clips).find(([, times]) =>
+          times.at(-1) === length && times.slice(0, -1).includes(ms));
+        if (bank) void (window as unknown as { recordSound: (kind: string) => Promise<void> })
+          .recordSound(bank[0]);
       };
-    });
+    }, flightClips);
     // The cast cycles, so the first and third slots have the same artwork.
     for (const cat of await cats.all()) await cat.dispatchEvent('keydown', { key: 'Home' });
     const start = await flyingCatCenter(cats.last());
@@ -1258,8 +1265,12 @@ for (const { borders, width, muted, drag } of [
       await expect(cats).toHaveCount(3);
       await expect(page.locator('[data-dizzy]')).toHaveCount(2);
     }
-    await expect.poll(() => played.filter(src => /\/merge[-.]/.test(src)).length)
+    // The merge cue is rendered through the shared Web Audio graph. Other
+    // actions such as grab remain observable, so classify each source by its
+    // bank duration and offset before asserting the merge count.
+    await expect.poll(() => played.filter(kind => kind === 'merge').length)
       .toBe(borders === 'hot' && !muted ? 1 : 0);
+    if (!muted) await expect.poll(() => played).toContain('grab');
     await expect(page.locator('.puppynet-counter')).toHaveText('0000');
   });
 }
