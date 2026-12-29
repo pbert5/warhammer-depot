@@ -1,5 +1,5 @@
 import { shapeContact, type FlightShape } from './flight-shape';
-import { clamp, throwSpeed, type FlightPath, type Point, type Stage } from './flight-motion';
+import { clamp, speedLimit, throwSpeed, type FlightPath, type Point, type Stage } from './flight-motion';
 
 export type Body = {
   path: FlightPath;
@@ -96,11 +96,11 @@ function steer(path: FlightPath, dx: number, dy: number) {
 
 // Bound the shared impulse, so limiting the speed of a tiny cat still
 // removes exactly the same momentum from its heavier partner.
-function impulseLimit(vx: number, vy: number, nx: number, ny: number, share: number) {
+function impulseLimit(vx: number, vy: number, nx: number, ny: number, share: number, ceiling: number) {
   if (!share) return Infinity;
   const along = vx * nx + vy * ny;
   const across = vy * nx - vx * ny;
-  const limit = Math.sqrt(Math.max(0, 1800 ** 2 - across ** 2));
+  const limit = Math.sqrt(Math.max(0, ceiling ** 2 - across ** 2));
   return Math.max(0, limit - along) / share;
 }
 
@@ -256,8 +256,17 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   const duration = clamp(Math.min(a.radius, b.radius) * 0.95 / closing, 0.035, 0.105);
   const thrown = Boolean((!a.held && p.yeet) || (!b.held && q.yeet) || Math.hypot(paddleX, paddleY) > throwSpeed);
   const damping = thrown ? (!a.held && p.yeet ? p.damping : q.damping) : 1;
+  let limitA = speedLimit(p);
+  let limitB = speedLimit(q);
+  if (p.limitBoost && a.mass !== b.mass) {
+    // A heavier striker can push a lighter cat up to its own incoming speed.
+    // Keep the lighter cat's existing speed if it was already faster.
+    const incoming = Math.max(Math.hypot(ax, ay), Math.hypot(bx, by));
+    if (a.mass > b.mass && ax * nx + ay * ny > 0) limitB = Math.min(limitB, incoming);
+    if (b.mass > a.mass && bx * nx + by * ny < 0) limitA = Math.min(limitA, incoming);
+  }
   const impulse = Math.min(closing * (2 - 0.12 * damping),
-    impulseLimit(ax, ay, -nx, -ny, shareA), impulseLimit(bx, by, nx, ny, shareB));
+    impulseLimit(ax, ay, -nx, -ny, shareA, limitA), impulseLimit(bx, by, nx, ny, shareB, limitB));
   if (!impulse) return;
   passBorders(a, b);
   p.contacts.add(q);
@@ -276,7 +285,8 @@ export function sweepGrab(body: Body, peers: Iterable<Body>, to: Point, seconds:
   const dy = to.y - y;
   const distance = Math.hypot(dx, dy);
   const steps = Math.max(1, Math.ceil(distance / 8));
-  const duration = Math.max(distance / 950, clamp(seconds, 0.008, 0.08));
+  // Keep the drag pinned to the pointer. Only its push is softened.
+  const duration = Math.max(distance / 950, clamp(seconds, 0.008, 0.08)) / p.response;
   const activeThrow = hasActiveThrow(peers) || distance / duration > throwSpeed;
   p.entered = true;
   for (let i = 1; i <= steps; i++) {

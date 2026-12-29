@@ -1094,6 +1094,11 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   const dialog = page.getByRole('dialog', { name: 'Nyan effects' });
   await dialog.getByRole('slider', { name: 'Roamers on screen' }).press('Home');
   await dialog.getByRole('slider', { name: 'Banner chance' }).press('End');
+  const soup = dialog.getByRole('slider', { name: 'Soup' });
+  await expect(soup).toHaveValue('0');
+  await soup.press('End');
+  await expect(soup).toHaveAttribute('aria-valuetext', '100 percent');
+  await dialog.getByRole('checkbox', { name: 'Limit boosts from bigger cats' }).check();
   const damping = dialog.getByRole('slider', { name: 'Yeet damping' });
   await expect(damping).toHaveAttribute('aria-valuetext', '100 percent');
   await damping.press('Home');
@@ -1113,6 +1118,8 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   await page.reload();
   const savedEffects = (await readPersonal(request, e2eProfileId)).value.values;
   expect(savedEffects.neonScrollPercent).toBe('200');
+  expect(savedEffects.neonSoup).toBe('100');
+  expect(savedEffects.neonLimitBoost).toBe('true');
   expect(savedEffects.neonYeetDamping).toBe('0.001');
   expect(savedEffects.neonBorders).toBe('hot');
   expect(savedEffects.neonBorderSeconds).toBe('120');

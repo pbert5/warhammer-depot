@@ -50,6 +50,7 @@ export type NeonValues = {
   neonSky: string;
   neonBackground: string;
   neonHitImmunity: 'true' | 'false';
+  neonLimitBoost: 'true' | 'false';
   neonBorders: (typeof neonChoices.neonBorders)[number];
   neonBackgroundSpeed: (typeof neonChoices.neonBackgroundSpeed)[number];
   neonWinky: string;
@@ -85,8 +86,10 @@ export const neonDefaults: NeonValues = {
   neonRoamerCount: '3',
   neonScrollPercent: '50',
   neonYeetDamping: '100',
+  neonSoup: '0',
   neonBorders: 'none',
   neonHitImmunity: 'false',
+  neonLimitBoost: 'false',
   neonBorderSeconds: '0',
   neonBannerChance: '20',
   neonCatSize: '120',
@@ -194,6 +197,7 @@ export function neonPreferences(values: Values): NeonValues {
   if (track === 'none' || neonTracks.some((item) => item.id === track)) result.neonTrack = track;
 
   // Older profiles used zero damping to turn on endless rebounds.
+  if (values.neonLimitBoost === 'true') result.neonLimitBoost = 'true';
   if (values.neonHitImmunity === 'true') result.neonHitImmunity = 'true';
   const borders = neonChoices.neonBorders.find((choice) => choice === values.neonBorders);
   result.neonBorders = borders ?? (result.neonYeetDamping === '0' ? 'hard' : 'none');

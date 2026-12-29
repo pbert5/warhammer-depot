@@ -307,10 +307,11 @@ const dampingStops = [
   100
 ];
 
+const soupControl = { key: 'neonSoup', label: 'Soup', unit: '%' } as const;
 const dampingControl = { key: 'neonYeetDamping', label: 'Yeet damping', unit: '%' } as const;
 const scrollControl = { key: 'neonScrollPercent', label: 'Follow page scroll', unit: '%' } as const;
 const propLimit = { key: 'neonPropLimit', label: 'Max floating props', unit: '' } as const;
-type Slider = (typeof flightControls)[number] | (typeof launchControls)[number] | typeof propLimit | typeof scrollControl | typeof dampingControl | typeof borderTimer;
+type Slider = (typeof flightControls)[number] | (typeof launchControls)[number] | typeof propLimit | typeof scrollControl | typeof soupControl | typeof dampingControl | typeof borderTimer;
 const shuffleControls = [
   ['neonBackgroundShuffle', 'Shuffle backgrounds on reload'],
   ['neonSkyShuffle', 'Shuffle skies on reload'],
@@ -382,11 +383,14 @@ export function NeonPicker({
           step={1}
           value={position}
           aria-valuetext={valueText}
-          aria-describedby={key === 'neonScrollPercent' || key === 'neonYeetDamping' ? `${inputId}-help`
+          aria-describedby={key === 'neonScrollPercent' || damping || key === 'neonSoup' ? `${inputId}-help`
             : key === 'neonLaunchInterval' || key === 'neonLaunchChance' ? launchHelpId : undefined}
           onChange={(event) => onChange(key, damping
             ? String(dampingStops[event.target.valueAsNumber]) : event.target.value)}
         />
+        {key === 'neonSoup' && (
+          <small id={`${inputId}-help`}>More soup softens swipes and lowers top speed. Cats accelerate more slowly and coast longer.</small>
+        )}
         {key === 'neonYeetDamping' && (
           <small id={`${inputId}-help`}>100% is normal. Steps get finer near 0%, where throws keep their speed. Catch and gently drop a cat to stop it.</small>
         )}
@@ -486,6 +490,15 @@ export function NeonPicker({
               {flightControls.map(renderSlider)}
             </div>
             <small>Size is measured across the artwork. Set SD to 0 for uniform widths.</small>
+            {renderSlider(soupControl)}
+            <div className="neon-picker__shuffles">
+              <label>
+                <input type="checkbox" checked={values.neonLimitBoost === 'true'}
+                  onChange={(event) => onChange('neonLimitBoost', String(event.target.checked))} />
+                Limit boosts from bigger cats
+              </label>
+              <small>A heavier cat can only push a lighter cat up to its own incoming speed.</small>
+            </div>
             {renderSlider(dampingControl)}
             <ButtonChoices
               label="Screen borders"

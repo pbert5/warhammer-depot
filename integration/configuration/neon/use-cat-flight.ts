@@ -3,7 +3,7 @@ import { flightCircle, flightMass, flightShape, orientCenter, orientShape, type 
 import { joinFlights } from './flight-loop';
 import { clamp, flightPath, openBorders, release, scrollFlight, splitAtWall, stepFlight, trailAngle, type FlightKind, type FlightPath, type Point } from './flight-motion';
 
-export const FlightSettings = createContext({ scrollScale: 0.5, damping: 1, ...openBorders });
+export const FlightSettings = createContext({ scrollScale: 0.5, damping: 1, response: 1, limitBoost: false, ...openBorders });
 
 export type FragmentFlight = {
   path: FlightPath;
@@ -247,6 +247,7 @@ export function useCatFlight(options: FlightOptions) {
       const my = Math.min(stage.halfHeight, stage.height / 2);
       const to = { x: clamp(center.x, mx, stage.width - mx), y: clamp(center.y, my, stage.height - my) };
       if (loop && seconds !== undefined) {
+        syncSettings();
         loop.move(to, seconds);
       } else {
         path.x = to.x;
@@ -295,6 +296,16 @@ export function useCatFlight(options: FlightOptions) {
         control = lookAhead();
         nextCheck = now + 200;
       }
+      syncSettings();
+      advanced = true;
+      if (!stepFlight(path, stage, dt * rate(), cursor, control, dt, rebound)) return false;
+      exited = true;
+      if (repeat) setArrival('waiting');
+      latest.current.onExit?.();
+      return true;
+    }
+
+    function syncSettings() {
       const rules = latest.current.settings;
       if (rules.borders !== path.rules.borders) {
         path.hotFrom = null;
@@ -303,12 +314,8 @@ export function useCatFlight(options: FlightOptions) {
       }
       path.rules = rules;
       path.damping = rules.damping;
-      advanced = true;
-      if (!stepFlight(path, stage, dt * rate(), cursor, control, dt, rebound)) return false;
-      exited = true;
-      if (repeat) setArrival('waiting');
-      latest.current.onExit?.();
-      return true;
+      path.response = rules.response;
+      path.limitBoost = rules.limitBoost;
     }
 
     // The router can replace the main scroller while the overlay stays mounted.
@@ -379,7 +386,7 @@ export function useCatFlight(options: FlightOptions) {
       const last = samples[samples.length - 1];
       const fresh = event.type === 'pointerup' && event.timeStamp - last.time < 90;
       const dt = Math.max(16, event.timeStamp - first.time) / 1000;
-      path.rules = latest.current.settings;
+      syncSettings();
       release(path, fresh
         ? { x: (last.x - first.x) / dt, y: (last.y - first.y) / dt }
         : { x: 0, y: 0 });

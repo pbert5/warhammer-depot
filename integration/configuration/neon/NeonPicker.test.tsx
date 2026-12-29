@@ -98,8 +98,10 @@ function SceneDraft({ backdropOnly = false }: { backdropOnly?: boolean }) {
     neonRoamerCount: '3',
     neonScrollPercent: '50',
     neonYeetDamping: '100',
+    neonSoup: '0',
     neonBorders: 'none',
     neonHitImmunity: 'false',
+    neonLimitBoost: 'false',
     neonBorderSeconds: '0',
     neonBannerChance: '20',
     neonCatSize: '120',
@@ -256,6 +258,15 @@ it('exposes banner chance and roamer size controls with accessible values', () =
   for (const title of ['Flying cats', 'Scheduled launches', 'Floating props', 'Backdrop & fonts', 'Sound']) {
     expect(screen.getByRole('heading', { name: title })).toBeVisible();
   }
+  const soup = screen.getByRole('slider', { name: 'Soup' });
+  expect(soup).toHaveAttribute('aria-valuetext', '0 percent');
+  expect(soup).toHaveAccessibleDescription(/coast longer/);
+  fireEvent.change(soup, { target: { value: '65' } });
+  expect(soup).toHaveAttribute('aria-valuetext', '65 percent');
+  const limit = screen.getByRole('checkbox', { name: 'Limit boosts from bigger cats' });
+  expect(limit).not.toBeChecked();
+  fireEvent.click(limit);
+  expect(limit).toBeChecked();
   const damping = screen.getByRole('slider', { name: 'Yeet damping' });
   expect(damping).toHaveAttribute('aria-valuetext', '100 percent');
   expect(damping).toHaveAccessibleDescription(/keep their speed/);

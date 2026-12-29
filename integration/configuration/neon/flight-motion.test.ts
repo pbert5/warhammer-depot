@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { catWidth, flightPath, release, roamerReturns, scrollFlight, splitAtWall, stepFlight, trailAngle } from './flight-motion';
+import { catWidth, flightPath, release, roamerReturns, scrollFlight, soupResponse, splitAtWall, stepFlight, trailAngle } from './flight-motion';
 
 const stage = { width: 900, height: 650, halfWidth: 55, halfHeight: 25 };
 const center = { x: 450, y: 325 };
@@ -344,4 +344,39 @@ it('drops heat at exactly the throw cutoff, but ignores a mid-impact reversal', 
   expect(path.vx).toBe(-100);
   expect(path.hotFrom).toBeNull();
   expect(path.yeet).toBe(0);
+});
+
+it.each([[0, 1], [50, 0.5], [100, 1 / 3]])('softens both slow and capped flicks at %i percent Soup', (soup, response) => {
+  const path = flightPath(stage, 'roamer', center);
+  path.response = soupResponse(soup);
+  release(path, { x: 1800, y: 2400 });
+  expect(path.vx).toBeCloseTo(900 * response);
+  expect(path.vy).toBeCloseTo(1200 * response);
+  release(path, { x: 240, y: 0 });
+  expect(path.vx).toBeCloseTo(240 * response);
+  expect(Boolean(path.yeet)).toBe(240 * response > 100);
+});
+
+it('uses Soup for gradual acceleration and coasting without stretching border time', () => {
+  const start = { ...flightPath(stage, 'roamer', center), vertical: false, sign: 1 };
+  const plain = { ...start };
+  const soup = { ...start, response: soupResponse(100) };
+  for (const path of [plain, soup]) {
+    release(path, { x: 0, y: 0 });
+    stepFlight(path, stage, 0.1);
+  }
+  expect(soup.vx).toBeLessThan(plain.vx);
+  for (const path of [plain, soup]) {
+    path.rules = { borders: 'hot', borderSeconds: 1, hitImmunity: false };
+    release(path, { x: 450 / path.response, y: 0 });
+    stepFlight(path, stage, 0.1);
+    expect(path.borderAge).toBeCloseTo(0.1);
+    expect(path.heat).toBe(1);
+  }
+  expect(soup.vx).toBeGreaterThan(plain.vx);
+  expect(soup.yeet).toBeGreaterThan(plain.yeet);
+  soup.damping = 0;
+  soup.vx = 1200;
+  stepFlight(soup, stage, 0.01);
+  expect(Math.hypot(soup.vx, soup.vy)).toBeCloseTo(600);
 });

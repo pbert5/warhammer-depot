@@ -21,6 +21,10 @@ export type BorderSettings = {
 };
 
 export const throwSpeed = 100;
+
+// Soup increases inertia without changing the relative masses of two cats.
+export const soupResponse = (percent: number) => 1 / (1 + percent / 50);
+export const speedLimit = (path: FlightPath) => 1800 * path.response;
 export const openBorders: BorderSettings = { borders: 'none', borderSeconds: 0, hitImmunity: false };
 
 export type FlightKind = 'banner' | 'roamer' | 'prop';
@@ -80,6 +84,7 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     phase: Math.random() * Math.PI * 2, frequency: 0.8 + Math.random() * 1.65,
     sway: banner ? 12 : 35 + Math.random() * 85,
     target: banner ? lane : 0.12 + Math.random() * 0.76,
+    response: 1, limitBoost: false,
     damping: 1, yeet: 0, airborne: 0, scrollRemaining: 0, scrollVy: 0, settle: 0, dizzy: 0, immunity: 0,
     rules: openBorders, id: Symbol(), borderAge: null as number | null, hotFrom: null as symbol | null, heat: 0, wallHits: 0,
     splitFamily: Symbol(),
@@ -100,7 +105,7 @@ export function trailAngle(vx: number, vy: number, left: boolean, upright: boole
 
 export function release(path: FlightPath, velocity: Point) {
   const speed = Math.hypot(velocity.x, velocity.y);
-  const scale = Math.min(1, 1500 / Math.max(1, speed));
+  const scale = path.response * Math.min(1, 1500 / Math.max(1, speed));
   path.vx = velocity.x * scale;
   path.vy = velocity.y * scale;
   path.assistX = path.assistY = 0;
@@ -109,7 +114,7 @@ export function release(path: FlightPath, velocity: Point) {
   path.contacts = new WeakSet<Point>();
   path.dizzy = 0;
   path.scrollRemaining = path.scrollVy = 0;
-  path.airborne = speed > throwSpeed ? 0.46 : 0;
+  path.airborne = speed * scale > throwSpeed ? 0.46 : 0;
   path.yeet = path.airborne;
   path.borderAge = path.yeet && path.rules.borders !== 'none' ? 0 : null;
   // The original throw has no previous player, so any first hit qualifies.
@@ -250,7 +255,7 @@ export function stepFlight(
   } else if (path.dizzy > 0 || path.airborne > 0 || path.yeet > 0) {
     // Only throws and their chain reactions use the damping control.
     // At zero, momentum persists without accumulating gravity or endless wobble.
-    const elapsed = path.yeet ? seconds * path.damping : seconds;
+    const elapsed = seconds * path.response * (path.yeet ? path.damping : 1);
     const drag = Math.exp(-elapsed * (path.dizzy > 0 ? 2.6 : 1.8));
     path.assistX *= drag;
     path.assistY *= drag;
@@ -269,11 +274,21 @@ export function stepFlight(
     const steer = path.kind === 'roamer' && !path.settle ? dodge(path, cursor) + dodge(path, control) : 0;
     const across = clamp((extent * target - lateral) * 0.55, -90, 90)
       + sway * Math.sin(phase) + steer;
-    const blend = 1 - Math.exp(-seconds * 6);
+    const blend = 1 - Math.exp(-seconds * 6 * path.response);
     path.assistX *= 1 - blend;
     path.assistY *= 1 - blend;
     path.vx += ((vertical ? across : along) - path.vx) * blend;
     path.vy += ((vertical ? along : across) - path.vy) * blend;
+  }
+  // Gravity and changing Soup mid-flight must respect the same ceiling as hits.
+  const limit = speedLimit(path);
+  const speed = Math.hypot(path.vx, path.vy);
+  if (speed > limit) {
+    const scale = limit / speed;
+    path.vx *= scale;
+    path.vy *= scale;
+    path.assistX *= scale;
+    path.assistY *= scale;
   }
   path.x += path.vx * seconds;
   // Shift the lane too, so steering and trail pitch see the same flight

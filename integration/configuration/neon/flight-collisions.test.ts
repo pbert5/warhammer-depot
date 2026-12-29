@@ -448,3 +448,43 @@ it('keeps both split siblings hot through contact and lets each pass separately'
   expect(right.path.hotFrom).toBe(b.path.id);
   expect(right.path.heat).toBeCloseTo(2 / 3);
 });
+
+it('softens a paddle swipe without lagging behind the pointer', () => {
+  function swipe(response: number) {
+    const bat = cat(300, 0);
+    bat.held = true;
+    const puck = cat(375, 0);
+    bat.path.response = puck.path.response = response;
+    sweepGrab(bat, [bat, puck], { x: 440, y: 300 }, 0.016);
+    expect(bat.path.x).toBe(440);
+    finishImpact(puck);
+    return puck.path.vx;
+  }
+  expect(swipe(1 / 3)).toBeCloseTo(swipe(1) / 3);
+});
+
+it.each([true, false])('caps a lighter cat at the striker’s speed in either pair order (%s)', (reverse) => {
+  const big = cat(500, 0);
+  const small = cat(549, 0);
+  big.mass = small.mass * 4;
+  big.path.limitBoost = small.path.limitBoost = true;
+  small.path.vy = 150;
+  release(big.path, { x: 500, y: 0 });
+  if (reverse) collide(small, big);
+  else collide(big, small);
+  finishImpact(big, small);
+  expect(Math.hypot(small.path.vx, small.path.vy)).toBeCloseTo(500);
+  expect(small.path.vy).toBe(150);
+  expect(big.path.vx * 4 + small.path.vx).toBeCloseTo(2000);
+});
+
+it('respects the Soup ceiling on a heavy hit even with boost limiting off', () => {
+  const big = cat(500, 0);
+  const small = cat(549, 0);
+  big.mass = small.mass * 4;
+  big.path.response = small.path.response = 1 / 3;
+  release(big.path, { x: 1500, y: 0 });
+  collide(big, small);
+  finishImpact(big, small);
+  expect(small.path.vx).toBeCloseTo(600);
+});

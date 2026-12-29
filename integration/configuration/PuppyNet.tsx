@@ -5,6 +5,7 @@ import { useConfiguration } from './Provider';
 import { findNyanVariant, PuppyParade } from './PuppyParade';
 import { useNyanMusic } from './nyan-music';
 import { SplitCats } from './neon/SplitCats';
+import { soupResponse } from './neon/flight-motion';
 import { FlightSettings } from './neon/use-cat-flight';
 import { neonTracks } from './neon/neon-tracks';
 import { puppyAction, puppyLevel, puppySound, savePuppyLevel, stopPuppySound } from './puppy-sound';
@@ -275,6 +276,8 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
   );
   const settings = {
     scrollScale: scene ? Number(scene.neonScrollPercent) / 100 : 0.5,
+    response: scene ? soupResponse(Number(scene.neonSoup)) : 1,
+    limitBoost: scene?.neonLimitBoost === 'true',
     damping: scene ? Number(scene.neonYeetDamping) / 100 : 1,
     borders: scene?.neonBorders ?? ('none' as const),
     hitImmunity: scene?.neonHitImmunity === 'true',
