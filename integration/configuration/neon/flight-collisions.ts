@@ -1,6 +1,6 @@
 import { shapeContact, type FlightShape } from './flight-shape';
 import { bankTurn, predictContact, steeringFade, turnRate, type Forecasts } from './flight-forecast';
-import { clamp, speedLimit, throwSpeed, type FlightPath, type Point, type Stage } from './flight-motion';
+import { canSustainThrow, clamp, speedLimit, throwSpeed, type FlightPath, type Point, type Stage } from './flight-motion';
 
 export type Body = {
   catSprite?: string;
@@ -173,7 +173,11 @@ function passBorders(a: Body, b: Body, impulseFraction: number) {
   const fromP = p.hotFrom !== null;
   const fromQ = q.hotFrom !== null;
   if (fromP === fromQ || blockedPass(p, q)) return;
-  const [sender, receiver] = fromP ? [p, q] : [q, p];
+  const sender = fromP ? p : q;
+  const target = fromP ? b : a;
+  const receiver = target.path;
+  const outgoing = !target.held && receiver.impact?.to;
+  if (!outgoing) return;
   // Count whole smaller cats per larger cat. A 10:3 pairing trades thirds.
   const parts = Math.floor(Math.max(a.mass, b.mass) / Math.min(a.mass, b.mass));
   const shareP = a.mass > b.mass ? 1 / parts : 1;
@@ -184,7 +188,10 @@ function passBorders(a: Body, b: Body, impulseFraction: number) {
   // of the usual impulse carries heat away from the heavier sender.
   const heavier = fromP ? a.mass > b.mass : b.mass > a.mass;
   const transferred = Math.min(sender.heat, cost) * (heavier ? impulseFraction : 1);
-  receiver.heat = gain * (transferred / cost);
+  const heat = gain * (transferred / cost);
+  if (!heat || !canSustainThrow(Math.hypot(outgoing.x, outgoing.y), heat)) return;
+  receiver.heat = heat;
+  receiver.retainHeat = true;
   receiver.wallHits = 0;
   receiver.hotFrom = sender.id;
   receiver.splitFamily = Symbol();
@@ -198,12 +205,13 @@ function cool(path: FlightPath, amount: number) {
     path.heat = 0;
     path.hotFrom = null;
     path.borderAge = null;
+    path.retainHeat = false;
   }
 }
 
 export function hasActiveThrow(bodies: Iterable<Body>) {
   for (const { path, held } of bodies) {
-    if (!held && (path.yeet || path.borderAge !== null)) return true;
+    if (!held && (path.yeet || (path.borderAge !== null && !path.retainHeat))) return true;
   }
   return false;
 }
@@ -261,6 +269,7 @@ function mergeCats<T extends Body>(a: T, b: T, ax: number, ay: number, bx: numbe
   // Heat is a fraction of painted mass. Keep the older throw's clock and
   // provenance so recombining fragments cannot renew the potato.
   p.heat = mix(hot(p) ? p.heat : 0, hot(q) ? q.heat : 0);
+  p.retainHeat ||= q.retainHeat;
   p.hotFrom = carrier.hotFrom === q.id ? p.id : carrier.hotFrom;
   p.borderAge = carrier.borderAge;
   p.wallHits = carrier.wallHits;
@@ -327,6 +336,9 @@ export function collide<T extends Body>(a: T, b: T, dt = 0, paddleX = 0, paddleY
   if (!b.held) separate(q, nx * correction * shareB, ny * correction * shareB, dt);
 
   if (closing <= 0) return;
+  // Any heat this contact leaves behind outlasts the recoil.
+  if (hot(p)) p.retainHeat = true;
+  if (hot(q)) q.retainHeat = true;
   // Spend a few frames compressing and releasing, less time for fast hits.
   const duration = clamp(Math.min(a.radius, b.radius) * 0.95 / closing, 0.035, 0.105);
   const thrown = Boolean((!a.held && p.yeet) || (!b.held && q.yeet) || Math.hypot(paddleX, paddleY) > throwSpeed);
@@ -352,11 +364,11 @@ export function collide<T extends Body>(a: T, b: T, dt = 0, paddleX = 0, paddleY
     impulse,
     pan: clamp((p.x + a.offsetX + q.x + b.offsetX) / Math.max(1, a.stage.width) - 1, -1, 1)
   });
-  passBorders(a, b, p.limitBoost ? impulse / fullImpulse : 1);
   p.contacts.add(q);
   q.contacts.add(p);
   if (!a.held) impact(a, ax, ay, -impulse * shareA * nx, -impulse * shareA * ny, duration, thrown, matching);
   if (!b.held) impact(b, bx, by, impulse * shareB * nx, impulse * shareB * ny, duration, thrown, matching);
+  passBorders(a, b, p.limitBoost ? impulse / fullImpulse : 1);
 }
 
 // A single coalesced pointer event can cross the whole viewport between frames.

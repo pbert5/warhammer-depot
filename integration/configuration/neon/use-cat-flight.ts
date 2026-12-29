@@ -369,6 +369,7 @@ export function useCatFlight(options: FlightOptions) {
       if (rules.borders !== path.rules.borders) {
         path.hotFrom = null;
         path.heat = 0;
+        path.retainHeat = false;
         path.borderAge = null;
       }
       path.rules = rules;

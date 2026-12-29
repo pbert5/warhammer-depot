@@ -87,7 +87,8 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     target: banner ? lane : 0.12 + Math.random() * 0.76,
     response, limitBoost: false,
     damping: 1, yeet: 0, airborne: 0, scrollRemaining: 0, scrollVy: 0, settle: 0, dizzy: 0, immunity: 0,
-    rules: openBorders, id: Symbol(), borderAge: null as number | null, hotFrom: null as symbol | null, heat: 0, wallHits: 0,
+    rules: openBorders, id: Symbol(), borderAge: null as number | null, hotFrom: null as symbol | null,
+    heat: 0, retainHeat: false, wallHits: 0,
     splitFamily: Symbol(), splitPair: null as symbol | null, splitSpeed: Infinity,
     // Subtract helper steering when orienting the sprite.
     assistX: 0, assistY: 0,
@@ -120,14 +121,16 @@ export function release(path: FlightPath, velocity: Point, mergedDuringDrag = fa
   path.settle = 1;
   // A follow-through can redirect a merge without refilling its heat or timer.
   if (mergedDuringDrag && path.yeet && path.hotFrom) return;
+  path.splitSpeed = Infinity;
+  path.splitPair = null;
+  // A drop or another flick can't remove heat left over from a hit.
+  if (path.retainHeat) return;
   path.borderAge = path.yeet && path.rules.borders !== 'none' ? 0 : null;
   // The original throw has no previous player, so any first hit qualifies.
   path.hotFrom = path.yeet && path.rules.borders === 'hot' ? path.id : null;
   path.heat = path.hotFrom ? 1 : 0;
   path.wallHits = 0;
   path.splitFamily = Symbol();
-  path.splitSpeed = Infinity;
-  path.splitPair = null;
 }
 
 // Scroll moves the scene beneath the camera. Bound the outstanding distance
@@ -237,13 +240,16 @@ function hasPartialHeat(path: FlightPath) {
   return path.hotFrom !== null && path.heat > 0 && path.heat < 1;
 }
 
+export function canSustainThrow(speed: number, heat: number) {
+  return speed > throwSpeed || (speed === throwSpeed && heat > 0 && heat < 1);
+}
+
 // At zero damping the throw clock never expires. A slow outgoing velocity
 // must still release the cat to its normal cruise, even after a handoff.
 // Ignore transient zero velocity halfway through a reversing impact.
 function finishSlowThrow(path: FlightPath) {
   if (!path.yeet || path.impact) return;
-  const speed = Math.hypot(path.vx, path.vy);
-  if (speed > throwSpeed || (speed === throwSpeed && hasPartialHeat(path))) return;
+  if (canSustainThrow(Math.hypot(path.vx, path.vy), path.hotFrom ? path.heat : 0)) return;
   path.yeet = path.airborne = 0;
   path.dizzy = Math.min(path.dizzy, 0.15);
   path.settle = 1;
@@ -333,7 +339,7 @@ export function stepFlight(
     path.borderAge += realSeconds;
     const expired = borderSeconds > 0 && path.borderAge >= borderSeconds;
     const hot = borders === 'hot';
-    if (borders !== 'none' && !expired && (!hot || (path.hotFrom && path.yeet))) {
+    if (borders !== 'none' && !expired && (!hot || (path.hotFrom && (path.yeet || path.retainHeat)))) {
       const axis = bounceAtEdges(path, stage, onWall);
       if (!axis) return false;
       // A partial-heat reflection can take a fast incoming throw below
@@ -345,10 +351,13 @@ export function stepFlight(
         onBounce?.(axis, split);
         return false;
       }
+      // A slow carrier can cruise and rebound while waiting for another pass.
+      if (path.retainHeat) return false;
     }
     path.borderAge = null;
     path.hotFrom = null;
     path.heat = 0;
+    path.retainHeat = false;
   }
   // New arrivals start just beyond an edge. Once visible, leaving by any
   // edge ends the flight, even when a scroll pushes against its velocity.

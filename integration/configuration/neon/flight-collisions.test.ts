@@ -485,6 +485,47 @@ it('passes the flag once, rejects a return to the sender and carries the origina
   expect(c.path.borderAge).toBeCloseTo(3.07);
 });
 
+it.each([true, false])('keeps the potato through a weak hit and passes it on a stronger hit (reversed=%s)', (reverse) => {
+  const carrier = cat(500, 0);
+  const target = cat(549, 0);
+  const next = cat(451, 0);
+  carrier.path.rules = target.path.rules = next.path.rules = { borders: 'hot', borderSeconds: 4, hitImmunity: false };
+  release(carrier.path, { x: 105, y: 0 });
+  Object.assign(carrier.path, { borderAge: 2, wallHits: 1 });
+
+  if (reverse) collide(target, carrier);
+  else collide(carrier, target);
+  expect(target.path.impact).not.toBeNull();
+  expect(target.path.hotFrom).toBeNull();
+  finishImpact(carrier, target);
+  expect(carrier.path).toMatchObject({ hotFrom: carrier.path.id, heat: 1, wallHits: 1, yeet: 0 });
+  expect(carrier.path.borderAge).toBeCloseTo(2.105);
+
+  release(carrier.path, { x: 0, y: 0 });
+  expect(carrier.path.hotFrom).toBe(carrier.path.id);
+  release(carrier.path, { x: -350, y: 0 });
+  next.path.x = carrier.path.x - 49;
+  collide(carrier, next);
+  expect(carrier.path.hotFrom).toBeNull();
+  expect(next.path.hotFrom).toBe(carrier.path.id);
+  expect(next.path.borderAge).toBeCloseTo(2.105);
+});
+
+it('keeps a slowed carrier hot on a blocked return until its original timer expires', () => {
+  const carrier = cat(500, 0);
+  const previous = cat(549, 0);
+  carrier.path.rules = previous.path.rules = { borders: 'hot', borderSeconds: 1, hitImmunity: false };
+  release(carrier.path, { x: 105, y: 0 });
+  Object.assign(carrier.path, { hotFrom: previous.path.id, borderAge: 0.8 });
+
+  collide(carrier, previous);
+  finishImpact(carrier, previous);
+  expect(carrier.path).toMatchObject({ hotFrom: previous.path.id, heat: 1, yeet: 0 });
+  expect(previous.path.hotFrom).toBeNull();
+  stepFlight(carrier.path, stage, 0.1);
+  expect(carrier.path).toMatchObject({ hotFrom: null, heat: 0, borderAge: null });
+});
+
 it.each([true, false])('applies the immunity choice across the scene during a throw (%s)', (hitImmunity) => {
   const shot = cat(800, 0);
   const a = cat(500, 90);
