@@ -178,6 +178,7 @@ export function useCatFlight(options: FlightOptions) {
         sourceHeight: Number(image.getAttribute('height')) || image.naturalHeight,
         width: artWidth / scale, height: artHeight / scale, scale: scale * Math.SQRT1_2
       })) return;
+      Object.assign(path, parts.first);
       path[parts.tangent] = parts.position;
       button.style.scale = String(scale * Math.SQRT1_2);
       measure();

@@ -177,8 +177,29 @@ function bounceAtEdges(path: FlightPath, stage: Stage) {
   if (reflectX || reflectY) return reflectX ? 'x' : 'y';
 }
 
-// Place the two centers side by side along the wall, keeping both velocities
-// identical. Half the painted area means 1/√2 of each linear dimension.
+// Fan out around the reflected heading. Keep even a grazing shot pointed
+// inward, and rotate the hidden steering component along with its velocity.
+function splitVelocities(path: FlightPath, axis: 'x' | 'y') {
+  const normal = axis === 'x' ? path.vx : path.vy;
+  const tangent = axis === 'x' ? path.vy : path.vx;
+  const heading = Math.atan2(tangent, Math.abs(normal));
+  const spread = Math.PI / 12;
+  const center = clamp(heading, -Math.PI * 0.39, Math.PI * 0.39);
+  const direction = Math.sign(normal) * (axis === 'x' ? 1 : -1);
+  function turn(angle: number) {
+    const delta = (angle - heading) * direction;
+    const c = Math.cos(delta);
+    const s = Math.sin(delta);
+    return {
+      vx: path.vx * c - path.vy * s, vy: path.vx * s + path.vy * c,
+      assistX: path.assistX * c - path.assistY * s,
+      assistY: path.assistX * s + path.assistY * c
+    };
+  }
+  return [turn(center - spread), turn(center + spread)];
+}
+
+// Half the painted area means 1/√2 of each linear dimension.
 export function splitAtWall(path: FlightPath, stage: Stage, axis: 'x' | 'y') {
   const radius = (stage.radius ?? 0) * Math.SQRT1_2;
   const tangent = axis === 'x' ? 'y' : 'x';
@@ -189,10 +210,11 @@ export function splitAtWall(path: FlightPath, stage: Stage, axis: 'x' | 'y') {
   const mid = clamp(path[tangent] + offset, 2 * gap, extent - 2 * gap);
   // Both halves keep the same heat percentage, sender, family and deadline.
   // Only their mass is halved. Each can pass its own heat independently.
-  const twin = { ...path, id: Symbol(), contacts: new WeakSet<Point>(),
+  const [first, second] = splitVelocities(path, axis);
+  const twin = { ...path, ...second, id: Symbol(), contacts: new WeakSet<Point>(),
     x: path.x + (stage.offsetX ?? 0), y: path.y + (stage.offsetY ?? 0) };
   twin[tangent] = mid + gap;
-  return { twin, tangent, position: mid - gap - offset } as const;
+  return { first, twin, tangent, position: mid - gap - offset } as const;
 }
 
 export function stepFlight(

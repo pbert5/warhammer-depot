@@ -240,7 +240,7 @@ it('releases a cooled hot potato but keeps hard borders independent of damping',
   }
 });
 
-it('splits only on a hot reflection, preserving the sender, timer and reflected velocity', () => {
+it('splits only on a hot reflection, preserving the sender, timer and speed', () => {
   const wall = { ...stage, radius: 20, offsetX: 10, offsetY: -4 };
   const path = flightPath(wall, 'roamer', { x: 864, y: 300 });
   path.rules = { borders: 'hot', borderSeconds: 5, hitImmunity: false };
@@ -251,11 +251,27 @@ it('splits only on a hot reflection, preserving the sender, timer and reflected 
   stepFlight(path, wall, 0.01, undefined, undefined, 0.01, bounce);
   expect(bounce).toHaveBeenCalledExactlyOnceWith('x');
   const split = splitAtWall(path, wall, 'x')!;
-  expect(split.twin).toMatchObject({ vx: -900, vy: 100, borderAge: 0.01, hotFrom: path.hotFrom });
+  expect(split.twin).toMatchObject({ borderAge: 0.01, hotFrom: path.hotFrom });
+  expect(split.first.vy).toBeLessThan(0);
+  expect(split.twin.vy).toBeGreaterThan(0);
+  for (const half of [split.first, split.twin]) {
+    expect(half.vx).toBeLessThan(0);
+    expect(Math.hypot(half.vx, half.vy)).toBeCloseTo(Math.hypot(900, 100));
+  }
   expect(split.twin.id).not.toBe(path.id);
   expect(split.twin.contacts).not.toBe(path.contacts);
   expect(split.twin.y - (split.position - 4)).toBeGreaterThan(40 * Math.SQRT1_2);
   expect(splitAtWall(path, { ...wall, radius: 8 }, 'x')).toBeUndefined();
   path.hotFrom = null;
   expect(splitAtWall(path, wall, 'x')).toBeUndefined();
+});
+
+it.each([-1, 1])('fans both halves inward at a grazing horizontal wall (%s)', (sign) => {
+  const path = flightPath(stage, 'roamer', center);
+  path.rules = { borders: 'hot', hitImmunity: false, borderSeconds: 0 };
+  release(path, { x: 1000, y: sign });
+  const { first, twin } = splitAtWall(path, { ...stage, radius: 25 }, 'y')!;
+  expect(first.vy * sign).toBeGreaterThan(0);
+  expect(twin.vy * sign).toBeGreaterThan(0);
+  expect(first.vx).toBeLessThan(twin.vx);
 });

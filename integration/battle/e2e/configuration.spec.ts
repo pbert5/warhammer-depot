@@ -1182,15 +1182,21 @@ test('Nyan splits a hot cat into two half-mass carriers at a mobile wall', async
   await expect(page.locator('[data-hot]')).toHaveCount(2);
   const halves = await cats.evaluateAll((buttons) => buttons.map((button) => ({
     scale: Number(getComputedStyle(button).scale), left: button.getBoundingClientRect().left,
+    top: button.getBoundingClientRect().top, heat: button.getAttribute('data-heat'),
     facing: button.getAttribute('data-facing')
   })));
   for (const half of halves) {
     expect(half.scale ** 2).toBeCloseTo(0.5, 4);
     expect(half.facing).toBe('left');
+    expect(half.heat).toBe('100');
   }
   await page.clock.runFor(48);
-  const moved = await cats.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().left));
-  for (const [i, half] of halves.entries()) expect(half.left - moved[i]).toBeCloseTo(72, 0);
+  const moved = await cats.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().toJSON()));
+  for (const [i, half] of halves.entries()) {
+    expect(Math.hypot(half.left - moved[i].left, half.top - moved[i].top)).toBeCloseTo(72, 0);
+  }
+  expect(moved[1].top - moved[0].top).toBeGreaterThan(halves[1].top - halves[0].top + 30);
+  await expect(page.locator('[data-hot]')).toHaveCount(2);
   await page.clock.runFor(1250);
   await expect(page.locator('[data-hot]')).toHaveCount(0);
   await expect(cats).toHaveCount(0);
