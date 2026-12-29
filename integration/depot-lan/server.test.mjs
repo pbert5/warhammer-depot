@@ -39,6 +39,8 @@ test('LAN access defaults off and can be toggled through the guarded control soc
     env: {
       ...process.env,
       DEPOT_LAN_IPV4_ADDR: lanAddress,
+      DEPOT_LAN_LISTEN_ADDR: '0.0.0.0',
+      DEPOT_LAN_UPSTREAM_HOST: 'localhost',
       DEPOT_PORT: String(lanPort),
       DEPOT_LAN_UPSTREAM_PORT: String(upstreamPort),
       DEPOT_LAN_CONTROL_ORIGINS: 'http://127.0.0.1:19096',
@@ -54,12 +56,13 @@ test('LAN access defaults off and can be toggled through the guarded control soc
     const headers = { host: '127.0.0.1:19096' };
     const writeHeaders = { ...headers, origin: 'http://127.0.0.1:19096', 'content-type': 'application/json' };
     const lanUrl = 'http://' + lanAddress + ':' + lanPort;
-    assert.deepEqual((await request(socketPath, 'GET', null, headers)).body, { enabled: false });
+    assert.deepEqual((await request(socketPath, 'GET', null, headers)).body, { enabled: false, url: null });
     await assert.rejects(fetch(lanUrl, { signal: AbortSignal.timeout(2000) }));
     const payload = JSON.stringify({ enabled: true });
-    assert.deepEqual((await request(socketPath, 'PUT', payload, writeHeaders)).body, { enabled: true });
+    assert.deepEqual((await request(socketPath, 'PUT', payload, writeHeaders)).body, { enabled: true, url: lanUrl });
+    assert.deepEqual((await request(socketPath, 'GET', null, headers)).body, { enabled: true, url: lanUrl });
     assert.equal(await (await fetch(lanUrl, { signal: AbortSignal.timeout(2000) })).text(), 'ok');
-    assert.equal((await request(socketPath, 'PUT', JSON.stringify({ enabled: false }), writeHeaders)).body.enabled, false);
+    assert.deepEqual((await request(socketPath, 'PUT', JSON.stringify({ enabled: false }), writeHeaders)).body, { enabled: false, url: null });
     await assert.rejects(fetch(lanUrl, { signal: AbortSignal.timeout(2000) }));
     assert.equal((await request(socketPath, 'PUT', payload, {
       origin: 'http://evil.invalid', host: '127.0.0.1:19096', 'content-type': 'application/json'

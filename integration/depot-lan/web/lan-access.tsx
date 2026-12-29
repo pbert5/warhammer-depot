@@ -3,19 +3,22 @@ import { Button, SectionHeader, ToggleSwitch } from '@/components/ui';
 
 type AccessState = 'loading' | 'ready' | 'saving' | 'error' | 'unavailable';
 
-const requestAccess = async (options: RequestInit): Promise<boolean | null> => {
+type LanAccessStatus = { enabled: boolean; url: string | null };
+
+const requestAccess = async (options: RequestInit): Promise<LanAccessStatus | null> => {
   const response = await fetch('/api/depot-lan-access', { cache: 'no-store', ...options });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error('LAN access request failed');
   if (!response.headers.get('Content-Type')?.startsWith('application/json')) return null;
 
-  const body = (await response.json()) as { enabled?: unknown };
+  const body = (await response.json()) as { enabled?: unknown; url?: unknown };
   if (typeof body.enabled !== 'boolean') throw new Error('Invalid LAN access response');
-  return body.enabled;
+  const url = typeof body.url === 'string' && /^http:\/\/[\d.]+:\d+$/.test(body.url) ? body.url : null;
+  return { enabled: body.enabled, url };
 };
 
 const LanAccess = () => {
-  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [access, setAccess] = useState<LanAccessStatus | null>(null);
   const [state, setState] = useState<AccessState>('loading');
   const [attempt, setAttempt] = useState(0);
 
@@ -23,7 +26,7 @@ const LanAccess = () => {
     const controller = new AbortController();
     void requestAccess({ signal: controller.signal })
       .then((confirmed) => {
-        setEnabled(confirmed);
+        setAccess(confirmed);
         setState(confirmed === null ? 'unavailable' : 'ready');
       })
       .catch(() => {
@@ -41,7 +44,7 @@ const LanAccess = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ enabled: next })
       });
-      setEnabled(confirmed);
+      setAccess(confirmed);
       setState(confirmed === null ? 'unavailable' : 'ready');
     } catch {
       setState('error');
@@ -52,7 +55,7 @@ const LanAccess = () => {
 
   const status = {
     loading: 'Checking LAN access…',
-    ready: enabled ? 'LAN access is on.' : 'LAN access is off.',
+    ready: access?.enabled ? 'LAN access is on.' : 'LAN access is off.',
     saving: 'Applying change…',
     error: 'Could not confirm LAN access.'
   }[state];
@@ -71,7 +74,7 @@ const LanAccess = () => {
               label=""
               ariaLabel="LAN access"
               testId="lan-access-toggle"
-              enabled={enabled === true}
+              enabled={access?.enabled === true}
               onChange={handleChange}
               size="sm"
             />
@@ -87,6 +90,11 @@ const LanAccess = () => {
             }}>Check again</Button>
           )}
         </div>
+        {state === 'ready' && access?.enabled && access.url && (
+          <a className="w-fit max-w-full break-all text-sm text-accent underline" href={access.url}>
+            {access.url}
+          </a>
+        )}
       </div>
     </section>
   );

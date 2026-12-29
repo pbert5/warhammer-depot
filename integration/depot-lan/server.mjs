@@ -4,6 +4,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const LAN_ADDRESS = process.env.DEPOT_LAN_IPV4_ADDR || '';
+const LISTEN_ADDRESS = process.env.DEPOT_LAN_LISTEN_ADDR || LAN_ADDRESS;
+const UPSTREAM_HOST = process.env.DEPOT_LAN_UPSTREAM_HOST || '127.0.0.1';
 const LAN_PORT = Number(process.env.DEPOT_PORT || 19096);
 const UPSTREAM_PORT = Number(process.env.DEPOT_LAN_UPSTREAM_PORT || 19098);
 const CONTROL_SOCKET = process.env.DEPOT_LAN_CONTROL_SOCKET || '/run/depot-lan/control.sock';
@@ -48,6 +50,8 @@ const json = (response, status, body) => {
   response.end(JSON.stringify(body));
 };
 
+const accessStatus = () => ({ enabled, url: enabled ? `http://${LAN_ADDRESS}:${LAN_PORT}` : null });
+
 const closeLanServer = async () => {
   const server = lanServer;
   lanServer = null;
@@ -63,7 +67,7 @@ const openLanServer = async () => {
   const server = net.createServer((client) => {
     sockets.add(client);
     client.once('close', () => sockets.delete(client));
-    const upstream = net.createConnection({ host: '127.0.0.1', port: UPSTREAM_PORT });
+    const upstream = net.createConnection({ host: UPSTREAM_HOST, port: UPSTREAM_PORT });
     sockets.add(upstream);
     upstream.once('close', () => sockets.delete(upstream));
     client.pipe(upstream);
@@ -77,7 +81,7 @@ const openLanServer = async () => {
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(LAN_PORT, LAN_ADDRESS, resolve);
+    server.listen(LAN_PORT, LISTEN_ADDRESS, resolve);
   }).catch((error) => {
     server.close();
     throw error;
@@ -105,12 +109,11 @@ const persistState = async (next) => {
 
 const setEnabled = async (next) => {
   const previous = Boolean(lanServer && enabled);
-  if (next === previous) return previous;
+  if (next === previous) return;
   if (next) await openLanServer();
   else await closeLanServer();
   try {
     await persistState(next);
-    return enabled;
   } catch (error) {
     if (previous) await openLanServer();
     else await closeLanServer();
@@ -135,7 +138,7 @@ const control = http.createServer(async (request, response) => {
     if (request.method === 'GET') {
       if (![...expectedHosts.values()].includes(host)) return json(response, 404, { error: 'not found' });
       await changeQueue;
-      return json(response, 200, { enabled });
+      return json(response, 200, accessStatus());
     }
     if (request.method !== 'PUT') return json(response, 405, { error: 'method not allowed' });
     if (!host || expectedHosts.get(origin) !== host) {
@@ -154,9 +157,12 @@ const control = http.createServer(async (request, response) => {
       return json(response, 400, { error: 'body must contain exactly one boolean enabled field' });
     }
     try {
-      const operation = changeQueue.then(() => setEnabled(body.enabled));
+      const operation = changeQueue.then(async () => {
+        await setEnabled(body.enabled);
+        return accessStatus();
+      });
       changeQueue = operation.catch(() => {});
-      return json(response, 200, { enabled: await operation });
+      return json(response, 200, await operation);
     } catch (error) {
       console.error('LAN access change failed:', error.message);
       return json(response, 503, { error: 'LAN access change failed' });

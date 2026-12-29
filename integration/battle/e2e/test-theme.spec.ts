@@ -134,9 +134,10 @@ test('Test theme separates sheets from definitions and preserves datasheet state
     expect(overflow).toBeLessThanOrEqual(1);
   };
   let lan = false;
+  const lanUrl = 'http://192.168.1.50:19096';
   await page.route('**/api/depot-lan-access', async route => {
     if (route.request().method() === 'PUT') lan = route.request().postDataJSON().enabled;
-    await route.fulfill({ json: { enabled: lan } });
+    await route.fulfill({ json: { enabled: lan, url: lan ? lanUrl : null } });
   });
   await page.goto('/settings');
   await radio('Test').click();
@@ -176,10 +177,12 @@ test('Test theme separates sheets from definitions and preserves datasheet state
     .toBeGreaterThanOrEqual(1);
   await rocker.click();
   await expect(rocker).toBeChecked();
+  await expect(card.getByRole('link', { name: lanUrl })).toHaveAttribute('href', lanUrl);
   await expect(rocker.locator('+ span')).toHaveCSS('translate', 'none');
   await checkHinge();
   await rocker.press('Space');
   await expect(rocker).not.toBeChecked();
+  await expect(card.getByRole('link', { name: lanUrl })).toHaveCount(0);
   await checkHinge();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await settings.locator('label:has([name=testButton][value=aurora])').click();
