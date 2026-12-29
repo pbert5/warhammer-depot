@@ -389,7 +389,7 @@ export function NeonPicker({
             ? String(dampingStops[event.target.valueAsNumber]) : event.target.value)}
         />
         {key === 'neonSoup' && (
-          <small id={`${inputId}-help`}>More soup softens swipes and lowers top speed. Cats accelerate more slowly and coast longer.</small>
+          <small id={`${inputId}-help`}>More soup slows cruising, softens swipes and lowers top speed. Cats accelerate more slowly and coast longer.</small>
         )}
         {key === 'neonYeetDamping' && (
           <small id={`${inputId}-help`}>100% is normal. Steps get finer near 0%, where throws keep their speed. Catch and gently drop a cat to stop it.</small>

@@ -383,3 +383,19 @@ it('uses Soup for gradual acceleration and coasting without stretching border ti
   stepFlight(soup, stage, 0.01);
   expect(Math.hypot(soup.vx, soup.vy)).toBeCloseTo(600);
 });
+
+it.each(['roamer', 'banner', 'prop'] as const)('slows natural %s movement from launch, including sideways drift', (kind) => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.75);
+  const plain = flightPath(stage, kind, center);
+  const soup = flightPath(stage, kind, center, false, 0.5, soupResponse(100));
+  expect(soup.vx).toBeCloseTo(plain.vx / 3);
+  // Equal simulated progress should give the same route at one third speed.
+  for (let frame = 0; frame < 60; frame++) {
+    stepFlight(plain, stage, 1 / 180);
+    stepFlight(soup, stage, 1 / 60);
+  }
+  expect(soup.x).toBeCloseTo(plain.x);
+  expect(soup.y).toBeCloseTo(plain.y);
+  expect(soup.vx).toBeCloseTo(plain.vx / 3);
+  expect(soup.vy).toBeCloseTo(plain.vy / 3);
+});

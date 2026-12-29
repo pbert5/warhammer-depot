@@ -65,7 +65,7 @@ export function catWidth(mean: number, sd: number) {
 }
 
 // Coordinates are the center of the actual button in its fixed overlay, in CSS pixels.
-export function flightPath(stage: Stage, kind: FlightKind, start?: Point, reverse = false, lane = 0.5) {
+export function flightPath(stage: Stage, kind: FlightKind, start?: Point, reverse = false, lane = 0.5, response = 1) {
   const banner = kind === 'banner';
   const vertical = !banner && Math.random() < 0.4;
   const sign = banner ? (reverse ? -1 : 1) : Math.random() < 0.5 ? -1 : 1;
@@ -80,11 +80,11 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     : (kind === 'prop' ? 36 : 70) + Math.random() * (kind === 'prop' ? 42 : 95);
   return {
     ...point, stepX: point.x, stepY: point.y, kind, vertical, sign, pace,
-    vx: vertical ? 0 : sign * pace, vy: vertical ? sign * pace : 0,
+    vx: vertical ? 0 : sign * pace * response, vy: vertical ? sign * pace * response : 0,
     phase: Math.random() * Math.PI * 2, frequency: 0.8 + Math.random() * 1.65,
     sway: banner ? 12 : 35 + Math.random() * 85,
     target: banner ? lane : 0.12 + Math.random() * 0.76,
-    response: 1, limitBoost: false,
+    response, limitBoost: false,
     damping: 1, yeet: 0, airborne: 0, scrollRemaining: 0, scrollVy: 0, settle: 0, dizzy: 0, immunity: 0,
     rules: openBorders, id: Symbol(), borderAge: null as number | null, hotFrom: null as symbol | null, heat: 0, wallHits: 0,
     splitFamily: Symbol(), splitPair: null as symbol | null, splitSpeed: Infinity,
@@ -264,14 +264,16 @@ export function stepFlight(
     path.dizzy = Math.max(0, path.dizzy - seconds);
     path.airborne = Math.max(0, path.airborne - elapsed);
   } else {
-    path.phase += seconds * path.frequency;
+    // Apply Soup to cruise speed as well as acceleration. Slow the sway
+    // cycle with forward progress so the path keeps its natural shape.
+    path.phase += seconds * path.frequency * path.response;
     const { vertical, phase, sign, pace, sway, target } = path;
-    const along = sign * pace * (1 + 0.16 * Math.cos(phase * 0.6));
+    const along = sign * pace * path.response * (1 + 0.16 * Math.cos(phase * 0.6));
     const extent = vertical ? width : height;
     const lateral = vertical ? path.x : path.y;
     const steer = path.kind === 'roamer' && !path.settle ? dodge(path, cursor) + dodge(path, control) : 0;
-    const across = clamp((extent * target - lateral) * 0.55, -90, 90)
-      + sway * Math.sin(phase) + steer;
+    const across = path.response * (clamp((extent * target - lateral) * 0.55, -90, 90)
+      + sway * Math.sin(phase) + steer);
     const blend = 1 - Math.exp(-seconds * 6 * path.response);
     path.assistX *= 1 - blend;
     path.assistY *= 1 - blend;

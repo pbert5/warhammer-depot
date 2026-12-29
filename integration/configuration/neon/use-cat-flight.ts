@@ -152,7 +152,7 @@ export function useCatFlight(options: FlightOptions) {
     measure();
     function launch() {
       const start = repeat && arrival === 'initial' ? origin : undefined;
-      const flight = flightPath(stage, kind, start, reverse, lane);
+      const flight = flightPath(stage, kind, start, reverse, lane, latest.current.settings.response);
       // Edge arrivals rotate before their first paint. A tall or long trail
       // can otherwise appear halfway inside the viewport on that frame.
       if (!start && trail && kind !== 'banner') {
@@ -405,7 +405,7 @@ export function useCatFlight(options: FlightOptions) {
         if (storageKey) remember(storageKey);
         placed = undefined;
         button.dataset.placed = 'false';
-        path = flightPath(stage, kind, repeat ? origin : undefined, reverse, lane);
+        path = flightPath(stage, kind, repeat ? origin : undefined, reverse, lane, latest.current.settings.response);
         keyboard = false;
         paint();
         return;
