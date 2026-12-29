@@ -22,7 +22,10 @@ export type FragmentFlight = {
   scale: number;
 };
 
-export const SplitFlight = createContext<(fragment: FragmentFlight) => boolean>(() => false);
+export const SplitFlight = createContext<{
+  available: () => boolean;
+  spawn: (fragment: FragmentFlight) => boolean;
+}>({ available: () => false, spawn: () => false });
 
 type FlightOptions = {
   fragment?: FragmentFlight;
@@ -73,7 +76,7 @@ function sample(event: PointerEvent): Sample {
 
 export function useCatFlight(options: FlightOptions) {
   const actor = useRef<HTMLButtonElement>(null);
-  const spawn = useContext(SplitFlight);
+  const splits = useContext(SplitFlight);
   const settings = useContext(FlightSettings);
   const sound = useContext(FlightSound);
   const petSound = useRef<(() => void) | null>(null);
@@ -186,17 +189,17 @@ export function useCatFlight(options: FlightOptions) {
     }
 
     function rebound(axis: 'x' | 'y', split: boolean) {
-      loop?.rebound();
-      if (!split || !image) return;
-      const parts = splitAtWall(path, stage, axis);
-      if (!parts) return;
+      // A successful split already has two planned headings. Don't aim the
+      // unsplit center at a third path between them.
+      const parts = split && image && splitAtWall(path, stage, axis);
+      if (!parts || !image) return loop?.rebound();
       const scale = Number.parseFloat(getComputedStyle(button).scale) || 1;
-      if (!spawn({
+      if (!splits.spawn({
         path: parts.twin, src: image.currentSrc || image.src, assetId, artKind, trail,
         sourceWidth: Number(image.getAttribute('width')) || image.naturalWidth,
         sourceHeight: Number(image.getAttribute('height')) || image.naturalHeight,
         width: artWidth / scale, height: artHeight / scale, scale: scale * Math.SQRT1_2
-      })) return;
+      })) return loop?.rebound();
       gesture('split');
       Object.assign(path, parts.first);
       button.style.scale = String(scale * Math.SQRT1_2);
@@ -488,6 +491,7 @@ export function useCatFlight(options: FlightOptions) {
         get offsetY() { return offsetY; },
         get offsetX() { return offsetX; },
         get held() { return Boolean(drag || keyboard); },
+        get canSplit() { return Boolean(image) && splits.available(); },
         get rate() { return rate(); },
         advance, exit, merge, paint
       });
@@ -515,7 +519,7 @@ export function useCatFlight(options: FlightOptions) {
       button.removeEventListener('blur', blur);
       button.removeEventListener('keydown', keyDown);
     };
-  }, [spawn, sound, fragment, kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId, arrival]);
+  }, [splits, sound, fragment, kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId, arrival]);
 
   if (arrival === 'waiting') return null;
   return {

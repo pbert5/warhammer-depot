@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { SplitFlight, useCatFlight, type FragmentFlight } from './use-cat-flight';
 
 function Half({ fragment, paused, onPet, onExit }: {
@@ -31,14 +31,20 @@ export function SplitCats({ children, paused, onPet }: {
   const next = useRef(0);
   const live = useRef(new Map<number, FragmentFlight>());
   const [parts, setParts] = useState<[number, FragmentFlight][]>([]);
-  const spawn = useCallback((fragment: FragmentFlight) => {
-    if (live.current.size >= 12) return false;
-    live.current.set(next.current++, fragment);
-    setParts([...live.current]);
-    return true;
+  const splits = useMemo(() => {
+    const available = () => live.current.size < 12;
+    return {
+      available,
+      spawn(fragment: FragmentFlight) {
+        if (!available()) return false;
+        live.current.set(next.current++, fragment);
+        setParts([...live.current]);
+        return true;
+      }
+    };
   }, []);
   return (
-    <SplitFlight.Provider value={spawn}>
+    <SplitFlight.Provider value={splits}>
       {children}
       {parts.length > 0 && (
         <div className="neon-scene">
