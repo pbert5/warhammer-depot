@@ -1,7 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
 
-export type SpriteTap = (actor: HTMLButtonElement, assetId?: string) => void;
-
 export function SpriteBanner({ actor, message }: { actor: HTMLButtonElement; message: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {

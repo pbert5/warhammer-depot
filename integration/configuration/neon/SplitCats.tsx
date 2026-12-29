@@ -1,4 +1,4 @@
-import type { SpriteTap } from '../SpriteBanner';
+import type { SpriteTap } from '../sprite-tap';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { SplitFlight, useCatFlight, type FragmentFlight } from './use-cat-flight';
 

@@ -1,4 +1,4 @@
-import type { SpriteTap } from '../SpriteBanner';
+import type { SpriteTap } from '../sprite-tap';
 import type { CSSProperties, ReactNode } from 'react';
 import { useCatFlight } from './use-cat-flight';
 import './neon-actor.css';

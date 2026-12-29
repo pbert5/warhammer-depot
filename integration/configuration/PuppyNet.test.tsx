@@ -172,6 +172,16 @@ it('ignores the click after a drag but still accepts keyboard activation', async
   expect(speech()).toBeFalsy();
   expect(popup()).toBeNull();
 
+  const held = (type: string, time: number) => {
+    const event = new PointerEvent(type, { pointerId: 2, button: 0, clientX: 100, clientY: 40 });
+    Object.defineProperty(event, 'timeStamp', { value: time });
+    fireEvent(hit, event);
+  };
+  held('pointerdown', 0);
+  held('pointerup', 600);
+  fireEvent.click(hit, { detail: 1 });
+  expect(counter()).toHaveTextContent('0000');
+
   // jsdom does not synthesize the native button click for Enter or Space.
   act(() => hit.focus());
   await tapPet(hit, 0);

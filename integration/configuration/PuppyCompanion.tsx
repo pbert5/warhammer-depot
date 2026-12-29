@@ -1,3 +1,4 @@
+import { isTap } from './sprite-tap';
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import './puppy-companion.css';
 import { useBuddyMotion } from './puppy-behavior';
@@ -132,13 +133,14 @@ export function PuppyCompanion({
   paused: boolean;
 }) {
   const motion = useBuddyMotion(style === 'pixel', paused, patNumber);
-  const drag = useRef({ id: -1, moved: false, x: 0, y: 0 });
+  const drag = useRef({ id: -1, moved: false, time: 0, x: 0, y: 0 });
+  const suppressClick = useRef(false);
   const down = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (drag.current.id !== -1 || event.button !== 0) return;
     // Native mouse dragging cancels our captured pointer after the first move.
     event.preventDefault();
     event.currentTarget.focus({ preventScroll: true });
-    drag.current = { id: event.pointerId, moved: false, x: event.clientX, y: event.clientY };
+    drag.current = { id: event.pointerId, moved: false, time: event.timeStamp, x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture(event.pointerId);
     motion.setHeld(true);
   };
@@ -146,7 +148,7 @@ export function PuppyCompanion({
     if (drag.current.id !== event.pointerId) return;
     const dx = event.clientX - drag.current.x;
     const dy = event.clientY - drag.current.y;
-    if (Math.abs(dx) + Math.abs(dy) > 5) drag.current.moved = true;
+    if (Math.hypot(dx, dy) >= 4) drag.current.moved = true;
     if (!drag.current.moved) return;
     motion.moveBy(dx, dy);
     drag.current.x = event.clientX;
@@ -154,12 +156,13 @@ export function PuppyCompanion({
   };
   const up = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (drag.current.id !== event.pointerId) return;
+    suppressClick.current = !isTap(event, drag.current, drag.current.moved);
     drag.current.id = -1;
     motion.setHeld(false);
     motion.setDropped(drag.current.moved);
   };
   const petCompanion = (event: React.MouseEvent) => {
-    if (event.detail && drag.current.moved) return;
+    if (event.detail && suppressClick.current) return;
     onPet();
   };
 

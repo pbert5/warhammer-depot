@@ -1,4 +1,4 @@
-import type { SpriteTap } from '../SpriteBanner';
+import type { SpriteTap } from '../sprite-tap';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { findNeonArt, findNeonModel, neonFlightBudget, propLayers, hasBackdrop, neonFonts, neonPool, stillNeonArt, type NeonArt, type NeonValues } from './neon-catalogue';
 import { DraggableNeonActor } from './DraggableNeonActor';

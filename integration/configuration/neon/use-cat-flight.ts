@@ -1,4 +1,4 @@
-import type { SpriteTap } from '../SpriteBanner';
+import { isTap, type SpriteTap } from '../sprite-tap';
 import { createContext, useContext, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { flightCircle, flightMass, flightShape, orientCenter, orientShape, type FlightShape } from './flight-shape';
 import { joinFlights } from './flight-loop';
@@ -440,10 +440,7 @@ export function useCatFlight(options: FlightOptions) {
       const { moved, merged, samples, origin } = drag;
       drag = undefined;
       button.dataset.dragging = 'false';
-      // A stationary grab or cancelled capture can still dispatch a click.
-      suppressClick.current = moved || merged || event.type !== 'pointerup' ||
-        event.timeStamp - origin.time >= 500 ||
-        Math.hypot(event.clientX - origin.x, event.clientY - origin.y) >= 4;
+      suppressClick.current = merged || !isTap(event, origin, moved);
       if (!moved) return;
       if (!moving) {
         if (event.type === 'pointerup') gesture('drop');

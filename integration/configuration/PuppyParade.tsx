@@ -1,4 +1,4 @@
-import type { SpriteTap } from './SpriteBanner';
+import type { SpriteTap } from './sprite-tap';
 import { FacetedCat } from './PetSprites';
 import { nyanVariants, type NyanVariant } from './nyan-cat/variants';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
