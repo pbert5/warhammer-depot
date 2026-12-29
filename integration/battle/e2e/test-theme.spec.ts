@@ -1,5 +1,71 @@
 import { expect, test } from './fixtures';
 
+test('the Test theme gallery previews live controls, status and sheets', async ({
+  page, request, baseURL
+}) => {
+  const profile = await request.post('/api/profiles', {
+    data: { displayName: 'E2E component preview', kind: 'e2e' }
+  });
+  await expect(profile).toBeOK();
+  const { id } = await profile.json();
+  await page.context().setExtraHTTPHeaders({ 'x-depot-profile-id': id });
+  await page.context().addCookies([{ name: 'depot_profile_id', value: id, url: baseURL! }]);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/settings');
+  await page.getByRole('radio', { name: 'Test', exact: true }).click();
+
+  const settings = page.getByTestId('test-settings');
+  const preview = settings.getByTestId('test-component-preview');
+  await expect(preview.getByRole('heading', { name: 'Sample units' })).toHaveCount(0);
+  await preview.getByText('Browse UI components').press('Enter');
+  await expect(preview.getByRole('heading', { name: 'Sample units' })).toBeVisible();
+
+  const cards = preview.locator('.test-example');
+  await expect(cards).toHaveCount(2);
+  await preview.getByRole('button', { name: 'Ready 1' }).click();
+  await expect(cards).toHaveCount(1);
+  await preview.getByRole('button', { name: 'Clear', exact: true }).click();
+  await preview.getByRole('textbox', { name: 'Search sample units' }).fill('Breaka');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toContainText('Breaka Boyz');
+
+  await preview.getByRole('button', { name: 'Controls', exact: true }).click();
+  const primary = preview.getByRole('button', { name: 'Primary', exact: true });
+  const light = page.getByTestId('theme-light');
+  await light.click();
+  await expect(light).toHaveAttribute('aria-checked', 'true');
+  const lightColor = await primary.evaluate((button) => getComputedStyle(button).backgroundColor);
+  await page.getByTestId('theme-dark').click();
+  await expect(primary).not.toHaveCSS('background-color', lightColor);
+  await preview.getByRole('button', { name: 'Increase quantity' }).click();
+  await expect(preview.getByRole('group', { name: 'Sample quantity' })).toContainText('2');
+  const toggle = preview.getByRole('switch', { name: 'Sample switch' });
+  await toggle.press('Space');
+  await expect(toggle).not.toBeChecked();
+
+  await preview.getByRole('button', { name: 'Status', exact: true }).click();
+  await settings.getByRole('radio', { name: 'Walking kiwi loader' }).click();
+  await expect(preview.getByTestId('loader').locator('.test-loader--kiwi')).toBeVisible();
+  await preview.getByRole('button', { name: 'Show toast' }).click();
+  await expect(page.getByText('Sample saved', { exact: true })).toBeVisible();
+
+  for (const width of [1280, 390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const tab of ['Cards', 'Controls', 'Status', 'Sheets']) {
+      await preview.getByRole('button', { name: tab, exact: true }).click();
+      expect(await preview.evaluate((element) => element.scrollWidth - element.clientWidth))
+        .toBeLessThanOrEqual(1);
+    }
+    const openDrawer = preview.getByRole('button', { name: 'Open drawer' });
+    await openDrawer.press('Enter');
+    const drawer = page.getByRole('dialog', { name: 'Sample drawer' });
+    await expect(drawer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(drawer).not.toBeVisible();
+    await expect(openDrawer).toBeFocused();
+  }
+});
+
 test('Lifted miniatures follows hover and keyboard focus on faction covers', async ({
   page, request, baseURL
 }) => {

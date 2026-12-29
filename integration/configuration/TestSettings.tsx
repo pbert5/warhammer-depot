@@ -4,6 +4,7 @@ import { Button, Sheet, ToggleSwitch } from '@/components/ui';
 import { getPopupAnchor, type PopupAnchor } from '@/components/ui/drawer/popup-anchor';
 import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
 import { getWeaponRule } from '@/components/shared/wargear-table/weapon-rules';
+import { TestComponentPreview } from './TestComponentPreview';
 import { loaderLabels, TestLoader } from './TestLoader';
 import { testChoices, type Values } from './schema';
 import { testOptions, type TestOptions } from './test-options';
@@ -214,6 +215,7 @@ export function TestSettings({ values, save }: Props) {
           <RulePreview />
         </div>
       </div>
+      <TestComponentPreview depth={depth} />
       <details className="test-group" open>
         <summary>Cards and pop-ups</summary>
         <div className="test-effects">{effects.slice(0, 5).map(renderSwitch)}</div>
