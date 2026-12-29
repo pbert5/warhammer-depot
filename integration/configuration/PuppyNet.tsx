@@ -6,6 +6,7 @@ import { useNyanMusic } from './nyan-music';
 import { SplitCats } from './neon/SplitCats';
 import { soupResponse } from './neon/flight-motion';
 import { FlightSettings } from './neon/use-cat-flight';
+import { FlightSound, useFlightSound } from './neon/use-flight-sound';
 import { neonTracks } from './neon/neon-tracks';
 import { puppyAction, puppyLevel, puppySound, savePuppyLevel, stopPuppySound } from './puppy-sound';
 import './puppy-extreme.css';
@@ -69,6 +70,7 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
   const [notice, setNotice] = useState<'heart' | 'buddy' | 'cat' | null>(null);
   const [replies] = useState(() => shuffleMessages(pats));
   const [paused, setPaused] = useState(false);
+  const sound = useFlightSound(neon && !paused ? level : 0);
   const [pets, setPets] = useState(0);
   const [nyanCrossing, setNyanCrossing] = useState(false);
   const music = useNyanMusic({
@@ -120,7 +122,7 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
     setNotice(source);
   };
   const petCat = () => {
-    puppySound('cat', level);
+    if (!neon) puppySound('cat', level);
     pat('cat');
   };
   const overlay = (
@@ -242,5 +244,9 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
     hitImmunity: scene?.neonHitImmunity === 'true',
     borderSeconds: scene ? Number(scene.neonBorderSeconds) : 0
   };
-  return <FlightSettings.Provider value={settings}>{overlay}</FlightSettings.Provider>;
+  return (
+    <FlightSettings.Provider value={settings}>
+      <FlightSound.Provider value={neon ? sound : undefined}>{overlay}</FlightSound.Provider>
+    </FlightSettings.Provider>
+  );
 }

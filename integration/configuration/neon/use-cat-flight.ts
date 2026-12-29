@@ -1,7 +1,9 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { flightCircle, flightMass, flightShape, orientCenter, orientShape, type FlightShape } from './flight-shape';
 import { joinFlights } from './flight-loop';
-import { clamp, flightPath, openBorders, release, scrollFlight, splitAtWall, stepFlight, trailAngle, type FlightKind, type FlightPath, type Point } from './flight-motion';
+import { FlightSound } from './use-flight-sound';
+import type { Gesture } from './flight-sound';
+import { clamp, flightPath, openBorders, release, scrollFlight, splitAtWall, stepFlight, trailAngle, type FlightKind, type FlightPath, type Point, type WallContact } from './flight-motion';
 
 export const FlightSettings = createContext({
   scrollScale: 0.5, damping: 1, response: 1, limitBoost: false, ...openBorders, onMerge: () => {}
@@ -73,6 +75,8 @@ export function useCatFlight(options: FlightOptions) {
   const actor = useRef<HTMLButtonElement>(null);
   const spawn = useContext(SplitFlight);
   const settings = useContext(FlightSettings);
+  const sound = useContext(FlightSound);
+  const petSound = useRef<(() => void) | null>(null);
   const latest = useRef({ ...options, settings });
   const suppressClick = useRef(false);
   const { fragment, kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId } = options;
@@ -168,6 +172,19 @@ export function useCatFlight(options: FlightOptions) {
     // Fragment seeds use body coordinates until the first paint orients the art.
     advanced = Boolean(fragment && !pathRef.current);
 
+    const pan = () => clamp(2 * (path.x + offsetX) / Math.max(1, stage.width) - 1, -1, 1);
+    function gesture(kind: Gesture) {
+      sound?.({
+        kind, radius: local.radius, pan: pan(), heat: path.heat,
+        speed: Math.hypot(path.vx, path.vy), vx: path.vx
+      });
+    }
+    petSound.current = () => gesture('pet');
+
+    function wall(contact: WallContact) {
+      sound?.({ kind: 'wall', ...contact, radius: local.radius, pan: pan() });
+    }
+
     function rebound(axis: 'x' | 'y', split: boolean) {
       loop?.rebound();
       if (!split || !image) return;
@@ -180,6 +197,7 @@ export function useCatFlight(options: FlightOptions) {
         sourceHeight: Number(image.getAttribute('height')) || image.naturalHeight,
         width: artWidth / scale, height: artHeight / scale, scale: scale * Math.SQRT1_2
       })) return;
+      gesture('split');
       Object.assign(path, parts.first);
       button.style.scale = String(scale * Math.SQRT1_2);
       measure();
@@ -299,7 +317,7 @@ export function useCatFlight(options: FlightOptions) {
       }
       syncSettings();
       advanced = true;
-      return stepFlight(path, stage, dt * rate(), cursor, control, dt, rebound);
+      return stepFlight(path, stage, dt * rate(), cursor, control, dt, rebound, sound && wall);
     }
 
     function exit() {
@@ -380,6 +398,7 @@ export function useCatFlight(options: FlightOptions) {
       const dx = event.clientX - drag.origin.x;
       const dy = event.clientY - drag.origin.y;
       if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+      if (!drag.moved) gesture('grab');
       drag.moved = true;
       const samples = drag.samples;
       const seconds = (event.timeStamp - samples[samples.length - 1].time) / 1000;
@@ -395,7 +414,10 @@ export function useCatFlight(options: FlightOptions) {
       button.dataset.dragging = 'false';
       suppressClick.current = moved;
       if (!moved) return;
-      if (!moving) return save();
+      if (!moving) {
+        if (event.type === 'pointerup') gesture('drop');
+        return save();
+      }
       const first = samples[0];
       const last = samples[samples.length - 1];
       const fresh = event.type === 'pointerup' && event.timeStamp - last.time < 90;
@@ -404,6 +426,7 @@ export function useCatFlight(options: FlightOptions) {
       release(path, fresh
         ? { x: (last.x - first.x) / dt, y: (last.y - first.y) / dt }
         : { x: 0, y: 0 });
+      if (event.type === 'pointerup') gesture(path.yeet ? 'throw' : 'drop');
     }
 
     function focus() {
@@ -428,6 +451,7 @@ export function useCatFlight(options: FlightOptions) {
       const direction = nudges[event.key];
       if (!direction) return;
       event.preventDefault();
+      if (!event.repeat) gesture('grab');
       const rect = button.getBoundingClientRect();
       keyboard = true;
       position({
@@ -455,6 +479,7 @@ export function useCatFlight(options: FlightOptions) {
     if (moving) {
       loop = joinFlights(button.closest('.puppynet') ?? scene, {
         catSprite: artKind === 'prop' ? undefined : assetId,
+        onContact: sound && (contact => sound({ kind: 'bump', ...contact })),
         get path() { return path; },
         get stage() { return stage; },
         get shape() { return shape; },
@@ -473,6 +498,7 @@ export function useCatFlight(options: FlightOptions) {
       }
     }
     return () => {
+      petSound.current = null;
       pathRef.current = exited ? null : path;
       loop?.leave();
       observer.disconnect();
@@ -489,7 +515,7 @@ export function useCatFlight(options: FlightOptions) {
       button.removeEventListener('blur', blur);
       button.removeEventListener('keydown', keyDown);
     };
-  }, [spawn, fragment, kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId, arrival]);
+  }, [spawn, sound, fragment, kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId, arrival]);
 
   if (arrival === 'waiting') return null;
   return {
@@ -497,6 +523,7 @@ export function useCatFlight(options: FlightOptions) {
     onClick(event: MouseEvent) {
       event.stopPropagation();
       if (event.detail && suppressClick.current) return;
+      petSound.current?.();
       options.onPet?.();
     }
   };

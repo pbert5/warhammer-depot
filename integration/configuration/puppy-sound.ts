@@ -68,7 +68,7 @@ export function puppySound(cue: Cue, level: number) {
 
 export function puppyAction(event: MouseEvent, level: number) {
   if (!(event.target instanceof Element) || !level) return;
-  if (event.target.closest('.puppy-parade, .puppynet-volume')) return;
+  if (event.target.closest('.puppy-parade, .puppynet-volume, .neon-scene__actor')) return;
   const control = event.target.closest(
     'button,a,summary,select,input,[role=button],[role=switch],[role=tab],[role=radio],[role=checkbox]'
   );

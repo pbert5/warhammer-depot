@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { DraggableNeonActor } from './DraggableNeonActor';
+import { FlightSound } from './use-flight-sound';
 
 beforeEach(() => {
   localStorage.clear();
@@ -37,6 +38,46 @@ function renderWinky(profileId: string, moving = false, onPet = vi.fn()) {
   const actor = screen.getByRole('button', { name: 'Move Winky' });
   return { ...result, actor };
 }
+
+it('distinguishes a pet, a grab, a flick and a gentle drop without sounding cancelled throws', () => {
+  const sound = vi.fn();
+  render(
+    <FlightSound.Provider value={sound}>
+      <div>
+        <DraggableNeonActor profileId="sound" assetId="cat" moving label="Cat" className="cat">
+          <img src="/cat.png" alt="" />
+        </DraggableNeonActor>
+      </div>
+    </FlightSound.Provider>
+  );
+  const actor = screen.getByRole('button', { name: 'Move Cat' });
+  Object.assign(actor, { setPointerCapture: vi.fn() });
+  function pointer(type: string, x: number, time: number) {
+    const event = new PointerEvent(type, { pointerId: 1, button: 0, clientX: x, clientY: 60 });
+    Object.defineProperty(event, 'timeStamp', { value: time });
+    fireEvent(actor, event);
+  }
+  pointer('pointerdown', 60, 0);
+  pointer('pointermove', 62, 12);
+  pointer('pointerup', 62, 20);
+  fireEvent.click(actor, { detail: 1 });
+  pointer('pointerdown', 60, 150);
+  pointer('pointermove', 120, 165);
+  pointer('pointermove', 170, 180);
+  pointer('pointerup', 170, 190);
+  fireEvent.click(actor, { detail: 1 });
+  pointer('pointerdown', 60, 250);
+  pointer('pointermove', 90, 260);
+  pointer('pointerup', 90, 500);
+  pointer('pointerdown', 60, 550);
+  pointer('pointermove', 90, 560);
+  pointer('pointercancel', 90, 565);
+  fireEvent.click(actor, { detail: 0 });
+  expect(sound.mock.calls.map(([cue]) => cue.kind)).toEqual([
+    'pet', 'grab', 'throw', 'grab', 'drop', 'grab', 'pet'
+  ]);
+  expect(sound.mock.calls[2][0].speed).toBeCloseTo(1500);
+});
 
 it('captures the pointer and keeps a dropped actor in bounds for its profile', () => {
   const first = renderWinky('first');
