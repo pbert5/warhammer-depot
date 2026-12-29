@@ -44,28 +44,6 @@
   filter: drop-shadow(0 0 12px rgb(112 255 241 / 0.55));
   scale: var(--neon-sprite-scale);
 }
-:is(
-  .neon-scene__balloon:nth-child(2 of .neon-scene__balloon),
-  .neon-scene__winky:nth-child(2 of .neon-scene__winky),
-  .neon-scene__misc:nth-child(2 of .neon-scene__misc),
-  .neon-scene__model:nth-child(2 of .neon-scene__model)
-) {
-  --neon-prop-slot: 1;
-}
-:is(
-  .neon-scene__balloon:nth-child(3 of .neon-scene__balloon),
-  .neon-scene__winky:nth-child(3 of .neon-scene__winky),
-  .neon-scene__misc:nth-child(3 of .neon-scene__misc)
-) {
-  --neon-prop-slot: 2;
-}
-:is(
-  .neon-scene__balloon:nth-child(4 of .neon-scene__balloon),
-  .neon-scene__winky:nth-child(4 of .neon-scene__winky),
-  .neon-scene__misc:nth-child(4 of .neon-scene__misc)
-) {
-  --neon-prop-slot: 3;
-}
 .neon-scene__wanderer {
   scale: 1;
   min-height: 44px;

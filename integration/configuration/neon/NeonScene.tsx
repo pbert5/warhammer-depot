@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
-import { findNeonArt, findNeonModel, hasBackdrop, neonFonts, neonPool, stillNeonArt, type NeonArt, type NeonValues } from './neon-catalogue';
+import { findNeonArt, findNeonModel, neonFlightBudget, propLayers, hasBackdrop, neonFonts, neonPool, stillNeonArt, type NeonArt, type NeonValues } from './neon-catalogue';
 import { DraggableNeonActor } from './DraggableNeonActor';
 import { catWidth } from './flight-motion';
 import { useCatFlight } from './use-cat-flight';
@@ -40,13 +40,6 @@ function chooseSceneLayer(
   return choices[Math.floor(sceneRolls[layer] * choices.length)];
 }
 
-const propLayers = [
-  ['balloon', 'neonBalloonPool'],
-  ['winky', 'neonWinkyPool'],
-  ['misc', 'neonMiscPool'],
-  ['model', 'neonModelPool']
-] as const;
-
 // Deal one asset from each layer before returning to a large balloon or model pool.
 function propDeck(values: NeonValues) {
   return propLayers.flatMap(([role, key]) => {
@@ -56,7 +49,7 @@ function propDeck(values: NeonValues) {
     // At most two WebGL viewers share the scene at a time.
     const choices = role === 'model' ? ids.slice(0, 2) : ids;
     return choices.map((_, index) => ({
-      role, id: ids[(start + index) % ids.length], order: index + roll
+      role, slot: index, id: ids[(start + index) % ids.length], order: index + roll
     }));
   }).sort((a, b) => a.order - b.order);
 }
@@ -68,7 +61,7 @@ function FloatingProp({ profileId, pool, moving, onPet }: {
   onPet?: () => void;
 }) {
   const [trip, setTrip] = useState(0);
-  const { role, id } = pool[trip % pool.length];
+  const { role, id, slot } = pool[trip % pool.length];
   const model = role === 'model' ? findNeonModel(id) : undefined;
   const selected = role !== 'model' ? findNeonArt(id, role) : undefined;
   const art = selected && !moving ? stillNeonArt(selected) : selected;
@@ -79,6 +72,7 @@ function FloatingProp({ profileId, pool, moving, onPet }: {
     <DraggableNeonActor
       profileId={profileId}
       assetId={id}
+      slot={slot}
       moving={moving}
       onPet={onPet}
       onExit={() => setTrip((current) => current + 1)}
@@ -132,11 +126,10 @@ function Roamer({ slot, pool, moving, mean, sd, onPet }: {
   );
 }
 
-export function NeonScene({ profileId, values, paused, onPet, scheduled = 0, backdropOnly = false }: {
+export function NeonScene({ profileId, values, paused, onPet, backdropOnly = false }: {
   profileId: string;
   values: NeonValues;
   paused: boolean;
-  scheduled?: number;
   backdropOnly?: boolean;
   onPet?: () => void;
 }) {
@@ -208,13 +201,8 @@ export function NeonScene({ profileId, values, paused, onPet, scheduled = 0, bac
   // multi-cat pool supplies the full cast for both Roamers and launches.
   const cast = selected.length === 1 ? [...new Set([...selected, ...companions])] : selected;
   const cats = cast.map((id) => findNeonArt(id, 'cat')).filter((item): item is NeonArt => !!item);
-  const available = Math.max(0, Number(values.neonLaunchLimit) - scheduled);
   const deck = propDeck(values);
-  const maxProps = Math.min(Number(values.neonPropLimit), deck.length);
-  const requested = cats.length ? Number(values.neonRoamerCount) : 0;
-  const reserveProp = maxProps && available > 1 ? 1 : 0;
-  const roamers = Math.min(requested, available - reserveProp);
-  const props = Math.min(maxProps, available - roamers);
+  const { roamers, props } = neonFlightBudget(values, moving);
 
   return (
     <div className="neon-scene" data-moving={moving}>

@@ -116,7 +116,18 @@ export function useCatFlight(options: FlightOptions) {
       };
     }
     measure();
-    const launch = () => flightPath(stage, kind, repeat && arrival === 'initial' ? origin : undefined, reverse, lane);
+    function launch() {
+      const start = repeat && arrival === 'initial' ? origin : undefined;
+      const flight = flightPath(stage, kind, start, reverse, lane);
+      // Edge arrivals rotate before their first paint. A tall or long trail
+      // can otherwise appear halfway inside the viewport on that frame.
+      if (!start && trail && kind !== 'banner') {
+        const edge = trail === 'horizontal' ? halfWidth : halfHeight;
+        if (flight.vertical) flight.y = flight.sign > 0 ? -edge : stage.height + edge;
+        else flight.x = flight.sign > 0 ? -edge : stage.width + edge;
+      }
+      return flight;
+    }
     let path = pathRef.current ?? launch();
 
     function paint() {

@@ -83,7 +83,6 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
   }, [neon]);
   const scene = useMemo(() => neon ? catalogue?.neonPreferences(personal.values) : undefined,
     [catalogue, neon, personal.values]);
-  const [scheduled, setScheduled] = useState(0);
   const flightPlan = useMemo(() => {
     if (!scene || !catalogue) return;
     const variants = catalogue.neonPool(scene, 'neonCatPool').flatMap((id) => {
@@ -94,12 +93,11 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
     });
     return {
       variants,
-      onCount: setScheduled,
       every: Number(scene.neonLaunchInterval),
       chance: Number(scene.neonLaunchChance),
       jitter: Number(scene.neonLaunchJitter),
       batch: Number(scene.neonLaunchBatch),
-      limit: Number(scene.neonLaunchLimit),
+      limit: catalogue.neonFlightBudget(scene).scheduled,
       bannerChance: Number(scene.neonBannerChance),
       mean: Number(scene.neonCatSize),
       sd: Number(scene.neonCatSizeSD)
@@ -233,7 +231,6 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
             profileId={profileId}
             values={scene}
             paused={paused}
-            scheduled={scheduled}
             onPet={petCat}
           />
         </Suspense>

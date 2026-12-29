@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useCatFlight } from './use-cat-flight';
 import './neon-actor.css';
 
@@ -9,13 +9,14 @@ type ActorProps = {
   className: string;
   children: ReactNode;
   moving?: boolean;
+  slot?: number;
   trail?: 'vertical';
   onPet?: () => void;
   onExit?: () => void;
 };
 
 export function DraggableNeonActor({
-  profileId, assetId, label, className, children, moving = false, trail, onPet, onExit
+  profileId, assetId, label, className, children, slot = 0, moving = false, trail, onPet, onExit
 }: ActorProps) {
   const flight = useCatFlight({
     kind: 'prop', moving, repeat: true, trail, onPet, onExit, assetId,
@@ -27,6 +28,7 @@ export function DraggableNeonActor({
     <button
       {...flight}
       type="button"
+      style={{ '--neon-prop-slot': slot % 4 } as CSSProperties}
       className={`neon-scene__actor ${className}`}
       aria-label={`Move ${label}`}
       aria-description="Drag to move, flick to throw, or use the arrow keys. Press Home to reset."

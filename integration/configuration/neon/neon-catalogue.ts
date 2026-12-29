@@ -137,6 +137,33 @@ export function neonPool(values: Values, key: NeonPoolKey): string[] {
   return parseNeonPool(neonDefaults[key])?.filter(exists) ?? [];
 }
 
+export const propLayers = [
+  ['balloon', 'neonBalloonPool'],
+  ['winky', 'neonWinkyPool'],
+  ['misc', 'neonMiscPool'],
+  ['model', 'neonModelPool']
+] as const;
+
+// Reserve a batch up front. Recomputing the cast on each arrival evicts
+// visible actors, then respawns them in the middle of the screen on exit.
+export function neonFlightBudget(values: NeonValues, moving = true) {
+  const limit = Number(values.neonLaunchLimit);
+  const variants = neonPool(values, 'neonCatPool').length;
+  const enabled = moving && Number(values.neonLaunchInterval) > 0 && Number(values.neonLaunchChance) > 0;
+  const reserved = enabled ? Math.min(limit, variants, Number(values.neonLaunchBatch)) : 0;
+  const available = limit - reserved;
+  const deckSize = propLayers.reduce((total, [role, key]) => {
+    const count = neonPool(values, key).length;
+    return total + (role === 'model' ? Math.min(count, 2) : count);
+  }, 0);
+  const maxProps = Math.min(Number(values.neonPropLimit), deckSize);
+  const requested = variants ? Number(values.neonRoamerCount) : 0;
+  const reserveProp = maxProps && available > 1 ? 1 : 0;
+  const roamers = Math.min(requested, available - reserveProp);
+  const props = Math.min(maxProps, available - roamers);
+  return { roamers, props, scheduled: limit - roamers - props };
+}
+
 export function neonPreferences(values: Values): NeonValues {
   const result = { ...neonDefaults };
   for (const key of neonPoolKeys) {

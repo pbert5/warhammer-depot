@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { hasBackdrop, neonArt, neonPool } from './neon-catalogue';
+import { hasBackdrop, neonArt, neonDefaults, neonFlightBudget, neonPool } from './neon-catalogue';
 
 it('keeps frame grids out of the catalogue and legacy flight pools', () => {
   expect(neonArt.some((art) => /sheet/i.test(art.name))).toBe(false);
@@ -20,4 +20,13 @@ it('distinguishes transparent art from scenes without hiding the backdrop librar
     'angel--dot', 'angel--gif', 'angel--gifl', 'angel--short', 'angel--trail'
   ]);
   expect(neonArt.filter((art) => ['background', 'sky'].includes(art.group)).some(hasBackdrop)).toBe(false);
+});
+
+it('reserves only launchable cats and gives spare capacity to overlapping flights', () => {
+  const values = { ...neonDefaults, neonLaunchBatch: '3', neonPropLimit: '0' };
+  expect(neonFlightBudget(values)).toEqual({ roamers: 2, props: 0, scheduled: 1 });
+  expect(neonFlightBudget({ ...values, neonLaunchChance: '0' }).roamers).toBe(3);
+  expect(neonFlightBudget({ ...values, neonLaunchInterval: '0' }).roamers).toBe(3);
+  expect(neonFlightBudget({ ...values, neonRoamerCount: '1' }).scheduled).toBe(2);
+  expect(neonFlightBudget({ ...values, neonCatPool: '["lime--gif","aqua--gif"]' }).scheduled).toBe(2);
 });

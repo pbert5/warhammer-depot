@@ -675,6 +675,37 @@ test('quiet Nyan saves a background without loading pets, the news bar or sounds
   expect(updated.value.values).toMatchObject({ neonExtreme: 'false', neonMusic: 'always', neonModel: 'glb-og' });
 });
 
+test('Nyan keeps mobile roamers mounted when scheduled launch times overlap', async ({
+  page, request, e2eProfileId
+}) => {
+  const current = await readPersonal(request, e2eProfileId);
+  const saved = await request.put('/api/profile-configuration', {
+    headers: profileHeaders(e2eProfileId, { 'if-match': current.etag }),
+    data: { ...current.value, values: {
+      ...current.value.values, visualTheme: 'Nyan', neonExtreme: 'true',
+      neonLaunchLimit: '3', neonRoamerCount: '3', neonPropLimit: '0',
+      neonLaunchBatch: '1', neonLaunchInterval: '1', neonLaunchJitter: '0',
+      neonLaunchChance: '100', neonBannerChance: '100', neonCatPool: '["lime--gif"]',
+      neonCatSize: '120', neonCatSizeSD: '0'
+    } }
+  });
+  expect(saved.ok()).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install();
+  await page.goto('/settings');
+  const banners = page.locator('.puppy-runner');
+  await expect(banners).toHaveCount(1);
+  const second = page.locator('.neon-scene__wanderer').nth(1);
+  await second.dispatchEvent('keydown', { key: 'ArrowLeft' });
+  const original = await second.elementHandle();
+  // A banner takes several seconds to cross. The next launch must wait
+  // instead of removing a second roamer to make space.
+  await page.clock.runFor(1100);
+  await expect(banners).toHaveCount(1);
+  expect(await original!.evaluate((node) => node.isConnected)).toBe(true);
+  expect(await page.locator('.puppy-runner, .neon-scene__actor').count()).toBeLessThanOrEqual(3);
+});
+
 test('Nyan shares one cap across scheduled cats, roamers and floating props', async ({
   page, request, e2eProfileId
 }) => {

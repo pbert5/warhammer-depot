@@ -135,3 +135,14 @@ it('blocks flights under a modal or reduced motion and stops crossing when disab
   expect(cats()).toHaveLength(0);
   expect(crossing).toHaveBeenLastCalledWith(false);
 });
+
+it('starts vertical pixel flights fully beyond the edge after rotating their trails', () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.1);
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(118);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(54);
+  render(parade({ ...plan, bannerChance: 0, batch: 1 }));
+  advance(450);
+  const cat = cats()[0];
+  const [, dy] = cat.style.translate.split(' ');
+  expect(parseFloat(dy) + 27).toBeCloseTo(760 + 59);
+});

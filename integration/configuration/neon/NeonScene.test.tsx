@@ -65,18 +65,18 @@ it('shares one screen limit across Roamers, scheduled flights and every prop lay
     neonMiscPool: '["misc--x81"]',
     neonBalloonPool: '["super-nyan-balloon--gif","heart-nyan-balloon--gif"]'
   };
-  const view = (scheduled: number) =>
-    <NeonScene profileId="budget" values={values} scheduled={scheduled} paused={false} />;
-  const { container, rerender } = render(view(0));
+  const view = (paused: boolean) =>
+    <NeonScene profileId="budget" values={values} paused={paused} />;
+  const { container, rerender } = render(view(false));
   const count = () => container.querySelectorAll('.neon-scene__actor').length;
-  expect(count()).toBe(2);
-  expect(container.querySelectorAll('.neon-scene__wanderer')).toHaveLength(1);
-  rerender(view(1));
+  const roamer = container.querySelector('.neon-scene__wanderer');
+  expect(roamer).toBeInTheDocument();
   expect(count()).toBe(1);
-  rerender(view(2));
-  expect(count()).toBe(0);
-  rerender(view(0));
+  rerender(view(true));
   expect(count()).toBe(2);
+  rerender(view(false));
+  expect(count()).toBe(1);
+  expect(container.querySelector('.neon-scene__wanderer')).toBe(roamer);
 });
 
 it('applies the saved backdrop speed and keeps the default for older profiles', () => {
