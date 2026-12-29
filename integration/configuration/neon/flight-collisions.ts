@@ -62,7 +62,7 @@ export function assistFlight(body: Body, peers: Iterable<Body>, dt: number, wall
     || Math.hypot(p.vx, p.vy) < (wall ? throwSpeed : chainSpeed)) return;
   const targets = Array.from(peers).filter(other =>
     other !== body && other.radius && inPlay(other) && !blockedPass(p, other.path));
-  const aim = predictContact(body, targets, wall, paths, collide);
+  const aim = predictContact(body, targets, dt, wall, paths, collide);
   let turn = 0;
   if (aim) {
     // Ease out before contact. Never try to rescue a miss with a late hook.

@@ -1,5 +1,6 @@
 import type { Body } from './flight-collisions';
 import { clamp, splitAtWall, stepFlight, throwSpeed, type FlightPath, type Point } from './flight-motion';
+import { contactDistance } from './flight-shape';
 
 const lookAhead = 2.5;
 export const bankTurn = Math.PI / 144; // 1.25 degrees at reflection
@@ -137,14 +138,13 @@ function approach(body: Body, shot: Route, other: Body, target: Route, wall: boo
 
 type Aim = NonNullable<ReturnType<typeof approach>>;
 
-// Probe the same momentum and heat solver as a live collision, with circular
-// contact estimates. No painted shapes, callbacks or contact sets are shared.
+// Read the painted outline but keep motion, callbacks and contacts private.
 function probe(body: Body, leg: Leg, time: number): Body {
   const { path } = body;
   const borderAge = path.borderAge === null ? null : path.borderAge + time;
   const expired = borderAge !== null && path.rules.borderSeconds > 0 && borderAge >= path.rules.borderSeconds;
   return {
-    stage: body.stage, radius: leg.radius, mass: body.mass * (leg.radius / body.radius) ** 2,
+    stage: body.stage, radius: leg.radius, mass: body.mass, shape: body.shape,
     held: body.held, rate: 1, offsetX: 0, offsetY: 0, canSplit: body.canSplit, catSprite: body.catSprite,
     path: {
       ...path, x: leg.x + leg.vx * (time - leg.start), y: leg.y + leg.vy * (time - leg.start),
@@ -158,27 +158,55 @@ function probe(body: Body, leg: Leg, time: number): Body {
 
 type Target = { body: Body; routes: Route[] };
 type ResolveHit = (a: Body, b: Body) => void;
+type Plan = { first: symbol; next?: symbol; side?: number; remaining: number; time: number };
+const plans = new WeakMap<FlightPath, Plan>();
 
-// Sweep a few contact normals across the first cat. A few pixels at that
-// contact can send the struck cat (or the deflected throw) down a new lane.
-function lineUpNext(body: Body, aim: Aim, targets: Target[], resolve: ResolveHit) {
+// Keep the preferred point of contact stable for a few frames. Recompute the
+// steering itself every frame and replan immediately after a bank or retarget.
+function lineUpNext(body: Body, aim: Aim, targets: Target[], resolve: ResolveHit, elapsed: number, wall: boolean) {
   const { a, b, other, offset, reach, travel, time, budget } = aim;
   if (time < 0.25 || targets.length < 2 || a.radius !== body.radius || b.radius !== other.radius) return;
+  let plan = plans.get(body.path);
+  const next = plan?.next;
+  if (!plan || wall || plan.first !== other.path.id || plan.remaining <= elapsed
+    || Math.abs(plan.time - time) > 0.12 || (next && !targets.some(target => target.body.path.id === next))) {
+    plan = { first: other.path.id, remaining: 0.08, time };
+    selectContact(body, aim, targets, resolve, plan);
+    plans.set(body.path, plan);
+  } else {
+    plan.remaining -= elapsed;
+  }
+  if (plan.side === undefined) return;
+  const shift = offset - plan.side * reach;
+  if (Math.abs(shift) <= travel * budget) aim.angle = a.orientation * Math.atan2(shift, travel);
+}
+
+// Moving the point of impact by a few pixels can send either cat toward
+// another target. Compare both outgoing trajectories for each contact.
+function selectContact(body: Body, aim: Aim, targets: Target[], resolve: ResolveHit, plan: Plan) {
+  const { a, b, other, offset, reach, travel, time, budget } = aim;
   const rx = a.vx - b.vx;
   const ry = a.vy - b.vy;
   const speed = Math.hypot(rx, ry);
+  const ux = rx / speed;
+  const uy = ry / speed;
+  const outline = body.shape && other.shape && contactDistance(body.shape, other.shape, ux, uy);
   let bestScore = Infinity;
   const natural = clamp(offset / reach, -0.75, 0.75);
-  for (const side of [natural, 0, -0.2, 0.2, -0.4, 0.4, -0.6, 0.6]) {
+  for (const side of new Set([natural, 0, -0.2, 0.2, -0.4, 0.4, -0.6, 0.6, -0.75, 0.75])) {
     const shift = offset - side * reach;
     if (Math.abs(shift) > travel * budget) continue;
-    const forward = Math.sqrt(1 - side * side);
-    const hitTime = time - forward * reach / speed;
+    const across = side * reach;
+    // Allow one substep of penetration for the painted contact test.
+    const forward = outline ? outline(across) - Math.min(speed / 240, reach * 0.06)
+      : Math.sqrt(1 - side * side) * reach - 0.01;
+    if (forward <= 0) continue;
+    const hitTime = time - forward / speed;
     if (hitTime <= 0) continue;
     const striker = probe(body, a, hitTime);
     const struck = probe(other, b, hitTime);
-    striker.path.x = struck.path.x - (rx * forward - ry * side) * (reach - 0.01) / speed;
-    striker.path.y = struck.path.y - (ry * forward + rx * side) * (reach - 0.01) / speed;
+    striker.path.x = struck.path.x - ux * forward + uy * across;
+    striker.path.y = struck.path.y - uy * forward - ux * across;
     resolve(striker, struck);
     for (const outgoing of [striker, struck]) {
       const velocity = outgoing.path.impact?.to;
@@ -195,7 +223,8 @@ function lineUpNext(body: Body, aim: Aim, targets: Target[], resolve: ResolveHit
               + (follow.time - hitTime) * 0.25 + Math.abs(shift) / reach * 0.3;
             if (score >= bestScore) continue;
             bestScore = score;
-            aim.angle = a.orientation * Math.atan2(shift, travel);
+            plan.side = side;
+            plan.next = next.body.path.id;
           }
         }
       }
@@ -203,7 +232,7 @@ function lineUpNext(body: Body, aim: Aim, targets: Target[], resolve: ResolveHit
   }
 }
 
-export function predictContact(body: Body, peers: Body[], wall: boolean, paths: Forecasts, resolve: ResolveHit) {
+export function predictContact(body: Body, peers: Body[], elapsed: number, wall: boolean, paths: Forecasts, resolve: ResolveHit) {
   if (!peers.length) return;
   function routes(flight: Body) {
     if (!paths.has(flight)) paths.set(flight, forecast(flight));
@@ -222,7 +251,7 @@ export function predictContact(body: Body, peers: Body[], wall: boolean, paths: 
     }
     if (!first) continue;
     if (first.a.radius === body.radius) {
-      lineUpNext(body, first, targets, resolve);
+      lineUpNext(body, first, targets, resolve, elapsed, wall);
       return first;
     }
     // The halves share the incoming heading. If a small turn serves both

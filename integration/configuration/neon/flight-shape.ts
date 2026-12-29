@@ -155,6 +155,34 @@ function support(shape: FlightShape, x: number, y: number) {
   return (edge + Math.abs(v) * 0.5) * shape.size;
 }
 
+// Project the same outline normals as shapeContact once for a whole range
+// of glancing shots. For a given sideways offset, the first face we reach
+// determines how far apart the centers are along the approach direction.
+export function contactDistance(a: FlightShape, b: FlightShape, ux: number, uy: number) {
+  const faces: { edge: number; slope: number }[] = [];
+  for (const shape of [a, b]) {
+    let x = shape.c;
+    let y = shape.s;
+    for (let i = 0; i < 8; i++) {
+      const along = x * ux + y * uy;
+      if (along > 1e-6) {
+        faces.push({
+          edge: (support(a, x, y) + support(b, -x, -y)) / along,
+          slope: (y * ux - x * uy) / along
+        });
+      }
+      const next = (x - y) * Math.SQRT1_2;
+      y = (x + y) * Math.SQRT1_2;
+      x = next;
+    }
+  }
+  return (offset: number) => {
+    let distance = Infinity;
+    for (const { edge, slope } of faces) distance = Math.min(distance, edge - offset * slope);
+    return distance;
+  };
+}
+
 // Test the four edge normals of each pair of painted strips in A's frame.
 // This rejects empty space between ears or legs, even on rotated sprites.
 function paintedOverlap(a: FlightShape, b: FlightShape, dx: number, dy: number) {

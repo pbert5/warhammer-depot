@@ -62,6 +62,18 @@ it('sets up a glancing first hit that sends the struck cat into a third', () => 
   expect(run(chain(), true)).toEqual(['shot hits a', 'a hits b']);
 });
 
+it('uses the angled edge of the painted body to line up a diagonal follow-up', () => {
+  const flights = chain();
+  flights[2].path.y = 780;
+  const runs = Array.from({ length: 20 }, (_, i) => ({
+    x: 0, y: i - 9.5, half: Math.min(13, 18 - Math.abs(i - 9.5))
+  }));
+  for (const flight of flights) {
+    flight.shape = { runs, scale: 25 / 11, size: 25 / 11, reach: 18, c: 1, s: 0, flip: 1 };
+  }
+  expect(run(flights, true)).toEqual(['shot hits a', 'a hits b']);
+});
+
 it('lines up a second contact behind the first target via a wall bank', () => {
   expect(run(chain(true), false)).not.toContain('a hits b');
   expect(run(chain(true), true)).toEqual(['shot hits a', 'a bank', 'a hits b']);
