@@ -28,6 +28,8 @@ Adjust sound from the radio bar or open the wrench and watch the **Dakka** needl
 
 Open **PuppyNet effects** at the top right to pick Classic, 8-bit or Low poly art and a draggable desk buddy. **Cat messages** sets the interval between passing cats. Tap a cat to play a short jingle and cycle between fast, slow and normal speed. You can turn off the news, corner puppies, click effects and page transitions individually. Choose **Save effects** to keep these choices with the profile.
 
+**Extreme Puppygirl** and **Extreme Nyan** each have 1,000 fictional headlines in **News crawl**. The two themes share 1,000 flying banner messages and 1,000 replies. Tap the heart, your buddy or a flying cat for a reply. **Click confetti** mixes the shortest replies with little symbols on other taps.
+
 PuppyNet starts in **8-bit** unless you already saved another style. The pixel buddy explores, plays and naps. Hover or focus the buddy to get their attention. Drag them or use the arrow keys to set a new spot to explore around. Tap the buddy for a reply just above their head. Only the heart opens a message in the top right.
 
 The sound slider remembers this profile on this browser. Zero is silent. At 10 nearly every click makes a sound. **Pause** stops the animation, and system reduced motion is respected. The heart counts pats for this visit.
