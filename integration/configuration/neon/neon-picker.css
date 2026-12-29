@@ -131,6 +131,9 @@
   align-items: center;
   min-width: 0;
 }
+.neon-picker__slider small {
+  grid-column: 1 / -1;
+}
 .neon-picker__slider output {
   color: var(--fg-accent);
   font-variant-numeric: tabular-nums;

@@ -131,7 +131,7 @@ it('transfers real scroll momentum to a held blocker', () => {
   const held = cat(350, 0);
   held.held = true;
   const falling = cat(350, 0);
-  falling.path.y = 200;
+  Object.assign(falling.path, { y: 200, vertical: false, pace: 0, sway: 0, target: 200 / stage.height });
   scrollFlight(falling.path, 180);
   for (let i = 0; i < 32 && !falling.path.impact; i++) {
     stepFlight(falling.path, stage, 1 / 120);

@@ -81,6 +81,7 @@ export const neonDefaults: NeonValues = {
   neonModelPool: '[]',
   neonFontPool: '["pixelify-sans"]',
   neonRoamerCount: '3',
+  neonScrollPercent: '50',
   neonBannerChance: '20',
   neonCatSize: '120',
   neonCatSizeSD: '28',

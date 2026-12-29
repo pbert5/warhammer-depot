@@ -39,7 +39,7 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     phase: Math.random() * Math.PI * 2, frequency: 0.8 + Math.random() * 1.65,
     sway: banner ? 12 : 35 + Math.random() * 85,
     target: banner ? lane : 0.12 + Math.random() * 0.76,
-    airborne: 0, drift: 0, settle: 0, dizzy: 0, immunity: 0,
+    airborne: 0, scrollRemaining: 0, scrollVy: 0, settle: 0, dizzy: 0, immunity: 0,
     contacts: new WeakSet<Point>(),
     impact: null as Impact | null, entered: Boolean(start)
   };
@@ -62,25 +62,16 @@ export function release(path: FlightPath, velocity: Point) {
   path.immunity = 0;
   path.contacts = new WeakSet<Point>();
   path.dizzy = 0;
-  path.drift = 0;
+  path.scrollRemaining = path.scrollVy = 0;
   path.airborne = speed > 100 ? 0.46 : 0;
   path.settle = 1;
 }
 
-// Feed scroll into the same velocity used by throws, collisions and trails.
-// Bound scroll speed without clipping an already faster throw.
-export function scrollFlight(path: FlightPath, delta: number) {
-  if (!delta) return;
-  const limit = 420;
-  const kick = clamp(delta * 2, Math.min(0, -limit - path.vy), Math.max(0, limit - path.vy));
-  if (!kick) return;
-  path.vy += kick;
-  if (path.impact) {
-    path.impact.from.y += kick;
-    path.impact.to.y += kick;
-  }
-  path.drift = 0.4;
-  path.settle = Math.max(path.settle, 0.85);
+// Scroll moves the scene beneath the camera. Bound the outstanding distance
+// so a restored page position cannot sweep a cat across the viewport.
+export function scrollFlight(path: FlightPath, delta: number, scale = 0.5) {
+  const limit = 200 * scale;
+  path.scrollRemaining = clamp(path.scrollRemaining + delta * scale, -limit, limit);
 }
 
 // Bend sideways around an approaching pointer or control. Stop dodging close to
@@ -95,7 +86,7 @@ function dodge(path: FlightPath, obstacle?: Point) {
 }
 
 export function stepFlight(
-  path: FlightPath, stage: Stage, seconds: number, cursor?: Point, control?: Point
+  path: FlightPath, stage: Stage, seconds: number, cursor?: Point, control?: Point, realSeconds = seconds
 ) {
   const { width, height, halfWidth, halfHeight } = stage;
   path.immunity = Math.max(0, path.immunity - seconds);
@@ -111,14 +102,13 @@ export function stepFlight(
       path.impact = null;
       path.dizzy = hit.dizzy;
     }
-  } else if (path.dizzy > 0 || path.airborne > 0 || path.drift > 0) {
-    const drag = Math.exp(-seconds * (path.dizzy > 0 ? 2.6 : path.drift > 0 ? 3.6 : 1.8));
-    if (path.dizzy > 0 || path.airborne > 0) path.vx *= drag;
+  } else if (path.dizzy > 0 || path.airborne > 0) {
+    const drag = Math.exp(-seconds * (path.dizzy > 0 ? 2.6 : 1.8));
+    path.vx *= drag;
     path.vy *= drag;
     if (path.airborne > 0) path.vy += 1100 * seconds;
     path.dizzy = Math.max(0, path.dizzy - seconds);
     path.airborne = Math.max(0, path.airborne - seconds);
-    path.drift = Math.max(0, path.drift - seconds);
   } else {
     path.phase += seconds * path.frequency;
     const { vertical, phase, sign, pace, sway, target } = path;
@@ -133,7 +123,13 @@ export function stepFlight(
     path.vy += ((vertical ? along : across) - path.vy) * blend;
   }
   path.x += path.vx * seconds;
-  path.y += path.vy * seconds;
+  // Shift the lane too, so steering and trail pitch see the same flight
+  // as before the scroll. Camera motion is independent of the cat's speed.
+  const shift = path.scrollRemaining * (1 - Math.exp(-4.2 * realSeconds));
+  path.scrollRemaining -= shift;
+  path.scrollVy = realSeconds ? shift / realSeconds : 0;
+  path.y += path.vy * seconds + shift;
+  if (!path.vertical && height) path.target += shift / height;
   // Resume the original cruise speed from here, without homing back to the
   // old lane or dodging the pointer immediately after a drop.
   if (path.settle > 0) path.target = path.vertical ? path.x / width : path.y / height;

@@ -1094,10 +1094,14 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   const dialog = page.getByRole('dialog', { name: 'Nyan effects' });
   await dialog.getByRole('slider', { name: 'Roamers on screen' }).press('Home');
   await dialog.getByRole('slider', { name: 'Banner chance' }).press('End');
+  const follow = dialog.getByRole('slider', { name: 'Follow page scroll' });
+  await expect(follow).toHaveValue('50');
+  await follow.press('End');
   await dialog.getByRole('slider', { name: 'Cat launch interval' }).press('End');
   await dialog.getByRole('button', { name: 'Save effects' }).click();
   await expect(dialog).toBeHidden();
   await page.reload();
+  expect((await readPersonal(request, e2eProfileId)).value.values.neonScrollPercent).toBe('200');
   const banner = page.locator('.puppy-runner[data-flight="banner"]');
   await expect(banner).toBeInViewport({ ratio: 0.95 });
   await expect(cat).toHaveCount(0);

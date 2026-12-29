@@ -73,7 +73,7 @@ it.each([-1, 1])('keeps coasting after a scroll in direction %i without returnin
 });
 
 it('keeps a large scroll from sweeping a centered cat offscreen', () => {
-  const path = { ...flightPath(stage, 'prop', center), vertical: false, vy: 80, sway: 0 };
+  const path = { ...flightPath(stage, 'prop', center), vertical: false, vy: 80, sway: 0, target: 0.5 };
   scrollFlight(path, -920);
   for (let i = 0; i < 60; i++) expect(stepFlight(path, stage, 1 / 60)).toBe(false);
   expect(center.y - path.y).toBeGreaterThan(60);
@@ -99,12 +99,38 @@ it.each([[1, 0], [-1, 0], [-2, 3], [-1, -4], [4, -1], [0, 1], [0, -1]])(
   }
 );
 
-it('bounds repeated scroll impulses and brakes on reversal', () => {
-  const path = { ...flightPath(stage, 'roamer', center), vy: 0 };
+it('bounds repeated scrolling and cancels pending movement on reversal', () => {
+  const path = flightPath(stage, 'roamer', center);
   for (let i = 0; i < 10; i++) scrollFlight(path, 120);
-  expect(path.vy).toBeLessThanOrEqual(420);
-  const speed = path.vy;
-  scrollFlight(path, -100);
-  expect(path.vy).toBeLessThan(speed);
-  expect(path.vy).toBeGreaterThan(0);
+  expect(path.scrollRemaining).toBe(100);
+  scrollFlight(path, -200);
+  expect(path.scrollRemaining).toBe(0);
+});
+
+it.each([0, 0.5, 1, 2])('moves the scene at %ix without pitching the cat or changing its flight', (scale) => {
+  const plain = { ...flightPath(stage, 'roamer', center), vertical: false, vx: 120, vy: 35 };
+  const shifted = { ...plain };
+  scrollFlight(shifted, -80, scale);
+  for (let frame = 0; frame < 120; frame++) {
+    stepFlight(plain, stage, 1 / 60);
+    stepFlight(shifted, stage, 1 / 60);
+    expect(shifted.vx).toBeCloseTo(plain.vx, 8);
+    expect(shifted.vy).toBeCloseTo(plain.vy, 8);
+  }
+  expect(shifted.y - plain.y).toBeCloseTo(-80 * scale, 1);
+});
+
+it('keeps the same camera motion at different flight speeds and throughout a throw', () => {
+  const slow = flightPath(stage, 'banner', center);
+  const fast = { ...slow };
+  release(fast, { x: 400, y: -200 });
+  const control = { ...fast };
+  scrollFlight(slow, 120);
+  scrollFlight(fast, 120);
+  stepFlight(slow, stage, 0.01, undefined, undefined, 0.02);
+  stepFlight(fast, stage, 0.02);
+  stepFlight(control, stage, 0.02);
+  expect(fast.scrollRemaining).toBeCloseTo(slow.scrollRemaining);
+  expect(fast.vy).toBe(control.vy);
+  expect(fast.vx).toBe(control.vx);
 });

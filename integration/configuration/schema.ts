@@ -353,6 +353,7 @@ export const neonPoolKeys = [
 
 export const neonLaunchRanges = {
   neonRoamerCount: [0, 8],
+  neonScrollPercent: [0, 200],
   neonBannerChance: [0, 100],
   neonCatSize: [56, 240],
   neonCatSizeSD: [0, 100],

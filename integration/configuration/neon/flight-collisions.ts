@@ -69,7 +69,7 @@ function impact(body: Body, vx: number, vy: number, dx: number, dy: number, dura
   };
   path.immunity = duration + 0.48;
   path.airborne = Math.min(path.airborne, 0.18);
-  path.drift = 0;
+  path.scrollRemaining = path.scrollVy = 0;
   if (impulse >= 80) {
     path.vertical = Math.abs(to.y) > Math.abs(to.x);
     path.sign = Math.sign(path.vertical ? to.y : to.x) || path.sign;
@@ -140,7 +140,10 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0) {
   q.x += nx * correction * shareB;
   q.y += ny * correction * shareB;
 
-  const closing = (ax - bx) * nx + (ay - by) * ny;
+  // Common camera movement cancels out. It can still carry a cat into
+  // a stationary one held by the player.
+  const relativeScroll = (a.held ? 0 : p.scrollVy) - (b.held ? 0 : q.scrollVy);
+  const closing = (ax - bx) * nx + (ay - by + relativeScroll) * ny;
   if (closing <= 0) return;
   // Spend a few frames compressing and releasing, less time for fast hits.
   const duration = clamp(Math.min(a.radius, b.radius) * 0.95 / closing, 0.035, 0.105);

@@ -1,7 +1,9 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { flightCircle, orientCenter } from './flight-shape';
 import { joinFlights } from './flight-loop';
 import { clamp, flightPath, release, scrollFlight, stepFlight, trailAngle, type FlightKind, type Point } from './flight-motion';
+
+export const ScrollScale = createContext(0.5);
 
 type FlightOptions = {
   kind: FlightKind;
@@ -50,12 +52,13 @@ function sample(event: PointerEvent): Sample {
 
 export function useCatFlight(options: FlightOptions) {
   const actor = useRef<HTMLButtonElement>(null);
-  const latest = useRef(options);
+  const scrollScale = useContext(ScrollScale);
+  const latest = useRef({ ...options, scrollScale });
   const suppressClick = useRef(false);
   const { kind, moving, repeat, reverse, lane, storageKey, trail, assetId } = options;
   const [arrival, setArrival] = useState<'initial' | 'waiting' | 'edge'>('initial');
   const pathRef = useRef<ReturnType<typeof flightPath> | null>(null);
-  useLayoutEffect(() => { latest.current = options; });
+  useLayoutEffect(() => { latest.current = { ...options, scrollScale }; });
 
   useLayoutEffect(() => {
     if (arrival === 'waiting') {
@@ -229,7 +232,7 @@ export function useCatFlight(options: FlightOptions) {
         nextCheck = now + 200;
       }
       advanced = true;
-      if (!stepFlight(path, stage, dt * rate(), cursor, control)) return false;
+      if (!stepFlight(path, stage, dt * rate(), cursor, control, dt)) return false;
       exited = true;
       if (repeat) setArrival('waiting');
       latest.current.onExit?.();
@@ -252,7 +255,7 @@ export function useCatFlight(options: FlightOptions) {
       const x = bounds.left + path.x + offsetX;
       const y = bounds.top + path.y + offsetY;
       if (x >= panel.left && x <= panel.right && y >= panel.top && y <= panel.bottom) {
-        scrollFlight(path, delta);
+        scrollFlight(path, delta, latest.current.scrollScale);
       }
     }
 
