@@ -1215,24 +1215,35 @@ for (const { borders, width, muted, drag } of [
     if (drag) {
       // Grab the cold cat before the shot reaches it. Test both the animation
       // loop and a single pointer event that sweeps across the incoming cat.
-      await page.mouse.move(target.x, target.y);
-      await page.mouse.down();
+      const touch = drag === 'swipe' ? await page.context().newCDPSession(page) : null;
+      if (touch) {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [target] });
+      } else {
+        await page.mouse.move(target.x, target.y);
+        await page.mouse.down();
+      }
       await expect(cats.first()).toHaveAttribute('data-dragging', 'true');
       const before = (await cats.first().boundingBox())!;
-      const dx = drag === 'swipe' ? 130 : 0;
-      if (dx) await page.mouse.move(target.x + dx, target.y);
-      else await page.clock.runFor(112);
+      const dx = touch ? 130 : 0;
+      if (touch) {
+        await touch.send('Input.dispatchTouchEvent', {
+          type: 'touchMove', touchPoints: [{ x: target.x + dx, y: target.y }]
+        });
+      } else await page.clock.runFor(112);
       await expect(cats).toHaveCount(2);
       await expect(cats.first()).toHaveAttribute('data-dragging', 'true');
       await expect(cats.first()).toHaveAttribute('data-heat', '50');
       const merged = (await cats.first().boundingBox())!;
       expect(merged.x + merged.width / 2).toBeCloseTo(before.x + before.width / 2 + dx, 0);
-      if (drag === 'swipe') {
-        await page.mouse.move(target.x + dx, target.y + 44);
+      if (touch) {
+        await touch.send('Input.dispatchTouchEvent', {
+          type: 'touchMove', touchPoints: [{ x: target.x + dx, y: target.y + 44 }]
+        });
         const moved = (await cats.first().boundingBox())!;
         expect(moved.y - merged.y).toBeCloseTo(44, 0);
-      }
-      await page.mouse.up();
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await touch.detach();
+      } else await page.mouse.up();
       await page.clock.runFor(16);
       await expect(cats.first()).toHaveAttribute('data-dragging', 'false');
     } else {
