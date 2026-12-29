@@ -25,8 +25,3 @@ runtime/live
 runtime/munda-supabase
 
 .dev-runtime-mode
-
-# Local Godot cache and launcher builds
-games/sump-run/.godot
-launcher/sump-run
-launcher/.sump-run-*

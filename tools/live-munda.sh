@@ -6,7 +6,7 @@ cd "$ROOT"
 umask 0002
 
 usage() {
-    printf '%s\n' "Usage: $0 {start|deploy|game|stop|restart|status|config}"
+    printf '%s\n' "Usage: $0 {start|deploy|stop|restart|status|config}"
 }
 
 compose() {
@@ -18,17 +18,6 @@ compose() {
         --env-file .env.local \
         --env-file runtime/munda-supabase/env \
         -f compose.yaml -f compose.munda-live.yaml "$@"
-}
-
-release_game() {
-    ./tools/sump-run.sh build
-    ./tools/sump-run.sh test
-    ./tools/sump-run.sh export
-}
-
-reload_launcher() {
-    compose exec -T home nginx -t
-    compose exec -T home nginx -s reload
 }
 
 start() {
@@ -44,11 +33,7 @@ start() {
         export WARHAMMER_PARENT_REVISION MUNDA_SOURCE_REVISION
         compose build munda-web
     fi
-    if [ "$1" = deploy ] || [ ! -s launcher/sump-run/game.pck ] || [ ! -s launcher/sump-run/game.wasm ] || [ ! -s launcher/sump-run/game.js ]; then
-        release_game
-    fi
     compose up -d --no-build --wait home munda-web
-    reload_launcher
 }
 
 stop() {
@@ -66,7 +51,6 @@ status() {
 
 case "${1:-}" in
     start|deploy) start "$1" ;;
-    game) release_game; compose up -d --no-build --no-deps --wait home; reload_launcher ;;
     stop) stop ;;
     restart) stop; start start ;;
     status) status ;;

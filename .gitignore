@@ -20,8 +20,3 @@ integration/unit-art/model-photo-public/
 
 # Local runtime selection
 /.dev-runtime-mode
-
-# Local Godot cache and published browser export
-/games/sump-run/.godot/
-/launcher/sump-run/
-/launcher/.sump-run-*/
