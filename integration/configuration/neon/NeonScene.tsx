@@ -1,3 +1,4 @@
+import type { SpriteTap } from '../SpriteBanner';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { findNeonArt, findNeonModel, neonFlightBudget, propLayers, hasBackdrop, neonFonts, neonPool, stillNeonArt, type NeonArt, type NeonValues } from './neon-catalogue';
 import { DraggableNeonActor } from './DraggableNeonActor';
@@ -58,7 +59,7 @@ function FloatingProp({ profileId, pool, moving, onPet }: {
   profileId: string;
   pool: ReturnType<typeof propDeck>;
   moving: boolean;
-  onPet?: () => void;
+  onPet?: SpriteTap;
 }) {
   const [trip, setTrip] = useState(0);
   const { role, id, slot } = pool[trip % pool.length];
@@ -97,7 +98,7 @@ function Roamer({ slot, pool, moving, mean, sd, onPet, queueReturn }: {
   moving: boolean;
   mean: number;
   sd: number;
-  onPet?: () => void;
+  onPet?: SpriteTap;
 }) {
   const [trip, setTrip] = useState(() => ({ index: slot, width: catWidth(mean, sd) }));
   const cat = pool[trip.index % pool.length];
@@ -115,7 +116,7 @@ function Roamer({ slot, pool, moving, mean, sd, onPet, queueReturn }: {
       type="button"
       className="neon-scene__actor neon-scene__wanderer"
       aria-label={`Pet ${cat.character} · Roamer ${slot + 1}`}
-      aria-description="Drag to move, flick to throw, or use the arrow keys. Press Home to reset."
+      aria-description="Tap for a banner. Drag to move, flick to throw, or use the arrow keys. Press Home to reset."
       style={{
         width: `min(${trip.width}px, 70vw)`,
         left: `${10 + (slot * 37) % 62}%`,
@@ -132,7 +133,7 @@ export function NeonScene({ profileId, values, paused, onPet, backdropOnly = fal
   values: NeonValues;
   paused: boolean;
   backdropOnly?: boolean;
-  onPet?: () => void;
+  onPet?: SpriteTap;
 }) {
   const [allowMotion, setAllowMotion] = useState(() => !document.hidden && !matchMedia(motionQuery).matches);
   useEffect(() => {

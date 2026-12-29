@@ -1,3 +1,4 @@
+import type { SpriteTap } from './SpriteBanner';
 import { FacetedCat } from './PetSprites';
 import { nyanVariants, type NyanVariant } from './nyan-cat/variants';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
@@ -152,7 +153,7 @@ export function CatArt({
 function Runner({ style, flight, onPet, onFlightEnd }: {
   style: Art;
   flight: Flight;
-  onPet: () => void;
+  onPet: SpriteTap;
   onFlightEnd: (id: number) => void;
 }) {
   const nyan = flight.variant;
@@ -171,11 +172,11 @@ function Runner({ style, flight, onPet, onFlightEnd }: {
     moving: true, reverse, lane, speed: speeds[speed], assetId: nyan.id,
     trail: style === 'pixel' ? 'horizontal' : undefined,
     onExit: () => onFlightEnd(flight.id),
-    onPet: () => {
+    onPet: (actor) => {
       const next = (speed + 1) % speeds.length;
       setSpeed(next);
       setReaction(reactions[next]);
-      onPet();
+      onPet(actor, style === 'pixel' ? nyan.id : 'trans-cat');
     }
   });
   return (
@@ -184,7 +185,7 @@ function Runner({ style, flight, onPet, onFlightEnd }: {
       type="button"
       className={`puppy-runner ${reverse && flight.banner ? 'return-trip' : 'from-left'}`}
       aria-label={`Pet ${style === 'pixel' ? nyan.name : 'the trans cat'}. Speed ${speeds[speed]}×`}
-      aria-description="Drag to move, flick to throw, or use the arrow keys."
+      aria-description="Tap for a banner. Drag to move, flick to throw, or use the arrow keys."
       style={{ '--cat-width': `min(${flight.width}px, 70vw)` } as CSSProperties}
       data-nyan-variant={nyan.id}
       data-flight={flight.banner ? 'banner' : 'roamer'}
@@ -231,7 +232,7 @@ function selectVariants(variants: readonly NyanVariant[], chance: number, maximu
 function NyanFlights({ plan, style, onPet, onNyanCrossing }: {
   style: Art;
   plan: NyanFlightPlan;
-  onPet: () => void;
+  onPet: SpriteTap;
   onNyanCrossing?: (crossing: boolean) => void;
 }) {
   const [captions] = useState(() => shuffleMessages(banners));
@@ -345,7 +346,7 @@ export function PuppyParade({
   nyan: NyanVariant;
   interval: number;
   puppies: boolean;
-  onPet: () => void;
+  onPet: SpriteTap;
   onNyanCrossing?: (crossing: boolean) => void;
   flightPlan?: NyanFlightPlan;
   paused?: boolean;

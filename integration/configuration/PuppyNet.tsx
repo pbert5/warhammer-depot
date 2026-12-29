@@ -17,6 +17,8 @@ import { PuppyCompanion } from './PuppyCompanion';
 import { PuppyTransition } from './PuppyTransition';
 import { attachBursts } from './puppy-bursts';
 import { NewsCrawl } from './NewsCrawl';
+import { SpriteBanner, type SpriteTap } from './SpriteBanner';
+import { createSpriteReplies } from './messages/sprite-replies';
 import pats from './messages/pats.json';
 import { shuffleMessages } from './messages/shuffle';
 
@@ -58,7 +60,12 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
   }, [catalogue, scene]);
   const [level, setLevel] = useState(() => puppyLevel(profileId));
   const [panel, setPanel] = useState(false);
-  const [notice, setNotice] = useState<'heart' | 'buddy' | 'cat' | null>(null);
+  const [notice, setNotice] = useState<{
+    source: 'heart' | 'buddy' | 'cat';
+    actor?: HTMLButtonElement;
+    message?: string;
+  } | null>(null);
+  const [nextReply] = useState(createSpriteReplies);
   const [replies] = useState(() => shuffleMessages(pats));
   const [paused, setPaused] = useState(false);
   const sound = useFlightSound(neon && !paused ? level : 0);
@@ -84,7 +91,7 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
 
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), notice === 'heart' ? 1900 : 2600);
+    const timer = window.setTimeout(() => setNotice(null), notice.source === 'heart' ? 1900 : 3000);
     return () => window.clearTimeout(timer);
   }, [notice, pets]);
 
@@ -108,13 +115,20 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
   }, [paused, options.puppyBursts]);
 
   const reply = replies[(pets - 1) % replies.length];
-  const pat = (source: 'heart' | 'buddy' | 'cat') => {
+  const pat = (source: 'heart' | 'buddy' | 'cat', actor?: HTMLButtonElement, assetId?: string) => {
     setPets((count) => count + 1);
-    setNotice(source);
+    const tap = { source, actor };
+    setNotice(tap);
+    if (assetId) {
+      // Ignore a slow download if a newer tap has already taken its place.
+      void nextReply(assetId).catch(() => undefined).then((phrase) => {
+        setNotice((current) => current === tap ? { ...tap, message: phrase ?? '' } : current);
+      });
+    }
   };
-  const petCat = () => {
+  const petCat: SpriteTap = (actor, assetId) => {
     if (!neon) puppySound('cat', level);
-    pat('cat');
+    pat('cat', actor, assetId ?? 'nyan-cat');
   };
   const overlay = (
     <div data-puppy-original="" className="puppynet">
@@ -191,14 +205,11 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
             />
           </Suspense>
         )}
-        {(notice === 'heart' || notice === 'cat') && (
-          <div
-            key={pets}
-            className={notice === 'heart' ? 'puppynet-pet' : 'puppynet-cat-reply'}
-            role="status"
-          >
-            {reply}
-          </div>
+        {notice?.source === 'heart' && (
+          <div key={pets} className="puppynet-pet" role="status">{reply}</div>
+        )}
+        {notice?.actor && notice.message !== undefined && (
+          <SpriteBanner key={pets} actor={notice.actor} message={notice.message || reply} />
         )}
         <PuppyParade
           style={neon ? 'pixel' : options.puppyStyle}
@@ -216,9 +227,9 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
           pet={options.puppyCompanion}
           style={options.puppyStyle}
           paused={paused}
-          patNumber={notice === 'buddy' ? pets : 0}
-          message={notice === 'buddy' ? reply : undefined}
-          onPet={() => pat('buddy')}
+          patNumber={notice?.source === 'buddy' ? pets : 0}
+          message={notice?.source === 'buddy' && notice.message !== undefined ? notice.message || reply : undefined}
+          onPet={() => pat('buddy', undefined, options.puppyCompanion)}
         />
       )}
       {!paused && options.puppyTransitions === 'true' && <PuppyTransition />}

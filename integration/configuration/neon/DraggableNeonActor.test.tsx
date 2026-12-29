@@ -132,7 +132,7 @@ it('resumes after a drag or a lost capture without petting or storing the drop',
   fireEvent.lostPointerCapture(actor, pointer);
   expect(actor).toHaveAttribute('data-dragging', 'false');
   fireEvent.click(actor, { detail: 1 });
-  expect(pet).toHaveBeenCalledOnce();
+  expect(pet).not.toHaveBeenCalled();
 });
 
 it('removes a departed prop and waits before a fresh instance enters', () => {
@@ -172,4 +172,30 @@ it('takes a fresh scroll baseline when the router replaces the content panel', (
   fireEvent.scroll(content);
   act(() => vi.advanceTimersByTime(80));
   expect(y()).toBeLessThan(start - 6);
+});
+
+it('only pets on a short tap or keyboard activation, never after a grab or cancellation', () => {
+  const pet = vi.fn();
+  const { actor } = renderWinky('tap', false, pet);
+  Object.assign(actor, { setPointerCapture: vi.fn() });
+  function pointer(type: string, x: number, time: number) {
+    const event = new PointerEvent(type, { pointerId: 2, pointerType: 'touch', button: 0, clientX: x, clientY: 60 });
+    Object.defineProperty(event, 'timeStamp', { value: time });
+    fireEvent(actor, event);
+  }
+  function press(end: string, x: number, duration: number) {
+    pointer('pointerdown', 60, 0);
+    pointer('pointermove', x, 10);
+    pointer(end, 60, duration);
+    fireEvent.click(actor, { detail: 1 });
+  }
+  press('pointerup', 64, 50);
+  press('pointerup', 60, 500);
+  press('pointercancel', 60, 15);
+  press('lostpointercapture', 60, 10);
+  expect(pet).not.toHaveBeenCalled();
+  fireEvent.click(actor, { detail: 0 });
+  press('pointerup', 63, 100);
+  expect(pet).toHaveBeenCalledTimes(2);
+  expect(pet).toHaveBeenCalledWith(actor, 'winky--x2');
 });

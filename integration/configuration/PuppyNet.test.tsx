@@ -39,19 +39,26 @@ const buddy = () => button(/^Pet Puppygirl goblin/);
 const speech = () => document.querySelector('.puppy-companion__speech')?.textContent;
 const popup = () => document.querySelector('.puppynet-pet');
 
+async function tapPet(target: Element, detail = 1) {
+  await act(async () => {
+    fireEvent.click(target, { detail });
+    await vi.dynamicImportSettled();
+  });
+}
+
 function advance(ms: number) {
   act(() => {
     vi.advanceTimersByTime(ms);
   });
 }
 
-it('counts every pat and gives only the chosen control its message', () => {
+it('counts every pat and gives only the chosen control its message', async () => {
   render(<PuppyNet />);
   expect(counter()).toHaveTextContent('0000');
-  fireEvent.click(buddy(), { detail: 1 });
+  await tapPet(buddy());
   expect(counter()).toHaveTextContent('0001');
   const first = speech();
-  expect(pats).toContain(first);
+  expect(first).toBeTruthy();
   expect(popup()).toBeNull();
 
   fireEvent.click(counter());
@@ -61,10 +68,10 @@ it('counts every pat and gives only the chosen control its message', () => {
   expect(second).not.toBe(first);
   expect(speech()).toBeFalsy();
 
-  fireEvent.click(buddy(), { detail: 1 });
+  await tapPet(buddy());
   expect(counter()).toHaveTextContent('0003');
   expect(popup()).toBeNull();
-  expect(pats).toContain(speech());
+  expect(speech()).toBeTruthy();
   expect([first, second]).not.toContain(speech());
   advance(5000);
   expect(speech()).toBeFalsy();
@@ -92,7 +99,7 @@ it('flies the selected Nyan Cat variant', () => {
   expect(runner.querySelector('img')).toHaveAttribute('src', expect.stringContaining('lime.gif'));
 });
 
-it.each(['classic', 'pixel', 'poly'])('cycles %s cat speeds and replies without using the heart or buddy bubble', style => {
+it.each(['classic', 'pixel', 'poly'])('cycles %s cat speeds and replies without using the heart or buddy bubble', async style => {
   personal.values.puppyStyle = style;
   personal.values.puppyInterval = '15';
   const { container } = render(<PuppyNet />);
@@ -110,14 +117,16 @@ it.each(['classic', 'pixel', 'poly'])('cycles %s cat speeds and replies without 
   expect(popup()).toHaveTextContent(/\S/);
   const seen = new Set([popup()?.textContent]);
   for (const [rate, reaction] of [[1.85, 'surprise'], [0.55, 'love'], [1, 'wink']] as const) {
-    fireEvent.click(runner);
+    await tapPet(runner);
     expect(runner).toHaveAttribute('data-reaction', reaction);
     expect(runner).toHaveAccessibleName(`Pet ${cat}. Speed ${rate}×`);
     expect(runner).toHaveAttribute('data-speed', String(rate));
     expect(popup()).toBeNull();
     expect(speech()).toBeFalsy();
-    const reply = container.querySelector('.puppynet-cat-reply')?.textContent;
-    expect(pats).toContain(reply);
+    expect(container.querySelector('.puppynet-cat-reply')).toBeNull();
+    expect(runner).toHaveAttribute('data-reply', 'true');
+    const reply = container.querySelector('.sprite-banner')?.textContent;
+    expect(reply).toBeTruthy();
     expect(seen.has(reply)).toBe(false);
     seen.add(reply);
     advance(200);
@@ -127,17 +136,18 @@ it.each(['classic', 'pixel', 'poly'])('cycles %s cat speeds and replies without 
   expect(runner).not.toHaveAttribute('data-reaction');
   expect(runner.querySelector('.cat-reaction')).toBeNull();
   advance(2000);
-  expect(container.querySelector('.puppynet-cat-reply')).toBeNull();
+  expect(container.querySelector('.sprite-banner')).toBeNull();
+  expect(runner).not.toHaveAttribute('data-reply');
 });
 
-it('interrupts travel for pixel reactions, then picks up the outing again', () => {
+it('interrupts travel for pixel reactions, then picks up the outing again', async () => {
   const { container } = render(<PuppyNet />);
   const pet = container.querySelector<HTMLElement>('.puppy-companion')!;
   advance(2400);
   expect(pet.dataset.action).toBe('trot');
   const start = pet.style.transform;
   for (const pose of ['love', 'peek', 'wiggle', 'kiss']) {
-    fireEvent.click(buddy());
+    await tapPet(buddy());
     expect(pet.dataset.action).toBe(pose);
     expect(speech()).toBeTruthy();
     expect(popup()).toBeNull();
@@ -150,7 +160,7 @@ it('interrupts travel for pixel reactions, then picks up the outing again', () =
   expect(pet.dataset.action).toBe('squint');
 });
 
-it('ignores the click after a drag but still accepts keyboard activation', () => {
+it('ignores the click after a drag but still accepts keyboard activation', async () => {
   render(<PuppyNet />);
   const hit = buddy();
   Object.assign(hit, { setPointerCapture: vi.fn() });
@@ -164,7 +174,7 @@ it('ignores the click after a drag but still accepts keyboard activation', () =>
 
   // jsdom does not synthesize the native button click for Enter or Space.
   act(() => hit.focus());
-  fireEvent.click(hit, { detail: 0 });
+  await tapPet(hit, 0);
   expect(counter()).toHaveTextContent('0001');
   expect(speech()).toBeTruthy();
   expect(popup()).toBeNull();
@@ -199,7 +209,7 @@ it('lets the default 8-bit buddy change actions and travel, and honors pause and
   expect(moving.positions.size).toBeGreaterThan(6);
 });
 
-it('keeps an explicitly selected 8-bit buddy still with reduced motion', () => {
+it('keeps an explicitly selected 8-bit buddy still with reduced motion', async () => {
   personal.values.puppyStyle = 'pixel';
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('prefers-reduced-motion'),
@@ -212,7 +222,7 @@ it('keeps an explicitly selected 8-bit buddy still with reduced motion', () => {
   const still = sampleMotion(companion);
   expect(still.actions.size).toBe(1);
   expect(still.positions.size).toBe(1);
-  fireEvent.click(buddy());
+  await tapPet(buddy());
   expect(speech()).toBeTruthy();
   expect(popup()).toBeNull();
 });

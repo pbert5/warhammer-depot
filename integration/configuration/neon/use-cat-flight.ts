@@ -1,3 +1,4 @@
+import type { SpriteTap } from '../SpriteBanner';
 import { createContext, useContext, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { flightCircle, flightMass, flightShape, orientCenter, orientShape, type FlightShape } from './flight-shape';
 import { joinFlights } from './flight-loop';
@@ -41,7 +42,7 @@ type FlightOptions = {
   speed?: number;
   storageKey?: string;
   onExit?: () => void;
-  onPet?: () => void;
+  onPet?: SpriteTap;
 };
 
 const nudges: Record<string, Point> = {
@@ -428,10 +429,13 @@ export function useCatFlight(options: FlightOptions) {
 
     function end(event: PointerEvent) {
       if (!drag || event.pointerId !== drag.id) return;
-      const { moved, samples } = drag;
+      const { moved, samples, origin } = drag;
       drag = undefined;
       button.dataset.dragging = 'false';
-      suppressClick.current = moved;
+      // A stationary grab or cancelled capture can still dispatch a click.
+      suppressClick.current = moved || event.type !== 'pointerup' ||
+        event.timeStamp - origin.time >= 500 ||
+        Math.hypot(event.clientX - origin.x, event.clientY - origin.y) >= 4;
       if (!moved) return;
       if (!moving) {
         if (event.type === 'pointerup') gesture('drop');
@@ -546,11 +550,11 @@ export function useCatFlight(options: FlightOptions) {
   if (arrival === 'waiting') return null;
   return {
     ref: actor,
-    onClick(event: MouseEvent) {
+    onClick(event: MouseEvent<HTMLButtonElement>) {
       event.stopPropagation();
       if (event.detail && suppressClick.current) return;
       petSound.current?.();
-      options.onPet?.();
+      options.onPet?.(event.currentTarget, assetId);
     }
   };
 }

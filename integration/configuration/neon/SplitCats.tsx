@@ -1,10 +1,11 @@
+import type { SpriteTap } from '../SpriteBanner';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { SplitFlight, useCatFlight, type FragmentFlight } from './use-cat-flight';
 
 function Half({ fragment, paused, onPet, onExit }: {
   fragment: FragmentFlight;
   paused: boolean;
-  onPet: () => void;
+  onPet: SpriteTap;
   onExit: () => void;
 }) {
   const flight = useCatFlight({
@@ -26,7 +27,7 @@ function Half({ fragment, paused, onPet, onExit }: {
 export function SplitCats({ children, paused, onPet }: {
   children: ReactNode;
   paused: boolean;
-  onPet: () => void;
+  onPet: SpriteTap;
 }) {
   const next = useRef(0);
   const live = useRef(new Map<number, FragmentFlight>());
