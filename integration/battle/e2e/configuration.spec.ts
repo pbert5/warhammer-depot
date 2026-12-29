@@ -1077,6 +1077,62 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   await expect(counter).toHaveText('0000');
 });
 
+// The cat is 12 source pixels ahead of the center of these 52px sprites.
+const flyingCatCenter = (cat: Locator) => cat.evaluate((button) => {
+  const box = button.getBoundingClientRect();
+  const radians = parseFloat(getComputedStyle(button).rotate) * Math.PI / 180 || 0;
+  const offset = 12 * (button as HTMLElement).offsetWidth / 52 *
+    ((button as HTMLElement).dataset.facing === 'left' ? -1 : 1);
+  return {
+    x: box.x + box.width / 2 + offset * Math.cos(radians),
+    y: box.y + box.height / 2 + offset * Math.sin(radians)
+  };
+});
+
+test('Nyan lets a Roamer cross the balloon, then hit only the cat below it', async ({
+  page, request, e2eProfileId
+}) => {
+  const current = await readPersonal(request, e2eProfileId);
+  const saved = await request.put('/api/profile-configuration', {
+    headers: profileHeaders(e2eProfileId, { 'if-match': current.etag }),
+    data: { ...current.value, values: {
+      ...current.value.values, visualTheme: 'Nyan', neonExtreme: 'true', neonIntensity: 'max',
+      neonRoamerCount: '1', neonLaunchLimit: '2', neonPropLimit: '1', neonLaunchInterval: '0',
+      neonCatSize: '96', neonCatSizeSD: '0', neonCatPool: '["aqua--gif","lime--gif"]',
+      neonBalloonPool: '["blue-nyan-balloon--gif"]', neonWinkyPool: '[]', neonMiscPool: '[]',
+      neonModelPool: '[]', puppyCompanion: 'none'
+    } }
+  });
+  expect(saved.ok()).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.clock.install();
+  await page.goto('/settings');
+  const cat = page.locator('.neon-scene__wanderer');
+  const balloon = page.locator('.neon-scene__balloon');
+  await expect(balloon).toBeVisible();
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+  for (const actor of [cat, balloon]) await actor.dispatchEvent('keydown', { key: 'Home' });
+  const start = await flyingCatCenter(cat);
+  const rect = (await balloon.boundingBox())!;
+  const pixel = Math.min(rect.width / 26, rect.height / 51);
+  const x = rect.x + rect.width / 2;
+  const y = rect.y + rect.height / 2;
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await expect(cat).toHaveAttribute('data-dragging', 'true');
+  await page.mouse.move(x - 165, y - 17 * pixel);
+  await page.mouse.move(x + 70, y - 17 * pixel);
+  await page.clock.runFor(96);
+  await expect(balloon).not.toHaveAttribute('data-dizzy', 'true');
+  expect(Math.abs((await balloon.boundingBox())!.x - rect.x)).toBeLessThan(20);
+  await page.mouse.move(x - 165, y - 17 * pixel);
+  await page.mouse.move(x - 165, y + 11 * pixel);
+  await page.mouse.move(x, y + 11 * pixel);
+  await page.clock.runFor(96);
+  await expect(balloon).toHaveAttribute('data-dizzy', 'true');
+  await page.mouse.up();
+});
+
 test('Nyan cats can bat, throw and catch each other mid-rebound', async ({ page, request, e2eProfileId }) => {
   const current = await readPersonal(request, e2eProfileId);
   const saved = await request.put('/api/profile-configuration', {
@@ -1095,26 +1151,15 @@ test('Nyan cats can bat, throw and catch each other mid-rebound', async ({ page,
   const cats = page.locator('.neon-scene__wanderer');
   await expect(cats).toHaveCount(2);
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
-  // The cat is 12 source pixels ahead of the center of these 52px sprites.
-  const center = (cat: Locator) => cat.evaluate((button) => {
-    const box = button.getBoundingClientRect();
-    const radians = parseFloat(getComputedStyle(button).rotate) * Math.PI / 180 || 0;
-    const offset = 12 * (button as HTMLElement).offsetWidth / 52 *
-      ((button as HTMLElement).dataset.facing === 'left' ? -1 : 1);
-    return {
-      x: box.x + box.width / 2 + offset * Math.cos(radians),
-      y: box.y + box.height / 2 + offset * Math.sin(radians)
-    };
-  });
   const grab = async (cat: Locator) => {
-    const { x, y } = await center(cat);
+    const { x, y } = await flyingCatCenter(cat);
     await page.mouse.move(x, y);
     await page.mouse.down();
     await expect(cat).toHaveAttribute('data-dragging', 'true');
   };
   const lineUp = async () => {
     for (const cat of [cats.first(), cats.last()]) await cat.dispatchEvent('keydown', { key: 'Home' });
-    const target = await center(cats.last());
+    const target = await flyingCatCenter(cats.last());
     await grab(cats.first());
     await page.mouse.move(target.x - 330, target.y);
     return target;
@@ -1127,8 +1172,8 @@ test('Nyan cats can bat, throw and catch each other mid-rebound', async ({ page,
   expect(await cats.last().evaluate((el) => (el as HTMLElement).style.transform)).toContain('scale');
   await page.clock.runFor(112);
   await expect(cats.last()).toHaveAttribute('data-dizzy', 'true');
-  expect((await center(cats.last())).x).toBeGreaterThan(target.x + 110);
-  expect((await center(cats.first())).x).toBeCloseTo(target.x + 50, 0);
+  expect((await flyingCatCenter(cats.last())).x).toBeGreaterThan(target.x + 110);
+  expect((await flyingCatCenter(cats.first())).x).toBeCloseTo(target.x + 50, 0);
   await expect(cats.first()).not.toHaveAttribute('data-dizzy', 'true');
   await page.mouse.up();
 
@@ -1138,7 +1183,7 @@ test('Nyan cats can bat, throw and catch each other mid-rebound', async ({ page,
     // the target to its starting point for a horizontal shot.
     await page.clock.runFor(112);
     await cats.last().dispatchEvent('keydown', { key: 'Home' });
-    const aim = await center(cats.last());
+    const aim = await flyingCatCenter(cats.last());
     await page.mouse.move(aim.x - 230, aim.y);
     await page.mouse.move(aim.x - 135, aim.y);
     await page.mouse.up();
@@ -1153,10 +1198,10 @@ test('Nyan cats can bat, throw and catch each other mid-rebound', async ({ page,
   await expect(cats.first()).toHaveAttribute('data-dizzy', 'true');
   await expect(cats.first()).toHaveAttribute('data-facing', 'left');
   await expect(cats.last()).not.toHaveAttribute('data-dizzy', 'true');
-  const rebound = await center(cats.first());
+  const rebound = await flyingCatCenter(cats.first());
   await page.clock.runFor(96);
-  expect((await center(cats.first())).x).toBeLessThan(rebound.x - 25);
-  expect((await center(cats.last())).x).toBeCloseTo(block.x, 0);
+  expect((await flyingCatCenter(cats.first())).x).toBeLessThan(rebound.x - 25);
+  expect((await flyingCatCenter(cats.last())).x).toBeCloseTo(block.x, 0);
   // Drag away before release so the stationary block is not also a tap.
   await page.mouse.move(block.x + 60, block.y);
   await page.mouse.up();
@@ -1170,11 +1215,11 @@ test('Nyan cats can bat, throw and catch each other mid-rebound', async ({ page,
   await page.mouse.move(1190, 300);
   await page.clock.runFor(1500);
   await expect(page.locator('[data-dizzy]')).toHaveCount(0);
-  expect((await center(cats.last())).x).toBeCloseTo(1190, 0);
+  expect((await flyingCatCenter(cats.last())).x).toBeCloseTo(1190, 0);
   await page.mouse.up();
-  const before = await center(cats.first());
+  const before = await flyingCatCenter(cats.first());
   await page.clock.runFor(96);
-  expect(await center(cats.first())).not.toEqual(before);
+  expect(await flyingCatCenter(cats.first())).not.toEqual(before);
   await expect(page.locator('.puppynet-counter')).toHaveText('0000');
 });
 
