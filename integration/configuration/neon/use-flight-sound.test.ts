@@ -98,6 +98,7 @@ it('separates grab, throw, wall and spark accents and pins each until the next g
   expect(starts.mock.calls.slice(4, 9)).toEqual(starts.mock.calls.slice(9, 14));
   expect(sources[5].buffer).toBe(sources[10].buffer);
   expect(starts.mock.calls[8].slice(1)).toEqual([0.56, 0.28]);
+  expect(starts.mock.calls[8][0]).toBeLessThan(starts.mock.calls[5][0]);
   expect(createBuffer).toHaveBeenCalledTimes(4);
   expect(decode).toHaveBeenCalledTimes(5);
   sources.forEach(source => source.onended?.());
@@ -185,6 +186,21 @@ it('plays only the wheel cut in flight and reuses its bank when another sprite h
   expect(fetch).toHaveBeenCalledWith(expect.stringContaining('engine.wav'));
   rerender(0);
   expect(stop).toHaveBeenCalledTimes(sources.length);
+});
+
+it('taps a dog, pirate or zombie without loading or playing a meow underneath', async () => {
+  const { starts, decode, createBuffer } = audio();
+  const time = vi.spyOn(performance, 'now').mockReturnValue(0);
+  const { result } = renderHook(useFlightSound, { initialProps: 5 });
+  fireEvent.pointerDown(document);
+  for (const [i, assetId] of ['fiesta-dog--gif', 'pirate--gif', 'zombie--gif'].entries()) {
+    time.mockReturnValue(100 * i);
+    await act(async () => result.current({ ...grab, kind: 'pet', assetId }));
+  }
+  expect(starts).toHaveBeenCalledTimes(3);
+  expect(createBuffer).toHaveBeenCalledTimes(3);
+  expect(decode).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('pet.wav'));
 });
 
 it('lets the simulation run without audio if the sound bank cannot be loaded', async () => {

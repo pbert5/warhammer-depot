@@ -133,14 +133,16 @@ function createPlayer(context: AudioContext, level: number) {
     const family = spriteVoice(actor.assetId ?? '');
     const other = spriteVoice(partner?.assetId ?? '');
     const bike = family === 'biker' ? actor : other === 'biker' ? partner : undefined;
+    const solo = cue.kind === 'pet' && hasVocal(voices[family]);
     const metal = bike && (cue.kind === 'wall' || cue.kind === 'bump')
       ? metalImpact(cue.kind === 'wall' ? cue.speed : Math.min(cue.closing, cue.impulse / 2)) : undefined;
     const [bank, spark, detail, otherDetail, hardware] = await Promise.all([
-      load(cue.kind === 'wheel' ? 'motorcycle' : cue.kind), mix.spark > 0.025 ? load('spark') : undefined,
+      solo ? undefined : load(cue.kind === 'wheel' ? 'motorcycle' : cue.kind),
+      mix.spark > 0.025 ? load('spark') : undefined,
       cue.kind === 'wheel' ? undefined : loadDetail(family), loadDetail(other),
       metal ? load('motorcycle') : undefined
     ]);
-    if (!bank || current !== generation || document.hidden || context.state !== 'running'
+    if ((!bank && !solo) || current !== generation || document.hidden || context.state !== 'running'
       || performance.now() - at > (ambient ? 100 : 400)) return;
     // Leave room for the player's grab and release even during a chain reaction.
     if (active.size >= (ambient ? 14 : 20)) return;
@@ -171,7 +173,7 @@ function createPlayer(context: AudioContext, level: number) {
     }
 
     if (cue.kind === 'wheel') {
-      voice(bank, { offset: 0, duration: 0.1 }, 1);
+      if (bank) voice(bank, { offset: 0, duration: 0.1 }, 1);
       return;
     }
 
@@ -188,14 +190,16 @@ function createPlayer(context: AudioContext, level: number) {
       const buffer = signature(selection, kind, answering ? otherDetail : detail);
       if (!buffer) return;
       const size = bodyVolume(answering && partner ? partner.radius : actor.radius);
-      voice(buffer, { offset: 0, duration: buffer.duration }, volume * size, delay, kind === 'spark');
+      // Let the metal strike come through before the engine revs.
+      const rev = hardware && selection.family === 'biker' && kind !== 'spark';
+      voice(buffer, { offset: 0, duration: buffer.duration }, volume * size, rev ? 0.039 : delay, kind === 'spark');
     }
 
     // Leave the meow up front on normal clicks. A bark, groan or pirate
     // call takes its place, with a little of the gesture left underneath.
     const vocal = !impact && hasVocal(voices[family]);
     const foreground = impact && (voices[family] || voices[other]);
-    voice(bank, pick(cue.kind, lead), vocal ? 0.24 : foreground ? 0.48 : 1);
+    if (bank) voice(bank, pick(cue.kind, lead), vocal ? 0.24 : foreground ? 0.48 : 1);
     accent(lead, cue.kind, vocal ? 1 : impact ? 0.8 : 0.48, 0.005);
     if (spark) {
       const hot = reply && partner && partner.heat > actor.heat ? reply : lead;
@@ -205,7 +209,7 @@ function createPlayer(context: AudioContext, level: number) {
     }
     if (reply) accent(reply, 'bump', 0.8, 0.026);
     if (hardware && metal && bike) {
-      voice(hardware, metal, metal.volume * bodyVolume(bike.radius), 0.009);
+      voice(hardware, metal, metal.volume * bodyVolume(bike.radius), 0.002);
     }
   }
 

@@ -60,7 +60,7 @@ export function metalImpact(speed: number) {
   return {
     offset: speed < 500 ? 0.28 : speed < 1100 ? 0.56 : 0.84,
     duration: 0.28,
-    volume: 0.24 + 0.5 * unit(speed / 1500)
+    volume: 0.36 + 0.48 * unit(speed / 1500)
   };
 }
 

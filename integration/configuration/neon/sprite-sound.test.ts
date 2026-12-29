@@ -3,7 +3,7 @@ import { neonArt, neonModels, stillNeonArt } from './neon-catalogue';
 import { takePicker, type Bank } from './flight-sound';
 import { flightClips } from './flight-clips';
 import { spriteVoice, voices } from './sprite-voices';
-import { renderSignature, signatureCount, signatureRate } from './sprite-sound';
+import { materialFrames, renderSignature, signatureCount, signatureRate } from './sprite-sound';
 
 it('covers all draggable artwork and collapses stills, animations and model revisions', () => {
   const families = new Set<string>();
@@ -73,9 +73,9 @@ it('routes props and their costumes to the matching recorded material', () => {
 });
 
 it('uses the vocal cuts for gestures and the material cuts on impact', () => {
-  const recording = new Int16Array(4 * 6720);
+  const recording = new Int16Array(4 * materialFrames);
   recording.fill(16000, 50, 350);
-  recording.fill(-16000, 2 * 6720 + 50, 2 * 6720 + 350);
+  recording.fill(-16000, 2 * materialFrames + 50, 2 * materialFrames + 350);
   for (const key of ['zombie', 'pirate', 'fiesta-dog']) {
     for (const bank of ['pet', 'grab', 'throw', 'wall', 'bump', 'drop'] as const) {
       const samples = renderSignature(voices[key], bank, 0, recording);
