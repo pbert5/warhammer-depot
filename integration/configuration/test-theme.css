@@ -303,8 +303,8 @@
 .test-example strong { font-size: 1.1rem; line-height: 1.25; }
 .test-example .inline-keyword { min-height: 2rem; font-size: .9rem; }
 .test-group { border-top: 1px solid var(--line-subtle); }
-.test-group summary { cursor: pointer; font-weight: bold; padding-block: .8rem; }
-.test-group summary::marker { color: var(--fg-accent); }
+.test-group > summary { cursor: pointer; font-weight: bold; padding-block: .8rem; }
+.test-group > summary::marker { color: var(--fg-accent); }
 .test-effect { gap: 1rem; font-size: .9rem; }
 .test-effect p { color: var(--fg-muted); font-size: .8rem; line-height: 1.35; }
 .test-effect label { min-height: 2.75rem; cursor: pointer; }

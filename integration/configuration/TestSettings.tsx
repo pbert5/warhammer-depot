@@ -1,15 +1,16 @@
-import { useLayoutEffect, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useState } from 'react';
 import { Check, Layers, RotateCcw } from 'lucide-react';
 import { Button, Sheet, ToggleSwitch } from '@/components/ui';
 import { getPopupAnchor, type PopupAnchor } from '@/components/ui/drawer/popup-anchor';
 import { InlineKeywordText } from '@/keyword-help/InlineKeywordText';
 import { getWeaponRule } from '@/components/shared/wargear-table/weapon-rules';
-import { TestComponentPreview } from './TestComponentPreview';
 import { loaderLabels, TestLoader } from './TestLoader';
 import { testChoices, type Values } from './schema';
 import { testOptions, type TestOptions } from './test-options';
 import './test-theme.css';
 import './test-controls.css';
+
+const TestComponentPreview = lazy(() => import('./TestComponentPreview'));
 
 const effects = [
   [
@@ -127,6 +128,7 @@ type Props = {
 export function TestSettings({ values, save }: Props) {
   const options = testOptions(values);
   const [draftDepth, setDraftDepth] = useState<string>();
+  const [componentsOpen, setComponentsOpen] = useState(false);
   const depth = draftDepth ?? options.testDepth;
   function change(key: keyof TestOptions, value: string) {
     save({ ...values, [key]: value });
@@ -215,7 +217,22 @@ export function TestSettings({ values, save }: Props) {
           <RulePreview />
         </div>
       </div>
-      <TestComponentPreview depth={depth} />
+      <details
+        className="test-group"
+        data-testid="test-component-preview"
+        onToggle={(event) => setComponentsOpen(event.currentTarget.open)}
+      >
+        <summary>Browse UI components</summary>
+        {componentsOpen && (
+          <div className="test-preview mb-4 min-w-0" data-test-depth={depth}>
+            <Suspense
+              fallback={<p role="status" className="text-sm text-muted">Loading components…</p>}
+            >
+              <TestComponentPreview />
+            </Suspense>
+          </div>
+        )}
+      </details>
       <details className="test-group" open>
         <summary>Cards and pop-ups</summary>
         <div className="test-effects">{effects.slice(0, 5).map(renderSwitch)}</div>

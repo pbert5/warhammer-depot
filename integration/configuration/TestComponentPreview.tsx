@@ -315,26 +315,13 @@ function SheetPreview() {
   );
 }
 
-export function TestComponentPreview({ depth }: { depth: string }) {
-  const [open, setOpen] = useState(false);
-
+export default function TestComponentPreview() {
   return (
-    <details
-      className="test-group"
-      data-testid="test-component-preview"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary>Browse UI components</summary>
-      {open && (
-        <div className="test-preview mb-4 min-w-0" data-test-depth={depth}>
-          <Tabs tabs={['Cards', 'Controls', 'Status', 'Sheets']}>
-            <CardPreview />
-            <ControlPreview />
-            <StatusPreview />
-            <SheetPreview />
-          </Tabs>
-        </div>
-      )}
-    </details>
+    <Tabs tabs={['Cards', 'Controls', 'Status', 'Sheets']}>
+      <CardPreview />
+      <ControlPreview />
+      <StatusPreview />
+      <SheetPreview />
+    </Tabs>
   );
 }
