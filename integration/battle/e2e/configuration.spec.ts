@@ -1148,6 +1148,54 @@ const flyingCatCenter = (cat: Locator) => cat.evaluate((button) => {
   };
 });
 
+test('Nyan splits a hot cat into two half-mass carriers at a mobile wall', async ({
+  page, request, e2eProfileId
+}) => {
+  const current = await readPersonal(request, e2eProfileId);
+  const saved = await request.put('/api/profile-configuration', {
+    headers: profileHeaders(e2eProfileId, { 'if-match': current.etag }),
+    data: { ...current.value, values: {
+      ...current.value.values, visualTheme: 'Nyan', neonExtreme: 'true', neonBorders: 'hot',
+      neonYeetDamping: '0', neonBorderSeconds: '1', neonRoamerCount: '1', neonLaunchInterval: '0',
+      neonCatSize: '128', neonCatSizeSD: '0', neonCatPool: '["aqua--gif"]', neonPropLimit: '0',
+      puppyCompanion: 'none'
+    } }
+  });
+  expect(saved.ok()).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install();
+  await page.goto('/settings');
+  const cats = page.locator('.neon-scene__wanderer');
+  await expect(cats).toHaveCount(1);
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 700));
+  const start = await flyingCatCenter(cats.first());
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await expect(cats.first()).toHaveAttribute('data-dragging', 'true');
+  await page.mouse.move(100, 350);
+  await page.clock.runFor(112);
+  await page.mouse.move(145, 350);
+  await page.mouse.move(200, 350);
+  await page.mouse.up();
+  await page.clock.runFor(176);
+  await expect(cats).toHaveCount(2);
+  await expect(page.locator('[data-hot]')).toHaveCount(2);
+  const halves = await cats.evaluateAll((buttons) => buttons.map((button) => ({
+    scale: Number(getComputedStyle(button).scale), left: button.getBoundingClientRect().left,
+    facing: button.getAttribute('data-facing')
+  })));
+  for (const half of halves) {
+    expect(half.scale ** 2).toBeCloseTo(0.5, 4);
+    expect(half.facing).toBe('left');
+  }
+  await page.clock.runFor(48);
+  const moved = await cats.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().left));
+  for (const [i, half] of halves.entries()) expect(half.left - moved[i]).toBeCloseTo(72, 0);
+  await page.clock.runFor(1250);
+  await expect(page.locator('[data-hot]')).toHaveCount(0);
+  await expect(cats).toHaveCount(0);
+});
+
 test('Nyan lets a Roamer cross the balloon, then hit only the cat below it', async ({
   page, request, e2eProfileId
 }) => {
@@ -1170,6 +1218,9 @@ test('Nyan lets a Roamer cross the balloon, then hit only the cat below it', asy
   const balloon = page.locator('.neon-scene__balloon');
   await expect(balloon).toBeVisible();
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+  // Keep the balloon facing right during the sweep. A random reversal mirrors
+  // the offset artwork and moves its bounding box even without a collision.
+  await page.evaluate(() => { Math.random = () => 0.75; });
   for (const actor of [cat, balloon]) await actor.dispatchEvent('keydown', { key: 'Home' });
   const start = await flyingCatCenter(cat);
   const rect = (await balloon.boundingBox())!;
