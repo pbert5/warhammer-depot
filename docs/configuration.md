@@ -6,6 +6,10 @@ Open **Settings → Configuration**. In narrow windows, use the sheet selector a
 
 Choose a style in **Settings → Visual theme**. Depot saves it to the current profile and restores it on other devices. **Appearance** controls Light, System or Dark independently.
 
+**Material 3** is the default when no profile or pack has selected a theme. Select it under **Visual theme** if your profile already uses another style. Choose **Open theme studio** under **Appearance** or **Customize** on Home. On wide screens, the studio opens beside Home until you dismiss it.
+
+Use **Theme** for colour, typography, spacing and corners. In **Elements**, try different treatments for buttons, navigation, cards, fields, chips, tables and other components. **Save preset** stores the current design and colour mode on this device. Select it under **Saved** to reapply both. **Reset** restores the Material 3 design and System mode without deleting saved presets. Your visual theme and colour mode follow your profile, while the detailed customisations stay in this browser.
+
 **Test** opens with the **Soft** finish. Adjust the shadow depth and accent, or choose **Flat** for plain surfaces. Tap a weapon ability in the preview for a quick definition. **Compare rules** opens a larger sheet where you can inspect both abilities. Escape closes one layer at a time.
 
 In Test, the Appearance sky follows Light, System or Dark. Hover over or focus a colour swatch to lift it, then select it to save. The LAN switch uses a separate power rocker. On desktop, hover over a unit’s HP or activate **±** to adjust wounds. Press Escape to close the controls. Touch and narrow screens keep them visible.
@@ -42,7 +46,7 @@ Search hides artwork with built-in scenery by default. Check **Show backgrounds*
 
 Transfem Puppygirl and Extreme Nyan share names such as **Girl Boss**, **Breakup Boys** and **Emperor's Good Girls**. Extreme Nyan and Extreme Puppygirl also use puppy talk in menus and rule text. Search with the catalogue names, such as `Bigboss` or `Breaka Boyz`. Select **Original wording** in the effects panel and save to show catalogue names and source rules with the theme. Mark content that must keep its exact wording with `data-puppy-original`.
 
-Machine God is the built-in default. Classic Depot matches the previous off setting. To bring over a browser preference, open **Review previous browser settings**, select **Visual theme** and choose **Copy selected**. To follow your pack again, reset **Visual theme** under **Configuration → Appearance** and save.
+Classic Depot matches the previous off setting. To bring over a browser preference, open **Review previous browser settings**, select **Visual theme** and choose **Copy selected**. To follow your pack again, reset **Visual theme** under **Configuration → Appearance** and save.
 
 ## Edit a profile or a shared pack
 
