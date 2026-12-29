@@ -41,7 +41,7 @@ func _draw() -> void:
 		stride = sin(_clock * 16.0) * 2.0
 	var bob := 0.0
 	if _grounded and _running:
-		bob = abs(sin(_clock * 16.0)) * 0.6
+		bob = absf(sin(_clock * 16.0)) * 0.6
 	elif _grounded:
 		bob = sin(_clock * 3.0) * 0.25
 	var impact := _landing * 1.5
@@ -51,8 +51,8 @@ func _draw() -> void:
 	_draw_backpack(bob)
 
 	# Rear leg, boot and sole. The one-pixel dark keyline keeps clusters crisp.
-	var rear_leg := -1.0 if stride > 0.0 else 1.0
-	_draw_leg(-3.0, -7.0 + bob + impact, rear_leg * stride * 0.6, false)
+	# The rear leg is deliberately opposite phase to the leading leg.
+	_draw_leg(-3.0, -7.0 + bob + impact, -stride * 0.8, false)
 	# Front leg is planted in a run, tucked in an air pose, or braced on landing.
 	var front_knee := stride if _grounded else (-1.0 if _vertical_speed < 0.0 else 1.0)
 	_draw_leg(3.0, -7.0 + bob + impact, front_knee, true)
@@ -97,7 +97,7 @@ func _draw_backpack(bob: float) -> void:
 
 func _draw_leg(x: float, y: float, bend: float, leading: bool) -> void:
 	var knee_x := x + (bend * (1.5 if leading else -1.2))
-	var knee_y := y + abs(bend) * 1.2
+	var knee_y := y + absf(bend) * 1.2
 	_poly(PackedVector2Array([Vector2(x - 3, y), Vector2(x + 3, y), Vector2(knee_x + 2, knee_y + 5), Vector2(knee_x - 2, knee_y + 6)]), INK)
 	_rect(Rect2(knee_x - 2, knee_y + 2, 4, 5), TEAL)
 	_rect(Rect2(knee_x - 1, knee_y + 2, 2, 2), TEAL_HI)
@@ -108,7 +108,7 @@ func _draw_leg(x: float, y: float, bend: float, leading: bool) -> void:
 
 func _draw_arm(x: float, y: float, swing: float, leading: bool) -> void:
 	var hand_x := x + (swing * 1.4) + (2.0 if leading else -1.0)
-	var hand_y := y + abs(swing) * 1.1 + 3.0
+	var hand_y := y + absf(swing) * 1.1 + 3.0
 	_poly(PackedVector2Array([Vector2(x - 2, y - 2), Vector2(x + 2, y - 2), Vector2(hand_x + 1, hand_y), Vector2(hand_x - 2, hand_y + 1)]), INK)
 	_rect(Rect2(x - 1, y - 1, 3, 4), TEAL_HI)
 	_rect(Rect2(hand_x - 2, hand_y, 4, 3), INK)
@@ -135,6 +135,11 @@ func _draw_helmet(bob: float) -> void:
 	_rect(Rect2(8, -29 + bob, 2, 2), ORANGE)
 	_line(Vector2(-8, -31 + bob), Vector2(-10, -34 + bob), IVORY_HI, 1.0)
 	_rect(Rect2(-11, -35 + bob, 2, 2), CYAN)
+	# Repaint the crest over the dome so its silhouette reads at browser scale.
+	_poly(PackedVector2Array([Vector2(-6, -30 + bob), Vector2(-11, -37 + bob), Vector2(-8, -35 + bob), Vector2(-6, -40 + bob), Vector2(-3, -34 + bob), Vector2(0, -38 + bob), Vector2(3, -33 + bob), Vector2(6, -36 + bob), Vector2(6, -29 + bob)]), INK)
+	_poly(PackedVector2Array([Vector2(-5, -30 + bob), Vector2(-9, -36 + bob), Vector2(-7, -34 + bob), Vector2(-5, -38 + bob), Vector2(-3, -33 + bob), Vector2(0, -36 + bob), Vector2(2, -32 + bob), Vector2(5, -34 + bob), Vector2(5, -30 + bob)]), VERMILION)
+	_rect(Rect2(-7, -36 + bob, 2, 2), ORANGE)
+	_rect(Rect2(-1, -34 + bob, 2, 2), ORANGE)
 
 func _rect(rect: Rect2, color: Color) -> void:
 	draw_rect(rect, color)
