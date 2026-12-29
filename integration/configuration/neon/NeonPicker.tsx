@@ -475,7 +475,8 @@ export function NeonPicker({
             <h3>Scheduled launches</h3>
             <p id={launchHelpId}>
               Scheduled cats share the same limit. Banners carry messages, with up to two at once.
-              Set the interval to 0 to stop scheduled launches.
+              Roamers return from the edge using the same interval, jitter and batch size.
+              Set the interval to 0 to stop launches and returns.
             </p>
             <div className="neon-picker__launch">
               {launchControls.map(renderSlider)}

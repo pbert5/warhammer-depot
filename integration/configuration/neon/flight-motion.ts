@@ -13,6 +13,33 @@ export type FlightKind = 'banner' | 'roamer' | 'prop';
 
 export const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 
+export function launchDelay(every: number, jitter: number) {
+  const drift = (Math.random() * 2 - 1) * jitter / 100;
+  return Math.max(250, every * 1000 * (1 + drift));
+}
+
+// Each spot in a launch batch has its own cooldown. A group knocked off
+// together returns in waves, and even the last departure waits a full roll.
+export function roamerReturns(every: number, jitter: number, batch: number) {
+  const pending = new Map<number, number>();
+  return (enter: () => void) => {
+    if (!every) return;
+    const now = performance.now();
+    const ahead = Array.from(pending.values()).sort((a, b) => a - b);
+    const start = Math.max(now, ahead[ahead.length - batch] ?? now);
+    const due = start + launchDelay(every, jitter);
+    const timer = window.setTimeout(() => {
+      pending.delete(timer);
+      enter();
+    }, due - now);
+    pending.set(timer, due);
+    return () => {
+      clearTimeout(timer);
+      pending.delete(timer);
+    };
+  };
+}
+
 export function catWidth(mean: number, sd: number) {
   if (sd === 0) return mean;
   const z = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());

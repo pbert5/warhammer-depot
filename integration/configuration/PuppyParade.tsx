@@ -1,7 +1,7 @@
 import { FacetedCat } from './PetSprites';
 import { nyanVariants, type NyanVariant } from './nyan-cat/variants';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { catWidth } from './neon/flight-motion';
+import { catWidth, launchDelay } from './neon/flight-motion';
 import { useCatFlight } from './neon/use-cat-flight';
 import './puppy-parade.css';
 
@@ -298,8 +298,7 @@ function NyanFlights({ plan, style, onPet, onNyanCrossing }: {
           })];
         });
       }
-      const drift = (Math.random() * 2 - 1) * jitter / 100;
-      timeout = window.setTimeout(launch, Math.max(250, every * 1000 * (1 + drift)));
+      timeout = window.setTimeout(launch, launchDelay(every, jitter));
     }
 
     function reset() {

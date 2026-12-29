@@ -1,10 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { catWidth, flightPath, release, scrollFlight, stepFlight, trailAngle } from './flight-motion';
+import { catWidth, flightPath, release, roamerReturns, scrollFlight, stepFlight, trailAngle } from './flight-motion';
 
 const stage = { width: 900, height: 650, halfWidth: 55, halfHeight: 25 };
 const center = { x: 450, y: 325 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 it('samples widths around the mean, honors zero spread and keeps extreme rolls usable', () => {
   expect(catWidth(145, 0)).toBe(145);
@@ -133,4 +136,34 @@ it('keeps the same camera motion at different flight speeds and throughout a thr
   expect(fast.scrollRemaining).toBeCloseTo(slow.scrollRemaining);
   expect(fast.vy).toBe(control.vy);
   expect(fast.vx).toBe(control.vx);
+});
+
+it('paces simultaneous departures by the configured interval and batch size', () => {
+  vi.useFakeTimers();
+  const queue = roamerReturns(5, 0, 2);
+  const enter = vi.fn();
+  for (let i = 0; i < 5; i++) queue(enter);
+  vi.advanceTimersByTime(4999);
+  expect(enter).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  expect(enter).toHaveBeenCalledTimes(2);
+  vi.advanceTimersByTime(5000);
+  expect(enter).toHaveBeenCalledTimes(4);
+  vi.advanceTimersByTime(5000);
+  expect(enter).toHaveBeenCalledTimes(5);
+});
+
+it('applies launch jitter to returns and drops disabled and cancelled requests', () => {
+  vi.useFakeTimers();
+  vi.spyOn(Math, 'random').mockReturnValue(0.75);
+  const enter = vi.fn();
+  const queue = roamerReturns(8, 50, 1);
+  roamerReturns(0, 50, 1)(enter);
+  queue(enter)?.();
+  queue(enter);
+  vi.advanceTimersByTime(9999);
+  expect(enter).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  expect(enter).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
 });

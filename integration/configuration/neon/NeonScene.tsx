@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { findNeonArt, findNeonModel, neonFlightBudget, propLayers, hasBackdrop, neonFonts, neonPool, stillNeonArt, type NeonArt, type NeonValues } from './neon-catalogue';
 import { DraggableNeonActor } from './DraggableNeonActor';
-import { catWidth } from './flight-motion';
+import { catWidth, roamerReturns } from './flight-motion';
 import { useCatFlight } from './use-cat-flight';
 import './neon-scene.css';
 
@@ -90,7 +90,8 @@ function FloatingProp({ profileId, pool, moving, onPet }: {
   );
 }
 
-function Roamer({ slot, pool, moving, mean, sd, onPet }: {
+function Roamer({ slot, pool, moving, mean, sd, onPet, queueReturn }: {
+  queueReturn: ReturnType<typeof roamerReturns>;
   slot: number;
   pool: NeonArt[];
   moving: boolean;
@@ -102,7 +103,7 @@ function Roamer({ slot, pool, moving, mean, sd, onPet }: {
   const cat = pool[trip.index % pool.length];
   const art = moving ? cat : stillNeonArt(cat);
   const flight = useCatFlight({
-    kind: 'roamer', moving, repeat: true, onPet, assetId: art.id,
+    kind: 'roamer', moving, repeat: true, queueReturn, onPet, assetId: art.id,
     trail: hasBackdrop(cat) || cat.name.includes('No Trail') ? undefined : 'horizontal',
     onExit: () => setTrip({ index: trip.index + 1, width: catWidth(mean, sd) })
   });
@@ -146,6 +147,9 @@ export function NeonScene({ profileId, values, paused, onPet, backdropOnly = fal
     };
   }, []);
   const moving = !paused && allowMotion;
+  const queueReturn = useMemo(() => roamerReturns(
+    Number(values.neonLaunchInterval), Number(values.neonLaunchJitter), Number(values.neonLaunchBatch)
+  ), [values.neonLaunchInterval, values.neonLaunchJitter, values.neonLaunchBatch]);
   const visibleArt = (item?: NeonArt) => item && !moving ? stillNeonArt(item) : item;
   const backgroundId = chooseSceneLayer(profileId, 'background', neonPool(values, 'neonBackgroundPool'), values.neonBackgroundShuffle);
   const skyId = chooseSceneLayer(profileId, 'sky', neonPool(values, 'neonSkyPool'), values.neonSkyShuffle);
@@ -211,6 +215,7 @@ export function NeonScene({ profileId, values, paused, onPet, backdropOnly = fal
           key={`${profileId}:${slot}:${values.neonCatSize}:${values.neonCatSizeSD}`}
           slot={slot}
           pool={cats}
+          queueReturn={queueReturn}
           moving={moving}
           mean={Number(values.neonCatSize)}
           sd={Number(values.neonCatSizeSD)}

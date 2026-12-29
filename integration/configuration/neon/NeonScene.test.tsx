@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { neonDefaults, neonPreferences } from './neon-catalogue';
 import { NeonScene } from './NeonScene';
@@ -11,7 +11,11 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 it('chooses a different enabled background, sky and font after a reload', () => {
   const profileId = 'shuffle-scene';
@@ -108,4 +112,28 @@ it('can render the background without any pet layer', () => {
   );
   expect(container.querySelector('.neon-scene')).toBeNull();
   expect(document.documentElement.style.getPropertyValue('--neon-sky-art')).toContain('starry-skies');
+});
+
+it('keeps a departed roamer out while launches are off, then waits for the configured interval', () => {
+  vi.useFakeTimers();
+  vi.spyOn(Math, 'random').mockReturnValue(0.75);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return this.tagName === 'BUTTON' ? new DOMRect(0, 0, 80, 40) : new DOMRect(0, 0, 390, 844);
+  });
+  const view = (interval: string) => <NeonScene profileId="returns" paused={false} values={{
+    ...neonDefaults, neonLaunchInterval: interval, neonLaunchJitter: '0', neonRoamerCount: '1',
+    neonPropLimit: '0', neonCatSizeSD: '0'
+  }} />;
+  const { container, rerender } = render(view('0'));
+  const cat = () => container.querySelector('.neon-scene__wanderer');
+  expect(cat()).toBeInTheDocument();
+  act(() => vi.advanceTimersByTime(8000));
+  expect(cat()).toBeNull();
+  act(() => vi.advanceTimersByTime(20000));
+  expect(cat()).toBeNull();
+  rerender(view('6'));
+  act(() => vi.advanceTimersByTime(5999));
+  expect(cat()).toBeNull();
+  act(() => vi.advanceTimersByTime(1));
+  expect(cat()).toBeInTheDocument();
 });

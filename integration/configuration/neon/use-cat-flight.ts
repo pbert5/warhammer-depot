@@ -10,6 +10,7 @@ type FlightOptions = {
   assetId?: string;
   moving: boolean;
   repeat?: boolean;
+  queueReturn?: (enter: () => void) => (() => void) | undefined;
   trail?: 'horizontal' | 'vertical';
   reverse?: boolean;
   lane?: number;
@@ -55,13 +56,15 @@ export function useCatFlight(options: FlightOptions) {
   const scrollScale = useContext(ScrollScale);
   const latest = useRef({ ...options, scrollScale });
   const suppressClick = useRef(false);
-  const { kind, moving, repeat, reverse, lane, storageKey, trail, assetId } = options;
+  const { kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId } = options;
   const [arrival, setArrival] = useState<'initial' | 'waiting' | 'edge'>('initial');
   const pathRef = useRef<ReturnType<typeof flightPath> | null>(null);
   useLayoutEffect(() => { latest.current = { ...options, scrollScale }; });
 
   useLayoutEffect(() => {
     if (arrival === 'waiting') {
+      if (queueReturn) return moving ? queueReturn(() => setArrival('edge')) : undefined;
+      // Decorative props rotate independently of cat launches.
       if (!moving) {
         setArrival('initial');
         return;
@@ -390,7 +393,7 @@ export function useCatFlight(options: FlightOptions) {
       button.removeEventListener('blur', blur);
       button.removeEventListener('keydown', keyDown);
     };
-  }, [kind, moving, repeat, reverse, lane, storageKey, trail, assetId, arrival]);
+  }, [kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId, arrival]);
 
   if (arrival === 'waiting') return null;
   return {
