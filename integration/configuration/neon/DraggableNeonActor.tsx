@@ -18,7 +18,7 @@ export function DraggableNeonActor({
   profileId, assetId, label, className, children, moving = false, trail, onPet, onExit
 }: ActorProps) {
   const flight = useCatFlight({
-    kind: 'prop', moving, repeat: true, trail, onPet, onExit,
+    kind: 'prop', moving, repeat: true, trail, onPet, onExit, assetId,
     storageKey: `depot:nyan-actor:${profileId}:${className}:${assetId}`
   });
 

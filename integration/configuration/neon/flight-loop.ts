@@ -17,7 +17,7 @@ function createLoop() {
     const elapsed = clamp((now - previous) / 1000, 0, 0.05);
     previous = now;
     // Limit relative travel even for two small cats thrown at each other.
-    const steps = flights.size > 1 ? Math.max(1, Math.ceil(elapsed * 180)) : 1;
+    const steps = flights.size > 1 ? Math.max(1, Math.ceil(elapsed * 240)) : 1;
     const active = Array.from(flights);
     for (let step = 0; step < steps; step++) {
       for (const flight of active) {
@@ -28,7 +28,7 @@ function createLoop() {
       for (let i = 0; i < active.length; i++) {
         if (!flights.has(active[i])) continue;
         for (let j = i + 1; j < active.length; j++) {
-          if (flights.has(active[j])) collide(active[i], active[j]);
+          if (flights.has(active[j])) collide(active[i], active[j], elapsed / steps);
         }
       }
     }

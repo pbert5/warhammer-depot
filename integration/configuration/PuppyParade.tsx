@@ -178,7 +178,7 @@ function Runner({ style, flight, onPet, onFlightEnd }: {
   const lane = flight.lanes > 1 ? 0.12 + 0.72 * flight.lane / (flight.lanes - 1) : reverse ? 0.74 : 0.16;
   const controls = useCatFlight({
     kind: flight.banner ? 'banner' : 'roamer',
-    moving: true, reverse, lane, speed: speeds[speed],
+    moving: true, reverse, lane, speed: speeds[speed], assetId: nyan.id,
     trail: style === 'pixel' ? 'horizontal' : undefined,
     onExit: () => onFlightEnd(flight.id),
     onPet: () => {

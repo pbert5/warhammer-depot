@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { catWidth, flightPath, release, stepFlight, trailAngle } from './flight-motion';
+import { catWidth, flightPath, release, scrollFlight, stepFlight, trailAngle } from './flight-motion';
 
 const stage = { width: 900, height: 650, halfWidth: 55, halfHeight: 25 };
 const center = { x: 450, y: 325 };
@@ -16,13 +16,17 @@ it('samples widths around the mean, honors zero spread and keeps extreme rolls u
   expect(catWidth(240, 100)).toBe(320);
 });
 
-it.each(['banner', 'prop', 'roamer'] as const)('lets a %s escape even after a stationary drop', (kind) => {
-  const path = flightPath(stage, kind, center);
-  release(path, { x: 0, y: 0 });
-  for (let frame = 0; frame < 300; frame++) {
-    if (stepFlight(path, stage, 1 / 60)) return;
+it.each(['banner', 'prop', 'roamer'] as const)('resumes the normal %s pace after a drop or throw', (kind) => {
+  for (const velocity of [{ x: 0, y: 0 }, { x: 340, y: -90 }]) {
+    const path = { ...flightPath(stage, kind, center), vertical: false, sign: 1 };
+    const pace = path.pace;
+    release(path, velocity);
+    for (let frame = 0; frame < 96; frame++) stepFlight(path, stage, 1 / 60);
+    expect(path.pace).toBe(pace);
+    expect(path.vx).toBeGreaterThan(0.75 * pace);
+    expect(path.vx).toBeLessThan(1.25 * pace);
+    expect(Array.from({ length: 1500 }).some(() => stepFlight(path, stage, 1 / 60))).toBe(true);
   }
-  throw new Error('Flight did not reach an edge');
 });
 
 it('keeps a fling moving in the release direction and curves down under gravity', () => {
@@ -51,11 +55,28 @@ it('steers away from a nearby cursor or button, leaving a close catch possible',
   expect(caught.y).toBe(plain.y);
 });
 
-it('ends a visible flight when scrolling carries it completely out, even against its velocity', () => {
-  const path = { ...flightPath(stage, 'roamer', center), y: 50, vy: 80, scroll: -70 };
-  expect(stepFlight(path, stage, 0)).toBe(false);
-  path.scroll = -80;
-  expect(stepFlight(path, stage, 0)).toBe(true);
+it.each([-1, 1])('keeps coasting after a scroll in direction %i without returning to the old lane', (sign) => {
+  const path = { ...flightPath(stage, 'roamer', center), vertical: false, vy: 0, sway: 0, target: 0.5 };
+  scrollFlight(path, 120 * sign);
+  expect(path.y).toBe(center.y);
+  const frames = (n: number) => {
+    for (let i = 0; i < n; i++) stepFlight(path, stage, 1 / 60);
+    return sign * (path.y - center.y);
+  };
+  const early = frames(4);
+  const middle = frames(12);
+  const late = frames(36);
+  expect(early).toBeGreaterThan(20);
+  expect(middle).toBeGreaterThan(early + 40);
+  expect(late).toBeGreaterThan(middle);
+  expect(frames(60)).toBeGreaterThan(late - 4);
+});
+
+it('can sweep a cat all the way offscreen, including against its original velocity', () => {
+  const path = { ...flightPath(stage, 'prop', { x: 350, y: 570 }), vy: 80 };
+  scrollFlight(path, -920);
+  expect(Array.from({ length: 40 }).some(() => stepFlight(path, stage, 1 / 60))).toBe(true);
+  expect(path.y).toBeLessThan(-stage.halfHeight);
 });
 
 it('admits fresh arrivals until their rotated artwork crosses the edge', () => {

@@ -1003,12 +1003,15 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
       return y + height / 2;
     };
     const y = centerY();
-    main.scrollTop += 180;
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    return centerY() - y;
+    main.scrollTop += 125;
+    const frame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
+    const start = await frame();
+    const early = centerY() - y;
+    while ((await frame()) - start < 170) { /* coast without another scroll */ }
+    return { early, late: centerY() - y };
   });
   const navDrift = await drift();
-  expect(Math.abs(navDrift)).toBeLessThan(18);
+  expect(Math.abs(navDrift.late)).toBeLessThan(32);
   const contact = await grab();
   await page.mouse.move(660 - contact.x, 280 - contact.y);
   await page.evaluate(() => { document.querySelector('#app-content')!.scrollTop = 0; });
@@ -1028,7 +1031,8 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
     );
   })).toBe(true);
   await page.mouse.up();
-  expect(await drift()).toBeLessThan(-80);
+  const motion = await drift();
+  expect(motion.late).toBeLessThan(motion.early - 38);
   await expect(counter).toHaveText('0000');
   await grab();
   await page.mouse.move(500, 350);
@@ -1040,6 +1044,8 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   await expect(cat).toHaveAttribute('data-facing', 'right');
   await expect(cat.locator('img')).toHaveCSS('scale', 'none');
   await expect(cat).not.toBeFocused();
+  // A stronger scroll should sweep the cat out of view, not spring back.
+  await page.evaluate(() => { document.querySelector('#app-content')!.scrollTop += 1200; });
   await expect(cat).toHaveCount(0);
   await expect(cat).toHaveCount(1);
   await expect(counter).toHaveText('0000');
@@ -1089,10 +1095,17 @@ test('Nyan cats can bat, throw and catch each other mid-rebound', async ({ page,
   const cats = page.locator('.neon-scene__wanderer');
   await expect(cats).toHaveCount(2);
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
-  const center = async (cat: Locator) => {
-    const box = (await cat.boundingBox())!;
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  };
+  // The cat is 12 source pixels ahead of the center of these 52px sprites.
+  const center = (cat: Locator) => cat.evaluate((button) => {
+    const box = button.getBoundingClientRect();
+    const radians = parseFloat(getComputedStyle(button).rotate) * Math.PI / 180 || 0;
+    const offset = 12 * (button as HTMLElement).offsetWidth / 52 *
+      ((button as HTMLElement).dataset.facing === 'left' ? -1 : 1);
+    return {
+      x: box.x + box.width / 2 + offset * Math.cos(radians),
+      y: box.y + box.height / 2 + offset * Math.sin(radians)
+    };
+  });
   const grab = async (cat: Locator) => {
     const { x, y } = await center(cat);
     await page.mouse.move(x, y);
@@ -1110,19 +1123,23 @@ test('Nyan cats can bat, throw and catch each other mid-rebound', async ({ page,
   // Sweep across a whole cat in one pointer event and stay grabbed.
   const target = await lineUp();
   await page.mouse.move(target.x + 50, target.y);
-  await page.clock.runFor(48);
+  await page.clock.runFor(16);
+  expect(await cats.last().evaluate((el) => (el as HTMLElement).style.transform)).toContain('scale');
+  await page.clock.runFor(112);
   await expect(cats.last()).toHaveAttribute('data-dizzy', 'true');
-  expect((await center(cats.last())).x).toBeGreaterThan(target.x + 125);
+  expect((await center(cats.last())).x).toBeGreaterThan(target.x + 110);
   expect((await center(cats.first())).x).toBeCloseTo(target.x + 50, 0);
   await expect(cats.first()).not.toHaveAttribute('data-dizzy', 'true');
   await page.mouse.up();
 
   const throwAtTarget = async () => {
-    const aim = await lineUp();
+    await lineUp();
     // Age the diagonal setup drag out of the flick sample, then restore
     // the target to its starting point for a horizontal shot.
     await page.clock.runFor(112);
     await cats.last().dispatchEvent('keydown', { key: 'Home' });
+    const aim = await center(cats.last());
+    await page.mouse.move(aim.x - 230, aim.y);
     await page.mouse.move(aim.x - 135, aim.y);
     await page.mouse.up();
     await expect(page.locator('[data-dizzy]')).toHaveCount(0);

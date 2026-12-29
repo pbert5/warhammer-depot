@@ -108,7 +108,7 @@ function Roamer({ slot, pool, moving, mean, sd, onPet }: {
   const cat = pool[trip.index % pool.length];
   const art = moving ? cat : stillNeonArt(cat);
   const flight = useCatFlight({
-    kind: 'roamer', moving, repeat: true, onPet,
+    kind: 'roamer', moving, repeat: true, onPet, assetId: art.id,
     trail: hasBackdrop(cat) || cat.name.includes('No Trail') ? undefined : 'horizontal',
     onExit: () => setTrip({ index: trip.index + 1, width: catWidth(mean, sd) })
   });

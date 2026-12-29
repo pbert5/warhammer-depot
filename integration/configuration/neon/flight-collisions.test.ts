@@ -1,12 +1,16 @@
 import { expect, it } from 'vitest';
 import { collide, sweepGrab, type Body } from './flight-collisions';
-import { flightPath, release, stepFlight } from './flight-motion';
+import { flightPath, release, scrollFlight, stepFlight } from './flight-motion';
 
 const stage = { width: 1500, height: 850, halfWidth: 60, halfHeight: 25 };
 
 function cat(x: number, vx: number, radius = 25): Body {
   const path = flightPath(stage, 'roamer', { x, y: 300 });
-  return { stage, path: { ...path, vx, vy: 0 }, radius, held: false, rate: 1, offsetX: 0, arm: { x: 0, y: 0 } };
+  return { stage, path: { ...path, vx, vy: 0 }, radius, held: false, rate: 1, offsetX: 0, offsetY: 0 };
+}
+
+function finishImpact(...bodies: Body[]) {
+  for (const { path } of bodies) stepFlight(path, stage, path.impact!.duration);
 }
 
 it('exchanges momentum on a direct hit and keeps tangential motion', () => {
@@ -15,15 +19,16 @@ it('exchanges momentum on a direct hit and keeps tangential motion', () => {
   a.path.vy = 45;
   b.path.vy = -100;
   collide(a, b);
+  expect(b.path.x - a.path.x).toBeCloseTo(50);
+  finishImpact(a, b);
   expect(a.path.vx).toBeCloseTo(-26);
   expect(b.path.vx).toBeCloseTo(326);
   expect(a.path.vy).toBe(45);
   expect(b.path.vy).toBe(-100);
-  expect(b.path.x - a.path.x).toBeCloseTo(50);
   expect(a.path.dizzy).toBeGreaterThan(0);
   expect(b.path.dizzy).toBeGreaterThan(0);
   // A small residual overlap must not kick the pair twice.
-  b.path.x -= 1;
+  b.path.x = a.path.x + 49;
   collide(a, b);
   expect(a.path.vx).toBeCloseTo(-26);
   expect(b.path.vx).toBeCloseTo(326);
@@ -35,6 +40,7 @@ it('deflects a glancing throw and sends the lighter cat farther', () => {
   release(big.path, { x: 800, y: 0 });
   small.path.y += 35;
   collide(big, small);
+  finishImpact(big, small);
   expect(big.path.vy).toBeLessThan(0);
   expect(small.path.vy).toBeCloseTo(-4 * big.path.vy);
   expect(small.path.vx).toBeGreaterThan(big.path.vx);
@@ -49,61 +55,98 @@ it('bounces off a stationary grab without displacing or stunning the held cat', 
   collide(free, held);
   expect(held.path).toEqual(before);
   expect(free.path.x).toBe(550);
+  finishImpact(free);
   expect(free.path.vx).toBeCloseTo(748);
   expect(free.path.dizzy).toBeGreaterThan(0);
 });
 
-it('sweeps a one-event swipe, respects speed, and allows a second strike while dizzy', () => {
+it('sweeps a fast swipe and prevents pileups during the brief post-hit immunity', () => {
   const bat = cat(300, 0);
   bat.held = true;
-  const hit = (seconds: number) => {
-    bat.path.x = 300;
-    const puck = cat(375, 0);
-    sweepGrab(bat, [bat, puck], { x: 440, y: 300 }, seconds);
-    expect(bat.path.x).toBe(440);
-    expect(puck.path.x).toBeGreaterThanOrEqual(490);
-    return puck;
-  };
-  const fast = hit(0.016);
-  expect(fast.path.vx).toBeGreaterThan(1000);
-  bat.path.x = 560;
-  sweepGrab(bat, [bat, fast], { x: 495, y: 300 }, 0.04);
-  expect(fast.path.vx).toBeLessThan(-1000);
-  bat.path.x = 300;
-  const slow = cat(365, 0);
-  sweepGrab(bat, [slow], { x: 330, y: 300 }, 0.075);
-  expect(slow.path.vx).toBeCloseTo(752);
+  const puck = cat(375, 0);
+  sweepGrab(bat, [bat, puck], { x: 440, y: 300 }, 0.016);
+  expect(bat.path.x).toBe(440);
+  finishImpact(puck);
+  expect(puck.path.vx).toBeGreaterThan(1000);
+  const before = { ...puck.path };
+  bat.path.x = puck.path.x + 35;
+  collide(puck, bat);
+  expect(puck.path).toEqual(before);
+  for (let i = 0; i < 32; i++) stepFlight(puck.path, stage, 1 / 60);
+  bat.path.x = puck.path.x + 35;
+  collide(puck, bat);
+  finishImpact(puck);
+  expect(puck.path.vx).toBeLessThan(0);
 });
 
-it('contacts along an extended trail without widening the sides', () => {
-  const a = cat(500, 150);
-  const b = cat(580, -150);
-  a.arm.y = b.arm.y = 30;
-  collide(a, b);
-  expect(a.path.dizzy).toBe(0);
-  a.arm = b.arm = { x: 30, y: 0 };
-  collide(a, b);
-  expect(a.path.dizzy).toBeGreaterThan(0);
-  expect(b.path.x - a.path.x).toBe(110);
+it('compresses before reversing momentum and leaves a larger cat clear-headed on a small bump', () => {
+  const large = cat(500, 0, 45);
+  const small = cat(556, -160, 15);
+  collide(large, small);
+  const duration = small.path.impact!.duration;
+  const x = small.path.x;
+  stepFlight(small.path, stage, duration * 0.25);
+  expect(small.path.x).toBeLessThan(x);
+  expect(small.path.vx).toBeLessThan(0);
+  stepFlight(small.path, stage, duration * 0.75);
+  expect(small.path.vx).toBeGreaterThan(0);
+  expect(small.path.dizzy).toBeGreaterThan(0);
+  finishImpact(large);
+  expect(large.path.dizzy).toBe(0);
+  const fast = cat(556, -1000, 15);
+  const target = cat(500, 0, 45);
+  collide(target, fast);
+  finishImpact(target);
+  expect(target.path.dizzy).toBeGreaterThan(0);
 });
 
-it('uses scrolled positions and the banner sprite rather than the message', () => {
+it('nudges cruising cats apart but lets a throw travel straight into its target', () => {
+  const a = cat(500, 90);
+  const b = cat(600, -90);
+  collide(a, b, 1 / 60);
+  expect(a.path.vy).toBeLessThan(0);
+  expect(a.path.vy).toBeGreaterThan(-3);
+  expect(b.path.vy).toBeCloseTo(-a.path.vy);
+  release(a.path, { x: 420, y: 0 });
+  collide(a, b, 1 / 60);
+  expect(a.path.vy).toBe(0);
+});
+
+it('hits the hanging cat, skipping the balloon overhead, the string and the banner caption', () => {
   const banner = cat(550, 140);
   banner.offsetX = -80;
   const other = cat(565, 0);
+  other.offsetY = 60;
   collide(banner, other);
-  expect(other.path.dizzy).toBe(0);
+  expect(other.path.impact).toBeNull();
   other.path.x = 510;
-  other.path.y = 400;
-  other.path.scroll = -100;
   collide(banner, other);
-  expect(other.path.dizzy).toBeGreaterThan(0);
+  expect(other.path.impact).toBeNull();
+  other.path.y -= 60;
+  collide(banner, other);
+  expect(other.path.impact).not.toBeNull();
+});
+
+it('transfers real scroll momentum to a held blocker', () => {
+  const held = cat(350, 0);
+  held.held = true;
+  const falling = cat(350, 0);
+  falling.path.y = 200;
+  scrollFlight(falling.path, 180);
+  for (let i = 0; i < 20 && !falling.path.impact; i++) {
+    stepFlight(falling.path, stage, 1 / 120);
+    collide(held, falling);
+  }
+  finishImpact(falling);
+  expect(falling.path.vy).toBeLessThan(0);
+  expect(held.path.y).toBe(300);
 });
 
 it('separates coincident centers, recovers steering and eventually leaves', () => {
   const a = cat(500, 200);
   const b = cat(500, -200);
   collide(a, b);
+  finishImpact(a, b);
   expect(a.path.vx).toBeLessThan(0);
   expect(b.path.vx).toBeGreaterThan(0);
   for (const { path } of [a, b]) {
@@ -121,6 +164,7 @@ it('lets a new arrival reach the screen before another cat can knock it back out
   expect(arrival.path.vx).toBe(150);
   arrival.path.x = 2;
   collide(arrival, blocker);
+  finishImpact(arrival);
   expect(arrival.path.vx).toBeLessThan(0);
 });
 
