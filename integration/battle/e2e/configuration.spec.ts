@@ -1156,6 +1156,75 @@ const flyingCatCenter = (cat: Locator) => cat.evaluate((button) => {
   };
 });
 
+for (const { borders, width, muted } of [
+  { borders: 'none', width: 1440, muted: false },
+  { borders: 'hot', width: 1440, muted: false },
+  { borders: 'hot', width: 390, muted: true },
+  { borders: 'hot', width: 360, muted: false }
+]) {
+  const outcome = borders === 'none' ? 'get dizzy when cold' : muted ? 'merge silently' : 'merge with one pop';
+  test(`Nyan matching cats ${outcome} at ${width}px`, async ({
+    page, request, e2eProfileId
+  }) => {
+    const current = await readPersonal(request, e2eProfileId);
+    const saved = await request.put('/api/profile-configuration', {
+      headers: profileHeaders(e2eProfileId, { 'if-match': current.etag }),
+      data: { ...current.value, values: {
+        ...current.value.values, visualTheme: 'Nyan', neonExtreme: 'true', neonBorders: borders,
+        neonYeetDamping: '0', neonRoamerCount: '3', neonLaunchLimit: '3', neonLaunchInterval: '0',
+        neonCatSize: '128', neonCatSizeSD: '0', neonCatPool: '["aqua--gif","lime--gif"]',
+        neonPropLimit: '0', neonMusic: 'off', puppyCompanion: 'none'
+      } }
+    });
+    expect(saved.ok()).toBe(true);
+    await page.setViewportSize({ width, height: 844 });
+    await page.clock.install();
+    await page.goto('/settings');
+    const cats = page.locator('.neon-scene__wanderer');
+    await expect(cats).toHaveCount(3);
+    if (muted) await page.getByRole('slider', { name: 'Sound intensity' }).press('Home');
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 500));
+    const played: string[] = [];
+    await page.exposeFunction('recordSound', (src: string) => played.push(src));
+    await page.evaluate(() => {
+      Math.random = () => 0.75;
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = async function () {
+        await play.call(this);
+        await (window as unknown as { recordSound: (src: string) => Promise<void> }).recordSound(this.src);
+      };
+    });
+    // The cast cycles, so the first and third slots have the same artwork.
+    for (const cat of await cats.all()) await cat.dispatchEvent('keydown', { key: 'Home' });
+    const start = await flyingCatCenter(cats.last());
+    const target = await flyingCatCenter(cats.first());
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await expect(cats.last()).toHaveAttribute('data-dragging', 'true');
+    // Approach from above the unrelated middle cat, even on narrow screens.
+    await page.mouse.move(target.x, target.y + 110);
+    await page.mouse.move(target.x + 210, target.y);
+    await page.clock.runFor(112);
+    await cats.first().dispatchEvent('keydown', { key: 'Home' });
+    await page.mouse.move(target.x + 175, target.y);
+    await page.mouse.move(target.x + 110, target.y);
+    await page.mouse.up();
+    await page.clock.runFor(144);
+    if (borders === 'hot') {
+      await expect(cats).toHaveCount(2);
+      await expect(cats.first()).toHaveAttribute('data-heat', '50');
+      expect(await cats.first().evaluate(cat => Number(getComputedStyle(cat).scale) ** 2)).toBeCloseTo(2, 4);
+      await expect(page.locator('[data-dizzy]')).toHaveCount(0);
+    } else {
+      await expect(cats).toHaveCount(3);
+      await expect(page.locator('[data-dizzy]')).toHaveCount(2);
+    }
+    await expect.poll(() => played.filter(src => /\/merge[-.]/.test(src)).length)
+      .toBe(borders === 'hot' && !muted ? 1 : 0);
+    await expect(page.locator('.puppynet-counter')).toHaveText('0000');
+  });
+}
+
 test('Nyan splits a hot cat into two half-mass carriers at a mobile wall', async ({
   page, request, e2eProfileId
 }) => {
