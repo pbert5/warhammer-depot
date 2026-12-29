@@ -160,30 +160,24 @@ function passBorders(a: Body, b: Body) {
     return;
   }
   if (p.rules.borders !== 'hot') return;
-  // Don't count another contact with the same recipient while they still
-  // carry this cat's heat, or let the recipient send it straight back.
-  if (blockedPass(p, q)) return;
+  // Only a hot-to-cold hit transfers heat. Two carriers still exchange
+  // momentum, keeping their own heat, sender, deadline and bounce count.
   const fromP = p.hotFrom !== null;
   const fromQ = q.hotFrom !== null;
-  if (!fromP && !fromQ) return;
+  if (fromP === fromQ || blockedPass(p, q)) return;
+  const [sender, receiver] = fromP ? [p, q] : [q, p];
   // Count whole smaller cats per larger cat. A 10:3 pairing trades thirds.
   const parts = Math.floor(Math.max(a.mass, b.mass) / Math.min(a.mass, b.mass));
   const shareP = a.mass > b.mass ? 1 / parts : 1;
   const shareQ = b.mass > a.mass ? 1 / parts : 1;
-  if (fromP && fromQ) {
-    cool(p, shareP);
-    cool(q, shareQ);
-  } else if (fromP || fromQ) {
-    const [sender, receiver] = fromP ? [p, q] : [q, p];
-    const cost = fromP ? shareP : shareQ;
-    const gain = fromP ? shareQ : shareP;
-    receiver.heat = Math.min(1, receiver.heat + gain * Math.min(1, sender.heat / cost));
-    receiver.wallHits = 0;
-    receiver.hotFrom = sender.id;
-    receiver.splitFamily = Symbol();
-    receiver.borderAge = sender.borderAge;
-    cool(sender, cost);
-  }
+  const cost = fromP ? shareP : shareQ;
+  const gain = fromP ? shareQ : shareP;
+  receiver.heat = gain * Math.min(1, sender.heat / cost);
+  receiver.wallHits = 0;
+  receiver.hotFrom = sender.id;
+  receiver.splitFamily = Symbol();
+  receiver.borderAge = sender.borderAge;
+  cool(sender, cost);
 }
 
 function cool(path: FlightPath, amount: number) {

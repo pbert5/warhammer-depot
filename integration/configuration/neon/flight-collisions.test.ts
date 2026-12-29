@@ -531,3 +531,31 @@ it('does not turn overlap correction into a burst of fragment speed', () => {
   collide(a, b, dt);
   expect(a.path.x - 500).toBeCloseTo(365 * dt);
 });
+
+it.each([1, 4])('keeps both independent carriers hot through a %i:1 hit', ratio => {
+  const a = cat(500, 0);
+  const b = cat(549, 0);
+  a.mass = b.mass * ratio;
+  a.path.rules = b.path.rules = { borders: 'hot', borderSeconds: 10, hitImmunity: false };
+  a.path.damping = b.path.damping = 0;
+  release(a.path, { x: 1000, y: 0 });
+  release(b.path, { x: -400, y: 0 });
+  const previous = Symbol();
+  Object.assign(a.path, { heat: 0.5, hotFrom: previous, borderAge: 2, wallHits: 1 });
+  b.path.borderAge = 4;
+  collide(a, b);
+  const duration = a.path.impact!.duration;
+  finishImpact(a, b);
+  expect(a.path.vx).toBeLessThan(1000);
+  expect(b.path.vx).toBeGreaterThan(0);
+  expect(a.path).toMatchObject({ heat: 0.5, hotFrom: previous, wallHits: 1 });
+  expect(b.path).toMatchObject({ heat: 1, hotFrom: b.path.id, wallHits: 0 });
+  expect(a.path.borderAge).toBeCloseTo(2 + duration);
+  expect(b.path.borderAge).toBeCloseTo(4 + duration);
+  const next = cat(b.path.x + 49, 0);
+  next.path.rules = a.path.rules;
+  collide(b, next);
+  expect(next.path.hotFrom).toBe(b.path.id);
+  expect(b.path.hotFrom).toBeNull();
+  expect(a.path.heat).toBe(0.5);
+});
