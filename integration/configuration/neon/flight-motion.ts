@@ -1,5 +1,8 @@
 export type Point = { x: number; y: number };
-export type Stage = { width: number; height: number; halfWidth: number; halfHeight: number };
+export type Stage = {
+  width: number; height: number; halfWidth: number; halfHeight: number;
+  offsetX?: number; offsetY?: number; radius?: number;
+};
 export type Impact = {
   from: Point;
   to: Point;
@@ -66,7 +69,7 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     phase: Math.random() * Math.PI * 2, frequency: 0.8 + Math.random() * 1.65,
     sway: banner ? 12 : 35 + Math.random() * 85,
     target: banner ? lane : 0.12 + Math.random() * 0.76,
-    airborne: 0, scrollRemaining: 0, scrollVy: 0, settle: 0, dizzy: 0, immunity: 0,
+    damping: 1, yeet: 0, airborne: 0, scrollRemaining: 0, scrollVy: 0, settle: 0, dizzy: 0, immunity: 0,
     contacts: new WeakSet<Point>(),
     impact: null as Impact | null, entered: Boolean(start)
   };
@@ -91,6 +94,7 @@ export function release(path: FlightPath, velocity: Point) {
   path.dizzy = 0;
   path.scrollRemaining = path.scrollVy = 0;
   path.airborne = speed > 100 ? 0.46 : 0;
+  path.yeet = path.airborne;
   path.settle = 1;
 }
 
@@ -112,6 +116,31 @@ function dodge(path: FlightPath, obstacle?: Point) {
   return Math.sign((path.vertical ? dx : dy) || path.sign) * (165 - distance) * 1.35;
 }
 
+// Reflect the cat's body, independently of the rotating trail or caption.
+// If a collision is still animating, use its outgoing velocity at the wall.
+function bounceAtEdges(path: FlightPath, stage: Stage) {
+  const { width, height, offsetX = 0, offsetY = 0, radius = 0 } = stage;
+  const r = Math.min(radius, width / 2, height / 2);
+  const x = path.x + offsetX;
+  const y = path.y + offsetY;
+  const left = x < r;
+  const right = x > width - r;
+  const top = y < r;
+  const bottom = y > height - r;
+  if (!left && !right && !top && !bottom) return;
+  path.airborne = 0;
+  if (path.impact) {
+    path.vx = path.impact.to.x;
+    path.vy = path.impact.to.y;
+    path.dizzy = path.impact.dizzy;
+    path.impact = null;
+  }
+  path.x = clamp(x, r, width - r) - offsetX;
+  path.y = clamp(y, r, height - r) - offsetY;
+  if ((left && path.vx < 0) || (right && path.vx > 0)) path.vx *= -1;
+  if ((top && path.vy < 0) || (bottom && path.vy > 0)) path.vy *= -1;
+}
+
 export function stepFlight(
   path: FlightPath, stage: Stage, seconds: number, cursor?: Point, control?: Point, realSeconds = seconds
 ) {
@@ -129,13 +158,17 @@ export function stepFlight(
       path.impact = null;
       path.dizzy = hit.dizzy;
     }
-  } else if (path.dizzy > 0 || path.airborne > 0) {
-    const drag = Math.exp(-seconds * (path.dizzy > 0 ? 2.6 : 1.8));
+  } else if (path.dizzy > 0 || path.airborne > 0 || path.yeet > 0) {
+    // Only throws and their chain reactions use the damping control.
+    // At zero, momentum persists without accumulating gravity or endless wobble.
+    const elapsed = path.yeet ? seconds * path.damping : seconds;
+    const drag = Math.exp(-elapsed * (path.dizzy > 0 ? 2.6 : 1.8));
     path.vx *= drag;
     path.vy *= drag;
-    if (path.airborne > 0) path.vy += 1100 * seconds;
+    if (path.airborne > 0) path.vy += 1100 * elapsed;
+    path.yeet = Math.max(0, path.yeet - elapsed);
     path.dizzy = Math.max(0, path.dizzy - seconds);
-    path.airborne = Math.max(0, path.airborne - seconds);
+    path.airborne = Math.max(0, path.airborne - elapsed);
   } else {
     path.phase += seconds * path.frequency;
     const { vertical, phase, sign, pace, sway, target } = path;
@@ -160,6 +193,10 @@ export function stepFlight(
   // Resume the original cruise speed from here, without homing back to the
   // old lane or dodging the pointer immediately after a drop.
   if (path.settle > 0) path.target = path.vertical ? path.x / width : path.y / height;
+  if (path.yeet && path.damping === 0) {
+    bounceAtEdges(path, stage);
+    return false;
+  }
   // New arrivals start just beyond an edge. Once visible, leaving by any
   // edge ends the flight, even when a scroll pushes against its velocity.
   const outside = path.x < -halfWidth || path.x > width + halfWidth

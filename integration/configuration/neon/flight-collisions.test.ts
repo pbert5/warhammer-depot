@@ -266,3 +266,21 @@ it('keeps slow bumps from chaining once the shot loses speed', () => {
   collide(slow, other);
   expect(other.path.impact).not.toBeNull();
 });
+
+it('passes undamped momentum through a chain and reflects it off a held cat', () => {
+  const first = cat(500, 0);
+  const next = cat(549, 0);
+  first.path.damping = next.path.damping = 0;
+  release(first.path, { x: 1100, y: 0 });
+  collide(next, first);
+  finishImpact(first, next);
+  expect(next.path.vx).toBeCloseTo(1100);
+  const held = cat(next.path.x + 49, 0);
+  held.held = true;
+  collide(next, held);
+  finishImpact(next);
+  expect(next.path.vx).toBeCloseTo(-1100);
+  for (let i = 0; i < 240; i++) stepFlight(next.path, stage, 1 / 60);
+  expect(next.path.dizzy).toBe(0);
+  expect(Math.abs(next.path.vx)).toBeCloseTo(1100);
+});

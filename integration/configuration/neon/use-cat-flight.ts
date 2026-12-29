@@ -3,7 +3,7 @@ import { flightCircle, orientCenter } from './flight-shape';
 import { joinFlights } from './flight-loop';
 import { clamp, flightPath, release, scrollFlight, stepFlight, trailAngle, type FlightKind, type Point } from './flight-motion';
 
-export const ScrollScale = createContext(0.5);
+export const FlightSettings = createContext({ scrollScale: 0.5, damping: 1 });
 
 type FlightOptions = {
   kind: FlightKind;
@@ -53,13 +53,13 @@ function sample(event: PointerEvent): Sample {
 
 export function useCatFlight(options: FlightOptions) {
   const actor = useRef<HTMLButtonElement>(null);
-  const scrollScale = useContext(ScrollScale);
-  const latest = useRef({ ...options, scrollScale });
+  const settings = useContext(FlightSettings);
+  const latest = useRef({ ...options, ...settings });
   const suppressClick = useRef(false);
   const { kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId } = options;
   const [arrival, setArrival] = useState<'initial' | 'waiting' | 'edge'>('initial');
   const pathRef = useRef<ReturnType<typeof flightPath> | null>(null);
-  useLayoutEffect(() => { latest.current = { ...options, scrollScale }; });
+  useLayoutEffect(() => { latest.current = { ...options, ...settings }; });
 
   useLayoutEffect(() => {
     if (arrival === 'waiting') {
@@ -80,7 +80,7 @@ export function useCatFlight(options: FlightOptions) {
     let content = document.getElementById('app-content');
     let bounds = scene.getBoundingClientRect();
     let origin = { x: 0, y: 0 };
-    let stage = { width: 0, height: 0, halfWidth: 0, halfHeight: 0 };
+    let stage = { offsetX: 0, offsetY: 0, radius: 0, width: 0, height: 0, halfWidth: 0, halfHeight: 0 };
     let halfWidth = 0;
     let halfHeight = 0;
     let exited = false;
@@ -117,6 +117,7 @@ export function useCatFlight(options: FlightOptions) {
         Number(image?.getAttribute('height')), width, height);
       origin = { x: button.offsetLeft + button.offsetWidth / 2, y: button.offsetTop + button.offsetHeight / 2 };
       stage = {
+        offsetX, offsetY, radius: local.radius,
         width: bounds.width, height: bounds.height,
         halfWidth: rect.width / 2, halfHeight: rect.height / 2
       };
@@ -169,6 +170,8 @@ export function useCatFlight(options: FlightOptions) {
       advanced = false;
       offsetX = center.x + bannerOffset;
       offsetY = center.y;
+      stage.offsetX = offsetX;
+      stage.offsetY = offsetY;
       button.style.translate = `${path.x - origin.x}px ${path.y - origin.y}px`;
       const hit = path.impact;
       if (sprite && moving && !drag && !keyboard && hit) {
@@ -226,7 +229,7 @@ export function useCatFlight(options: FlightOptions) {
       return { x: rect.left + rect.width / 2 - bounds.left, y: rect.top + rect.height / 2 - bounds.top };
     }
 
-    const rate = () => path.settle || path.immunity || path.dizzy ? 1 : latest.current.speed ?? 1;
+    const rate = () => path.yeet || path.settle || path.immunity || path.dizzy ? 1 : latest.current.speed ?? 1;
 
     function advance(now: number, dt: number) {
       if (!stage.width || !stage.height) return false;
@@ -234,6 +237,7 @@ export function useCatFlight(options: FlightOptions) {
         control = lookAhead();
         nextCheck = now + 200;
       }
+      path.damping = latest.current.damping;
       advanced = true;
       if (!stepFlight(path, stage, dt * rate(), cursor, control, dt)) return false;
       exited = true;

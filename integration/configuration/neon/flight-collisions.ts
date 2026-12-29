@@ -24,8 +24,8 @@ const chainSpeed = 220;
 // Turn gradually without adding speed or changing the physical hit area.
 export function assistFlight(body: Body, peers: Iterable<Body>, dt: number) {
   const p = body.path;
-  if (body.held || !body.radius || p.impact || !(p.airborne || p.dizzy) || Math.hypot(p.vx, p.vy) < chainSpeed) return;
-  const bounce = p.dizzy > 0;
+  if (body.held || !body.radius || p.impact || !(p.yeet || p.airborne || p.dizzy) || Math.hypot(p.vx, p.vy) < chainSpeed) return;
+  const bounce = p.dizzy > 0 || (p.yeet > 0 && !p.airborne);
   let soonest = bounce ? 0.32 : 0.24;
   let turn = 0;
   for (const other of peers) {
@@ -56,7 +56,7 @@ export function assistFlight(body: Body, peers: Iterable<Body>, dt: number) {
   p.vy = vx * s + p.vy * c;
 }
 
-function impact(body: Body, vx: number, vy: number, dx: number, dy: number, duration: number) {
+function impact(body: Body, vx: number, vy: number, dx: number, dy: number, duration: number, thrown: boolean) {
   const path = body.path;
   const impulse = Math.hypot(dx, dy);
   const scale = Math.min(1, 1800 / Math.max(1, Math.hypot(vx + dx, vy + dy)));
@@ -68,7 +68,12 @@ function impact(body: Body, vx: number, vy: number, dx: number, dy: number, dura
     dizzy: impulse < 80 ? 0 : clamp(0.55 + impulse / 1500, 0.55, 1.2)
   };
   path.immunity = duration + 0.48;
-  path.airborne = Math.min(path.airborne, 0.18);
+  path.airborne = thrown && !path.damping ? 0 : Math.min(path.airborne, 0.18);
+  if (thrown && Math.hypot(to.x, to.y) > 1) {
+    path.yeet = Math.max(path.airborne, path.impact.dizzy, 0.18);
+  } else {
+    path.yeet = 0;
+  }
   path.scrollRemaining = path.scrollVy = 0;
   if (impulse >= 80) {
     path.vertical = Math.abs(to.y) > Math.abs(to.x);
@@ -81,7 +86,7 @@ function impact(body: Body, vx: number, vy: number, dx: number, dy: number, dura
 function avoid(a: Body, b: Body, dx: number, dy: number, dt: number) {
   const p = a.path;
   const q = b.path;
-  if (a.held || b.held || p.impact || q.impact || p.settle || q.settle || p.dizzy || q.dizzy) return;
+  if (a.held || b.held || p.yeet || q.yeet || p.impact || q.impact || p.settle || q.settle || p.dizzy || q.dizzy) return;
   const vx = p.vx * a.rate - q.vx * b.rate;
   const vy = p.vy * a.rate - q.vy * b.rate;
   const speed = Math.hypot(vx, vy);
@@ -147,11 +152,13 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0) {
   if (closing <= 0) return;
   // Spend a few frames compressing and releasing, less time for fast hits.
   const duration = clamp(Math.min(a.radius, b.radius) * 0.95 / closing, 0.035, 0.105);
-  const impulse = closing * 1.88;
+  const thrown = Boolean((!a.held && p.yeet) || (!b.held && q.yeet) || Math.hypot(paddleX, paddleY) > 100);
+  const damping = thrown ? (!a.held && p.yeet ? p.damping : q.damping) : 1;
+  const impulse = closing * (2 - 0.12 * damping);
   p.contacts.add(q);
   q.contacts.add(p);
-  if (!a.held) impact(a, ax, ay, -impulse * shareA * nx, -impulse * shareA * ny, duration);
-  if (!b.held) impact(b, bx, by, impulse * shareB * nx, impulse * shareB * ny, duration);
+  if (!a.held) impact(a, ax, ay, -impulse * shareA * nx, -impulse * shareA * ny, duration, thrown);
+  if (!b.held) impact(b, bx, by, impulse * shareB * nx, impulse * shareB * ny, duration, thrown);
 }
 
 // A single coalesced pointer event can cross the whole viewport between frames.

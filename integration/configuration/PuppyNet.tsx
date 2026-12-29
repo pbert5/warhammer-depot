@@ -4,7 +4,7 @@ import { ToggleSwitch } from '@/components/ui';
 import { useConfiguration } from './Provider';
 import { findNyanVariant, PuppyParade } from './PuppyParade';
 import { useNyanMusic } from './nyan-music';
-import { ScrollScale } from './neon/use-cat-flight';
+import { FlightSettings } from './neon/use-cat-flight';
 import { neonTracks } from './neon/neon-tracks';
 import { puppyAction, puppyLevel, puppySound, savePuppyLevel, stopPuppySound } from './puppy-sound';
 import './puppy-extreme.css';
@@ -270,6 +270,9 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
       {!paused && options.puppyTransitions === 'true' && <PuppyTransition />}
     </div>
   );
-  const scrollScale = scene ? Number(scene.neonScrollPercent) / 100 : 0.5;
-  return <ScrollScale.Provider value={scrollScale}>{overlay}</ScrollScale.Provider>;
+  const settings = {
+    scrollScale: scene ? Number(scene.neonScrollPercent) / 100 : 0.5,
+    damping: scene ? Number(scene.neonYeetDamping) / 100 : 1
+  };
+  return <FlightSettings.Provider value={settings}>{overlay}</FlightSettings.Provider>;
 }

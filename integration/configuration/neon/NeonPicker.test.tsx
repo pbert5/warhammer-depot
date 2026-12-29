@@ -97,6 +97,7 @@ function SceneDraft({ backdropOnly = false }: { backdropOnly?: boolean }) {
     neonLaunchInterval: '8',
     neonRoamerCount: '3',
     neonScrollPercent: '50',
+    neonYeetDamping: '100',
     neonBannerChance: '20',
     neonCatSize: '120',
     neonCatSizeSD: '28',
@@ -252,6 +253,11 @@ it('exposes banner chance and roamer size controls with accessible values', () =
   for (const title of ['Flying cats', 'Scheduled launches', 'Floating props', 'Backdrop & fonts', 'Sound']) {
     expect(screen.getByRole('heading', { name: title })).toBeVisible();
   }
+  const damping = screen.getByRole('slider', { name: 'Yeet damping' });
+  expect(damping).toHaveValue('100');
+  expect(damping).toHaveAccessibleDescription(/keep bouncing/);
+  fireEvent.change(damping, { target: { value: '0' } });
+  expect(damping).toHaveAttribute('aria-valuetext', '0 percent');
   const scroll = screen.getByRole('slider', { name: 'Follow page scroll' });
   expect(scroll).toHaveValue('50');
   expect(scroll).toHaveAccessibleDescription(/100% follows the page/);

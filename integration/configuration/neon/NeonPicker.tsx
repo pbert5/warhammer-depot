@@ -297,9 +297,10 @@ const launchControls = [
   { key: 'neonLaunchBatch', label: 'Cats per launch', unit: '' },
   { key: 'neonBannerChance', label: 'Banner chance', unit: '%' }
 ] as const;
+const dampingControl = { key: 'neonYeetDamping', label: 'Yeet damping', unit: '%' } as const;
 const scrollControl = { key: 'neonScrollPercent', label: 'Follow page scroll', unit: '%' } as const;
 const propLimit = { key: 'neonPropLimit', label: 'Max floating props', unit: '' } as const;
-type Slider = (typeof flightControls)[number] | (typeof launchControls)[number] | typeof propLimit | typeof scrollControl;
+type Slider = (typeof flightControls)[number] | (typeof launchControls)[number] | typeof propLimit | typeof scrollControl | typeof dampingControl;
 const shuffleControls = [
   ['neonBackgroundShuffle', 'Shuffle backgrounds on reload'],
   ['neonSkyShuffle', 'Shuffle skies on reload'],
@@ -369,10 +370,13 @@ export function NeonPicker({
           step={1}
           value={value}
           aria-valuetext={valueText}
-          aria-describedby={key === 'neonScrollPercent' ? `${inputId}-help`
+          aria-describedby={key === 'neonScrollPercent' || key === 'neonYeetDamping' ? `${inputId}-help`
             : key === 'neonLaunchInterval' || key === 'neonLaunchChance' ? launchHelpId : undefined}
           onChange={(event) => onChange(key, event.target.value)}
         />
+        {key === 'neonYeetDamping' && (
+          <small id={`${inputId}-help`}>100% is normal. At 0%, throws keep bouncing off the edges. Catch and gently drop a cat to stop it.</small>
+        )}
         {key === 'neonScrollPercent' && (
           <small id={`${inputId}-help`}>0% ignores scrolling. 100% follows the page. 200% moves twice as far.</small>
         )}
@@ -469,6 +473,7 @@ export function NeonPicker({
               {flightControls.map(renderSlider)}
             </div>
             <small>Size is measured across the artwork. Set SD to 0 for uniform widths.</small>
+            {renderSlider(dampingControl)}
             {renderSlider(scrollControl)}
           </section>
           <section aria-label="Scheduled launches">

@@ -167,3 +167,41 @@ it('applies launch jitter to returns and drops disabled and cancelled requests',
   expect(enter).toHaveBeenCalledOnce();
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it('keeps undamped throws on screen and at speed until gently dropped', () => {
+  const mobile = { ...stage, width: 360, height: 760, radius: 24, offsetX: 28, offsetY: -4 };
+  const path = flightPath(mobile, 'roamer', { x: 180, y: 300 });
+  path.damping = 0;
+  release(path, { x: 900, y: -640 });
+  let bumps = 0;
+  let contained = true;
+  for (let i = 0; i < 60 * 60; i++) {
+    const { vx, vy } = path;
+    if (stepFlight(path, mobile, 1 / 60)) throw new Error('Throw left the scene');
+    if (path.vx !== vx || path.vy !== vy) bumps++;
+    const x = path.x + mobile.offsetX;
+    const y = path.y + mobile.offsetY;
+    contained &&= x >= 24 && x <= 336 && y >= 24 && y <= 736;
+  }
+  expect(contained).toBe(true);
+  expect(bumps).toBeGreaterThan(180);
+  expect(Math.abs(path.vx)).toBe(900);
+  expect(Math.abs(path.vy)).toBe(640);
+  release(path, { x: 0, y: 0 });
+  expect(path.yeet).toBe(0);
+  expect(Math.hypot(path.vx, path.vy)).toBe(0);
+});
+
+it('lengthens throws with less damping without trapping ordinary arrivals', () => {
+  const normal = flightPath(stage, 'roamer', center);
+  const light = { ...normal, damping: 0.5 };
+  for (const path of [normal, light]) {
+    release(path, { x: 400, y: 0 });
+    for (let i = 0; i < 30; i++) stepFlight(path, stage, 1 / 60);
+  }
+  expect(normal.yeet).toBe(0);
+  expect(light.yeet).toBeGreaterThan(0);
+  expect(light.x).toBeGreaterThan(normal.x);
+  const cruise = { ...flightPath(stage, 'banner', center), damping: 0, x: 960 };
+  expect(stepFlight(cruise, stage, 0)).toBe(true);
+});
