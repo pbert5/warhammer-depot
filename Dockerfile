@@ -202,6 +202,7 @@ RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/aos-api/server.patch \
     && patch --batch --forward --fuzz=0 -p1 -i /tmp/aos-api/migration-contract.patch
 COPY integration/inventory/check-catalogue.mjs ./check-catalogue.mjs
 COPY integration/ork-symbol-guide/faction.test.tsx packages/web/src/routes/factions/[factionSlug]/index.test.tsx
+COPY integration/ork-symbol-guide/settings.test.tsx packages/web/src/routes/settings/index.test.tsx
 RUN pnpm --filter @depot/core build && pnpm --filter @depot/api build
 COPY integration/roster-collection/*.spec.ts packages/web/e2e/
 COPY integration/depot-context-popup/context-popup.spec.ts packages/web/e2e/
