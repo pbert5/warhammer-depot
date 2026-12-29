@@ -31,6 +31,7 @@ export function assistFlight(body: Body, peers: Iterable<Body>, dt: number) {
   for (const other of peers) {
     if (other === body || !other.radius || !inPlay(other)) continue;
     const q = other.path;
+    if (p.hotFrom === q.id) continue;
     const dx = q.x + other.offsetX - p.x - body.offsetX;
     const dy = q.y + other.offsetY - p.y - body.offsetY;
     if (dx * p.vx + dy * p.vy <= 0) continue;
@@ -102,7 +103,40 @@ function avoid(a: Body, b: Body, dx: number, dy: number, dt: number) {
   q.vy += vx * turn;
 }
 
-export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0) {
+// Transfer only on a new closing contact. Physical momentum can keep
+// travelling after a handoff, but it cannot create another flag by itself.
+function passBorders(p: FlightPath, q: FlightPath) {
+  if (p.rules.borders === 'hard') {
+    const age = p.borderAge ?? q.borderAge;
+    p.borderAge ??= age;
+    q.borderAge ??= age;
+    return;
+  }
+  if (p.rules.borders !== 'hot') return;
+  const fromP = p.hotFrom !== null && p.hotFrom !== q.id;
+  const fromQ = q.hotFrom !== null && q.hotFrom !== p.id;
+  if (fromP && fromQ) {
+    // Two independent carriers have each made their qualifying hit.
+    p.hotFrom = q.hotFrom = null;
+    p.borderAge = q.borderAge = null;
+  } else if (fromP || fromQ) {
+    const [sender, receiver] = fromP ? [p, q] : [q, p];
+    receiver.hotFrom = sender.id;
+    receiver.borderAge = sender.borderAge;
+    sender.hotFrom = null;
+    sender.borderAge = null;
+  }
+}
+
+export function hasActiveThrow(bodies: Iterable<Body>) {
+  for (const { path, held } of bodies) {
+    if (!held && (path.yeet || path.borderAge !== null)) return true;
+  }
+  return false;
+}
+
+export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
+  activeThrow = hasActiveThrow([a, b])) {
   const p = a.path;
   const q = b.path;
   if (!a.radius || !b.radius || (a.held && b.held) || !inPlay(a) || !inPlay(b)) return;
@@ -127,7 +161,7 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0) {
   const by = b.held ? 0 : q.impact?.to.y ?? q.vy * b.rate;
   if ((!a.held && p.immunity) || (!b.held && q.immunity)) {
     if (p.contacts.has(q) && q.contacts.has(p)) return;
-    if (Math.max(Math.hypot(ax, ay), Math.hypot(bx, by)) < chainSpeed) return;
+    if (activeThrow ? p.rules.hitImmunity : Math.max(Math.hypot(ax, ay), Math.hypot(bx, by)) < chainSpeed) return;
   }
   const relative = distance ? 0 : Math.hypot(ax - bx, ay - by);
   const nx = distance ? dx / distance : relative ? (ax - bx) / relative : 1;
@@ -152,6 +186,7 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0) {
   if (closing <= 0) return;
   // Spend a few frames compressing and releasing, less time for fast hits.
   const duration = clamp(Math.min(a.radius, b.radius) * 0.95 / closing, 0.035, 0.105);
+  passBorders(p, q);
   const thrown = Boolean((!a.held && p.yeet) || (!b.held && q.yeet) || Math.hypot(paddleX, paddleY) > 100);
   const damping = thrown ? (!a.held && p.yeet ? p.damping : q.damping) : 1;
   const impulse = closing * (2 - 0.12 * damping);
@@ -172,12 +207,13 @@ export function sweepGrab(body: Body, peers: Iterable<Body>, to: Point, seconds:
   const distance = Math.hypot(dx, dy);
   const steps = Math.max(1, Math.ceil(distance / 8));
   const duration = Math.max(distance / 950, clamp(seconds, 0.008, 0.08));
+  const activeThrow = hasActiveThrow(peers) || distance / duration > 100;
   p.entered = true;
   for (let i = 1; i <= steps; i++) {
     p.x = x + dx * i / steps;
     p.y = y + dy * i / steps;
     for (const other of peers) {
-      if (body !== other) collide(body, other, 0, dx / duration, dy / duration);
+      if (body !== other) collide(body, other, 0, dx / duration, dy / duration, activeThrow);
     }
   }
 }

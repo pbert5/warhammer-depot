@@ -272,7 +272,10 @@ export function PuppyNet({ neon = false }: { neon?: boolean }) {
   );
   const settings = {
     scrollScale: scene ? Number(scene.neonScrollPercent) / 100 : 0.5,
-    damping: scene ? Number(scene.neonYeetDamping) / 100 : 1
+    damping: scene ? Number(scene.neonYeetDamping) / 100 : 1,
+    borders: scene?.neonBorders ?? ('none' as const),
+    hitImmunity: scene?.neonHitImmunity === 'true',
+    borderSeconds: scene ? Number(scene.neonBorderSeconds) : 0
   };
   return <FlightSettings.Provider value={settings}>{overlay}</FlightSettings.Provider>;
 }

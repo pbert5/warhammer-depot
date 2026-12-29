@@ -321,6 +321,8 @@ export const orkChoices = {
 export const neonChoices = {
   neonExtreme: onOff,
   neonAnimateBackground: onOff,
+  neonBorders: ['none', 'hard', 'hot'],
+  neonHitImmunity: onOff,
   neonBackgroundSpeed: ['0.25', '0.5', '1', '2'],
   neonMusic: puppyChoices.puppyNyanMusic,
   neonIntensity: ['light', 'vivid', 'max'],
@@ -355,6 +357,7 @@ export const neonLaunchRanges = {
   neonRoamerCount: [0, 8],
   neonScrollPercent: [0, 200],
   neonYeetDamping: [0, 100],
+  neonBorderSeconds: [0, 120],
   neonBannerChance: [0, 100],
   neonCatSize: [56, 240],
   neonCatSizeSD: [0, 100],

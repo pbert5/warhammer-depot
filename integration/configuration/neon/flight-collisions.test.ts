@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { assistFlight, collide, sweepGrab, type Body } from './flight-collisions';
+import { assistFlight, collide, hasActiveThrow, sweepGrab, type Body } from './flight-collisions';
 import { flightPath, release, scrollFlight, stepFlight } from './flight-motion';
 
 const stage = { width: 1500, height: 850, halfWidth: 60, halfHeight: 25 };
@@ -283,4 +283,50 @@ it('passes undamped momentum through a chain and reflects it off a held cat', ()
   for (let i = 0; i < 240; i++) stepFlight(next.path, stage, 1 / 60);
   expect(next.path.dizzy).toBe(0);
   expect(Math.abs(next.path.vx)).toBeCloseTo(1100);
+});
+
+it('passes the flag once, rejects a return to the sender and carries the original timer forward', () => {
+  const a = cat(500, 0);
+  const b = cat(549, 0);
+  const c = cat(598, 0);
+  for (const { path } of [a, b, c]) {
+    path.rules = { borders: 'hot', hitImmunity: false, borderSeconds: 10 };
+    path.damping = 0;
+  }
+  release(a.path, { x: 900, y: 0 });
+  a.path.borderAge = 3;
+  collide(b, a);
+  expect(a.path.borderAge).toBeNull();
+  expect(b.path.hotFrom).toBe(a.path.id);
+  expect(b.path.borderAge).toBe(3);
+  finishImpact(a, b);
+  // Separate, then bring the same two bodies together on a fresh approach.
+  a.path.x = b.path.x - 120;
+  collide(a, b, 1 / 240);
+  a.path.x = b.path.x - 49;
+  a.path.vx = 900;
+  b.path.vx = -900;
+  collide(a, b);
+  expect(b.path.hotFrom).toBe(a.path.id);
+  expect(a.path.hotFrom).toBeNull();
+  finishImpact(a, b);
+  b.path.vx = 900;
+  c.path.x = b.path.x + 49;
+  collide(b, c);
+  expect(b.path.borderAge).toBeNull();
+  expect(c.path.hotFrom).toBe(b.path.id);
+  expect(c.path.borderAge).toBeCloseTo(3.07);
+});
+
+it.each([true, false])('applies the immunity choice across the scene during a throw (%s)', (hitImmunity) => {
+  const shot = cat(800, 0);
+  const a = cat(500, 90);
+  const b = cat(549, -90);
+  a.path.immunity = 0.2;
+  a.path.rules = { ...a.path.rules, hitImmunity };
+  release(shot.path, { x: 750, y: 0 });
+  const active = hasActiveThrow([a, b, shot]);
+  expect(active).toBe(true);
+  collide(a, b, 1 / 240, 0, 0, active);
+  expect(Boolean(b.path.impact)).toBe(!hitImmunity);
 });

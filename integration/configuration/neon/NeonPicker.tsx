@@ -297,10 +297,12 @@ const launchControls = [
   { key: 'neonLaunchBatch', label: 'Cats per launch', unit: '' },
   { key: 'neonBannerChance', label: 'Banner chance', unit: '%' }
 ] as const;
+const borderChoices = [['none', 'No borders'], ['hard', 'Hard borders'], ['hot', 'Hot potato']] as const;
+const borderTimer = { key: 'neonBorderSeconds', label: 'Release borders after', unit: 's' } as const;
 const dampingControl = { key: 'neonYeetDamping', label: 'Yeet damping', unit: '%' } as const;
 const scrollControl = { key: 'neonScrollPercent', label: 'Follow page scroll', unit: '%' } as const;
 const propLimit = { key: 'neonPropLimit', label: 'Max floating props', unit: '' } as const;
-type Slider = (typeof flightControls)[number] | (typeof launchControls)[number] | typeof propLimit | typeof scrollControl | typeof dampingControl;
+type Slider = (typeof flightControls)[number] | (typeof launchControls)[number] | typeof propLimit | typeof scrollControl | typeof dampingControl | typeof borderTimer;
 const shuffleControls = [
   ['neonBackgroundShuffle', 'Shuffle backgrounds on reload'],
   ['neonSkyShuffle', 'Shuffle skies on reload'],
@@ -355,7 +357,7 @@ export function NeonPicker({
     const value = values[key];
     const inputId = `${pickerId}-${key}`;
     const [min, max] = neonLaunchRanges[key];
-    const off = key === 'neonLaunchInterval' && value === '0';
+    const off = (key === 'neonLaunchInterval' || key === 'neonBorderSeconds') && value === '0';
     const valueText = off ? 'Off' : unit === 's' ? `${value} seconds`
       : unit === '%' ? `${value} percent` : unit === ' px' ? `${value} pixels` : value;
     return (
@@ -375,7 +377,7 @@ export function NeonPicker({
           onChange={(event) => onChange(key, event.target.value)}
         />
         {key === 'neonYeetDamping' && (
-          <small id={`${inputId}-help`}>100% is normal. At 0%, throws keep bouncing off the edges. Catch and gently drop a cat to stop it.</small>
+          <small id={`${inputId}-help`}>100% is normal. At 0%, throws keep their speed. Catch and gently drop a cat to stop it.</small>
         )}
         {key === 'neonScrollPercent' && (
           <small id={`${inputId}-help`}>0% ignores scrolling. 100% follows the page. 200% moves twice as far.</small>
@@ -474,6 +476,33 @@ export function NeonPicker({
             </div>
             <small>Size is measured across the artwork. Set SD to 0 for uniform widths.</small>
             {renderSlider(dampingControl)}
+            <ButtonChoices
+              label="Screen borders"
+              choices={borderChoices}
+              current={values.neonBorders}
+              choose={(value) => onChange('neonBorders', value)}
+            />
+            {values.neonBorders === 'none' && <small>Cats can fly off any edge, even at 0% damping.</small>}
+            {values.neonBorders === 'hard' && (
+              <small>Thrown cats and the cats they hit bounce until the timer ends. Other cats can wander off.</small>
+            )}
+            {values.neonBorders === 'hot' && (
+              <small>The glowing cat bounces until it passes the flag. The next cat must hit someone else. Slowing down also clears the flag.</small>
+            )}
+            {values.neonBorders !== 'none' && (
+              <>
+                {renderSlider(borderTimer)}
+                <small>Off means no time limit. When time runs out, cats can leave through any edge.</small>
+              </>
+            )}
+            <div className="neon-picker__shuffles">
+              <label>
+                <input type="checkbox" checked={values.neonHitImmunity === 'true'}
+                  onChange={(event) => onChange('neonHitImmunity', String(event.target.checked))} />
+                Collision immunity during throws
+              </label>
+              <small>Leave off so every cat can take another hit during a chain.</small>
+            </div>
             {renderSlider(scrollControl)}
           </section>
           <section aria-label="Scheduled launches">

@@ -1,9 +1,9 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { flightCircle, orientCenter } from './flight-shape';
 import { joinFlights } from './flight-loop';
-import { clamp, flightPath, release, scrollFlight, stepFlight, trailAngle, type FlightKind, type Point } from './flight-motion';
+import { clamp, flightPath, openBorders, release, scrollFlight, stepFlight, trailAngle, type FlightKind, type Point } from './flight-motion';
 
-export const FlightSettings = createContext({ scrollScale: 0.5, damping: 1 });
+export const FlightSettings = createContext({ scrollScale: 0.5, damping: 1, ...openBorders });
 
 type FlightOptions = {
   kind: FlightKind;
@@ -54,12 +54,12 @@ function sample(event: PointerEvent): Sample {
 export function useCatFlight(options: FlightOptions) {
   const actor = useRef<HTMLButtonElement>(null);
   const settings = useContext(FlightSettings);
-  const latest = useRef({ ...options, ...settings });
+  const latest = useRef({ ...options, settings });
   const suppressClick = useRef(false);
   const { kind, moving, repeat, queueReturn, reverse, lane, storageKey, trail, assetId } = options;
   const [arrival, setArrival] = useState<'initial' | 'waiting' | 'edge'>('initial');
   const pathRef = useRef<ReturnType<typeof flightPath> | null>(null);
-  useLayoutEffect(() => { latest.current = { ...options, ...settings }; });
+  useLayoutEffect(() => { latest.current = { ...options, settings }; });
 
   useLayoutEffect(() => {
     if (arrival === 'waiting') {
@@ -138,6 +138,8 @@ export function useCatFlight(options: FlightOptions) {
     let path = pathRef.current ?? launch();
 
     function paint() {
+      const hot = Boolean(moving && path.hotFrom);
+      if (hot !== button.hasAttribute('data-hot')) button.toggleAttribute('data-hot', hot);
       const dizzy = moving && !drag && !keyboard && path.dizzy > 0;
       if (dizzy !== (button.dataset.dizzy === 'true')) {
         if (dizzy) button.dataset.dizzy = 'true';
@@ -237,7 +239,13 @@ export function useCatFlight(options: FlightOptions) {
         control = lookAhead();
         nextCheck = now + 200;
       }
-      path.damping = latest.current.damping;
+      const rules = latest.current.settings;
+      if (rules.borders !== path.rules.borders) {
+        path.hotFrom = null;
+        path.borderAge = null;
+      }
+      path.rules = rules;
+      path.damping = rules.damping;
       advanced = true;
       if (!stepFlight(path, stage, dt * rate(), cursor, control, dt)) return false;
       exited = true;
@@ -262,7 +270,7 @@ export function useCatFlight(options: FlightOptions) {
       const x = bounds.left + path.x + offsetX;
       const y = bounds.top + path.y + offsetY;
       if (x >= panel.left && x <= panel.right && y >= panel.top && y <= panel.bottom) {
-        scrollFlight(path, delta, latest.current.scrollScale);
+        scrollFlight(path, delta, latest.current.settings.scrollScale);
       }
     }
 
@@ -314,6 +322,7 @@ export function useCatFlight(options: FlightOptions) {
       const last = samples[samples.length - 1];
       const fresh = event.type === 'pointerup' && event.timeStamp - last.time < 90;
       const dt = Math.max(16, event.timeStamp - first.time) / 1000;
+      path.rules = latest.current.settings;
       release(path, fresh
         ? { x: (last.x - first.x) / dt, y: (last.y - first.y) / dt }
         : { x: 0, y: 0 });

@@ -1,3 +1,5 @@
+import type { neonChoices } from '../schema';
+
 export type Point = { x: number; y: number };
 export type Stage = {
   width: number; height: number; halfWidth: number; halfHeight: number;
@@ -12,6 +14,14 @@ export type Impact = {
   elapsed: number;
   dizzy: number;
 };
+export type BorderSettings = {
+  borders: (typeof neonChoices.neonBorders)[number];
+  borderSeconds: number;
+  hitImmunity: boolean;
+};
+
+export const openBorders: BorderSettings = { borders: 'none', borderSeconds: 0, hitImmunity: false };
+
 export type FlightKind = 'banner' | 'roamer' | 'prop';
 
 export const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
@@ -70,6 +80,7 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     sway: banner ? 12 : 35 + Math.random() * 85,
     target: banner ? lane : 0.12 + Math.random() * 0.76,
     damping: 1, yeet: 0, airborne: 0, scrollRemaining: 0, scrollVy: 0, settle: 0, dizzy: 0, immunity: 0,
+    rules: openBorders, id: Symbol(), borderAge: null as number | null, hotFrom: null as symbol | null,
     contacts: new WeakSet<Point>(),
     impact: null as Impact | null, entered: Boolean(start)
   };
@@ -95,6 +106,9 @@ export function release(path: FlightPath, velocity: Point) {
   path.scrollRemaining = path.scrollVy = 0;
   path.airborne = speed > 100 ? 0.46 : 0;
   path.yeet = path.airborne;
+  path.borderAge = path.yeet && path.rules.borders !== 'none' ? 0 : null;
+  // The original throw has no previous player, so any first hit qualifies.
+  path.hotFrom = path.yeet && path.rules.borders === 'hot' ? path.id : null;
   path.settle = 1;
 }
 
@@ -139,6 +153,12 @@ function bounceAtEdges(path: FlightPath, stage: Stage) {
   path.y = clamp(y, r, height - r) - offsetY;
   if ((left && path.vx < 0) || (right && path.vx > 0)) path.vx *= -1;
   if ((top && path.vy < 0) || (bottom && path.vy > 0)) path.vy *= -1;
+  // A cat that has resumed cruising must also steer away from the wall.
+  if (path.vertical ? top || bottom : left || right) {
+    path.sign = (path.vertical ? top : left) ? 1 : -1;
+  } else {
+    path.target = 0.5;
+  }
 }
 
 export function stepFlight(
@@ -193,9 +213,18 @@ export function stepFlight(
   // Resume the original cruise speed from here, without homing back to the
   // old lane or dodging the pointer immediately after a drop.
   if (path.settle > 0) path.target = path.vertical ? path.x / width : path.y / height;
-  if (path.yeet && path.damping === 0) {
-    bounceAtEdges(path, stage);
-    return false;
+  if (path.borderAge !== null) {
+    const { borders, borderSeconds } = path.rules;
+    path.borderAge += realSeconds;
+    const expired = borderSeconds > 0 && path.borderAge >= borderSeconds;
+    const cooled = borders === 'hot' && (!path.hotFrom || !path.yeet
+      || (!path.impact && Math.hypot(path.vx, path.vy) <= 100));
+    if (borders !== 'none' && !expired && !cooled) {
+      bounceAtEdges(path, stage);
+      return false;
+    }
+    path.borderAge = null;
+    path.hotFrom = null;
   }
   // New arrivals start just beyond an edge. Once visible, leaving by any
   // edge ends the flight, even when a scroll pushes against its velocity.

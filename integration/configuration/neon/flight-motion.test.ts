@@ -172,6 +172,7 @@ it('keeps undamped throws on screen and at speed until gently dropped', () => {
   const mobile = { ...stage, width: 360, height: 760, radius: 24, offsetX: 28, offsetY: -4 };
   const path = flightPath(mobile, 'roamer', { x: 180, y: 300 });
   path.damping = 0;
+  path.rules = { ...path.rules, borders: 'hard' };
   release(path, { x: 900, y: -640 });
   let bumps = 0;
   let contained = true;
@@ -204,4 +205,37 @@ it('lengthens throws with less damping without trapping ordinary arrivals', () =
   expect(light.x).toBeGreaterThan(normal.x);
   const cruise = { ...flightPath(stage, 'banner', center), damping: 0, x: 960 };
   expect(stepFlight(cruise, stage, 0)).toBe(true);
+});
+
+it('allows an undamped throw to exit with no borders', () => {
+  const path = flightPath(stage, 'roamer', center);
+  path.damping = 0;
+  release(path, { x: 1200, y: 0 });
+  expect(stepFlight(path, stage, 0.5)).toBe(true);
+});
+
+it.each(['hard', 'hot'] as const)('opens %s borders when time runs out without despawning in place', (borders) => {
+  const path = flightPath(stage, 'roamer', center);
+  path.rules = { borders, borderSeconds: 1, hitImmunity: false };
+  path.damping = 0;
+  release(path, { x: 1000, y: 0 });
+  for (let i = 0; i < 100; i++) expect(stepFlight(path, stage, 0.01)).toBe(false);
+  expect(path.vx).toBeLessThan(0);
+  expect(path.borderAge).toBeNull();
+  expect(path.hotFrom).toBeNull();
+  expect(stepFlight(path, stage, 0.6)).toBe(true);
+});
+
+it('releases a cooled hot potato but keeps hard borders independent of damping', () => {
+  for (const borders of ['hot', 'hard'] as const) {
+    const path = flightPath(stage, 'roamer', center);
+    path.rules = { borders, borderSeconds: 0, hitImmunity: false };
+    release(path, { x: 320, y: 0 });
+    for (let i = 0; i < 60; i++) stepFlight(path, stage, 1 / 60);
+    expect(path.yeet).toBe(0);
+    expect(path.borderAge === null).toBe(borders === 'hot');
+    expect(path.hotFrom).toBeNull();
+    release(path, { x: 0, y: 0 });
+    expect(path.borderAge).toBeNull();
+  }
 });

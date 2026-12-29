@@ -1,4 +1,4 @@
-import { assistFlight, collide, sweepGrab, type Body } from './flight-collisions';
+import { assistFlight, collide, hasActiveThrow, sweepGrab, type Body } from './flight-collisions';
 import { clamp, type Point } from './flight-motion';
 
 type Flight = Body & {
@@ -26,10 +26,11 @@ function createLoop() {
         }
       }
       for (const flight of flights) assistFlight(flight, flights, elapsed / steps);
+      const activeThrow = hasActiveThrow(flights);
       for (let i = 0; i < active.length; i++) {
         if (!flights.has(active[i])) continue;
         for (let j = i + 1; j < active.length; j++) {
-          if (flights.has(active[j])) collide(active[i], active[j], elapsed / steps);
+          if (flights.has(active[j])) collide(active[i], active[j], elapsed / steps, 0, 0, activeThrow);
         }
       }
     }

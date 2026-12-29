@@ -98,6 +98,9 @@ function SceneDraft({ backdropOnly = false }: { backdropOnly?: boolean }) {
     neonRoamerCount: '3',
     neonScrollPercent: '50',
     neonYeetDamping: '100',
+    neonBorders: 'none',
+    neonHitImmunity: 'false',
+    neonBorderSeconds: '0',
     neonBannerChance: '20',
     neonCatSize: '120',
     neonCatSizeSD: '28',
@@ -255,9 +258,26 @@ it('exposes banner chance and roamer size controls with accessible values', () =
   }
   const damping = screen.getByRole('slider', { name: 'Yeet damping' });
   expect(damping).toHaveValue('100');
-  expect(damping).toHaveAccessibleDescription(/keep bouncing/);
+  expect(damping).toHaveAccessibleDescription(/keep their speed/);
   fireEvent.change(damping, { target: { value: '0' } });
   expect(damping).toHaveAttribute('aria-valuetext', '0 percent');
+  const borders = within(screen.getByRole('group', { name: 'Screen borders' }));
+  expect(borders.getByRole('button', { name: 'No borders' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(borders.getByRole('button', { name: 'Hard borders' }));
+  const timer = screen.getByRole('slider', { name: 'Release borders after' });
+  expect(timer).toHaveAttribute('aria-valuetext', 'Off');
+  fireEvent.change(timer, { target: { value: '12' } });
+  fireEvent.click(borders.getByRole('button', { name: 'Hot potato' }));
+  expect(timer).toHaveValue('12');
+  const immunity = screen.getByRole('checkbox', { name: 'Collision immunity during throws' });
+  expect(immunity).not.toBeChecked();
+  fireEvent.click(immunity);
+  expect(immunity).toBeChecked();
+  fireEvent.click(borders.getByRole('button', { name: 'No borders' }));
+  expect(timer).not.toBeInTheDocument();
+  expect(damping).toHaveValue('0');
+  fireEvent.click(borders.getByRole('button', { name: 'Hard borders' }));
+  expect(screen.getByRole('slider', { name: 'Release borders after' })).toHaveValue('12');
   const scroll = screen.getByRole('slider', { name: 'Follow page scroll' });
   expect(scroll).toHaveValue('50');
   expect(scroll).toHaveAccessibleDescription(/100% follows the page/);

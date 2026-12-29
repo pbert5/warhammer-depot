@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { hasBackdrop, neonArt, neonDefaults, neonFlightBudget, neonPool } from './neon-catalogue';
+import { hasBackdrop, neonArt, neonDefaults, neonFlightBudget, neonPool, neonPreferences } from './neon-catalogue';
 
 it('keeps frame grids out of the catalogue and legacy flight pools', () => {
   expect(neonArt.some((art) => /sheet/i.test(art.name))).toBe(false);
@@ -29,4 +29,10 @@ it('reserves only launchable cats and gives spare capacity to overlapping flight
   expect(neonFlightBudget({ ...values, neonLaunchInterval: '0' }).roamers).toBe(3);
   expect(neonFlightBudget({ ...values, neonRoamerCount: '1' }).scheduled).toBe(2);
   expect(neonFlightBudget({ ...values, neonCatPool: '["lime--gif","aqua--gif"]' }).scheduled).toBe(2);
+});
+
+it('preserves legacy endless throws until a separate border choice is saved', () => {
+  expect(neonPreferences({}).neonBorders).toBe('none');
+  expect(neonPreferences({ neonYeetDamping: '0' }).neonBorders).toBe('hard');
+  expect(neonPreferences({ neonYeetDamping: '0', neonBorders: 'none' }).neonBorders).toBe('none');
 });

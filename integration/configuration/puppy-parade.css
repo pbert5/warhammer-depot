@@ -133,6 +133,10 @@
   from { transform: translate(-8px, 3px) rotate(-18deg); }
   to { transform: translate(8px, -4px) rotate(18deg); }
 }
+/* Mark the current Hot potato carrier without adding another animation. */
+:is(.puppy-runner, .neon-scene__actor)[data-hot] > :is(.puppy-cat, img, .neon-scene__actor-visual) {
+  filter: drop-shadow(0 0 3px #fff59c) drop-shadow(0 0 7px #ff531a);
+}
 .puppy-runner:focus-visible .puppy-cat { animation-play-state: paused; }
 @keyframes cat-emote {
   0% { transform:translateY(0) scale(.5); opacity:0;}

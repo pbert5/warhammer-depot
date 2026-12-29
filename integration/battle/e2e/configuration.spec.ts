@@ -1097,6 +1097,10 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   const damping = dialog.getByRole('slider', { name: 'Yeet damping' });
   await expect(damping).toHaveValue('100');
   await damping.press('Home');
+  await dialog.getByRole('button', { name: 'Hard borders' }).click();
+  await dialog.getByRole('slider', { name: 'Release borders after' }).press('End');
+  await dialog.getByRole('button', { name: 'Hot potato' }).click();
+  await dialog.getByRole('checkbox', { name: 'Collision immunity during throws' }).check();
   const follow = dialog.getByRole('slider', { name: 'Follow page scroll' });
   await expect(follow).toHaveValue('50');
   await follow.press('End');
@@ -1107,6 +1111,9 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   const savedEffects = (await readPersonal(request, e2eProfileId)).value.values;
   expect(savedEffects.neonScrollPercent).toBe('200');
   expect(savedEffects.neonYeetDamping).toBe('0');
+  expect(savedEffects.neonBorders).toBe('hot');
+  expect(savedEffects.neonBorderSeconds).toBe('120');
+  expect(savedEffects.neonHitImmunity).toBe('true');
   const banner = page.locator('.puppy-runner[data-flight="banner"]');
   await expect(banner).toBeInViewport({ ratio: 0.95 });
   await expect(cat).toHaveCount(0);
