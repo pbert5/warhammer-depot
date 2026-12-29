@@ -2,7 +2,7 @@ import art from './neon-art.json';
 import models from './neon-models.json';
 import { neonFonts } from './neon-fonts';
 import { neonTracks } from './neon-tracks';
-import { neonLaunchRanges, neonPoolKeys, parseNeonPool, type Values } from '../schema';
+import { neonChoices, neonLaunchRanges, neonPoolKeys, parseNeonPool, type Values } from '../schema';
 
 export type NeonGroup = 'cat' | 'balloon' | 'sky' | 'background' | 'winky' | 'misc';
 
@@ -49,6 +49,7 @@ export type NeonValues = {
   neonBalloon: string;
   neonSky: string;
   neonBackground: string;
+  neonBackgroundSpeed: (typeof neonChoices.neonBackgroundSpeed)[number];
   neonWinky: string;
   neonMisc: string;
   neonModel: string;
@@ -64,6 +65,7 @@ export const neonDefaults: NeonValues = {
   neonBalloon: 'super-nyan-balloon--gif',
   neonSky: 'starry-skies--x15',
   neonBackground: 'backgrounds--x19',
+  neonBackgroundSpeed: '1',
   neonWinky: 'winky--x2',
   neonMisc: 'none',
   neonModel: 'none',
@@ -157,6 +159,9 @@ export function neonPreferences(values: Values): NeonValues {
   }
   const track = values.neonTrack;
   if (track === 'none' || neonTracks.some((item) => item.id === track)) result.neonTrack = track;
+
+  const speed = neonChoices.neonBackgroundSpeed.find((choice) => choice === values.neonBackgroundSpeed);
+  if (speed) result.neonBackgroundSpeed = speed;
 
   const intensity = values.neonIntensity;
   if (intensity === 'light' || intensity === 'vivid' || intensity === 'max') {

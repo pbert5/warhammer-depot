@@ -193,6 +193,14 @@ export function NeonScene({ profileId, values, paused, onPet, scheduled = 0, bac
     };
   }, [background?.path, sky?.path, font, values.neonIntensity, moving]);
 
+  useLayoutEffect(() => {
+    const style = document.documentElement.style;
+    style.setProperty('--neon-background-drift-duration', `${64 / Number(values.neonBackgroundSpeed)}s`);
+    return () => {
+      style.removeProperty('--neon-background-drift-duration');
+    };
+  }, [values.neonBackgroundSpeed]);
+
   if (backdropOnly) return null;
 
   const selected = neonPool(values, 'neonCatPool');

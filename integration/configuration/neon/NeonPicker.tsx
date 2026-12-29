@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, ChevronRight, Music2, X } from 'lucide-react';
-import { neonLaunchRanges } from '../schema';
+import { neonChoices, neonLaunchRanges } from '../schema';
 import {
   hasBackdrop,
   neonArt,
@@ -283,6 +283,7 @@ const playbackChoices = [
 const intensityChoices = [
   ['light', 'Light'], ['vivid', 'Vivid'], ['max', 'Maximum']
 ] as const;
+const backgroundSpeedChoices = neonChoices.neonBackgroundSpeed.map((speed) => [speed, speed + '×'] as const);
 const flightControls = [
   { key: 'neonLaunchLimit', label: 'Max on screen', unit: '' },
   { key: 'neonRoamerCount', label: 'Roamers on screen', unit: '' },
@@ -485,6 +486,12 @@ export function NeonPicker({
       <section aria-label="Backdrop and fonts">
         <h3>Backdrop &amp; fonts</h3>
         {renderLayers('sky', 'background', 'font')}
+        <ButtonChoices
+          label="Background drift speed"
+          choices={backgroundSpeedChoices}
+          current={values.neonBackgroundSpeed}
+          choose={(value) => onChange('neonBackgroundSpeed', value)}
+        />
         <div className="neon-picker__shuffles" role="group" aria-label="Randomize on reload">
           {shuffleControls.map(([key, label]) => (
             <label key={key}>

@@ -108,7 +108,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   :root[data-depot-theme='neon'] #app-content {
-    animation: neon-sky-drift 64s steps(360) infinite paused;
+    animation: neon-sky-drift var(--neon-background-drift-duration, 64s) steps(360) infinite paused;
   }
   :root[data-depot-theme='neon'][data-neon-moving='true'] #app-content {
     animation-play-state: running;

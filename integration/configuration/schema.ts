@@ -320,6 +320,7 @@ export const orkChoices = {
 export const neonChoices = {
   neonExtreme: onOff,
   neonAnimateBackground: onOff,
+  neonBackgroundSpeed: ['0.25', '0.5', '1', '2'],
   neonMusic: puppyChoices.puppyNyanMusic,
   neonIntensity: ['light', 'vivid', 'max'],
   neonBackgroundShuffle: onOff,

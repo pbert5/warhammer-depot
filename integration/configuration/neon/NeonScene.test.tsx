@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { neonDefaults } from './neon-catalogue';
+import { neonDefaults, neonPreferences } from './neon-catalogue';
 import { NeonScene } from './NeonScene';
 
 beforeEach(() => {
@@ -77,6 +77,29 @@ it('shares one screen limit across Roamers, scheduled flights and every prop lay
   expect(count()).toBe(0);
   rerender(view(0));
   expect(count()).toBe(2);
+});
+
+it('applies the saved backdrop speed and keeps the default for older profiles', () => {
+  const style = document.documentElement.style;
+  const duration = () => style.getPropertyValue('--neon-background-drift-duration');
+  const scene = render(
+    <NeonScene profileId="speed" values={neonPreferences({})} paused={false} backdropOnly />
+  );
+  expect(duration()).toBe('64s');
+
+  scene.rerender(
+    <NeonScene
+      profileId="speed"
+      values={neonPreferences({ neonBackgroundSpeed: '0.5' })}
+      paused
+      backdropOnly
+    />
+  );
+  expect(duration()).toBe('128s');
+  expect(document.documentElement).toHaveAttribute('data-neon-moving', 'false');
+
+  scene.unmount();
+  expect(duration()).toBe('');
 });
 
 it('can render the background without any pet layer', () => {

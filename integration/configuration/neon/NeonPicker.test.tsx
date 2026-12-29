@@ -75,12 +75,13 @@ vi.mock('./neon-catalogue', async (importOriginal) => ({
   neonPool: (values: Record<string, string>, key: string) => JSON.parse(values[key])
 }));
 
-function SceneDraft() {
+function SceneDraft({ backdropOnly = false }: { backdropOnly?: boolean }) {
   const [values, setValues] = useState<NeonValues>({
     neonCat: 'lime--gif',
     neonBalloon: 'none',
     neonSky: 'none',
     neonBackground: 'none',
+    neonBackgroundSpeed: '1',
     neonWinky: 'none',
     neonMisc: 'none',
     neonModel: 'none',
@@ -109,10 +110,21 @@ function SceneDraft() {
     neonMusic: 'off',
     neonIntensity: 'max'
   });
-  return <NeonPicker values={values} onChange={(key, value) =>
+  return <NeonPicker backdropOnly={backdropOnly} values={values} onChange={(key, value) =>
     setValues((current) => ({ ...current, [key]: value }))
   } />;
 }
+
+it.each([false, true])('changes background drift speed with backdropOnly=%s', (backdropOnly) => {
+  render(<SceneDraft backdropOnly={backdropOnly} />);
+  const choices = within(screen.getByRole('group', { name: 'Background drift speed' }));
+  const normal = choices.getByRole('button', { name: '1×' });
+  const slow = choices.getByRole('button', { name: '0.5×' });
+  expect(normal).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(slow);
+  expect(slow).toHaveAttribute('aria-pressed', 'true');
+  expect(normal).toHaveAttribute('aria-pressed', 'false');
+});
 
 it('keeps layer choices while browsing, searching and clearing other layers', () => {
   render(<SceneDraft />);
