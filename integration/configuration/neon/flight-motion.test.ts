@@ -247,9 +247,10 @@ it('splits only on a hot reflection, preserving the sender, timer and speed', ()
   path.damping = 0;
   release(path, { x: 900, y: 100 });
   path.hotFrom = Symbol();
+  path.wallHits = 1;
   const bounce = vi.fn();
   stepFlight(path, wall, 0.01, undefined, undefined, 0.01, bounce);
-  expect(bounce).toHaveBeenCalledExactlyOnceWith('x');
+  expect(bounce).toHaveBeenCalledExactlyOnceWith('x', true);
   const split = splitAtWall(path, wall, 'x')!;
   expect(split.twin).toMatchObject({ borderAge: 0.01, hotFrom: path.hotFrom });
   expect(split.first.vy).toBeLessThan(0);
@@ -274,4 +275,55 @@ it.each([-1, 1])('fans both halves inward at a grazing horizontal wall (%s)', (s
   expect(first.vy * sign).toBeGreaterThan(0);
   expect(twin.vy * sign).toBeGreaterThan(0);
   expect(first.vx).toBeLessThan(twin.vx);
+});
+
+it.each([0, 0.00001, 1])('releases a weak split rebound before it can spawn stalled halves at damping %s', (damping) => {
+  const wall = { ...stage, radius: 25 };
+  const path = flightPath(wall, 'roamer', { x: 874, y: 300 });
+  path.rules = { borders: 'hot', borderSeconds: 0, hitImmunity: false };
+  path.damping = damping;
+  release(path, { x: 300, y: 0 });
+  path.heat = 1 / 10;
+  path.wallHits = 1;
+  const split = vi.fn();
+  stepFlight(path, wall, 0.01, undefined, undefined, 0.01, split);
+  expect(split).not.toHaveBeenCalled();
+  expect(path.heat).toBe(0);
+  expect(path.borderAge).toBeNull();
+  expect(path.yeet).toBe(0);
+  for (let i = 0; i < 30; i++) stepFlight(path, wall, 1 / 60);
+  expect(Math.hypot(path.vx, path.vy)).toBeGreaterThan(path.pace * 0.7);
+});
+
+it.each([0, 0.00001])('restores cruise after a split fragment loses momentum without a flag at damping %s', (damping) => {
+  const path = flightPath(stage, 'roamer', center);
+  path.damping = damping;
+  release(path, { x: 900, y: 0 });
+  Object.assign(path, { airborne: 0, dizzy: 1, vx: 3, vy: 0, vertical: false, sign: 1 });
+  for (let i = 0; i < 30; i++) stepFlight(path, stage, 1 / 60);
+  expect(path.yeet).toBe(0);
+  expect(path.vx).toBeGreaterThan(path.pace * 0.7);
+});
+
+it('counts two real wall hits per split and restarts both halves at zero', () => {
+  const wall = { ...stage, radius: 25 };
+  const path = flightPath(wall, 'roamer', { x: 874, y: 300 });
+  path.rules = { borders: 'hot', borderSeconds: 0, hitImmunity: false };
+  path.damping = 0;
+  release(path, { x: 500, y: 0 });
+  const bounce = vi.fn();
+  stepFlight(path, wall, 0.01, undefined, undefined, 0.01, bounce);
+  expect(bounce).toHaveBeenCalledExactlyOnceWith('x', false);
+  expect(path.wallHits).toBe(1);
+  path.x = 26;
+  stepFlight(path, wall, 0.01, undefined, undefined, 0.01, bounce);
+  expect(bounce).toHaveBeenLastCalledWith('x', true);
+  const { twin } = splitAtWall(path, wall, 'x')!;
+  for (const half of [path, twin]) {
+    expect(half.wallHits).toBe(0);
+    expect(half.heat).toBe(1);
+    half.x = 874;
+    stepFlight(half, wall, 0.01, undefined, undefined, 0.01, bounce);
+    expect(bounce).toHaveBeenLastCalledWith('x', false);
+  }
 });

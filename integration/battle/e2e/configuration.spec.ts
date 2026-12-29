@@ -1178,6 +1178,10 @@ test('Nyan splits a hot cat into two half-mass carriers at a mobile wall', async
   await page.mouse.move(200, 350);
   await page.mouse.up();
   await page.clock.runFor(176);
+  await expect(cats).toHaveCount(1);
+  await expect(cats.first()).toHaveAttribute('data-facing', 'left');
+  await expect(cats.first()).toHaveAttribute('data-heat', '100');
+  await page.clock.runFor(224);
   await expect(cats).toHaveCount(2);
   await expect(page.locator('[data-hot]')).toHaveCount(2);
   const halves = await cats.evaluateAll((buttons) => buttons.map((button) => ({
@@ -1187,7 +1191,7 @@ test('Nyan splits a hot cat into two half-mass carriers at a mobile wall', async
   })));
   for (const half of halves) {
     expect(half.scale ** 2).toBeCloseTo(0.5, 4);
-    expect(half.facing).toBe('left');
+    expect(half.facing).toBe('right');
     expect(half.heat).toBe('100');
   }
   await page.clock.runFor(48);

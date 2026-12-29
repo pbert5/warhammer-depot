@@ -1,5 +1,5 @@
 import { shapeContact, type FlightShape } from './flight-shape';
-import { clamp, type FlightPath, type Point, type Stage } from './flight-motion';
+import { clamp, throwSpeed, type FlightPath, type Point, type Stage } from './flight-motion';
 
 export type Body = {
   path: FlightPath;
@@ -33,7 +33,7 @@ function blockedPass(p: FlightPath, q: FlightPath) {
 // Turn gradually without adding speed or changing the physical hit area.
 export function assistFlight(body: Body, peers: Iterable<Body>, dt: number, wall = false) {
   const p = body.path;
-  if (body.held || !body.radius || p.impact || !(p.yeet || p.airborne || p.dizzy) || Math.hypot(p.vx, p.vy) < (wall ? 100 : chainSpeed)) return;
+  if (body.held || !body.radius || p.impact || !(p.yeet || p.airborne || p.dizzy) || Math.hypot(p.vx, p.vy) < (wall ? throwSpeed : chainSpeed)) return;
   const bounce = p.dizzy > 0 || (p.yeet > 0 && !p.airborne);
   const maxTurn = Math.PI / 90;
   const speed = Math.hypot(p.vx, p.vy);
@@ -117,7 +117,7 @@ function impact(body: Body, vx: number, vy: number, dx: number, dy: number, dura
   };
   path.immunity = duration + 0.48;
   path.airborne = thrown && !path.damping ? 0 : Math.min(path.airborne, 0.18);
-  if (thrown && Math.hypot(to.x, to.y) > 1) {
+  if (thrown) {
     path.yeet = Math.max(path.airborne, path.impact.dizzy, 0.18);
   } else {
     path.yeet = 0;
@@ -178,6 +178,7 @@ function passBorders(a: Body, b: Body) {
     const cost = fromP ? shareP : shareQ;
     const gain = fromP ? shareQ : shareP;
     receiver.heat = Math.min(1, receiver.heat + gain * Math.min(1, sender.heat / cost));
+    receiver.wallHits = 0;
     receiver.hotFrom = sender.id;
     receiver.splitFamily = Symbol();
     receiver.borderAge = sender.borderAge;
@@ -253,7 +254,7 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0,
   if (closing <= 0) return;
   // Spend a few frames compressing and releasing, less time for fast hits.
   const duration = clamp(Math.min(a.radius, b.radius) * 0.95 / closing, 0.035, 0.105);
-  const thrown = Boolean((!a.held && p.yeet) || (!b.held && q.yeet) || Math.hypot(paddleX, paddleY) > 100);
+  const thrown = Boolean((!a.held && p.yeet) || (!b.held && q.yeet) || Math.hypot(paddleX, paddleY) > throwSpeed);
   const damping = thrown ? (!a.held && p.yeet ? p.damping : q.damping) : 1;
   const impulse = Math.min(closing * (2 - 0.12 * damping),
     impulseLimit(ax, ay, -nx, -ny, shareA), impulseLimit(bx, by, nx, ny, shareB));
@@ -276,7 +277,7 @@ export function sweepGrab(body: Body, peers: Iterable<Body>, to: Point, seconds:
   const distance = Math.hypot(dx, dy);
   const steps = Math.max(1, Math.ceil(distance / 8));
   const duration = Math.max(distance / 950, clamp(seconds, 0.008, 0.08));
-  const activeThrow = hasActiveThrow(peers) || distance / duration > 100;
+  const activeThrow = hasActiveThrow(peers) || distance / duration > throwSpeed;
   p.entered = true;
   for (let i = 1; i <= steps; i++) {
     p.x = x + dx * i / steps;

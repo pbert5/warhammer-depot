@@ -20,6 +20,7 @@ export type BorderSettings = {
   hitImmunity: boolean;
 };
 
+export const throwSpeed = 100;
 export const openBorders: BorderSettings = { borders: 'none', borderSeconds: 0, hitImmunity: false };
 
 export type FlightKind = 'banner' | 'roamer' | 'prop';
@@ -80,7 +81,7 @@ export function flightPath(stage: Stage, kind: FlightKind, start?: Point, revers
     sway: banner ? 12 : 35 + Math.random() * 85,
     target: banner ? lane : 0.12 + Math.random() * 0.76,
     damping: 1, yeet: 0, airborne: 0, scrollRemaining: 0, scrollVy: 0, settle: 0, dizzy: 0, immunity: 0,
-    rules: openBorders, id: Symbol(), borderAge: null as number | null, hotFrom: null as symbol | null, heat: 0,
+    rules: openBorders, id: Symbol(), borderAge: null as number | null, hotFrom: null as symbol | null, heat: 0, wallHits: 0,
     splitFamily: Symbol(),
     // Subtract helper steering when orienting the sprite.
     assistX: 0, assistY: 0,
@@ -108,12 +109,13 @@ export function release(path: FlightPath, velocity: Point) {
   path.contacts = new WeakSet<Point>();
   path.dizzy = 0;
   path.scrollRemaining = path.scrollVy = 0;
-  path.airborne = speed > 100 ? 0.46 : 0;
+  path.airborne = speed > throwSpeed ? 0.46 : 0;
   path.yeet = path.airborne;
   path.borderAge = path.yeet && path.rules.borders !== 'none' ? 0 : null;
   // The original throw has no previous player, so any first hit qualifies.
   path.hotFrom = path.yeet && path.rules.borders === 'hot' ? path.id : null;
   path.heat = path.hotFrom ? 1 : 0;
+  path.wallHits = 0;
   path.splitFamily = Symbol();
   path.settle = 1;
 }
@@ -217,9 +219,19 @@ export function splitAtWall(path: FlightPath, stage: Stage, axis: 'x' | 'y') {
   return { first, twin, tangent, position: mid - gap - offset } as const;
 }
 
+// At zero damping the throw clock never expires. A slow outgoing velocity
+// must still release the cat to its normal cruise, even after a handoff.
+// Ignore transient zero velocity halfway through a reversing impact.
+function finishSlowThrow(path: FlightPath) {
+  if (!path.yeet || path.impact || Math.hypot(path.vx, path.vy) > throwSpeed) return;
+  path.yeet = path.airborne = 0;
+  path.dizzy = Math.min(path.dizzy, 0.15);
+  path.settle = 1;
+}
+
 export function stepFlight(
   path: FlightPath, stage: Stage, seconds: number, cursor?: Point, control?: Point, realSeconds = seconds,
-  onBounce?: (axis: 'x' | 'y') => void
+  onBounce?: (axis: 'x' | 'y', split: boolean) => void
 ) {
   const { width, height, halfWidth, halfHeight } = stage;
   path.immunity = Math.max(0, path.immunity - seconds);
@@ -274,16 +286,24 @@ export function stepFlight(
   // Resume the original cruise speed from here, without homing back to the
   // old lane or dodging the pointer immediately after a drop.
   if (path.settle > 0) path.target = path.vertical ? path.x / width : path.y / height;
+  finishSlowThrow(path);
   if (path.borderAge !== null) {
     const { borders, borderSeconds } = path.rules;
     path.borderAge += realSeconds;
     const expired = borderSeconds > 0 && path.borderAge >= borderSeconds;
-    const cooled = borders === 'hot' && (!path.hotFrom || !path.yeet
-      || (!path.impact && Math.hypot(path.vx, path.vy) <= 100));
-    if (borders !== 'none' && !expired && !cooled) {
+    const hot = borders === 'hot';
+    if (borders !== 'none' && !expired && (!hot || (path.hotFrom && path.yeet))) {
       const axis = bounceAtEdges(path, stage);
-      if (axis) onBounce?.(axis);
-      return false;
+      if (!axis) return false;
+      // A partial-heat reflection can take a fast incoming throw below
+      // the cutoff. Check the outgoing speed before copying its state.
+      finishSlowThrow(path);
+      if (!hot || path.yeet) {
+        const split = hot && ++path.wallHits === 2;
+        if (split) path.wallHits = 0;
+        onBounce?.(axis, split);
+        return false;
+      }
     }
     path.borderAge = null;
     path.hotFrom = null;

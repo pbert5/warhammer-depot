@@ -166,9 +166,9 @@ export function useCatFlight(options: FlightOptions) {
     // Fragment seeds use body coordinates until the first paint orients the art.
     advanced = Boolean(fragment && !pathRef.current);
 
-    function rebound(axis: 'x' | 'y') {
+    function rebound(axis: 'x' | 'y', split: boolean) {
       loop?.rebound();
-      if (!path.hotFrom || !image) return;
+      if (!split || !image) return;
       const parts = splitAtWall(path, stage, axis);
       if (!parts) return;
       const scale = Number.parseFloat(getComputedStyle(button).scale) || 1;
