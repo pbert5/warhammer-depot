@@ -951,7 +951,11 @@ test('Nyan launches a pool of cats and shuffles backgrounds and fonts on reload'
   await effects.getByRole('button', { name: 'Save effects', exact: true }).click();
   await expect(effects).toBeHidden();
   await expect(flyers).toHaveCount(0);
-  await expect(page.locator('.neon-scene__wanderer')).toHaveCount(3);
+  // Each slot can be between trips after a collision. Check all three
+  // independently, without requiring a simultaneous return from the edge.
+  await Promise.all([1, 2, 3].map((slot) =>
+    expect(page.locator(`.neon-scene__wanderer[aria-label$="Roamer ${slot}"]`)).toHaveCount(1)
+  ));
 });
 
 test('Nyan catches the whole sprite, follows the content scroll only and flies after release', async ({
@@ -1113,12 +1117,35 @@ test('Nyan cats can bat, throw and catch each other mid-rebound', async ({ page,
   await expect(cats.first()).not.toHaveAttribute('data-dizzy', 'true');
   await page.mouse.up();
 
-  // Release short of the target. The throw must make contact on a later frame.
-  const aim = await lineUp();
-  await page.waitForTimeout(115);
-  await page.mouse.move(aim.x - 120, aim.y);
+  const throwAtTarget = async () => {
+    const aim = await lineUp();
+    // Age the diagonal setup drag out of the flick sample, then restore
+    // the target to its starting point for a horizontal shot.
+    await page.clock.runFor(112);
+    await cats.last().dispatchEvent('keydown', { key: 'Home' });
+    await page.mouse.move(aim.x - 135, aim.y);
+    await page.mouse.up();
+    await expect(page.locator('[data-dizzy]')).toHaveCount(0);
+    return aim;
+  };
+
+  // Grab the target before impact. It stays put and reflects the throw.
+  const block = await throwAtTarget();
+  await grab(cats.last());
+  await page.clock.runFor(128);
+  await expect(cats.first()).toHaveAttribute('data-dizzy', 'true');
+  await expect(cats.first()).toHaveAttribute('data-facing', 'left');
+  await expect(cats.last()).not.toHaveAttribute('data-dizzy', 'true');
+  const rebound = await center(cats.first());
+  await page.clock.runFor(96);
+  expect((await center(cats.first())).x).toBeLessThan(rebound.x - 25);
+  expect((await center(cats.last())).x).toBeCloseTo(block.x, 0);
+  // Drag away before release so the stationary block is not also a tap.
+  await page.mouse.move(block.x + 60, block.y);
   await page.mouse.up();
-  await expect(page.locator('[data-dizzy]')).toHaveCount(0);
+
+  // Release short of a free target. Both should be dizzy on impact.
+  await throwAtTarget();
   await page.clock.runFor(128);
   await expect(page.locator('[data-dizzy]')).toHaveCount(2);
   await expect(cats.last().locator('img')).toHaveCSS('animation-name', 'cat-wobble');
