@@ -1,6 +1,6 @@
 import { ThemeStyle, VisualThemePicker } from './VisualTheme';
 import { NyanSwitch } from './NyanSwitch';
-import { PuppyNet, PuppySwitch } from './PuppyNet';
+import { PuppySwitch } from './PuppySwitch';
 import { useSettingsContext } from '@/contexts/settings/context';
 import { OrkRadio, OrkSwitch } from './OrkRadio';
 import { SlaaneshArt, SlaaneshArtSettings } from './SlaaneshArt';
@@ -17,6 +17,7 @@ import { preferences } from './preferences';
 import './presentation.css';
 
 const copiedKey = 'depot-configuration-migration-v1';
+const PuppyNet = lazy(() => import('./PuppyNet').then((module) => ({ default: module.PuppyNet })));
 const QuietNyan = lazy(() => import('./neon/QuietNyan').then((module) => ({ default: module.QuietNyan })));
 
 export function Presentation() {
@@ -59,7 +60,11 @@ export function Presentation() {
       )}
       {neon && !neonExtreme
         ? <Suspense fallback={null}><QuietNyan key={profileId} profileId={profileId} values={personal.values} /></Suspense>
-        : puppyNet && <PuppyNet key={`${profileId}:${values.visualTheme}`} neon={neon} />}
+        : puppyNet && (
+          <Suspense fallback={null}>
+            <PuppyNet key={`${profileId}:${values.visualTheme}`} neon={neon} />
+          </Suspense>
+        )}
     </>
   );
 }

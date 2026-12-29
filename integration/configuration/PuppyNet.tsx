@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { Heart, Pause, Play, Sparkles, Volume2, VolumeX, Settings2 } from 'lucide-react';
-import { ToggleSwitch } from '@/components/ui';
+import { Heart, Pause, Play, Volume2, VolumeX, Settings2 } from 'lucide-react';
 import { useConfiguration } from './Provider';
 import { findNyanVariant, PuppyParade } from './PuppyParade';
 import { useNyanMusic } from './nyan-music';
@@ -18,49 +17,6 @@ import { PuppyTransition } from './PuppyTransition';
 import { attachBursts } from './puppy-bursts';
 
 const NeonScene = lazy(() => import('./neon/NeonScene').then((module) => ({ default: module.NeonScene })));
-
-export function PuppySwitch() {
-  const { values, personal, profileId, savePersonal, loading } = useConfiguration();
-  const [saving, setSaving] = useState(false);
-  if (values.visualTheme !== 'Transfem Puppygirl') return null;
-
-  const enabled = personal.values.puppyExtreme === 'true';
-  async function change(next: boolean) {
-    if (next) puppySound('click', puppyLevel(profileId));
-    setSaving(true);
-    try {
-      await savePersonal({
-        ...personal,
-        values: { ...personal.values, puppyExtreme: String(next) }
-      });
-    } catch {
-      // ConfigurationLink announces the profile error and keeps the saved choice.
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <fieldset
-      data-puppy-original=""
-      className="puppy-mode surface-card"
-      disabled={loading || !profileId || saving}
-    >
-      <div className="flex items-center gap-3">
-        <Sparkles className="shrink-0 text-accent" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <strong>Extreme Puppygirl</strong>
-          <p className="text-sm text-muted">
-            {enabled
-              ? 'PuppyNet is online! Turn off for regular Puppygirl. ₍ᐢ. .ᐢ₎'
-              : 'Unleash the trans LOLcats, surprise puppies, glitter, adjustable sound effects and uwu talk.'}
-          </p>
-        </div>
-        <ToggleSwitch label="" ariaLabel="Extreme Puppygirl" enabled={enabled} onChange={change} />
-      </div>
-    </fieldset>
-  );
-}
 
 const headlines = [
   'BREAKING NEWS ☆ local puppy promoted to branch manager after fetching one stick',
