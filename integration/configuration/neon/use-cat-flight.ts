@@ -230,7 +230,9 @@ export function useCatFlight(options: FlightOptions) {
       if (!(event.target instanceof HTMLElement) || event.target.id !== 'app-content') return;
       if (event.target !== content) {
         content = event.target;
-        lastScroll = 0;
+        // A restored offset belongs to the new route, not to this gesture.
+        lastScroll = content.scrollTop;
+        return;
       }
       const delta = lastScroll - content.scrollTop;
       lastScroll = content.scrollTop;

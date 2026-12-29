@@ -85,10 +85,13 @@ export function collide(a: Body, b: Body, dt = 0, paddleX = 0, paddleY = 0) {
   const invB = b.held ? 0 : 1 / (b.radius * b.radius);
   const shareA = invA / (invA + invB);
   const shareB = 1 - shareA;
-  p.x -= nx * overlap * shareA;
-  p.y -= ny * overlap * shareA;
-  q.x += nx * overlap * shareB;
-  q.y += ny * overlap * shareB;
+  // A pair can overlap deeply when hit immunity expires. Spread the correction
+  // over simulation steps, keeping pointer sweeps in direct contact.
+  const correction = dt ? Math.min(overlap, 360 * dt) : overlap;
+  p.x -= nx * correction * shareA;
+  p.y -= ny * correction * shareA;
+  q.x += nx * correction * shareB;
+  q.y += ny * correction * shareB;
 
   const closing = (ax - bx) * nx + (ay - by) * ny;
   if (closing <= 0) return;

@@ -1032,7 +1032,8 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   })).toBe(true);
   await page.mouse.up();
   const motion = await drift();
-  expect(motion.late).toBeLessThan(motion.early - 38);
+  expect(motion.late).toBeLessThan(motion.early - 12);
+  expect(motion.late).toBeGreaterThan(-65);
   await expect(counter).toHaveText('0000');
   await grab();
   await page.mouse.move(500, 350);
@@ -1044,10 +1045,10 @@ test('Nyan catches the whole sprite, follows the content scroll only and flies a
   await expect(cat).toHaveAttribute('data-facing', 'right');
   await expect(cat.locator('img')).toHaveCSS('scale', 'none');
   await expect(cat).not.toBeFocused();
-  // A stronger scroll should sweep the cat out of view, not spring back.
+  // A page-sized scroll should no longer fling the cat offscreen.
   await page.evaluate(() => { document.querySelector('#app-content')!.scrollTop += 1200; });
-  await expect(cat).toHaveCount(0);
-  await expect(cat).toHaveCount(1);
+  await page.waitForTimeout(200);
+  await expect(cat).toBeInViewport();
   await expect(counter).toHaveText('0000');
 
   await page.getByRole('button', { name: 'Nyan effects', exact: true }).click();

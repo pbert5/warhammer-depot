@@ -108,3 +108,27 @@ it('removes a departed prop and waits before a fresh instance enters', () => {
   expect(screen.getByRole('button', { name: 'Move Winky' })).not.toBe(actor);
   unmount();
 });
+
+it('takes a fresh scroll baseline when the router replaces the content panel', () => {
+  vi.useFakeTimers();
+  const panel = render(<main id="app-content" />);
+  const { actor } = renderWinky('scroll', true);
+  Object.assign(actor, { setPointerCapture: vi.fn() });
+  const pointer = { pointerId: 4, button: 0, clientX: 60, clientY: 60 };
+  fireEvent.pointerDown(actor, pointer);
+  fireEvent.pointerMove(actor, { ...pointer, clientX: 210, clientY: 200 });
+  vi.advanceTimersByTime(150);
+  fireEvent.pointerUp(actor, pointer);
+  panel.rerender(<main key="new" id="app-content" />);
+  const content = screen.getByRole('main');
+  const y = () => parseFloat(actor.style.translate.split(' ')[1]);
+  const start = y();
+  content.scrollTop = 1000;
+  fireEvent.scroll(content);
+  act(() => vi.advanceTimersByTime(48));
+  expect(Math.abs(y() - start)).toBeLessThan(3);
+  content.scrollTop += 100;
+  fireEvent.scroll(content);
+  act(() => vi.advanceTimersByTime(80));
+  expect(y()).toBeLessThan(start - 6);
+});

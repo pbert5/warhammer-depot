@@ -66,10 +66,12 @@ export function release(path: FlightPath, velocity: Point) {
 }
 
 // Feed scroll into the same velocity used by throws, collisions and trails.
-// Repeated deltas build momentum, and reversing the scroll brakes the flight.
+// Bound scroll speed without clipping an already faster throw.
 export function scrollFlight(path: FlightPath, delta: number) {
   if (!delta) return;
-  const kick = clamp(path.vy + delta * 4.4, -3200, 3200) - path.vy;
+  const limit = 420;
+  const kick = clamp(delta * 2, Math.min(0, -limit - path.vy), Math.max(0, limit - path.vy));
+  if (!kick) return;
   path.vy += kick;
   if (path.impact) {
     path.impact.from.y += kick;
@@ -108,7 +110,7 @@ export function stepFlight(
       path.dizzy = hit.dizzy;
     }
   } else if (path.dizzy > 0 || path.airborne > 0 || path.drift > 0) {
-    const drag = Math.exp(-seconds * (path.dizzy > 0 ? 2.6 : path.drift > 0 ? 2.2 : 1.8));
+    const drag = Math.exp(-seconds * (path.dizzy > 0 ? 2.6 : path.drift > 0 ? 3.6 : 1.8));
     if (path.dizzy > 0 || path.airborne > 0) path.vx *= drag;
     path.vy *= drag;
     if (path.airborne > 0) path.vy += 1100 * seconds;

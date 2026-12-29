@@ -66,17 +66,18 @@ it.each([-1, 1])('keeps coasting after a scroll in direction %i without returnin
   const early = frames(4);
   const middle = frames(12);
   const late = frames(36);
-  expect(early).toBeGreaterThan(20);
-  expect(middle).toBeGreaterThan(early + 40);
+  expect(early).toBeGreaterThan(10);
+  expect(middle).toBeGreaterThan(early + 20);
   expect(late).toBeGreaterThan(middle);
   expect(frames(60)).toBeGreaterThan(late - 4);
 });
 
-it('can sweep a cat all the way offscreen, including against its original velocity', () => {
-  const path = { ...flightPath(stage, 'prop', { x: 350, y: 570 }), vy: 80 };
+it('keeps a large scroll from sweeping a centered cat offscreen', () => {
+  const path = { ...flightPath(stage, 'prop', center), vertical: false, vy: 80, sway: 0 };
   scrollFlight(path, -920);
-  expect(Array.from({ length: 40 }).some(() => stepFlight(path, stage, 1 / 60))).toBe(true);
-  expect(path.y).toBeLessThan(-stage.halfHeight);
+  for (let i = 0; i < 60; i++) expect(stepFlight(path, stage, 1 / 60)).toBe(false);
+  expect(center.y - path.y).toBeGreaterThan(60);
+  expect(center.y - path.y).toBeLessThan(120);
 });
 
 it('admits fresh arrivals until their rotated artwork crosses the edge', () => {
@@ -97,3 +98,13 @@ it.each([[1, 0], [-1, 0], [-2, 3], [-1, -4], [4, -1], [0, 1], [0, -1]])(
     expect(Math.cos(balloon - direction)).toBeCloseTo(1);
   }
 );
+
+it('bounds repeated scroll impulses and brakes on reversal', () => {
+  const path = { ...flightPath(stage, 'roamer', center), vy: 0 };
+  for (let i = 0; i < 10; i++) scrollFlight(path, 120);
+  expect(path.vy).toBeLessThanOrEqual(420);
+  const speed = path.vy;
+  scrollFlight(path, -100);
+  expect(path.vy).toBeLessThan(speed);
+  expect(path.vy).toBeGreaterThan(0);
+});

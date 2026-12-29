@@ -133,7 +133,7 @@ it('transfers real scroll momentum to a held blocker', () => {
   const falling = cat(350, 0);
   falling.path.y = 200;
   scrollFlight(falling.path, 180);
-  for (let i = 0; i < 20 && !falling.path.impact; i++) {
+  for (let i = 0; i < 32 && !falling.path.impact; i++) {
     stepFlight(falling.path, stage, 1 / 120);
     collide(held, falling);
   }
@@ -178,4 +178,13 @@ it('leaves two simultaneous grabs and arrivals outside the stage alone', () => {
   collide(a, b);
   expect(b.path.x).toBe(520);
   expect(b.path.dizzy).toBe(0);
+});
+
+it('eases apart a deep overlap after immunity instead of snapping across the screen', () => {
+  const a = cat(500, -10, 70);
+  const b = cat(501, 10, 70);
+  for (let i = 0; i < 4; i++) collide(a, b, 1 / 240);
+  expect(b.path.x - a.path.x).toBeGreaterThan(1);
+  expect(b.path.x - a.path.x).toBeLessThan(10);
+  expect(a.path.impact).toBeNull();
 });
