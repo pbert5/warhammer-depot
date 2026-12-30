@@ -30,6 +30,11 @@ services:
       args:
         WARHAMMER_PARENT_REVISION: "${WARHAMMER_PARENT_REVISION:-unknown}"
         DEPOT_SOURCE_REVISION: "${DEPOT_SOURCE_REVISION:-unknown}"
+    ports:
+      - target: 82
+        published: 19099
+        host_ip: 127.0.0.1
+        protocol: tcp
     volumes:
       - ../../nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ../../nginx/depot-lan.conf:/etc/nginx/depot-lan/access.conf:ro

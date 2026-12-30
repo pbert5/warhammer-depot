@@ -28,8 +28,18 @@ assert.doesNotMatch(
 );
 assert.match(
   nginxConfig,
-  /proxy_set_header X-Forwarded-Proto \$scheme;/,
+  /proxy_set_header X-Forwarded-Proto \$depot_forwarded_proto;/,
   "the proxy must overwrite client X-Forwarded-Proto with nginx's trusted scheme",
+);
+assert.match(
+  nginxConfig,
+  /proxy_set_header Origin \$http_origin;/,
+  "the proxy must preserve Origin rather than synthesizing or trusting a forwarded origin",
+);
+assert.match(
+  nginxConfig,
+  /82 https;/,
+  "the private TLS relay must map its dedicated listener to HTTPS",
 );
 assert.match(
   nginxConfig,

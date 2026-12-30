@@ -276,6 +276,23 @@ address and the relay forwards to Depot over the Compose network when enabled.
 Remove any direct LAN publication from the site's Compose files so the relay
 controls all LAN access.
 
+For the Nix Arbor HTTPS front door, keep the normal LAN relay on `19096` and
+add the live Compose override's `127.0.0.1:19099 -> web:82` publication. It is
+the scheme-specific upstream for the Nix terminator and is never a LAN or
+Tailscale listener. The Nix server must proxy the exact
+external origin `https://depot.arbor.home.arpa` to `127.0.0.1:19099`, overwrite
+`Host` and `X-Forwarded-Proto` from its own request, strip client forwarding
+headers, and preserve `Origin` unchanged. Add that exact HTTPS origin (with
+the existing localhost and LAN-admin origins) to `DEPOT_LAN_CONTROL_ORIGINS`.
+The HTTPS relay reaches the same guarded control socket, so turning LAN access
+off still closes `19096` and does not expose the LAN path through HTTPS.
+
+To roll back, restore the previous Nix generation and remove the HTTPS origin
+from `DEPOT_LAN_CONTROL_ORIGINS`, then recreate the Depot web and relay
+services with the prior Compose files. Record the prior relay switch state and
+verify both the direct HTTP URL and the HTTPS origin after rollback; do not
+publish `19099` on a non-loopback address.
+
 Stop the service with:
 
 ```sh
