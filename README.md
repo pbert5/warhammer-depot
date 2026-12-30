@@ -309,6 +309,29 @@ that users row after the API migration. It is intentionally distinct from
 Depot's default `...0001` identity. The E2E database and host bindings are
 namespaced and never use the normal project volume or Tailscale bindings.
 
+`scripts/e2e.sh` locks the project during the run and removes its containers,
+volumes, network and local builds on exit, including failed tests. The default
+run limit is one hour. Set `WARHAMMER_E2E_TIMEOUT=2h` in the calling shell for
+a longer suite. Use a unique `warhammer-e2e-*` project for manual checks.
+
+On the shared host a user timer checks every minute. Unlocked `warhammer-e2e`
+and `warhammer-e2e-*` projects expire five minutes after the newest resource
+was created. This measures age, not browser activity. Set
+`WARHAMMER_E2E_TTL_SECONDS=1800` before creating a manual stack for a longer
+preview. One-off runners get an hour, including test and browser jobs on the
+live projects where only those individual containers are removed. Custom tags,
+external storage and shared build cache are outside the timer's scope.
+
+Preview with `./scripts/reap-e2e.sh`. To install or refresh the timer as the
+operator in the shared checkout, run
+
+```sh
+mkdir -p ~/.config/systemd/user
+install -m 644 systemd/warhammer-e2e-cleanup.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now warhammer-e2e-cleanup.timer
+```
+
 For a non-destructive checkout and Codex environment check, run
 `./scripts/codex-doctor.sh`. It reports PASS/WARN/FAIL for the repository,
 tools, agents, plugin, Compose MCP service, and a focused doctor contract test.

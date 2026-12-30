@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
 
+# Bound a hung build or test too. The timer handles SIGKILL and host restarts.
+if [ "${1:-}" != --timed ]; then
+    exec timeout --kill-after=60s "${WARHAMMER_E2E_TIMEOUT:-1h}" "$0" --timed
+fi
+
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 [ -f .env.e2e ] || { echo "Missing .env.e2e; copy .env.e2e.example." >&2; exit 1; }
@@ -23,6 +28,20 @@ compose() {
 }
 
 compose config --quiet
+umask 0002
+mkdir -p runtime/e2e-locks
+exec 9>"runtime/e2e-locks/$COMPOSE_PROJECT_NAME"
+flock -n 9 || { echo "E2E project busy: $COMPOSE_PROJECT_NAME" >&2; exit 1; }
+cleanup() {
+    status=$?
+    trap - EXIT
+    compose --profile "*" down --volumes --remove-orphans --rmi local || status=1
+    exit "$status"
+}
+trap cleanup EXIT
+trap "exit 130" INT
+trap "exit 143" TERM
+trap "exit 129" HUP
 compose --profile e2e up -d --build --wait --wait-timeout 180 depot-db depot-api depot-web
 compose --profile e2e run --rm --no-deps depot-e2e-bootstrap
 ./scripts/purge-e2e.sh --apply

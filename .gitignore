@@ -20,3 +20,5 @@ integration/unit-art/model-photo-public/
 
 # Local runtime selection
 /.dev-runtime-mode
+
+/runtime/e2e-locks/

@@ -10,10 +10,12 @@ services:
       - depot-e2e-db-data:/var/lib/postgresql/data
 
   depot-api:
+    image: !reset null
     environment:
       DEPOT_USER_ID: "${WARHAMMER_E2E_PARENT_USER_ID:?Set WARHAMMER_E2E_PARENT_USER_ID in .env.e2e}"
 
   depot-web:
+    image: !reset null
     ports: !override
       - target: 80
         published: "${DEPOT_E2E_PORT:-29106}"
@@ -28,6 +30,7 @@ services:
         protocol: tcp
 
   munda-web:
+    image: !reset null
     ports: !override
       - target: 3000
         published: "${MUNDA_E2E_PORT:-29107}"
@@ -68,3 +71,8 @@ volumes:
   depot-e2e-configuration:
   depot-e2e-configuration-state:
   depot-e2e-db-data:
+
+networks:
+  default:
+    labels:
+      com.warhammer.e2e.ttl: "${WARHAMMER_E2E_TTL_SECONDS:-300}"

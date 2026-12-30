@@ -1,0 +1,8 @@
+[Unit]
+Description=Remove expired Warhammer Compose test resources
+
+[Service]
+Type=oneshot
+WorkingDirectory=/mypool/code/warhammer
+ExecStart=/mypool/code/warhammer/scripts/reap-e2e.sh --apply
+TimeoutStartSec=5min
