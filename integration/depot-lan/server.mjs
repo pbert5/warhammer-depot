@@ -17,7 +17,7 @@ const allowedOrigins = String(process.env.DEPOT_LAN_CONTROL_ORIGINS || '')
 
 const expectedHosts = new Map();
 
-const lanSockets = new Set();
+const sockets = new Set();
 let lanServer = null;
 let enabled = false;
 let changeQueue = Promise.resolve();
@@ -56,8 +56,8 @@ const closeLanServer = async () => {
   const server = lanServer;
   lanServer = null;
   enabled = false;
-  for (const socket of lanSockets) socket.destroy();
-  lanSockets.clear();
+  for (const socket of sockets) socket.destroy();
+  sockets.clear();
   if (!server) return;
   await new Promise((resolve) => server.close(resolve));
 };
@@ -65,11 +65,11 @@ const closeLanServer = async () => {
 const openLanServer = async () => {
   if (lanServer) return;
   const server = net.createServer((client) => {
-    lanSockets.add(client);
-    client.once('close', () => lanSockets.delete(client));
+    sockets.add(client);
+    client.once('close', () => sockets.delete(client));
     const upstream = net.createConnection({ host: UPSTREAM_HOST, port: UPSTREAM_PORT });
-    lanSockets.add(upstream);
-    upstream.once('close', () => lanSockets.delete(upstream));
+    sockets.add(upstream);
+    upstream.once('close', () => sockets.delete(upstream));
     client.pipe(upstream);
     upstream.pipe(client);
     const fail = () => {
