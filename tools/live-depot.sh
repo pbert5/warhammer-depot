@@ -21,5 +21,12 @@ WARHAMMER_PARENT_REVISION=$(git rev-parse HEAD)
 DEPOT_SOURCE_REVISION=$(git -C vendor/depot rev-parse HEAD)
 export WARHAMMER_PARENT_REVISION DEPOT_SOURCE_REVISION
 
+# Preserve the operator's chosen LAN inspection overlay on subsequent runs.
+protection=runtime/live/depot-protection.yaml
+if [ -e "$protection" ] || [ -L "$protection" ]; then
+    [ -s "$protection" ] || { echo 'Invalid Depot protection overlay' >&2; exit 1; }
+    set -- -f "$protection" "$@"
+fi
+
 exec docker compose --project-name depot --env-file .env.local \
     -f vendor/depot/compose.yaml -f compose.unit-art.yaml -f compose.depot-live.yaml "$@"

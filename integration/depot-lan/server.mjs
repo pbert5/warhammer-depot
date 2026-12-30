@@ -5,6 +5,8 @@ import path from 'node:path';
 
 const LAN_ADDRESS = process.env.DEPOT_LAN_IPV4_ADDR || '';
 const LISTEN_ADDRESS = process.env.DEPOT_LAN_LISTEN_ADDR || LAN_ADDRESS;
+// Only the LAN relay and its inspection container share this socket.
+const INSPECTION_SOCKET = process.env.DEPOT_LAN_INSPECTION_SOCKET;
 const UPSTREAM_HOST = process.env.DEPOT_LAN_UPSTREAM_HOST || '127.0.0.1';
 const LAN_PORT = Number(process.env.DEPOT_PORT || 19096);
 const UPSTREAM_PORT = Number(process.env.DEPOT_LAN_UPSTREAM_PORT || 19098);
@@ -23,6 +25,9 @@ let enabled = false;
 let changeQueue = Promise.resolve();
 
 const validateConfiguration = () => {
+  if (INSPECTION_SOCKET !== undefined && INSPECTION_SOCKET !== '/run/depot-protection/nginx.sock') {
+    throw new Error('Invalid LAN inspection socket');
+  }
   const [first, second] = LAN_ADDRESS.split('.').map(Number);
   const privateAddress = first === 10 || (first === 172 && second >= 16 && second <= 31)
     || (first === 192 && second === 168);
@@ -67,9 +72,19 @@ const openLanServer = async () => {
   const server = net.createServer((client) => {
     sockets.add(client);
     client.once('close', () => sockets.delete(client));
-    const upstream = net.createConnection({ host: UPSTREAM_HOST, port: UPSTREAM_PORT });
+    if (INSPECTION_SOCKET && (!net.isIPv4(client.remoteAddress) || !net.isIPv4(client.localAddress))) {
+      client.destroy();
+      return;
+    }
+    const upstream = net.createConnection(INSPECTION_SOCKET
+      ? { path: INSPECTION_SOCKET }
+      : { host: UPSTREAM_HOST, port: UPSTREAM_PORT });
     sockets.add(upstream);
     upstream.once('close', () => sockets.delete(upstream));
+    if (INSPECTION_SOCKET) {
+      // Queue the trusted peer identity before any bytes from the client.
+      upstream.write(`PROXY TCP4 ${client.remoteAddress} ${client.localAddress} ${client.remotePort} ${client.localPort}\r\n`);
+    }
     client.pipe(upstream);
     upstream.pipe(client);
     const fail = () => {
