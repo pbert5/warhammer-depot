@@ -1,0 +1,106 @@
+/* PixelFlyer: every visible edge is an integer-grid block. */
+.pixel-flyer {
+  --flyer-ink: #28172f;
+  --flyer-coat: #9990c4;
+  --flyer-coat-light: #c9c4e8;
+  --flyer-bib: #fff0da;
+  --flyer-pink: #ff4fae;
+  --flyer-flame: #ffd45b;
+  overflow: visible;
+  vector-effect: non-scaling-stroke;
+}
+.pixel-flyer__contour { fill: var(--flyer-ink); }
+.pixel-flyer__coat { fill: var(--flyer-coat); }
+.pixel-flyer__coat-light { fill: var(--flyer-coat-light); }
+.pixel-flyer__bib { fill: var(--flyer-bib); }
+.pixel-flyer__bib-shadow { fill: #e7c8c0; }
+.pixel-flyer__tail-line { fill: none; stroke: var(--flyer-ink); stroke-width: 3; stroke-linecap: square; }
+.pixel-flyer__tail-segment { fill: var(--flyer-coat-light); }
+.pixel-flyer__ear { fill: #e39aba; }
+.pixel-flyer__face { fill: var(--flyer-coat-light); }
+.pixel-flyer__eye,
+.pixel-flyer__smile,
+.pixel-flyer__nose { fill: var(--flyer-ink); }
+.pixel-flyer__eye-glint { fill: #fff8ff; }
+.pixel-flyer__eyelid { fill: none; stroke: var(--flyer-ink); stroke-width: 1; opacity: 0; }
+.pixel-flyer__cheek { fill: #ef82a9; }
+.pixel-flyer__paw { fill: #b6addb; }
+.pixel-flyer__jet { fill: var(--flyer-pink); }
+.pixel-flyer__flame { fill: var(--flyer-flame); }
+.pixel-flyer__tag-chain { fill: var(--flyer-ink); }
+.pixel-flyer__tag-heart { fill: var(--flyer-pink); }
+.pixel-flyer__tag-glint { fill: #fff2ff; }
+
+/* The parent owns translation. These only animate sprite poses. */
+.pixel-flyer__tail {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: pixel-flyer-tail 0.72s steps(4, end) infinite;
+}
+.pixel-flyer__head,
+.pixel-flyer__ears {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: pixel-flyer-head 0.52s steps(4, end) infinite;
+}
+.pixel-flyer__feet {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: pixel-flyer-feet 0.24s steps(2, end) infinite;
+}
+.pixel-flyer__jetpack {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: pixel-flyer-jet 0.32s steps(2, end) infinite alternate;
+}
+.pixel-flyer__tag-heart {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pixel-flyer-heart 1.1s steps(2, end) infinite;
+}
+.pixel-flyer__leg { transform-box: fill-box; transform-origin: center top; }
+.pixel-flyer__leg--one { animation: pixel-flyer-leg-one 0.24s steps(2, end) infinite; }
+.pixel-flyer__leg--two { animation: pixel-flyer-leg-two 0.24s steps(2, end) infinite; }
+.pixel-flyer__leg--three { animation: pixel-flyer-leg-three 0.24s steps(2, end) infinite; }
+.pixel-flyer__leg--four { animation: pixel-flyer-leg-four 0.24s steps(2, end) infinite; }
+.pixel-flyer__eye--far { animation: pixel-flyer-blink 5.2s steps(1, end) infinite; }
+
+.puppy-runner[data-speed='1.85'] .pixel-flyer__leg,
+.puppy-runner[data-speed='1.85'] .pixel-flyer__tail,
+.puppy-runner[data-speed='1.85'] .pixel-flyer__head,
+.puppy-runner[data-speed='1.85'] .pixel-flyer__ears,
+.puppy-runner[data-speed='1.85'] .pixel-flyer__feet { animation-duration: 0.26s; }
+.puppy-runner[data-speed='1.85'] .pixel-flyer__jetpack { animation-duration: 0.16s; }
+.puppy-runner[data-speed='0.55'] .pixel-flyer__leg,
+.puppy-runner[data-speed='0.55'] .pixel-flyer__tail,
+.puppy-runner[data-speed='0.55'] .pixel-flyer__head,
+.puppy-runner[data-speed='0.55'] .pixel-flyer__ears,
+.puppy-runner[data-speed='0.55'] .pixel-flyer__feet { animation-duration: 1.12s; }
+.puppy-runner[data-speed='0.55'] .pixel-flyer__jetpack { animation-duration: 0.64s; }
+
+.puppy-runner[data-reaction='love'] .pixel-flyer__tag-heart { animation: pixel-flyer-heart-love 0.42s steps(2, end) infinite; }
+.puppy-runner[data-reaction='surprise'] .pixel-flyer__head { animation: pixel-flyer-surprise 0.48s steps(2, end) infinite alternate; }
+.puppy-runner[data-reaction='wink'] .pixel-flyer__eyelid { animation: pixel-flyer-wink 1.1s steps(1, end) infinite; }
+
+@keyframes pixel-flyer-tail { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes pixel-flyer-head { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+@keyframes pixel-flyer-feet { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1px); } }
+@keyframes pixel-flyer-leg-one { 0%, 100% { transform: translateY(0); } 50% { transform: translate(-1px, 1px); } }
+@keyframes pixel-flyer-leg-two { 0%, 100% { transform: translateY(1px); } 50% { transform: translate(1px, 0); } }
+@keyframes pixel-flyer-leg-three { 0%, 100% { transform: translate(1px, 0); } 50% { transform: translateY(1px); } }
+@keyframes pixel-flyer-leg-four { 0%, 100% { transform: translateY(1px); } 50% { transform: translate(-1px, 0); } }
+@keyframes pixel-flyer-jet { from { transform: translateX(0); } to { transform: translateX(-1px); } }
+@keyframes pixel-flyer-heart { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+@keyframes pixel-flyer-heart-love { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.6); } }
+@keyframes pixel-flyer-blink { 0%, 91%, 96%, 100% { opacity: 1; } 93%, 95% { opacity: 0; } }
+@keyframes pixel-flyer-wink { 0%, 60%, 100% { opacity: 1; } 70%, 88% { opacity: 0; } }
+@keyframes pixel-flyer-surprise { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+
+.puppy-runner:has(.pixel-flyer):focus-visible { outline: 2px solid var(--flyer-pink); outline-offset: 3px; }
+.pixel-flyer[data-paused='true'] *,
+.pixel-flyer.is-paused *,
+.puppy-runner:has(.pixel-flyer)[data-paused='true'] .pixel-flyer *,
+.puppy-runner:has(.pixel-flyer)[aria-busy='false'] .pixel-flyer * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .pixel-flyer * { animation: none !important; }
+}
