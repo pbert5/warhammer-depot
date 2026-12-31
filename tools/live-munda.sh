@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 umask 0002
 source tools/release-guard.bash
@@ -28,7 +28,7 @@ start() {
         ./scripts/check-network-guard.sh >/dev/null
         ./scripts/munda-supabase.sh start
     fi
-    if [[ $1 == start ]]; then compose start home munda-web; return; fi
+    if [[ $1 == start ]]; then compose start --wait home munda-web; return; fi
     compose build munda-web
     verify_build warhammer-munda:live
     compose up -d --no-build --pull never --wait home munda-web
@@ -49,6 +49,7 @@ status() {
 }
 
 case "${1:-}" in
+    preflight) begin_release munda preflight ;;
     deploy|reconcile) begin_release munda "$1"; start "$1" ;;
     start) start start ;;
     build) begin_release munda build; compose build munda-web; verify_build warhammer-munda:live ;;

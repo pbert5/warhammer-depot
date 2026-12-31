@@ -3,9 +3,24 @@ release_error() { echo "Warhammer release blocked: $*" >&2; exit 1; }
 
 require_forward() {
     local repo=$1 old=$2 next=$3
-    [[ $old =~ ^[0-9a-f]{40}$ ]] &&
-        git -C "$repo" merge-base --is-ancestor "$old" "$next" ||
+    if [[ ! $old =~ ^[0-9a-f]{40}$ ]] ||
+        ! git -C "$repo" merge-base --is-ancestor "$old" "$next"; then
         release_error "$repo cannot prove $old is an ancestor of $next"
+    fi
+}
+
+check_parent() {
+    local previous_parent=$1 path before after links
+    require_forward . "$previous_parent" "$candidate"
+    # A forward parent commit can still point at an older content repository.
+    links=$(git ls-tree "$previous_parent" -- data/)
+    while read -r mode _ before path; do
+        [[ $mode == 160000 ]] || continue
+        after=$(git rev-parse "$candidate:$path") || release_error "missing $path pin"
+        require_forward "$path" "$before" "$after"
+        [[ $(git -C "$path" rev-parse HEAD) == "$after" ]] ||
+            release_error "$path differs from the release pin"
+    done <<< "$links"
 }
 
 image_revisions() {
@@ -21,7 +36,7 @@ check_images() {
         revisions=$(image_revisions "$image") || release_error "cannot inspect $image"
         echo "$service image=$image parent/source=$revisions"
         read -r parent child <<< "$revisions"
-        require_forward . "$parent" "$candidate"
+        check_parent "$parent"
         require_forward "$vendor" "$child" "$source_revision"
         if [[ $revisions != "$candidate $source_revision" ]]; then current=false; fi
     done
@@ -37,6 +52,22 @@ check_checkout() {
         release_error 'checkout changed during release'
 }
 
+lock_release() {
+    # The stack command passes the same open directory descriptor to both children.
+    if [[ ! /proc/$$/fd/9 -ef runtime/live ]]; then exec 9<runtime/live; fi
+    flock -n 9 || release_error "another release holds the shared runtime lock"
+}
+
+check_health() {
+    local name state
+    local -a required=("${services[@]}")
+    if [[ $app == munda ]]; then required+=(warhammer-home-1); fi
+    for name in "${required[@]}"; do
+        state=$(docker container inspect --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$name")
+        [[ $state == 'running healthy' ]] || release_error "$name is $state"
+    done
+}
+
 begin_release() {
     app=$1
     if [[ $app == depot ]]; then
@@ -46,8 +77,7 @@ begin_release() {
         vendor=vendor/mundamanager
         services=(warhammer-munda-web-1)
     fi
-    exec 9<runtime/live
-    flock -n 9 || release_error "another release holds the shared runtime lock"
+    lock_release
     candidate=$(git rev-parse HEAD)
     [[ ${ARBOR_EXPECTED_WARHAMMER:-$candidate} == "$candidate" ]] ||
         release_error "shared checkout changed since Arbor preflight"
@@ -56,16 +86,20 @@ begin_release() {
     floor=runtime/live/$app.release
     if [[ -e $floor ]]; then
         read -r previous previous_source < "$floor" || release_error "invalid $floor"
-        require_forward . "$previous" "$candidate"
+        check_parent "$previous"
         require_forward "$vendor" "$previous_source" "$source_revision"
     fi
     check_images
     if [[ $2 == status ]]; then
         git status --short
+        check_health
         exit 0
     fi
-    if [[ $2 == reconcile && $current == true ]]; then exit 0; fi
     check_checkout
+    if [[ $2 == preflight || $2 == reconcile ]]; then
+        check_health
+        if [[ $2 == preflight || $current == true ]]; then exit 0; fi
+    fi
     export WARHAMMER_PARENT_REVISION=$candidate
     if [[ $app == depot ]]; then
         export DEPOT_SOURCE_REVISION=$source_revision
@@ -78,6 +112,7 @@ finish_release() {
     check_checkout
     check_images
     [[ $current == true ]] || release_error 'running images differ from build inputs'
+    check_health
     local record
     record=$(mktemp "$floor.XXXXXX")
     printf '%s %s\n' "$candidate" "$source_revision" > "$record"

@@ -12,6 +12,18 @@ case ${2:-warhammer} in
     depot) exec ./tools/live-depot.sh "$action" ;;
     munda|launcher) exec ./tools/live-munda.sh "$action" ;;
     warhammer)
+        if [[ $action != status ]]; then
+            source tools/release-guard.bash
+            lock_release
+            if [[ -z ${ARBOR_EXPECTED_WARHAMMER:-} ]]; then
+                ARBOR_EXPECTED_WARHAMMER=$(git rev-parse HEAD)
+                export ARBOR_EXPECTED_WARHAMMER
+            fi
+            ./tools/live-depot.sh preflight
+            ./tools/live-munda.sh preflight
+            ./tools/live-depot.sh config --quiet
+            ./tools/live-munda.sh config
+        fi
         ./tools/live-depot.sh "$action"
         ./tools/live-munda.sh "$action" ;;
     *) usage >&2; exit 2 ;;

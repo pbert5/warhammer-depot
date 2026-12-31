@@ -449,7 +449,7 @@ dependencies before the parent when publication is authorized.
 
 The live scripts serialize guarded builds and releases under runtime/live.
 They compare actual image labels for web, API and Munda against both Git
-histories and the last verified release in runtime/live/*.release. The
+histories, content submodule pins and the last verified release in runtime/live/*.release. The
 guard requires existing containers, local history and a clean checkout.
 Use start to resume existing containers. Reconcile skips matching images.
 A failed or partial rollout requires inspection of each service. Check ps,
@@ -458,3 +458,9 @@ code with a forward revert commit in the affected repositories, retaining
 database backups and the release records. Never delete a record to force
 a downgrade. Raw Docker commands bypass this protection. Launcher files
 are live bind mounts, so edits to those files take effect immediately.
+
+The combined command locks both releases and verifies ancestry, health
+and Compose configuration for both before a build. The rollouts themselves
+are sequential. Raw Docker and scripts from before the guard can still
+replace live images. Never check out historical scripts into the live
+directory. Inspect old revisions in a separate development checkout.

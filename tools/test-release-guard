@@ -8,33 +8,48 @@ export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.org
 cd "$tmp"
 git init -q child
 git -C child commit -qm old --allow-empty
-export old_source=$(git -C child rev-parse HEAD)
+export old_source
+old_source=$(git -C child rev-parse HEAD)
 git -C child commit -qm next --allow-empty
 git init -q parent
 cd parent
-mkdir -p tools runtime/live ../bin
-cp "$root"/tools/{arbor-app,live-depot.sh,release-guard.bash} tools/
+mkdir -p tools runtime/live runtime/munda-supabase ../bin
+touch runtime/munda-supabase/env .env.local
+cp "$root"/tools/{arbor-app,live-depot.sh,live-munda.sh,release-guard.bash} tools/
 echo runtime/ > .gitignore
 git -c protocol.file.allow=always submodule add -q ../child vendor/depot
+git -c protocol.file.allow=always submodule add -q ../child vendor/mundamanager
+git -c protocol.file.allow=always submodule add -q ../child data/unit-art
 git add .
 git commit -qm old
-export old=$(git rev-parse HEAD)
+export old
+old=$(git rev-parse HEAD)
 git commit -qm next --allow-empty
 export PATH="$tmp/bin:$PATH"
 cat > ../bin/docker <<'MOCK'
 #!/usr/bin/env bash
 set -eu
 case $1 in
-    container) echo "${@: -1}" ;;
+    inspect) echo true ;;
+    container)
+        if [[ $* == *State.Status* ]]; then echo "${health:-running healthy}"
+        else echo "${@: -1}"; fi ;;
     image)
-        if [[ ${@: -1} == *:live || -e runtime/up ]]; then
+        if [[ ${@: -1} == warhammer-munda:live || ( ${@: -1} == warhammer-munda-web-1 && -e runtime/munda-up ) ]]; then
+            echo "$WARHAMMER_PARENT_REVISION $MUNDA_SOURCE_REVISION"
+        elif [[ ${@: -1} == warhammer-munda-web-1 ]]; then
+            echo "${munda_parent:-$old} $old_source"
+        elif [[ ${@: -1} == *:live || -e runtime/up ]]; then
             echo "$WARHAMMER_PARENT_REVISION $DEPOT_SOURCE_REVISION"
         elif [[ ${@: -1} == depot-api-1 ]]; then
             echo "${api_parent:-$old} ${api_source:-$old_source}"
         else echo "$old $old_source"; fi ;;
     compose)
         echo "$*" >> runtime/actions
-        if [[ $* == *" up "* ]]; then touch runtime/up; fi ;;
+        if [[ $* == *" up "* ]]; then
+            if [[ $* == *" munda-web"* ]]; then touch runtime/munda-up
+            else touch runtime/up; fi
+        fi ;;
     *) exit 2 ;;
 esac
 MOCK
@@ -43,6 +58,7 @@ reject() {
     if ./tools/arbor-app deploy depot; then echo "unexpected success"; exit 1; fi
     [[ ! -e runtime/actions ]]
 }
+ARBOR_EXPECTED_WARHAMMER=$old reject
 api_parent=unknown reject
 api_parent=$(git commit-tree 'HEAD^{tree}' -p HEAD -m newer) reject
 api_parent=$(git commit-tree 'HEAD^{tree}' -p "$old" -m divergent) reject
@@ -52,15 +68,25 @@ reject
 rm dirty
 flock runtime/live -c 'if ./tools/arbor-app deploy depot; then exit 1; fi'
 [[ ! -e runtime/actions ]]
-./tools/arbor-app deploy depot
+if munda_parent=unknown ./tools/arbor-app deploy warhammer; then exit 1; fi
+[[ ! -e runtime/actions ]]
+./tools/arbor-app deploy warhammer
+test -s runtime/live/munda.release
 grep -q ' up .*--wait' runtime/actions
 test -s runtime/live/depot.release
 rm runtime/actions
-export WARHAMMER_PARENT_REVISION=$(git rev-parse HEAD)
-export DEPOT_SOURCE_REVISION=$(git -C vendor/depot rev-parse HEAD)
+export WARHAMMER_PARENT_REVISION
+WARHAMMER_PARENT_REVISION=$(git rev-parse HEAD)
+export DEPOT_SOURCE_REVISION
+DEPOT_SOURCE_REVISION=$(git -C vendor/depot rev-parse HEAD)
+if health="exited unhealthy" ./tools/arbor-app reconcile depot; then exit 1; fi
 ./tools/arbor-app reconcile depot
 [[ ! -e runtime/actions ]]
 rm runtime/up
+git -C data/unit-art switch -q --detach "$old_source"
+git add data/unit-art
+git commit -qm "Forward parent with stale content"
+reject
 git switch -q --detach "$old"
 reject
 echo 'Release guard checks passed'

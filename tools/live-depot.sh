@@ -18,19 +18,25 @@ compose() (
 
 case "${1:-}" in
     config|ps|logs|images|top|exec|stop|start|restart) compose "$@"; exit ;;
-    build|status|deploy|reconcile) action=$1 ;;
+    build|status|deploy|reconcile|preflight) action=$1 ;;
     up)
         case "$*" in
-            "up -d --no-build --wait") compose start; exit ;;
+            "up -d --no-build --wait") compose start --wait; exit ;;
             'up -d --build --wait') action=deploy ;;
             'up -d --build --no-deps --wait web') action=web ;;
+            'up -d --build --no-deps --wait depot-lan depot-protection') action=relay ;;
             *) release_error 'use tools/arbor-app deploy depot' ;;
         esac ;;
     -h|--help|'') echo "Usage: $0 {status|build|deploy|reconcile|config|ps|logs|images|top|exec|stop|start|restart}"; exit ;;
     *) release_error 'use tools/arbor-app deploy depot or standalone development Compose' ;;
 esac
 begin_release depot "$action"
-if [[ $action == web ]]; then
+if [[ $action == relay ]]; then
+    compose build depot-lan
+    check_checkout
+    compose up -d --no-build --pull never --no-deps --wait depot-lan depot-protection
+    exit
+elif [[ $action == web ]]; then
     compose build web
     verify_build warhammer-depot:live
     compose up -d --no-build --pull never --no-deps --wait web
