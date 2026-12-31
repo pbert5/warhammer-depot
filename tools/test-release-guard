@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.org
+export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.org
+cd "$tmp"
+git init -q child
+git -C child commit -qm old --allow-empty
+export old_source=$(git -C child rev-parse HEAD)
+git -C child commit -qm next --allow-empty
+git init -q parent
+cd parent
+mkdir -p tools runtime/live ../bin
+cp "$root"/tools/{arbor-app,live-depot.sh,release-guard.bash} tools/
+echo runtime/ > .gitignore
+git -c protocol.file.allow=always submodule add -q ../child vendor/depot
+git add .
+git commit -qm old
+export old=$(git rev-parse HEAD)
+git commit -qm next --allow-empty
+export PATH="$tmp/bin:$PATH"
+cat > ../bin/docker <<'MOCK'
+#!/usr/bin/env bash
+set -eu
+case $1 in
+    container) echo "${@: -1}" ;;
+    image)
+        if [[ ${@: -1} == *:live || -e runtime/up ]]; then
+            echo "$WARHAMMER_PARENT_REVISION $DEPOT_SOURCE_REVISION"
+        elif [[ ${@: -1} == depot-api-1 ]]; then
+            echo "${api_parent:-$old} ${api_source:-$old_source}"
+        else echo "$old $old_source"; fi ;;
+    compose)
+        echo "$*" >> runtime/actions
+        if [[ $* == *" up "* ]]; then touch runtime/up; fi ;;
+    *) exit 2 ;;
+esac
+MOCK
+chmod +x ../bin/docker
+reject() {
+    if ./tools/arbor-app deploy depot; then echo "unexpected success"; exit 1; fi
+    [[ ! -e runtime/actions ]]
+}
+api_parent=unknown reject
+api_parent=$(git commit-tree 'HEAD^{tree}' -p HEAD -m newer) reject
+api_parent=$(git commit-tree 'HEAD^{tree}' -p "$old" -m divergent) reject
+api_source=$(git -C vendor/depot commit-tree 'HEAD^{tree}' -p HEAD -m newer) reject
+touch dirty
+reject
+rm dirty
+flock runtime/live -c 'if ./tools/arbor-app deploy depot; then exit 1; fi'
+[[ ! -e runtime/actions ]]
+./tools/arbor-app deploy depot
+grep -q ' up .*--wait' runtime/actions
+test -s runtime/live/depot.release
+rm runtime/actions
+export WARHAMMER_PARENT_REVISION=$(git rev-parse HEAD)
+export DEPOT_SOURCE_REVISION=$(git -C vendor/depot rev-parse HEAD)
+./tools/arbor-app reconcile depot
+[[ ! -e runtime/actions ]]
+rm runtime/up
+git switch -q --detach "$old"
+reject
+echo 'Release guard checks passed'

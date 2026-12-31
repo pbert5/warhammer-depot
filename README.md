@@ -436,3 +436,25 @@ host's authoritative configuration. Until it is installed there, run
 `/data/` is served only when the requested generated file exists and otherwise
 returns 404. All other missing paths fall back to `index.html` for React
 BrowserRouter direct navigation.
+
+### Guarded Arbor releases
+
+Use the existing shared checkout on R640 as a trusted Docker operator.
+Run `./tools/arbor-app status`, then `./tools/arbor-app build depot` or
+`./tools/arbor-app deploy depot`. Substitute `munda` (includes launcher)
+or `warhammer` (both, sequentially). From either vendor repository run
+`./tools/arbor-app status` and `./tools/arbor-app deploy` directly.
+Commit the component, then pin it in the clean parent first. Publish
+dependencies before the parent when publication is authorized.
+
+The live scripts serialize guarded builds and releases under runtime/live.
+They compare actual image labels for web, API and Munda against both Git
+histories and the last verified release in runtime/live/*.release. The
+guard requires existing containers, local history and a clean checkout.
+Use start to resume existing containers. Reconcile skips matching images.
+A failed or partial rollout requires inspection of each service. Check ps,
+logs, image IDs and the three HTTP probes above before retrying. Recover
+code with a forward revert commit in the affected repositories, retaining
+database backups and the release records. Never delete a record to force
+a downgrade. Raw Docker commands bypass this protection. Launcher files
+are live bind mounts, so edits to those files take effect immediately.

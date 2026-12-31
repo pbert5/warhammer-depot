@@ -1,12 +1,13 @@
-#!/bin/sh
-set -eu
+#!/usr/bin/env bash
+set -euo pipefail
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 umask 0002
+source tools/release-guard.bash
 
 usage() {
-    printf '%s\n' "Usage: $0 {start|deploy|stop|restart|status|config}"
+    printf '%s\n' "Usage: $0 {start|build|deploy|reconcile|stop|restart|status|config}"
 }
 
 compose() {
@@ -27,13 +28,11 @@ start() {
         ./scripts/check-network-guard.sh >/dev/null
         ./scripts/munda-supabase.sh start
     fi
-    if [ "$1" = deploy ] || ! docker image inspect warhammer-munda:live >/dev/null 2>&1; then
-        WARHAMMER_PARENT_REVISION=$(git rev-parse HEAD)
-        MUNDA_SOURCE_REVISION=$(git -C vendor/mundamanager rev-parse HEAD)
-        export WARHAMMER_PARENT_REVISION MUNDA_SOURCE_REVISION
-        compose build munda-web
-    fi
-    compose up -d --no-build --wait home munda-web
+    if [[ $1 == start ]]; then compose start home munda-web; return; fi
+    compose build munda-web
+    verify_build warhammer-munda:live
+    compose up -d --no-build --pull never --wait home munda-web
+    finish_release
 }
 
 stop() {
@@ -50,10 +49,12 @@ status() {
 }
 
 case "${1:-}" in
-    start|deploy) start "$1" ;;
+    deploy|reconcile) begin_release munda "$1"; start "$1" ;;
+    start) start start ;;
+    build) begin_release munda build; compose build munda-web; verify_build warhammer-munda:live ;;
     stop) stop ;;
     restart) stop; start start ;;
-    status) status ;;
+    status) status; begin_release munda status ;;
     config) compose config --quiet ;;
     -h|--help|help) usage ;;
     *) usage >&2; exit 2 ;;

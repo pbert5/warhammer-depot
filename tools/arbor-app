@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+usage() { echo "Usage: tools/arbor-app {status|build|deploy|reconcile} [depot|munda|launcher|warhammer]"; }
+case ${1:-status} in
+    -h|--help) usage; exit 0 ;;
+    status|build|deploy|reconcile) action=${1:-status} ;;
+    *) usage >&2; exit 2 ;;
+esac
+(( $# <= 2 )) || { usage >&2; exit 2; }
+case ${2:-warhammer} in
+    depot) exec ./tools/live-depot.sh "$action" ;;
+    munda|launcher) exec ./tools/live-munda.sh "$action" ;;
+    warhammer)
+        ./tools/live-depot.sh "$action"
+        ./tools/live-munda.sh "$action" ;;
+    *) usage >&2; exit 2 ;;
+esac

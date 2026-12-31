@@ -1,32 +1,44 @@
-#!/bin/sh
-set -eu
+#!/usr/bin/env bash
+set -euo pipefail
+umask 0002
+cd "$(dirname "$0")/.."
+source tools/release-guard.bash
+
+compose() (
+    # Preserve the operator's chosen LAN inspection overlay on subsequent runs.
+    protection=runtime/live/depot-protection.yaml
+    if [ -e "$protection" ] || [ -L "$protection" ]; then
+        [ -s "$protection" ] || { echo 'Invalid Depot protection overlay' >&2; exit 1; }
+        set -- -f "$protection" "$@"
+    fi
+
+    docker compose --project-name depot --env-file .env.local \
+        -f vendor/depot/compose.yaml -f compose.unit-art.yaml -f compose.depot-live.yaml "$@"
+)
 
 case "${1:-}" in
-    ''|-h|--help|help)
-        echo "Usage: $0 <compose-command> [arguments...]"
-        echo 'Examples: ps, config --quiet, up -d --build --wait, logs --tail=50 web'
-        exit 0
-        ;;
-    -*) echo 'Specify a Compose command before its options.' >&2; exit 2 ;;
+    config|ps|logs|images|top|exec|stop|start|restart) compose "$@"; exit ;;
+    build|status|deploy|reconcile) action=$1 ;;
+    up)
+        case "$*" in
+            "up -d --no-build --wait") compose start; exit ;;
+            'up -d --build --wait') action=deploy ;;
+            'up -d --build --no-deps --wait web') action=web ;;
+            *) release_error 'use tools/arbor-app deploy depot' ;;
+        esac ;;
+    -h|--help|'') echo "Usage: $0 {status|build|deploy|reconcile|config|ps|logs|images|top|exec|stop|start|restart}"; exit ;;
+    *) release_error 'use tools/arbor-app deploy depot or standalone development Compose' ;;
 esac
-
-umask 0002
-CDPATH= cd -- "$(dirname -- "$0")/.."
-if [ ! -r .env.local ]; then
-    echo 'The live Depot project requires a readable .env.local in the Warhammer checkout.' >&2
-    exit 1
+begin_release depot "$action"
+if [[ $action == web ]]; then
+    compose build web
+    verify_build warhammer-depot:live
+    compose up -d --no-build --pull never --no-deps --wait web
+    services=(depot-web-1)
+else
+    compose build
+    verify_build warhammer-depot:live warhammer-depot-api:live
+    if [[ $action == build ]]; then exit 0; fi
+    compose up -d --no-build --pull never --wait
 fi
-
-WARHAMMER_PARENT_REVISION=$(git rev-parse HEAD)
-DEPOT_SOURCE_REVISION=$(git -C vendor/depot rev-parse HEAD)
-export WARHAMMER_PARENT_REVISION DEPOT_SOURCE_REVISION
-
-# Preserve the operator's chosen LAN inspection overlay on subsequent runs.
-protection=runtime/live/depot-protection.yaml
-if [ -e "$protection" ] || [ -L "$protection" ]; then
-    [ -s "$protection" ] || { echo 'Invalid Depot protection overlay' >&2; exit 1; }
-    set -- -f "$protection" "$@"
-fi
-
-exec docker compose --project-name depot --env-file .env.local \
-    -f vendor/depot/compose.yaml -f compose.unit-art.yaml -f compose.depot-live.yaml "$@"
+finish_release
