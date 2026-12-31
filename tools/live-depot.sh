@@ -34,9 +34,9 @@ begin_release depot "$action"
 if [[ $action == relay ]]; then
     compose build depot-lan
     check_checkout
-    compose up -d --no-build --pull never --no-deps --wait depot-lan depot-protection
-    check_checkout
+    # Compose can replace the unlabelled relay before another service fails.
     record_release
+    compose up -d --no-build --pull never --no-deps --wait depot-lan depot-protection
     exit
 elif [[ $action == web ]]; then
     compose build web
@@ -47,6 +47,7 @@ else
     compose build
     verify_build warhammer-depot:live warhammer-depot-api:live
     if [[ $action == build ]]; then exit 0; fi
+    record_release
     compose up -d --no-build --pull never --wait
 fi
 finish_release

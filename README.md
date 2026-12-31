@@ -449,7 +449,7 @@ dependencies before the parent when publication is authorized.
 
 The live scripts serialize guarded builds and releases under runtime/live.
 They compare actual image labels for web, API and Munda against both Git
-histories, content submodule pins and the last verified release in runtime/live/*.release. The
+histories, content submodule pins and the release floor in runtime/live/*.release. The
 guard requires existing containers, local history and a clean checkout.
 Use start to resume existing containers. Reconcile skips matching images.
 A failed or partial rollout requires inspection of each service. Check ps,
@@ -464,3 +464,7 @@ and Compose configuration for both before a build. The rollouts themselves
 are sequential. Raw Docker and scripts from before the guard can still
 replace live images. Never check out historical scripts into the live
 directory. Inspect old revisions in a separate development checkout.
+
+Depot records a conservative minimum revision before Compose can replace
+its unlabelled relay. Even a partial failure may advance this floor. Retry
+at the same revision or a descendant after inspecting service health.

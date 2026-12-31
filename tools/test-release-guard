@@ -47,6 +47,7 @@ case $1 in
     compose)
         echo "$*" >> runtime/actions
         if [[ $* == *" up "* ]]; then
+            if [[ ${fail_up:-0} == 1 ]]; then exit 1; fi
             if [[ $* == *" munda-web"* ]]; then touch runtime/munda-up
             else touch runtime/up; fi
         fi ;;
@@ -70,6 +71,8 @@ flock runtime/live -c 'if ./tools/arbor-app deploy depot; then exit 1; fi'
 [[ ! -e runtime/actions ]]
 if munda_parent=unknown ./tools/arbor-app deploy warhammer; then exit 1; fi
 [[ ! -e runtime/actions ]]
+if fail_up=1 ./tools/live-depot.sh up -d --build --no-deps --wait depot-lan depot-protection; then exit 1; fi
+grep -q "^$(git rev-parse HEAD) " runtime/live/depot.release
 ./tools/live-depot.sh up -d --build --no-deps --wait depot-lan depot-protection
 grep -q "^$(git rev-parse HEAD) " runtime/live/depot.release
 rm runtime/up
