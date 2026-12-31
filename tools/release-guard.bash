@@ -113,6 +113,10 @@ finish_release() {
     check_images
     [[ $current == true ]] || release_error 'running images differ from build inputs'
     check_health
+    record_release
+}
+
+record_release() {
     local record
     record=$(mktemp "$floor.XXXXXX")
     printf '%s %s\n' "$candidate" "$source_revision" > "$record"

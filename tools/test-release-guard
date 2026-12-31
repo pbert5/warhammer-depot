@@ -70,6 +70,13 @@ flock runtime/live -c 'if ./tools/arbor-app deploy depot; then exit 1; fi'
 [[ ! -e runtime/actions ]]
 if munda_parent=unknown ./tools/arbor-app deploy warhammer; then exit 1; fi
 [[ ! -e runtime/actions ]]
+./tools/live-depot.sh up -d --build --no-deps --wait depot-lan depot-protection
+grep -q "^$(git rev-parse HEAD) " runtime/live/depot.release
+rm runtime/up
+git switch -q --detach "$old"
+rm runtime/actions
+reject
+git switch -q --detach -
 ./tools/arbor-app deploy warhammer
 test -s runtime/live/munda.release
 grep -q ' up .*--wait' runtime/actions

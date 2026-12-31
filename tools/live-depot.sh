@@ -35,6 +35,8 @@ if [[ $action == relay ]]; then
     compose build depot-lan
     check_checkout
     compose up -d --no-build --pull never --no-deps --wait depot-lan depot-protection
+    check_checkout
+    record_release
     exit
 elif [[ $action == web ]]; then
     compose build web
