@@ -49,6 +49,8 @@ begin_release() {
     exec 9<runtime/live
     flock -n 9 || release_error "another release holds the shared runtime lock"
     candidate=$(git rev-parse HEAD)
+    [[ ${ARBOR_EXPECTED_WARHAMMER:-$candidate} == "$candidate" ]] ||
+        release_error "shared checkout changed since Arbor preflight"
     source_revision=$(git -C "$vendor" rev-parse HEAD)
     echo "$app candidate=$candidate source=$source_revision"
     floor=runtime/live/$app.release
