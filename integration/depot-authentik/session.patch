@@ -1,0 +1,146 @@
+--- a/packages/web/vite.config.ts
++++ b/packages/web/vite.config.ts
+@@ -23,7 +23,11 @@
+     react(),
+     VitePWA({
+       registerType: 'autoUpdate',
+-      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
++      workbox: {
++        globPatterns: ['**/*.{js,css,html,woff2}'],
++        // Let Authentik handle sign-in and its callback over the network.
++        navigateFallbackDenylist: [/^\/outpost\.goauthentik\.io\//]
++      },
+       includeAssets: [
+         'favicon.ico',
+         'apple-touch-icon-180x180.png',
+--- a/packages/web/src/data/profiles.ts
++++ b/packages/web/src/data/profiles.ts
+@@ -27,6 +27,17 @@
+ /** Reserved disposable identity used by the E2E Compose fixture. */
+ export const RESERVED_E2E_PROFILE_ID = '00000000-0000-0000-0000-000000000002';
+ 
++export class ProfileSignInRequired extends Error {
++  readonly signInUrl: string;
++
++  constructor(returnTo: string) {
++    super('Sign in to Arbor to manage your Depot profiles.');
++    const url = new URL('/outpost.goauthentik.io/start', returnTo);
++    url.searchParams.set('rd', returnTo);
++    this.signInUrl = url.href;
++  }
++}
++
+ const notifyProfileChanged = () => window.dispatchEvent(new Event('depot:profile-changed'));
+ 
+ const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
+@@ -35,6 +46,10 @@
+     headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) }
+   });
+ 
++  if (response.status === 401 && window.location.origin === 'https://depot.arbor.home.arpa') {
++    throw new ProfileSignInRequired(window.location.href);
++  }
++
+   if (!response.ok) {
+     let message = `Profile request failed (${response.status})`;
+     try {
+--- a/packages/web/src/data/profiles.test.ts
++++ b/packages/web/src/data/profiles.test.ts
+@@ -1,5 +1,5 @@
+-import { beforeEach, describe, expect, it, vi } from 'vitest';
+-import { profilesApi } from './profiles';
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++import { profilesApi, ProfileSignInRequired } from './profiles';
+ 
+ const profile = {
+   id: 'profile-two',
+@@ -13,6 +13,30 @@
+     vi.restoreAllMocks();
+   });
+ 
++  afterEach(() => {
++    vi.unstubAllGlobals();
++  });
++
++  it('builds an Arbor sign-in URL returning to Settings after a 401', async () => {
++    const currentPage = new URL('https://depot.arbor.home.arpa/settings?tab=profile#theme');
++    vi.stubGlobal('location', currentPage);
++    vi.spyOn(global, 'fetch').mockResolvedValue(new Response('Unauthorized', { status: 401 }));
++
++    const error = await profilesApi.list().catch((reason: unknown) => reason);
++    expect(error).toBeInstanceOf(ProfileSignInRequired);
++    const signIn = new URL((error as ProfileSignInRequired).signInUrl);
++    expect(signIn.origin).toBe(currentPage.origin);
++    expect(signIn.pathname).toBe('/outpost.goauthentik.io/start');
++    expect(signIn.searchParams.get('rd')).toBe(currentPage.href);
++  });
++
++  it('keeps the normal 401 error when accessing Depot directly', async () => {
++    vi.stubGlobal('location', new URL('http://localhost:19096/settings'));
++    vi.spyOn(global, 'fetch').mockResolvedValue(new Response('Unauthorized', { status: 401 }));
++
++    await expect(profilesApi.list()).rejects.toThrow('Profile request failed (401)');
++  });
++
+   it('notifies profile consumers after creating the newly active profile', async () => {
+     vi.spyOn(global, 'fetch').mockResolvedValue(
+       new Response(JSON.stringify(profile), { status: 201 })
+--- a/packages/web/src/routes/settings/_components/profile-selector.tsx
++++ b/packages/web/src/routes/settings/_components/profile-selector.tsx
+@@ -4,6 +4,7 @@
+ import {
+   hideReservedProfiles,
+   profilesApi,
++  ProfileSignInRequired,
+   type Profile,
+   type ProfilesAdapter
+ } from '@/data/profiles';
+@@ -17,7 +18,7 @@
+   const [activeId, setActiveId] = useState<string | null>(null);
+   const [loading, setLoading] = useState(true);
+   const [busy, setBusy] = useState(false);
+-  const [error, setError] = useState<string | null>(null);
++  const [error, setError] = useState<Error | null>(null);
+   const [createName, setCreateName] = useState('');
+   const [renameName, setRenameName] = useState('');
+   const [editing, setEditing] = useState(false);
+@@ -56,7 +57,7 @@
+       setActiveId(result.activeProfileId || result.active?.id || null);
+       setRenameName(result.active?.displayName ?? '');
+     } catch (loadError) {
+-      setError(loadError instanceof Error ? loadError.message : 'Unable to load profiles.');
++      setError(loadError instanceof Error ? loadError : new Error('Unable to load profiles.'));
+     } finally {
+       setLoading(false);
+     }
+@@ -78,7 +79,7 @@
+       setRenameName(result.active?.displayName ?? profile.displayName);
+     } catch (mutationError) {
+       setError(
+-        mutationError instanceof Error ? mutationError.message : 'Unable to update profiles.'
++        mutationError instanceof Error ? mutationError : new Error('Unable to update profiles.')
+       );
+     } finally {
+       setBusy(false);
+@@ -112,9 +113,20 @@
+           <div className="flex items-center gap-2 py-2 text-sm text-subtle" role="status">
+             <Loader size="sm" /> Loading profiles…
+           </div>
++        ) : error instanceof ProfileSignInRequired ? (
++          <Alert variant="warning" title="Sign-in required" role="alert">
++            <p className="mb-2 text-sm">{error.message}</p>
++            <Button
++              type="button"
++              variant="secondary"
++              onClick={() => window.location.assign(error.signInUrl)}
++            >
++              Sign in to Arbor
++            </Button>
++          </Alert>
+         ) : error ? (
+           <Alert variant="error" title="Profiles unavailable">
+-            <p className="text-sm">{error}</p>
++            <p className="text-sm">{error.message}</p>
+             <Button type="button" variant="secondary" size="sm" onClick={() => void loadProfiles()}>
+               Try again
+             </Button>

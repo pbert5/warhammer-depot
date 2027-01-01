@@ -287,6 +287,11 @@ the existing localhost and LAN-admin origins) to `DEPOT_LAN_CONTROL_ORIGINS`.
 The HTTPS relay reaches the same guarded control socket, so turning LAN access
 off still closes `19096` and does not expose the LAN path through HTTPS.
 
+Arbor's Authentik gateway handles sign-in for this HTTPS hostname. If the
+cached Depot app opens after the session expires, Settings → Profile offers
+**Sign in to Arbor** and returns to Settings after sign-in. Depot's profile
+picker remains available to members of the gateway's Warhammer access group.
+
 To roll back, restore the previous Nix generation and remove the HTTPS origin
 from `DEPOT_LAN_CONTROL_ORIGINS`, then recreate the Depot web and relay
 services with the prior Compose files. Record the prior relay switch state and

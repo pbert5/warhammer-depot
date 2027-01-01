@@ -173,6 +173,9 @@ COPY integration/navigation/src/ packages/web/src/
 COPY integration/navigation/routes.patch /tmp/navigation.patch
 RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/navigation.patch
 
+COPY integration/depot-authentik/session.patch /tmp/depot-authentik-session.patch
+RUN patch --batch --forward --fuzz=0 -p1 -i /tmp/depot-authentik-session.patch
+
 FROM depot-source AS test
 RUN pnpm --filter @depot/web exec playwright install --with-deps chromium
 COPY integration/profile-sharing/api/*.sql packages/api/migrations/
